@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Removed the unused `serde_cbor` dependency from the timelock republish
+  (RUSTSEC-2021-0127). The timelock adaptation moves to `0.490.1` and the core
+  adaptation that pins it moves to `0.490.2` (D-307).
+
+- Replaced deprecated `sodiumoxide` in the republished core with maintained
+  libsodium bindings (RUSTSEC-2021-0137). Existing NaCl keyfiles, encrypted JSON
+  imports and Ed25519 sealed messages retain their formats (D-320).
+
 ### Finney runtime 497 adopted automatically
 
 - The parity pin moves from spec 495 to v497 (`24e1fc7b12ea7ce9d390925dac602ba961997824`, pinned as `v497`), the runtime Finney finalized at block 9588342 with `:code` `0x1ef826aebed0d77300b7da09d4e3b23ad507317d72c8c01d827537643dbf2c15`.

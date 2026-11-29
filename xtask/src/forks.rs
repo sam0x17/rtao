@@ -741,6 +741,22 @@ impl Context_<'_> {
                 out.insert(kind, Item::Table(self.dependencies(table, &mut notes)?));
             }
         }
+        // This timelock revision declares serde_cbor but never uses it (D-307).
+        // Keep 0.490.0 reproducible for consumers and archive verification.
+        let omit_tle_cbor = self.fork.origin == Origin::Timelock
+            && self.source.rev == "5416406cfd32799e31e1795393d4916894de4468"
+            && semver::Version::parse(version(self.pins, fork)?)?
+                >= semver::Version::new(0, 490, 1);
+        if omit_tle_cbor {
+            let dependencies = out["dependencies"]
+                .as_table_mut()
+                .context("expected timelock dependencies")?;
+            ensure!(
+                dependencies.remove("serde_cbor").is_some(),
+                "expected the unused serde_cbor dependency"
+            );
+            notes.push("[dependencies]: removed unused serde_cbor (RUSTSEC-2021-0127)".into());
+        }
         if let Some(targets) = original.get("target").and_then(Item::as_table_like) {
             let mut translated = Table::new();
             translated.set_implicit(true);
@@ -778,6 +794,10 @@ impl Context_<'_> {
                 let mut kept = Array::new();
                 for member in members {
                     let member = member.as_str().context("feature member must be a string")?;
+                    if omit_tle_cbor && name == "std" && member == "serde_cbor/std" {
+                        notes.push("[features]: std no longer enables serde_cbor/std".into());
+                        continue;
+                    }
                     let dependency = member
                         .strip_prefix("dep:")
                         .unwrap_or(member)

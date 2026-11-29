@@ -26,7 +26,8 @@ const LEDGER_PATHS: [&str; 3] = [
 // source and never add, delete, rename or re-mode one. `keys/hashed.rs` is
 // new in v488, absent at the PR-U17 base, so only a reviewed adaptation
 // (D-139) can change it; it holds the hashed-account Ed25519 keys.
-const PATHS: [&str; 7] = [
+// The keyfile module carries the reviewed libsodium binding migration.
+const PATHS: [&str; 8] = [
     "sdk/bittensor-core/src/signers/mod.rs",
     "sdk/bittensor-core/src/signers/ledger.rs",
     "sdk/bittensor-core/src/signers/hid.rs",
@@ -34,6 +35,7 @@ const PATHS: [&str; 7] = [
     "sdk/bittensor-core/src/keys/mod.rs",
     "sdk/bittensor-core/src/keys/encrypted_json.rs",
     "sdk/bittensor-core/src/keys/hashed.rs",
+    "sdk/bittensor-core/src/keyfiles/mod.rs",
 ];
 const HASHED: &str = "sdk/bittensor-core/src/keys/hashed.rs";
 // The core's own path packages that always exist; others (v488's
