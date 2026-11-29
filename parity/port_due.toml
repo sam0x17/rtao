@@ -5,14 +5,6 @@
 # strict parity reports them as due.
 
 [[file]]
-py = "eco-tests/Cargo.toml"
-kind = "n/a"
-from = "3089920b85fac2482422743526966671ca7617c1"
-to = "49943de77ec9d52bb19d2c0b67ec0c4b70a03080"
-tag = "v495"
-symbols = []
-
-[[file]]
 py = "pallets/admin-utils/src/lib.rs"
 kind = "ported"
 from = "a81c0740bd8d8555c095ccc5cea744a635eb451d"
@@ -26,14 +18,6 @@ kind = "ported"
 from = "7c50fd80383b16eb7c647afb075185e2982cb4db"
 to = "65a59f5487b5e26d82ec1869184ffeed3084d283"
 tag = "v494"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/pyproject.toml"
-kind = "oracle-only"
-from = "86a4b245728c20c99911323303a85179d42ed86d"
-to = "3e82e0ef6f00746ca264de23e74487ebefe212a3"
-tag = "v495"
 symbols = []
 
 [[file]]
@@ -171,14 +155,6 @@ from = "d71ba45340b9a019ac0f14bb7ad6e4bbba5e66a3"
 to = "bf3a458ee60e9e6b1986d4a39574242ee04d3dd3"
 tag = "v497"
 symbols = ["bittensor.multisig.Multisig", "bittensor.multisig.Multisig.approve"]
-
-[[file]]
-py = "sdk/python/bittensor/namespaces.pyi"
-kind = "n/a"
-from = "fded4d4c5796b1f0c82f6422350e03897baffd18"
-to = "05178aa666a4ae134e827dff37a04cbe3a1297e9"
-tag = "v494"
-symbols = []
 
 [[file]]
 py = "sdk/python/tests/unit/test_cli.py"

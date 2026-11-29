@@ -8296,7 +8296,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "3089920b85fac2482422743526966671ca7617c1"
+        "synced_blob": "49943de77ec9d52bb19d2c0b67ec0c4b70a03080"
       },
       {
         "kind": "n/a",
@@ -8649,7 +8649,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "86a4b245728c20c99911323303a85179d42ed86d"
+        "synced_blob": "3e82e0ef6f00746ca264de23e74487ebefe212a3"
       },
       {
         "kind": "oracle-only",
@@ -11363,7 +11363,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "fded4d4c5796b1f0c82f6422350e03897baffd18"
+        "synced_blob": "05178aa666a4ae134e827dff37a04cbe3a1297e9"
       },
       {
         "kind": "ported",
