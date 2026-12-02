@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 498 recorded automatically
+
+- Testnet finalized spec 498 (`:code` `0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`) at block 8574873; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/46955759420)). Source: upstream commit `24df82f16984c684f0380344c27c3715995cb1dd`, whose v498 prerelease wasm is this `:code`. The parity pin is unchanged.
+
 ### Finney runtime 497 adopted automatically
 
 - The parity pin moves from spec 495 to v497 (`24e1fc7b12ea7ce9d390925dac602ba961997824`, pinned as `v497`), the runtime Finney finalized at block 9588342 with `:code` `0x1ef826aebed0d77300b7da09d4e3b23ad507317d72c8c01d827537643dbf2c15`.
