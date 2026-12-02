@@ -454,6 +454,7 @@ impl OperationJournal {
             .checked_add(1)
             .ok_or_else(|| JournalError::Storage("generation exhausted".into()))?;
         graph::validate_transition(&prior, &image)?;
+        drop(prior);
         self.store.compare_exchange(before, &image)?;
         Ok(result)
     }
