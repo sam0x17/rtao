@@ -2,7 +2,7 @@
   "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
   "host": "x86_64-unknown-linux-gnu",
-  "measured_unix_seconds": 1796241731,
+  "measured_unix_seconds": 1796298792,
   "method": {
     "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
     "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -12,7 +12,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "d90b486a2a64262b31062c1bb04fe8ff93e80b9b247452003852d43b250eca17",
+      "feature_graph_sha256": "053f617db651ca99b48b76d427f3c44ca2697f98bc12d9ba051293e08dc14901",
       "features": [],
       "normal_build_packages": 227,
       "package": "rtao-core",
@@ -250,7 +250,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "1c82bd952577f52abcbb794294a3738b70ee55118b19afc28befb6f00038119e",
+      "feature_graph_sha256": "66f0d3239d59a3515c7bd7c2ec58952a0717070afe3d314131fafe628a8346ef",
       "features": [
         "validator"
       ],
@@ -628,7 +628,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "7a460f105f0476a37512570c53466c5bc26780a1001bc5efaab0603ab1dcfb02",
+      "feature_graph_sha256": "dc739e6da85b623f67b288d040a70845ad9fd7e8ebcf67ecf1be00bdf9bc43a9",
       "features": [
         "miner"
       ],
@@ -1010,7 +1010,7 @@
     {
       "core_host_enabled": true,
       "default_features": false,
-      "feature_graph_sha256": "ad318824c5f7c3af40940f32a5e0097c7be564362bcb1f877bff12a5770e7f4a",
+      "feature_graph_sha256": "306bb3c26b9306881ea12dfee72dc7e7997ffc05ae031826f990a3bb959a65a7",
       "features": [
         "owner"
       ],
@@ -1496,12 +1496,12 @@
       "crates/rtao-tx/Cargo.toml": "f3010c454a0707f25fb70a285c43c7ed87b68f5fb9ba79344bd19a16c45dfd1e",
       "crates/rtao-wallet/Cargo.toml": "776cb4e3136f13758185e38af4746181e385e1283a6b5233bd45752fbbf69dbe",
       "crates/rtao/Cargo.toml": "1718e111f0bbef655f5c2ec8ecbadf658aba15a2c590e0bc331ceaa3a2143b9b",
-      "upstream.toml": "0ddeebe0610889f6e0b2ea6ed74f23aacda8a89350fca979d68aabdfbb694d4b",
+      "upstream.toml": "0febf043f03dc8a3ffcb6be835a2845a5741e991a188438c39387bf9d894047b",
       "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
     },
-    "dependency_inputs_sha256": "a7cfd1ee6b6026a9f45477161262ca7b96a0208284ad59bad27fbebe0905018a",
+    "dependency_inputs_sha256": "759c231411a064c2400018f6ba882c59f12129fe5913c51363ca941020f6cadd",
     "dirty": true,
-    "head_commit": "ce710ea5f7807d6fceb9e269124e752f2938bd7f"
+    "head_commit": "d712d32262df55fba32f0b272e8a9ad5df2a58f9"
   },
   "target": "aarch64-apple-darwin"
 }

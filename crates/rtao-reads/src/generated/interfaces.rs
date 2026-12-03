@@ -598,6 +598,23 @@ pub async fn existential_deposit<V: rtao_client::View + ?Sized>(
 ) -> Result<rtao_primitives::DynBalance, crate::ReadError> {
     crate::reads::m6_accounts::existential_deposit(view).await
 }
+#[doc = "Typed parameters for `gamma_balances`."]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GammaBalancesParams {
+    #[doc = "Coldkey holding the balances."]
+    pub coldkey_ss58: rtao_primitives::AccountId,
+}
+#[doc = "The gamma a coldkey holds on no hotkey, on every subnet where it holds some.\n\nEach has its `netuid` and `balance_gamma` as an exact decimal string. A balance is sent\nwith `transfer_gamma` and spent once moved to a deposit with `deposit_gamma`. A runtime\nbefore 498 holds none."]
+#[doc(alias = "bittensor.reads.gamma_balances")]
+pub async fn gamma_balances<V: rtao_client::View + ?Sized>(
+    _view: &V,
+    _coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<serde_json::Value, crate::ReadError> {
+    Err(crate::ReadError::NotYetPorted(
+        super::names::ReadName::GammaBalances,
+    ))
+}
 #[doc = "Typed parameters for `gamma_deposit`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]

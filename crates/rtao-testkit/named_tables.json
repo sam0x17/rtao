@@ -4,10 +4,10 @@
     "sdk/python/bittensor/_generated/errors.py": {
       "format": 1,
       "provenance": {
-        "blob": "7a2d9980039329fc7488198b19aca482ab36ef7f",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "763d8c8d8af0350518274b28839f9e8a4269b490",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/_generated/errors.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "ERRORS": {
@@ -3305,7 +3305,7 @@
                 {
                   "constructor": "ErrorInfo",
                   "fields": {
-                    "docs": "`set_subnet_emission_weights`: valid slots are 0 burn, 1 recycle, 2 owner, 3 validator, 4 miner. Higher (gamma) slots are reserved and not yet settable.",
+                    "docs": "`set_subnet_emission_weights`: valid slots are 0 burn, 1 recycle, 2 owner, 3 validator, 4 miner. Gamma shares are set with `set_subnet_emission_weights_v2`.",
                     "name": "EmissionWeightIndexOutOfRange",
                     "pallet": "SubtensorModule"
                   }
@@ -3337,7 +3337,7 @@
                 {
                   "constructor": "ErrorInfo",
                   "fields": {
-                    "docs": "`set_subnet_emission_weights`: after merging with the current vector the five slots must sum to exactly one (`u64::MAX` parts). Renormalize before resubmitting; `btcli subnets emission set-value` does this automatically.",
+                    "docs": "The five slots and the gamma shares must sum to exactly one (`u64::MAX` parts): the merged vector and the subnet's shares for `set_subnet_emission_weights`, the split given for `_v2`. `btcli subnets emission set-value` renormalizes before submitting.",
                     "name": "EmissionWeightsDoNotSumToOne",
                     "pallet": "SubtensorModule"
                   }
@@ -3561,7 +3561,7 @@
                 {
                   "constructor": "ErrorInfo",
                   "fields": {
-                    "docs": "The coldkey would hold more than 64 gamma deposits on this subnet.",
+                    "docs": "The coldkey would exceed 64 gamma deposits on this subnet, or 32 in all if another opens one.",
                     "name": "TooManyGammaDeposits",
                     "pallet": "SubtensorModule"
                   }
@@ -3625,7 +3625,7 @@
                 {
                   "constructor": "ErrorInfo",
                   "fields": {
-                    "docs": "A mint named a daily spend cap other than its gamma deposit's.",
+                    "docs": "A mint or deposit named a daily spend cap other than its gamma deposit's, or a move would put gamma under a looser cap than its deposit's.",
                     "name": "GammaDepositDailySpendCapMismatch",
                     "pallet": "SubtensorModule"
                   }
@@ -3657,7 +3657,7 @@
                 {
                   "constructor": "ErrorInfo",
                   "fields": {
-                    "docs": "The gamma deposit's balance is below the amount.",
+                    "docs": "The gamma deposit's balance, or the coldkey's gamma balance, is below the amount.",
                     "name": "InsufficientGammaBalance",
                     "pallet": "SubtensorModule"
                   }
@@ -7576,9 +7576,9 @@
       "format": 1,
       "provenance": {
         "blob": "1b9adfbb52f1dcd6e8a1b5ec16d63f52be89dc23",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/_transport/extrinsics.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "MAX_SHIELDED_CIPHERTEXT_BYTES": {
@@ -7592,9 +7592,9 @@
       "format": 1,
       "provenance": {
         "blob": "76101e5247da8356118e4bb179aadf77b2f14c34",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/_transport/runtime.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "_DISK_CACHE_MAX_FILES": {
@@ -7630,9 +7630,9 @@
       "format": 1,
       "provenance": {
         "blob": "4c33d256550a45a951e9c75c6e3b74b7dd0fa0d3",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/_transport/utils/receipt.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "_NESTED_RESULT_EVENTS": {
@@ -7703,9 +7703,9 @@
       "format": 1,
       "provenance": {
         "blob": "cf591495eef97141ca0ffc53155898b8e8f2cb4b",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/basket_index_data.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "BASELINES": {
@@ -10003,9 +10003,9 @@
       "format": 1,
       "provenance": {
         "blob": "4c4a26ae8ca1be99c9ee834c7fb6184c89d888b8",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/config.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "DEFAULT_ADDRESSES_PATH": {
@@ -10180,9 +10180,9 @@
       "format": 1,
       "provenance": {
         "blob": "5e7d6f784fbdc14b3be1a2e919a9412a3681611e",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/error_map.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "CUSTOM_TRANSACTION_ERRORS": {
@@ -12715,9 +12715,9 @@
       "format": 1,
       "provenance": {
         "blob": "e9ee94d16ddb1b89bf94dd94ec63f1484b5d06d7",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/evm/networks.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "EVM_NETWORKS": {
@@ -12800,15 +12800,15 @@
     "sdk/python/bittensor/evm/precompiles.py": {
       "format": 1,
       "provenance": {
-        "blob": "ce5b43be2cb6c1477b970858bb9992bff348855e",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "54ef1e75759fb5cf120536a52a157787ef8e1b40",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/evm/precompiles.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "CALLER_ROLES": {
-          "end_line": 244,
-          "line": 208,
+          "end_line": 263,
+          "line": 215,
           "value": {
             "dict": [
               [
@@ -12953,13 +12953,60 @@
                     ]
                   ]
                 }
+              ],
+              [
+                "gamma",
+                {
+                  "dict": [
+                    [
+                      "mintGamma",
+                      "coldkey (pays the TAO, owns the gamma)"
+                    ],
+                    [
+                      "mintGammaWithStake",
+                      "coldkey (must own the stake, owns the gamma)"
+                    ],
+                    [
+                      "moveGamma",
+                      "coldkey (must own the deposit)"
+                    ],
+                    [
+                      "closeGammaDeposit",
+                      "coldkey (must own the deposit)"
+                    ],
+                    [
+                      "setGammaDepositDailySpendCap",
+                      "coldkey (must own the deposit)"
+                    ],
+                    [
+                      "depositGamma",
+                      "coldkey (must hold the balance)"
+                    ],
+                    [
+                      "withdrawGamma",
+                      "coldkey (must own the deposit)"
+                    ],
+                    [
+                      "transferGamma",
+                      "sending coldkey (must hold the gamma)"
+                    ],
+                    [
+                      "spendGamma",
+                      "hotkey (spends the deposit at its own address)"
+                    ],
+                    [
+                      "setService",
+                      "coldkey (must own the hotkey)"
+                    ]
+                  ]
+                }
               ]
             ]
           }
         },
         "DEPRECATED_FUNCTIONS": {
-          "end_line": 202,
-          "line": 197,
+          "end_line": 209,
+          "line": 204,
           "value": {
             "dict": [
               [
@@ -12981,7 +13028,7 @@
           }
         },
         "PRECOMPILES": {
-          "end_line": 193,
+          "end_line": 200,
           "line": 62,
           "value": {
             "dict": [
@@ -13233,6 +13280,19 @@
                 }
               ],
               [
+                "gamma",
+                {
+                  "constructor": "Precompile",
+                  "fields": {
+                    "abi_file": "gamma.json",
+                    "deprecated": false,
+                    "description": "Mint, hold, move, send and spend gamma and set services; read deposits, balances, spends and services.",
+                    "index": 2068,
+                    "name": "gamma"
+                  }
+                }
+              ],
+              [
                 "ed25519-verify",
                 {
                   "constructor": "Precompile",
@@ -13262,8 +13322,8 @@
           }
         },
         "STANDARD_PRECOMPILES": {
-          "end_line": 311,
-          "line": 299,
+          "end_line": 358,
+          "line": 346,
           "value": {
             "dict": [
               [
@@ -13314,12 +13374,13 @@
           }
         },
         "_RAO_PARAM_NAMES": {
-          "end_line": 260,
-          "line": 248,
+          "end_line": 280,
+          "line": 267,
           "value": {
             "frozenset": [
               "absoluteAmount",
               "alpha",
+              "alphaAmount",
               "amount",
               "amountRao",
               "decreaseAmount",
@@ -13335,10 +13396,10 @@
     "sdk/python/bittensor/executor.py": {
       "format": 1,
       "provenance": {
-        "blob": "d2ed00f7bbff3529efc57a847c92fad3901e1b35",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "f24193c1c46a39fccd2e4da834d28f2b40c85cd3",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/executor.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "_SHIELDED_FINALITY_RPC_RETRIES": {
@@ -13368,9 +13429,9 @@
       "format": 1,
       "provenance": {
         "blob": "63ba35b88b039dfe547b29f30561c90dec09967d",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/fee_filters.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "COLDKEY_FEE_WARNING": {
@@ -13494,9 +13555,9 @@
       "format": 1,
       "provenance": {
         "blob": "c9636176716f6b994c8f3127aebdb75928879d81",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/hyperparams.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "FIXED128_ONE": {
@@ -15048,9 +15109,9 @@
       "format": 1,
       "provenance": {
         "blob": "f45a39a4852703d52d91776ffbc216ed5b9a5dbd",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/_money.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "_FALLBACK_AMOUNT_UNITS": {
@@ -15253,9 +15314,9 @@
       "format": 1,
       "provenance": {
         "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/association.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "AssociateEvmKey.block_number": {
@@ -15345,9 +15406,9 @@
       "format": 1,
       "provenance": {
         "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/base.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "Intent.all_amount_fields": {
@@ -15395,9 +15456,9 @@
       "format": 1,
       "provenance": {
         "blob": "42465794f5f27077b356427dac8c46a16187f590",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/batch.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "Batch.intents": {
@@ -15432,9 +15493,9 @@
       "format": 1,
       "provenance": {
         "blob": "42392f29c930b80fc79c6c7d8a216a0ad01d5b93",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/children.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "DecreaseTake.hotkey_ss58": {
@@ -15643,9 +15704,9 @@
       "format": 1,
       "provenance": {
         "blob": "3b54511c6ff5e6ac7e9155cb676968007c901110",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "AnnounceColdkeySwap.hashed_descriptor": {
@@ -15793,9 +15854,9 @@
       "format": 1,
       "provenance": {
         "blob": "08fb440799bf16dbfb3552133512a7dfaa54db4c",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/collateral.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "AddCollateral.all_amount_fields": {
@@ -15914,9 +15975,9 @@
       "format": 1,
       "provenance": {
         "blob": "3de38f2c6c0b5fe7221891370905e51035d24289",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/commitments.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "SetChannelCommitment.channel": {
@@ -16095,9 +16156,9 @@
       "format": 1,
       "provenance": {
         "blob": "2ad3b7c537e42f77d421c2275ddf4893f1981506",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/crowdloan.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "ContributeCrowdloan.all_amount_fields": {
@@ -16467,68 +16528,68 @@
     "sdk/python/bittensor/intents/emission_weights.py": {
       "format": 1,
       "provenance": {
-        "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/emission_weights.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "SetSubnetEmissionWeights.gamma": {
-          "end_line": 138,
-          "line": 138,
+          "end_line": 140,
+          "line": 140,
           "value": {
             "dict": []
           }
         },
         "SetSubnetEmissionWeights.netuid": {
-          "end_line": 134,
-          "line": 134,
-          "value": {
-            "required": true
-          }
-        },
-        "SetSubnetEmissionWeights.op": {
-          "end_line": 128,
-          "line": 128,
-          "value": "set_subnet_emission_weights"
-        },
-        "SetSubnetEmissionWeights.origin": {
-          "end_line": 130,
-          "line": 130,
-          "value": "subnet_owner"
-        },
-        "SetSubnetEmissionWeights.renormalize": {
-          "end_line": 137,
-          "line": 137,
-          "value": false
-        },
-        "SetSubnetEmissionWeights.signer": {
-          "end_line": 129,
-          "line": 129,
-          "value": "coldkey"
-        },
-        "SetSubnetEmissionWeights.slots": {
-          "end_line": 135,
-          "line": 135,
-          "value": {
-            "required": true
-          }
-        },
-        "SetSubnetEmissionWeights.values": {
           "end_line": 136,
           "line": 136,
           "value": {
             "required": true
           }
         },
-        "SetSubnetEmissionWeights.verify": {
+        "SetSubnetEmissionWeights.op": {
+          "end_line": 130,
+          "line": 130,
+          "value": "set_subnet_emission_weights"
+        },
+        "SetSubnetEmissionWeights.origin": {
+          "end_line": 132,
+          "line": 132,
+          "value": "subnet_owner"
+        },
+        "SetSubnetEmissionWeights.renormalize": {
+          "end_line": 139,
+          "line": 139,
+          "value": false
+        },
+        "SetSubnetEmissionWeights.signer": {
           "end_line": 131,
           "line": 131,
+          "value": "coldkey"
+        },
+        "SetSubnetEmissionWeights.slots": {
+          "end_line": 137,
+          "line": 137,
+          "value": {
+            "required": true
+          }
+        },
+        "SetSubnetEmissionWeights.values": {
+          "end_line": 138,
+          "line": 138,
+          "value": {
+            "required": true
+          }
+        },
+        "SetSubnetEmissionWeights.verify": {
+          "end_line": 133,
+          "line": 133,
           "value": "subnet_emission_weights"
         },
         "SetSubnetEmissionWeights.wraps": {
-          "end_line": 132,
-          "line": 132,
+          "end_line": 134,
+          "line": 134,
           "value": {
             "tuple": [
               {
@@ -16546,9 +16607,9 @@
       "format": 1,
       "provenance": {
         "blob": "c6b3ea2027049a41c8ff00eba419637e0e3929bc",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/evm.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "EvmWithdraw.all_amount_fields": {
@@ -16649,39 +16710,39 @@
     "sdk/python/bittensor/intents/gamma.py": {
       "format": 1,
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "CloseGammaDeposit.hotkey_ss58": {
-          "end_line": 446,
-          "line": 446,
+          "end_line": 486,
+          "line": 486,
           "value": {
             "required": true
           }
         },
         "CloseGammaDeposit.netuid": {
-          "end_line": 445,
-          "line": 445,
+          "end_line": 485,
+          "line": 485,
           "value": {
             "required": true
           }
         },
         "CloseGammaDeposit.op": {
-          "end_line": 441,
-          "line": 441,
+          "end_line": 481,
+          "line": 481,
           "value": "close_gamma_deposit"
         },
         "CloseGammaDeposit.signer": {
-          "end_line": 442,
-          "line": 442,
+          "end_line": 482,
+          "line": 482,
           "value": "coldkey"
         },
         "CloseGammaDeposit.wraps": {
-          "end_line": 443,
-          "line": 443,
+          "end_line": 483,
+          "line": 483,
           "value": {
             "tuple": [
               {
@@ -16693,55 +16754,114 @@
             ]
           }
         },
+        "DepositGamma.all_amount_fields": {
+          "end_line": 635,
+          "line": 635,
+          "value": {
+            "tuple": [
+              "amount_gamma"
+            ]
+          }
+        },
+        "DepositGamma.amount_gamma": {
+          "end_line": 639,
+          "line": 639,
+          "value": {
+            "required": true
+          }
+        },
+        "DepositGamma.daily_spend_cap_gamma": {
+          "end_line": 642,
+          "line": 640,
+          "value": null
+        },
+        "DepositGamma.hotkey_ss58": {
+          "end_line": 638,
+          "line": 638,
+          "value": {
+            "required": true
+          }
+        },
+        "DepositGamma.netuid": {
+          "end_line": 637,
+          "line": 637,
+          "value": {
+            "required": true
+          }
+        },
+        "DepositGamma.op": {
+          "end_line": 632,
+          "line": 632,
+          "value": "deposit_gamma"
+        },
+        "DepositGamma.signer": {
+          "end_line": 633,
+          "line": 633,
+          "value": "coldkey"
+        },
+        "DepositGamma.wraps": {
+          "end_line": 634,
+          "line": 634,
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "deposit_gamma"
+                ]
+              }
+            ]
+          }
+        },
         "MintGamma.amount_tao": {
-          "end_line": 192,
-          "line": 192,
+          "end_line": 230,
+          "line": 230,
           "value": {
             "required": true
           }
         },
         "MintGamma.daily_spend_cap_gamma": {
-          "end_line": 198,
-          "line": 196,
+          "end_line": 236,
+          "line": 234,
           "value": null
         },
         "MintGamma.hotkey_ss58": {
-          "end_line": 191,
-          "line": 189,
+          "end_line": 229,
+          "line": 229,
           "value": {
             "required": true
           }
         },
         "MintGamma.mev_shield_default": {
-          "end_line": 186,
-          "line": 186,
+          "end_line": 226,
+          "line": 226,
           "value": true
         },
         "MintGamma.netuid": {
-          "end_line": 188,
-          "line": 188,
+          "end_line": 228,
+          "line": 228,
           "value": {
             "required": true
           }
         },
         "MintGamma.op": {
-          "end_line": 183,
-          "line": 183,
+          "end_line": 223,
+          "line": 223,
           "value": "mint_gamma"
         },
         "MintGamma.rate_tolerance": {
-          "end_line": 195,
-          "line": 193,
+          "end_line": 233,
+          "line": 231,
           "value": 0.05
         },
         "MintGamma.signer": {
-          "end_line": 184,
-          "line": 184,
+          "end_line": 224,
+          "line": 224,
           "value": "coldkey"
         },
         "MintGamma.wraps": {
-          "end_line": 185,
-          "line": 185,
+          "end_line": 225,
+          "line": 225,
           "value": {
             "tuple": [
               {
@@ -16754,8 +16874,8 @@
           }
         },
         "MintGammaWithStake.all_amount_fields": {
-          "end_line": 255,
-          "line": 255,
+          "end_line": 293,
+          "line": 293,
           "value": {
             "tuple": [
               "amount_alpha"
@@ -16763,56 +16883,56 @@
           }
         },
         "MintGammaWithStake.amount_alpha": {
-          "end_line": 261,
-          "line": 261,
+          "end_line": 297,
+          "line": 297,
           "value": {
             "required": true
           }
         },
         "MintGammaWithStake.daily_spend_cap_gamma": {
-          "end_line": 268,
-          "line": 266,
+          "end_line": 304,
+          "line": 302,
           "value": null
         },
         "MintGammaWithStake.hotkey_ss58": {
-          "end_line": 260,
-          "line": 258,
+          "end_line": 296,
+          "line": 296,
           "value": {
             "required": true
           }
         },
         "MintGammaWithStake.netuid": {
-          "end_line": 257,
-          "line": 257,
+          "end_line": 295,
+          "line": 295,
           "value": {
             "required": true
           }
         },
         "MintGammaWithStake.op": {
-          "end_line": 252,
-          "line": 252,
+          "end_line": 290,
+          "line": 290,
           "value": "mint_gamma_with_stake"
         },
         "MintGammaWithStake.origin_hotkey_ss58": {
-          "end_line": 262,
-          "line": 262,
+          "end_line": 298,
+          "line": 298,
           "value": {
             "required": true
           }
         },
         "MintGammaWithStake.rate_tolerance": {
-          "end_line": 265,
-          "line": 263,
+          "end_line": 301,
+          "line": 299,
           "value": 0.05
         },
         "MintGammaWithStake.signer": {
-          "end_line": 253,
-          "line": 253,
+          "end_line": 291,
+          "line": 291,
           "value": "coldkey"
         },
         "MintGammaWithStake.wraps": {
-          "end_line": 254,
-          "line": 254,
+          "end_line": 292,
+          "line": 292,
           "value": {
             "tuple": [
               {
@@ -16825,8 +16945,8 @@
           }
         },
         "MoveGamma.all_amount_fields": {
-          "end_line": 349,
-          "line": 349,
+          "end_line": 386,
+          "line": 386,
           "value": {
             "tuple": [
               "amount_gamma"
@@ -16834,46 +16954,46 @@
           }
         },
         "MoveGamma.amount_gamma": {
-          "end_line": 354,
-          "line": 354,
+          "end_line": 391,
+          "line": 391,
           "value": {
             "required": true
           }
         },
         "MoveGamma.destination_hotkey_ss58": {
-          "end_line": 353,
-          "line": 353,
+          "end_line": 390,
+          "line": 390,
           "value": {
             "required": true
           }
         },
         "MoveGamma.netuid": {
-          "end_line": 351,
-          "line": 351,
+          "end_line": 388,
+          "line": 388,
           "value": {
             "required": true
           }
         },
         "MoveGamma.op": {
-          "end_line": 346,
-          "line": 346,
+          "end_line": 383,
+          "line": 383,
           "value": "move_gamma"
         },
         "MoveGamma.origin_hotkey_ss58": {
-          "end_line": 352,
-          "line": 352,
+          "end_line": 389,
+          "line": 389,
           "value": {
             "required": true
           }
         },
         "MoveGamma.signer": {
-          "end_line": 347,
-          "line": 347,
+          "end_line": 384,
+          "line": 384,
           "value": "coldkey"
         },
         "MoveGamma.wraps": {
-          "end_line": 348,
-          "line": 348,
+          "end_line": 385,
+          "line": 385,
           "value": {
             "tuple": [
               {
@@ -16886,42 +17006,42 @@
           }
         },
         "SetGammaDepositDailySpendCap.daily_spend_cap_gamma": {
-          "end_line": 487,
-          "line": 484,
+          "end_line": 527,
+          "line": 524,
           "value": null
         },
         "SetGammaDepositDailySpendCap.hotkey_ss58": {
-          "end_line": 483,
-          "line": 483,
+          "end_line": 523,
+          "line": 523,
           "value": {
             "required": true
           }
         },
         "SetGammaDepositDailySpendCap.netuid": {
-          "end_line": 482,
-          "line": 482,
+          "end_line": 522,
+          "line": 522,
           "value": {
             "required": true
           }
         },
         "SetGammaDepositDailySpendCap.op": {
-          "end_line": 478,
-          "line": 478,
+          "end_line": 518,
+          "line": 518,
           "value": "set_gamma_deposit_daily_spend_cap"
         },
         "SetGammaDepositDailySpendCap.remove_cap": {
-          "end_line": 488,
-          "line": 488,
+          "end_line": 528,
+          "line": 528,
           "value": false
         },
         "SetGammaDepositDailySpendCap.signer": {
-          "end_line": 479,
-          "line": 479,
+          "end_line": 519,
+          "line": 519,
           "value": "coldkey"
         },
         "SetGammaDepositDailySpendCap.wraps": {
-          "end_line": 480,
-          "line": 480,
+          "end_line": 520,
+          "line": 520,
           "value": {
             "tuple": [
               {
@@ -16934,45 +17054,154 @@
           }
         },
         "SpendGamma.amount_gamma": {
-          "end_line": 537,
-          "line": 537,
+          "end_line": 577,
+          "line": 577,
           "value": {
             "required": true
           }
         },
         "SpendGamma.netuid": {
-          "end_line": 535,
-          "line": 535,
+          "end_line": 575,
+          "line": 575,
           "value": {
             "required": true
           }
         },
         "SpendGamma.op": {
-          "end_line": 531,
-          "line": 531,
+          "end_line": 571,
+          "line": 571,
           "value": "spend_gamma"
         },
         "SpendGamma.service_hotkey_ss58": {
-          "end_line": 536,
-          "line": 536,
+          "end_line": 576,
+          "line": 576,
           "value": {
             "required": true
           }
         },
         "SpendGamma.signer": {
-          "end_line": 532,
-          "line": 532,
+          "end_line": 572,
+          "line": 572,
           "value": "hotkey"
         },
         "SpendGamma.wraps": {
-          "end_line": 533,
-          "line": 533,
+          "end_line": 573,
+          "line": 573,
           "value": {
             "tuple": [
               {
                 "tuple": [
                   "SubtensorModule",
                   "spend_gamma"
+                ]
+              }
+            ]
+          }
+        },
+        "TransferGamma.amount_gamma": {
+          "end_line": 774,
+          "line": 774,
+          "value": {
+            "required": true
+          }
+        },
+        "TransferGamma.dest_coldkey_ss58": {
+          "end_line": 773,
+          "line": 773,
+          "value": {
+            "required": true
+          }
+        },
+        "TransferGamma.destination_hotkey_ss58": {
+          "end_line": 786,
+          "line": 779,
+          "value": null
+        },
+        "TransferGamma.netuid": {
+          "end_line": 772,
+          "line": 772,
+          "value": {
+            "required": true
+          }
+        },
+        "TransferGamma.op": {
+          "end_line": 768,
+          "line": 768,
+          "value": "transfer_gamma"
+        },
+        "TransferGamma.origin_hotkey_ss58": {
+          "end_line": 778,
+          "line": 775,
+          "value": null
+        },
+        "TransferGamma.signer": {
+          "end_line": 769,
+          "line": 769,
+          "value": "coldkey"
+        },
+        "TransferGamma.wraps": {
+          "end_line": 770,
+          "line": 770,
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "transfer_gamma"
+                ]
+              }
+            ]
+          }
+        },
+        "WithdrawGamma.all_amount_fields": {
+          "end_line": 708,
+          "line": 708,
+          "value": {
+            "tuple": [
+              "amount_gamma"
+            ]
+          }
+        },
+        "WithdrawGamma.amount_gamma": {
+          "end_line": 712,
+          "line": 712,
+          "value": {
+            "required": true
+          }
+        },
+        "WithdrawGamma.hotkey_ss58": {
+          "end_line": 711,
+          "line": 711,
+          "value": {
+            "required": true
+          }
+        },
+        "WithdrawGamma.netuid": {
+          "end_line": 710,
+          "line": 710,
+          "value": {
+            "required": true
+          }
+        },
+        "WithdrawGamma.op": {
+          "end_line": 705,
+          "line": 705,
+          "value": "withdraw_gamma"
+        },
+        "WithdrawGamma.signer": {
+          "end_line": 706,
+          "line": 706,
+          "value": "coldkey"
+        },
+        "WithdrawGamma.wraps": {
+          "end_line": 707,
+          "line": 707,
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "withdraw_gamma"
                 ]
               }
             ]
@@ -16984,9 +17213,9 @@
       "format": 1,
       "provenance": {
         "blob": "a9a51e94cfd06df43f313ab99680029881fdc15e",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/governance.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "SetMechanismCount.mechanism_count": {
@@ -17225,9 +17454,9 @@
       "format": 1,
       "provenance": {
         "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/hyperparameters.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "OWNER_HYPERPARAMETERS": {
@@ -17818,9 +18047,9 @@
       "format": 1,
       "provenance": {
         "blob": "a4a2167fcbb2db93d649935c32705e5d6612b1e9",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/identity.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "SetIdentity.additional": {
@@ -17968,9 +18197,9 @@
       "format": 1,
       "provenance": {
         "blob": "c1bf79b7bb6a5ebcec925010679de8b87f700115",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/leasing.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "RegisterLeasedNetwork.emissions_share": {
@@ -18051,9 +18280,9 @@
       "format": 1,
       "provenance": {
         "blob": "9a3d299c1f5938a89bf37e27162279c8e9222329",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/limit_orders.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "AuthorizeOrder.op": {
@@ -18184,9 +18413,9 @@
       "format": 1,
       "provenance": {
         "blob": "05c03b46d80f556a6bbc08b963f15248e69c19d2",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/lock.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "LockStake.all_amount_fields": {
@@ -18354,9 +18583,9 @@
       "format": 1,
       "provenance": {
         "blob": "70dd6b22c6ee4788fa96e628eb33eff586dcc22a",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/multisig.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "MultisigApprove.account_mode": {
@@ -18645,9 +18874,9 @@
       "format": 1,
       "provenance": {
         "blob": "781f7a8f14261edc31e4ef11f248cbcec7cbb997",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/proxy.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "AddProxy.delay": {
@@ -19112,9 +19341,9 @@
       "format": 1,
       "provenance": {
         "blob": "e62eddabebc67c5a857c1052789d42eea0740a0d",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/registration.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "BurnedRegister.hotkey_ss58": {
@@ -19453,9 +19682,9 @@
       "format": 1,
       "provenance": {
         "blob": "90293d19d3b80a8e195262916b22ab9f4769240d",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/root.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "SetRootClaimThreshold.op": {
@@ -19619,9 +19848,9 @@
       "format": 1,
       "provenance": {
         "blob": "df6efb9d7c7ae962370056e6a01f0450e601c61c",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/serving.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "ResetAxon.netuid": {
@@ -19871,9 +20100,9 @@
       "format": 1,
       "provenance": {
         "blob": "e39920564c6dfa0ce054d9893681dd8cc229ccaf",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/staking.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "AddStake.all_amount_fields": {
@@ -20909,9 +21138,9 @@
       "format": 1,
       "provenance": {
         "blob": "89321c66fae0860b180ba4aef88d888aa158e48f",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/transfer.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "Transfer.all_amount_fields": {
@@ -21030,9 +21259,9 @@
       "format": 1,
       "provenance": {
         "blob": "9ba54a8a1829b32a83deae27a6a2f56c527b0a41",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/intents/weights.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "CommitWeightHash.commit_hash": {
@@ -21371,9 +21600,9 @@
       "format": 1,
       "provenance": {
         "blob": "bf3a458ee60e9e6b1986d4a39574242ee04d3dd3",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/multisig.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "_FEE_ALLOWANCE_RAO": {
@@ -21386,10 +21615,10 @@
     "sdk/python/bittensor/result.py": {
       "format": 1,
       "provenance": {
-        "blob": "e07f33c7287a3472e6b4dd9ff56ddb74566648a9",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "3ec9b7f556fbf7c65826bd1360a27ec083177c33",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/bittensor/result.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "EXPLANATIONS": {
@@ -21563,8 +21792,8 @@
           }
         },
         "_HELP_OVERRIDES": {
-          "end_line": 501,
-          "line": 496,
+          "end_line": 526,
+          "line": 521,
           "value": {
             "tuple": [
               {
@@ -21577,7 +21806,7 @@
           }
         },
         "_NAME_HELP_OVERRIDES": {
-          "end_line": 494,
+          "end_line": 519,
           "line": 308,
           "value": {
             "dict": [
@@ -21587,11 +21816,15 @@
               ],
               [
                 "ColdkeySwapAnnounced",
-                "this coldkey has a pending swap announcement that blocks transfers and most other calls; check with `btcli wallet swap-check`, then finish with `btcli wallet swap-coldkey` or clear via `btcli tx clear-coldkey-swap-announcement`"
+                "this coldkey has a pending swap announcement that blocks transfers and most other calls; check with `btcli wallet swap-check`, then finish with `btcli wallet swap-coldkey` or clear via `btcli tx clear-coldkey-swap-announcement`; a gamma transfer that would open a deposit for a receiver with such a swap fails the same way: send to its balance or an open deposit"
               ],
               [
                 "ColdkeySwapDisputed",
-                "this coldkey's pending swap is under dispute, so all calls are frozen until root resolves it; check with `btcli wallet swap-check`"
+                "this coldkey's pending swap is under dispute, so all calls are frozen until root resolves it; check with `btcli wallet swap-check`; a gamma transfer that would open a deposit for a receiver with such a swap fails the same way: send to its balance or an open deposit"
+              ],
+              [
+                "ColdkeySwapDestinationReserved",
+                "the account is reserved as the destination of a pending coldkey swap, so it cannot be registered as a hotkey or named by another swap until that swap is executed or cleared or the reservation expires; wait, have that account free it with `btcli tx release-own-coldkey-swap-destination-reservation`, or choose another account; a gamma transfer that would open a deposit for a reserved receiver fails the same way: send to its balance or an open deposit"
               ],
               [
                 "ColdkeySwapTooEarly",
@@ -21631,11 +21864,11 @@
               ],
               [
                 "AmountTooLow",
-                "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend or move at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price"
+                "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend, move, deposit, withdraw or transfer at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price; a gamma move, deposit, withdrawal or transfer takes all of its source or leaves at least 0.1 gamma"
               ],
               [
                 "NonAssociatedColdKey",
-                "sign with the coldkey that owns the hotkey (`btcli wallet registrations`) or its gamma deposit (`btcli gamma show`)"
+                "sign with the coldkey that owns the hotkey (`btcli wallet registrations`) or its gamma deposit (`btcli gamma show`); a gamma transfer whose destination hotkey holds another coldkey's deposit, or holds none and is another coldkey's hotkey, fails the same way: send to the receiver's balance or one of its deposits"
               ],
               [
                 "TaoUsdPriceUnavailable",
@@ -21643,15 +21876,19 @@
               ],
               [
                 "GammaDepositNotEmpty",
-                "move the balance out with `btcli gamma move --amount-gamma all`, which closes the deposit, or close it once its hotkey has spent it"
+                "move the balance out with `btcli gamma move --amount-gamma all` or `btcli gamma withdraw --all`, which closes the deposit, or close it once its hotkey has spent it"
               ],
               [
                 "GammaDepositDailySpendCapMismatch",
-                "the deposit already has another daily spend cap (`btcli gamma show`); mint without `--daily-spend-cap-gamma`, or change it with `btcli gamma set-cap` first"
+                "the deposit already has another daily spend cap (`btcli gamma show`); mint or deposit without `--daily-spend-cap-gamma`, or change it with `btcli gamma set-cap` first; a move into a deposit with a looser cap fails the same way: withdraw the gamma with `btcli gamma withdraw` and deposit it, or tighten that deposit's cap first"
               ],
               [
                 "TooManyGammaDeposits",
-                "move gamma into an existing deposit with `btcli gamma move`, or close an empty one with `btcli gamma close`"
+                "move gamma into an existing deposit with `btcli gamma move`, or close an empty one with `btcli gamma close`; a gamma transfer that would open a deposit for a receiver at its limit fails the same way: send to its balance or an open deposit; so does a coldkey swap whose two coldkeys hold more than 64 deposits on one subnet between them, until some are withdrawn or closed"
+              ],
+              [
+                "InsufficientGammaBalance",
+                "lower the amount to what the gamma deposit or the coldkey's gamma balance holds; check with `btcli gamma list`"
               ],
               [
                 "StakeAmountTooLow",
@@ -21884,9 +22121,9 @@
       "format": 1,
       "provenance": {
         "blob": "39dd20bcf8f0aeb65b47ed4fb4f29be9f67b9b59",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/codegen/check.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "COVERED_PALLETS": {
@@ -22177,10 +22414,10 @@
     "sdk/python/tests/harness/fake_substrate.py": {
       "format": 1,
       "provenance": {
-        "blob": "37df982b736d60c3d80376117d1dd93a1f86fa99",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "099c4eabc85f95d6277f65d7c6457d71d316847a",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/tests/harness/fake_substrate.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "DEFAULT_CONSTANTS": {
@@ -22587,10 +22824,10 @@
     "sdk/python/tests/harness/samples.py": {
       "format": 1,
       "provenance": {
-        "blob": "c94a9b38a90f3e60185c9795f551b111c2a05777",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "9012c6bbdd17a49ab6282c7f172079d2a1cd9cef",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/tests/harness/samples.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "ALICE": {
@@ -22614,7 +22851,7 @@
           "value": "5CS3j9wEaMEt5tpEkF17ZVY8DCkLjrmkj3LxGnKzodS4ccoM"
         },
         "INTENT_SAMPLES": {
-          "end_line": 435,
+          "end_line": 444,
           "line": 65,
           "value": {
             "dict": [
@@ -24007,6 +24244,67 @@
                 }
               ],
               [
+                "deposit_gamma",
+                {
+                  "dict": [
+                    [
+                      "netuid",
+                      1
+                    ],
+                    [
+                      "hotkey_ss58",
+                      "5G6Fyo6U2fDhJXDJGp4Dr6XViVCdPcryiyLBDsusguSRcYvJ"
+                    ],
+                    [
+                      "amount_gamma",
+                      0.5
+                    ]
+                  ]
+                }
+              ],
+              [
+                "withdraw_gamma",
+                {
+                  "dict": [
+                    [
+                      "netuid",
+                      1
+                    ],
+                    [
+                      "hotkey_ss58",
+                      "5G6Fyo6U2fDhJXDJGp4Dr6XViVCdPcryiyLBDsusguSRcYvJ"
+                    ],
+                    [
+                      "amount_gamma",
+                      "all"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "transfer_gamma",
+                {
+                  "dict": [
+                    [
+                      "netuid",
+                      1
+                    ],
+                    [
+                      "dest_coldkey_ss58",
+                      "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
+                    ],
+                    [
+                      "amount_gamma",
+                      0.5
+                    ],
+                    [
+                      "origin_hotkey_ss58",
+                      "5G6Fyo6U2fDhJXDJGp4Dr6XViVCdPcryiyLBDsusguSRcYvJ"
+                    ]
+                  ]
+                }
+              ],
+              [
                 "create_crowdloan",
                 {
                   "dict": [
@@ -24745,8 +25043,8 @@
           }
         },
         "READ_SAMPLES": {
-          "end_line": 398,
-          "line": 280,
+          "end_line": 407,
+          "line": 288,
           "value": {
             "dict": [
               [
@@ -25029,6 +25327,17 @@
               ],
               [
                 "gamma_deposits",
+                {
+                  "dict": [
+                    [
+                      "coldkey_ss58",
+                      "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "gamma_balances",
                 {
                   "dict": [
                     [
@@ -26070,9 +26379,9 @@
       "format": 1,
       "provenance": {
         "blob": "0705e3c90e593202712a08d9ec9ed21a82d622a3",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/tests/unit/test_cli_null_pruning.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "test_invalid_requests_never_submit.parametrize": {
@@ -26347,9 +26656,9 @@
       "format": 1,
       "provenance": {
         "blob": "47ecc619720512a599ed8107f947f2dbee7d71f8",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
         "path": "sdk/python/tests/unit/test_rpc.py",
-        "tag": "v497"
+        "tag": "v498"
       },
       "values": {
         "test_provider_defined_code_without_policy_contract_is_not_terminal.parametrize": {

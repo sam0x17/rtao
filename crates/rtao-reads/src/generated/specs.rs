@@ -168,7 +168,7 @@ pub struct ReadSpec {
     pub pinning: Pinning,
 }
 /// Every read's complete authenticated metadata, in catalog order.
-pub static READ_SPECS: [ReadSpec; 117] = [
+pub static READ_SPECS: [ReadSpec; 118] = [
     ReadSpec {
         name: "accepts_locked_alpha",
         summary: "Whether a coldkey accepts incoming locked alpha transfers.",
@@ -1199,6 +1199,29 @@ pub static READ_SPECS: [ReadSpec; 117] = [
             kind: HitKind::Constant,
             container: "Balances",
             name: "ExistentialDeposit",
+        }],
+        render: None,
+        pinning: Pinning::Single,
+    },
+    ReadSpec {
+        name: "gamma_balances",
+        summary: "The gamma a coldkey holds on no hotkey, on every subnet where it holds some.",
+        description: "The gamma a coldkey holds on no hotkey, on every subnet where it holds some.\n\nEach has its `netuid` and `balance_gamma` as an exact decimal string. A balance is sent\nwith `transfer_gamma` and spent once moved to a deposit with `deposit_gamma`. A runtime\nbefore 498 holds none.",
+        params: &[ParamSpec {
+            name: "coldkey_ss58",
+            json_type: JsonType::String,
+            doc: "Coldkey holding the balances.",
+            required: false,
+            default: None,
+            own_key: true,
+        }],
+        category: Category::Gamma,
+        namespace: "gamma",
+        docs_url: "/docs/query/gamma-balances",
+        hits: &[Hit {
+            kind: HitKind::RuntimeApi,
+            container: "GammaRuntimeApi",
+            name: "get_gamma_balances",
         }],
         render: None,
         pinning: Pinning::Single,
@@ -3008,6 +3031,11 @@ pub static READ_SPECS: [ReadSpec; 117] = [
                 kind: HitKind::RuntimeApi,
                 container: "SubnetInfoRuntimeApi",
                 name: "get_subnet_emission_weights",
+            },
+            Hit {
+                kind: HitKind::RuntimeApi,
+                container: "SubnetInfoRuntimeApi",
+                name: "get_subnet_emission_weights_v2",
             },
             Hit {
                 kind: HitKind::Storage,
