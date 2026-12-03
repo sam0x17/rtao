@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "b4147c6e5e237a9733e5c2f2d2115d7509c42bf9c77ef04384c1a35f08a810bd",
-    "tag": "v497"
+    "sha256": "d5d8377cf7406e4397ff931f3fe36f13113de24b711e8cea01899c2a7e23e07b",
+    "tag": "v498"
   },
   "format": 1,
   "intents": [
@@ -913,12 +913,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 18596,
-            "end_line": 445,
-            "line": 445,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 20319,
+            "end_line": 485,
+            "line": 485,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 18532
+            "start_byte": 20255
           },
           "required": true
         },
@@ -931,24 +931,24 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 18676,
-            "end_line": 446,
-            "line": 446,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 20399,
+            "end_line": 486,
+            "line": 486,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 18601
+            "start_byte": 20324
           },
           "required": true
         }
       ],
       "name": "close_gamma_deposit",
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "end_byte": 19507,
-        "end_line": 464,
-        "line": 435,
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 21230,
+        "end_line": 504,
+        "line": 475,
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "start_byte": 18240
+        "start_byte": 19963
       },
       "python_class": "CloseGammaDeposit"
     },
@@ -1503,6 +1503,92 @@
         "start_byte": 7014
       },
       "python_class": "DecreaseTake"
+    },
+    {
+      "fields": [
+        {
+          "annotation": "int",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "netuid",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26740,
+            "end_line": 637,
+            "line": 637,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26660
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "hotkey_ss58",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26823,
+            "end_line": 638,
+            "line": 638,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26745
+          },
+          "required": true
+        },
+        {
+          "annotation": "Money",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "amount_gamma",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26890,
+            "end_line": 639,
+            "line": 639,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26828
+          },
+          "required": true
+        },
+        {
+          "annotation": "Optional[Money]",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": null
+          },
+          "name": "daily_spend_cap_gamma",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 27010,
+            "end_line": 642,
+            "line": 640,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26895
+          },
+          "required": false
+        }
+      ],
+      "name": "deposit_gamma",
+      "provenance": {
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 29339,
+        "end_line": 691,
+        "line": 621,
+        "path": "sdk/python/bittensor/intents/gamma.py",
+        "start_byte": 25976
+      },
+      "python_class": "DepositGamma"
     },
     {
       "fields": [],
@@ -2208,12 +2294,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7391,
-            "end_line": 188,
-            "line": 188,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 8940,
+            "end_line": 228,
+            "line": 228,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7309
+            "start_byte": 8858
           },
           "required": true
         },
@@ -2226,12 +2312,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7522,
-            "end_line": 191,
-            "line": 189,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 9006,
+            "end_line": 229,
+            "line": 229,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7396
+            "start_byte": 8945
           },
           "required": true
         },
@@ -2244,12 +2330,12 @@
           },
           "name": "amount_tao",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7617,
-            "end_line": 192,
-            "line": 192,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 9101,
+            "end_line": 230,
+            "line": 230,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7527
+            "start_byte": 9011
           },
           "required": true
         },
@@ -2262,12 +2348,12 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7737,
-            "end_line": 195,
-            "line": 193,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 9221,
+            "end_line": 233,
+            "line": 231,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7622
+            "start_byte": 9106
           },
           "required": false
         },
@@ -2280,24 +2366,24 @@
           },
           "name": "daily_spend_cap_gamma",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7857,
-            "end_line": 198,
-            "line": 196,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 9341,
+            "end_line": 236,
+            "line": 234,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7742
+            "start_byte": 9226
           },
           "required": false
         }
       ],
       "name": "mint_gamma",
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "end_byte": 9332,
-        "end_line": 235,
-        "line": 164,
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 10816,
+        "end_line": 273,
+        "line": 204,
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "start_byte": 6103
+        "start_byte": 7661
       },
       "python_class": "MintGamma"
     },
@@ -2312,12 +2398,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10247,
-            "end_line": 257,
-            "line": 257,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11722,
+            "end_line": 295,
+            "line": 295,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10178
+            "start_byte": 11653
           },
           "required": true
         },
@@ -2330,12 +2416,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10378,
-            "end_line": 260,
-            "line": 258,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11788,
+            "end_line": 296,
+            "line": 296,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10252
+            "start_byte": 11727
           },
           "required": true
         },
@@ -2348,12 +2434,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10455,
-            "end_line": 261,
-            "line": 261,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11865,
+            "end_line": 297,
+            "line": 297,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10383
+            "start_byte": 11793
           },
           "required": true
         },
@@ -2366,12 +2452,12 @@
           },
           "name": "origin_hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10529,
-            "end_line": 262,
-            "line": 262,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11939,
+            "end_line": 298,
+            "line": 298,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10460
+            "start_byte": 11870
           },
           "required": true
         },
@@ -2384,12 +2470,12 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10649,
-            "end_line": 265,
-            "line": 263,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 12059,
+            "end_line": 301,
+            "line": 299,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10534
+            "start_byte": 11944
           },
           "required": false
         },
@@ -2402,24 +2488,24 @@
           },
           "name": "daily_spend_cap_gamma",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10769,
-            "end_line": 268,
-            "line": 266,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 12179,
+            "end_line": 304,
+            "line": 302,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10654
+            "start_byte": 12064
           },
           "required": false
         }
       ],
       "name": "mint_gamma_with_stake",
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "end_byte": 13694,
-        "end_line": 331,
-        "line": 240,
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 15104,
+        "end_line": 367,
+        "line": 278,
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "start_byte": 9356
+        "start_byte": 10840
       },
       "python_class": "MintGammaWithStake"
     },
@@ -2434,12 +2520,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14402,
-            "end_line": 351,
-            "line": 351,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 15880,
+            "end_line": 388,
+            "line": 388,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14336
+            "start_byte": 15814
           },
           "required": true
         },
@@ -2452,12 +2538,12 @@
           },
           "name": "origin_hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14494,
-            "end_line": 352,
-            "line": 352,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 15972,
+            "end_line": 389,
+            "line": 389,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14407
+            "start_byte": 15885
           },
           "required": true
         },
@@ -2470,12 +2556,12 @@
           },
           "name": "destination_hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14589,
-            "end_line": 353,
-            "line": 353,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 16067,
+            "end_line": 390,
+            "line": 390,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14499
+            "start_byte": 15977
           },
           "required": true
         },
@@ -2488,24 +2574,24 @@
           },
           "name": "amount_gamma",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14656,
-            "end_line": 354,
-            "line": 354,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 16134,
+            "end_line": 391,
+            "line": 391,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14594
+            "start_byte": 16072
           },
           "required": true
         }
       ],
       "name": "move_gamma",
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "end_byte": 18216,
-        "end_line": 430,
-        "line": 336,
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 19939,
+        "end_line": 470,
+        "line": 372,
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "start_byte": 13718
+        "start_byte": 15128
       },
       "python_class": "MoveGamma"
     },
@@ -5009,12 +5095,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 20132,
-            "end_line": 482,
-            "line": 482,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 21855,
+            "end_line": 522,
+            "line": 522,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 20068
+            "start_byte": 21791
           },
           "required": true
         },
@@ -5027,12 +5113,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 20206,
-            "end_line": 483,
-            "line": 483,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 21929,
+            "end_line": 523,
+            "line": 523,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 20137
+            "start_byte": 21860
           },
           "required": true
         },
@@ -5045,12 +5131,12 @@
           },
           "name": "daily_spend_cap_gamma",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 20384,
-            "end_line": 487,
-            "line": 484,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 22107,
+            "end_line": 527,
+            "line": 524,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 20211
+            "start_byte": 21934
           },
           "required": false
         },
@@ -5063,24 +5149,24 @@
           },
           "name": "remove_cap",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 20466,
-            "end_line": 488,
-            "line": 488,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 22189,
+            "end_line": 528,
+            "line": 528,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 20389
+            "start_byte": 22112
           },
           "required": false
         }
       ],
       "name": "set_gamma_deposit_daily_spend_cap",
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "end_byte": 21633,
-        "end_line": 516,
-        "line": 469,
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 23356,
+        "end_line": 556,
+        "line": 509,
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "start_byte": 19531
+        "start_byte": 21254
       },
       "python_class": "SetGammaDepositDailySpendCap"
     },
@@ -5753,12 +5839,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5913,
-            "end_line": 134,
-            "line": 134,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 5994,
+            "end_line": 136,
+            "line": 136,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5821
+            "start_byte": 5902
           },
           "required": true
         },
@@ -5771,12 +5857,12 @@
           },
           "name": "slots",
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5979,
-            "end_line": 135,
-            "line": 135,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 6060,
+            "end_line": 137,
+            "line": 137,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5918
+            "start_byte": 5999
           },
           "required": true
         },
@@ -5789,12 +5875,12 @@
           },
           "name": "values",
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 6055,
-            "end_line": 136,
-            "line": 136,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 6136,
+            "end_line": 138,
+            "line": 138,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5984
+            "start_byte": 6065
           },
           "required": true
         },
@@ -5807,12 +5893,12 @@
           },
           "name": "renormalize",
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 6137,
-            "end_line": 137,
-            "line": 137,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 6218,
+            "end_line": 139,
+            "line": 139,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 6060
+            "start_byte": 6141
           },
           "required": false
         },
@@ -5827,24 +5913,24 @@
           },
           "name": "gamma",
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 6214,
-            "end_line": 138,
-            "line": 138,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 6295,
+            "end_line": 140,
+            "line": 140,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 6142
+            "start_byte": 6223
           },
           "required": false
         }
       ],
       "name": "set_subnet_emission_weights",
       "provenance": {
-        "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-        "end_byte": 16848,
-        "end_line": 362,
-        "line": 108,
+        "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+        "end_byte": 17123,
+        "end_line": 367,
+        "line": 110,
         "path": "sdk/python/bittensor/intents/emission_weights.py",
-        "start_byte": 4398
+        "start_byte": 4479
       },
       "python_class": "SetSubnetEmissionWeights"
     },
@@ -6275,12 +6361,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 22342,
-            "end_line": 535,
-            "line": 535,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 24065,
+            "end_line": 575,
+            "line": 575,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 22262
+            "start_byte": 23985
           },
           "required": true
         },
@@ -6293,12 +6379,12 @@
           },
           "name": "service_hotkey_ss58",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 22433,
-            "end_line": 536,
-            "line": 536,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 24156,
+            "end_line": 576,
+            "line": 576,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 22347
+            "start_byte": 24070
           },
           "required": true
         },
@@ -6311,24 +6397,24 @@
           },
           "name": "amount_gamma",
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 22500,
-            "end_line": 537,
-            "line": 537,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 24223,
+            "end_line": 577,
+            "line": 577,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 22438
+            "start_byte": 24161
           },
           "required": true
         }
       ],
       "name": "spend_gamma",
       "provenance": {
-        "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-        "end_byte": 24229,
-        "end_line": 576,
-        "line": 521,
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 25952,
+        "end_line": 616,
+        "line": 561,
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "start_byte": 21657
+        "start_byte": 23380
       },
       "python_class": "SpendGamma"
     },
@@ -7101,6 +7187,110 @@
     {
       "fields": [
         {
+          "annotation": "int",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "netuid",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 32861,
+            "end_line": 772,
+            "line": 772,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 32799
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "dest_coldkey_ss58",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 32947,
+            "end_line": 773,
+            "line": 773,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 32866
+          },
+          "required": true
+        },
+        {
+          "annotation": "Money",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "amount_gamma",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 33013,
+            "end_line": 774,
+            "line": 774,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 32952
+          },
+          "required": true
+        },
+        {
+          "annotation": "Optional[str]",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": null
+          },
+          "name": "origin_hotkey_ss58",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 33187,
+            "end_line": 778,
+            "line": 775,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 33018
+          },
+          "required": false
+        },
+        {
+          "annotation": "Optional[str]",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": null
+          },
+          "name": "destination_hotkey_ss58",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 33541,
+            "end_line": 786,
+            "line": 779,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 33192
+          },
+          "required": false
+        }
+      ],
+      "name": "transfer_gamma",
+      "provenance": {
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 37090,
+        "end_line": 858,
+        "line": 756,
+        "path": "sdk/python/bittensor/intents/gamma.py",
+        "start_byte": 32071
+      },
+      "python_class": "TransferGamma"
+    },
+    {
+      "fields": [
+        {
           "annotation": "str",
           "default": {
             "factory": false,
@@ -7633,10 +7823,78 @@
         "start_byte": 10501
       },
       "python_class": "WithdrawCrowdloan"
+    },
+    {
+      "fields": [
+        {
+          "annotation": "int",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "netuid",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 29999,
+            "end_line": 710,
+            "line": 710,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 29919
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "hotkey_ss58",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 30088,
+            "end_line": 711,
+            "line": 711,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 30004
+          },
+          "required": true
+        },
+        {
+          "annotation": "Money",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "amount_gamma",
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 30159,
+            "end_line": 712,
+            "line": 712,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 30093
+          },
+          "required": true
+        }
+      ],
+      "name": "withdraw_gamma",
+      "provenance": {
+        "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+        "end_byte": 32047,
+        "end_line": 751,
+        "line": 696,
+        "path": "sdk/python/bittensor/intents/gamma.py",
+        "start_byte": 29363
+      },
+      "python_class": "WithdrawGamma"
     }
   ],
   "parity": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
-    "tag": "v497"
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "tag": "v498"
   }
 }

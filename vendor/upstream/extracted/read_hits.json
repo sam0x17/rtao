@@ -1,8 +1,8 @@
 {
   "format": 1,
   "parity": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
-    "tag": "v497"
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "tag": "v498"
   },
   "reads": [
     {
@@ -334,9 +334,9 @@
       "name": "burn",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -526,9 +526,9 @@
       "name": "commit_reveal_enabled",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -812,6 +812,26 @@
     },
     {
       "helpers": [
+        "gamma_balances"
+      ],
+      "hits": [
+        {
+          "container": "GammaRuntimeApi",
+          "kind": "runtime",
+          "name": "get_gamma_balances"
+        }
+      ],
+      "name": "gamma_balances",
+      "pinning": "single",
+      "provenance": {
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
+        "path": "sdk/python/bittensor/reads/gamma.py",
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
         "_deposit_record",
         "gamma_deposit"
       ],
@@ -825,9 +845,9 @@
       "name": "gamma_deposit",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
       },
       "render": null
     },
@@ -846,9 +866,9 @@
       "name": "gamma_deposits",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
       },
       "render": null
     },
@@ -866,9 +886,9 @@
       "name": "gamma_spent",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
       },
       "render": null
     },
@@ -1163,9 +1183,9 @@
       "name": "mechanism_count",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -1183,9 +1203,9 @@
       "name": "mechanism_emission_split",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -1203,9 +1223,9 @@
       "name": "metagraph",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -1496,9 +1516,9 @@
       "name": "quote_mint_gamma",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
       },
       "render": null
     },
@@ -1517,9 +1537,9 @@
       "name": "quote_mint_gamma_with_stake",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
       },
       "render": null
     },
@@ -1772,9 +1792,9 @@
       "name": "services",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2006,9 +2026,9 @@
       "name": "subnet",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2129,6 +2149,7 @@
     },
     {
       "helpers": [
+        "emission_weights_info_v1",
         "emission_weights_rate_limit_blocks",
         "emission_weights_rate_limit_key",
         "gamma_emission_shares",
@@ -2141,6 +2162,11 @@
           "container": "SubnetInfoRuntimeApi",
           "kind": "runtime",
           "name": "get_subnet_emission_weights"
+        },
+        {
+          "container": "SubnetInfoRuntimeApi",
+          "kind": "runtime",
+          "name": "get_subnet_emission_weights_v2"
         },
         {
           "container": "SubtensorModule",
@@ -2201,9 +2227,9 @@
       "name": "subnet_emission_weights",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2242,9 +2268,9 @@
       "name": "subnet_hyperparameters",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2262,9 +2288,9 @@
       "name": "subnet_identity",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2282,9 +2308,9 @@
       "name": "subnet_names",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2302,9 +2328,9 @@
       "name": "subnet_registration_cost",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2327,9 +2353,9 @@
       "name": "subnet_start_schedule",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2374,9 +2400,9 @@
       "name": "subnet_state",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2421,9 +2447,9 @@
       "name": "subnet_states",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2442,9 +2468,9 @@
       "name": "subnet_tao_flows",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2510,9 +2536,9 @@
       "name": "subnets",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2536,9 +2562,9 @@
       "name": "tao_usd_price",
       "pinning": "pinned",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "28984f44cdce1619d5d556aa6fc437373dac725387c1a0a3945afa280375a0df"
       },
       "render": null
     },
@@ -2596,9 +2622,9 @@
       "name": "token_symbols",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },

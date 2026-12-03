@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "b4147c6e5e237a9733e5c2f2d2115d7509c42bf9c77ef04384c1a35f08a810bd",
-    "tag": "v497"
+    "sha256": "d5d8377cf7406e4397ff931f3fe36f13113de24b711e8cea01899c2a7e23e07b",
+    "tag": "v498"
   },
   "format": 1,
   "intents": [
@@ -1635,12 +1635,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 18445,
-            "end_line": 441,
-            "line": 441,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 20168,
+            "end_line": 481,
+            "line": 481,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 18419
+            "start_byte": 20142
           },
           "value": "close_gamma_deposit"
         },
@@ -1657,12 +1657,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 18468,
-            "end_line": 442,
-            "line": 442,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 20191,
+            "end_line": 482,
+            "line": 482,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 18450
+            "start_byte": 20173
           },
           "value": "coldkey"
         },
@@ -1679,12 +1679,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 18526,
-            "end_line": 443,
-            "line": 443,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 20249,
+            "end_line": 483,
+            "line": 483,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 18473
+            "start_byte": 20196
           },
           "value": {
             "tuple": [
@@ -2348,6 +2348,113 @@
                 "tuple": [
                   "SubtensorModule",
                   "decrease_take"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "deposit_gamma",
+      "python_class": "DepositGamma",
+      "values": {
+        "all_amount_fields": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26654,
+            "end_line": 635,
+            "line": 635,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26590
+          },
+          "value": {
+            "tuple": [
+              "amount_gamma"
+            ]
+          }
+        },
+        "mev_shield_default": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8059,
+            "end_line": 179,
+            "line": 179,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8017
+          },
+          "value": false
+        },
+        "mev_shield_required": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8331,
+            "end_line": 183,
+            "line": 183,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8288
+          },
+          "value": false
+        },
+        "op": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26510,
+            "end_line": 632,
+            "line": 632,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26490
+          },
+          "value": "deposit_gamma"
+        },
+        "origin": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 6882,
+            "end_line": 162,
+            "line": 162,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 6847
+          },
+          "value": "signed"
+        },
+        "signer": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26533,
+            "end_line": 633,
+            "line": 633,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26515
+          },
+          "value": "coldkey"
+        },
+        "verify": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 7156,
+            "end_line": 166,
+            "line": 166,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 7118
+          },
+          "value": null
+        },
+        "wraps": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 26585,
+            "end_line": 634,
+            "line": 634,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 26538
+          },
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "deposit_gamma"
                 ]
               }
             ]
@@ -3547,12 +3654,12 @@
         },
         "mev_shield_default": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7303,
-            "end_line": 186,
-            "line": 186,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 8852,
+            "end_line": 226,
+            "line": 226,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7278
+            "start_byte": 8827
           },
           "value": true
         },
@@ -3569,12 +3676,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7201,
-            "end_line": 183,
-            "line": 183,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 8750,
+            "end_line": 223,
+            "line": 223,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7184
+            "start_byte": 8733
           },
           "value": "mint_gamma"
         },
@@ -3591,12 +3698,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7224,
-            "end_line": 184,
-            "line": 184,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 8773,
+            "end_line": 224,
+            "line": 224,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7206
+            "start_byte": 8755
           },
           "value": "coldkey"
         },
@@ -3613,12 +3720,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 7273,
-            "end_line": 185,
-            "line": 185,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 8822,
+            "end_line": 225,
+            "line": 225,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 7229
+            "start_byte": 8778
           },
           "value": {
             "tuple": [
@@ -3639,12 +3746,12 @@
       "values": {
         "all_amount_fields": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10172,
-            "end_line": 255,
-            "line": 255,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11647,
+            "end_line": 293,
+            "line": 293,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10108
+            "start_byte": 11583
           },
           "value": {
             "tuple": [
@@ -3676,12 +3783,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10020,
-            "end_line": 252,
-            "line": 252,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11495,
+            "end_line": 290,
+            "line": 290,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 9992
+            "start_byte": 11467
           },
           "value": "mint_gamma_with_stake"
         },
@@ -3698,12 +3805,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10043,
-            "end_line": 253,
-            "line": 253,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11518,
+            "end_line": 291,
+            "line": 291,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10025
+            "start_byte": 11500
           },
           "value": "coldkey"
         },
@@ -3720,12 +3827,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 10103,
-            "end_line": 254,
-            "line": 254,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 11578,
+            "end_line": 292,
+            "line": 292,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 10048
+            "start_byte": 11523
           },
           "value": {
             "tuple": [
@@ -3746,12 +3853,12 @@
       "values": {
         "all_amount_fields": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14330,
-            "end_line": 349,
-            "line": 349,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 15808,
+            "end_line": 386,
+            "line": 386,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14266
+            "start_byte": 15744
           },
           "value": {
             "tuple": [
@@ -3783,12 +3890,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14189,
-            "end_line": 346,
-            "line": 346,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 15667,
+            "end_line": 383,
+            "line": 383,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14172
+            "start_byte": 15650
           },
           "value": "move_gamma"
         },
@@ -3805,12 +3912,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14212,
-            "end_line": 347,
-            "line": 347,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 15690,
+            "end_line": 384,
+            "line": 384,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14194
+            "start_byte": 15672
           },
           "value": "coldkey"
         },
@@ -3827,12 +3934,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 14261,
-            "end_line": 348,
-            "line": 348,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 15739,
+            "end_line": 385,
+            "line": 385,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 14217
+            "start_byte": 15695
           },
           "value": {
             "tuple": [
@@ -7190,12 +7297,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 19967,
-            "end_line": 478,
-            "line": 478,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 21690,
+            "end_line": 518,
+            "line": 518,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 19927
+            "start_byte": 21650
           },
           "value": "set_gamma_deposit_daily_spend_cap"
         },
@@ -7212,12 +7319,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 19990,
-            "end_line": 479,
-            "line": 479,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 21713,
+            "end_line": 519,
+            "line": 519,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 19972
+            "start_byte": 21695
           },
           "value": "coldkey"
         },
@@ -7234,12 +7341,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 20062,
-            "end_line": 480,
-            "line": 480,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 21785,
+            "end_line": 520,
+            "line": 520,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 19995
+            "start_byte": 21718
           },
           "value": {
             "tuple": [
@@ -8654,56 +8761,56 @@
         },
         "op": {
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5656,
-            "end_line": 128,
-            "line": 128,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 5737,
+            "end_line": 130,
+            "line": 130,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5622
+            "start_byte": 5703
           },
           "value": "set_subnet_emission_weights"
         },
         "origin": {
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5707,
-            "end_line": 130,
-            "line": 130,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 5788,
+            "end_line": 132,
+            "line": 132,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5684
+            "start_byte": 5765
           },
           "value": "subnet_owner"
         },
         "signer": {
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5679,
-            "end_line": 129,
-            "line": 129,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 5760,
+            "end_line": 131,
+            "line": 131,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5661
+            "start_byte": 5742
           },
           "value": "coldkey"
         },
         "verify": {
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5746,
-            "end_line": 131,
-            "line": 131,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 5827,
+            "end_line": 133,
+            "line": 133,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5712
+            "start_byte": 5793
           },
           "value": "subnet_emission_weights"
         },
         "wraps": {
           "provenance": {
-            "blob": "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a",
-            "end_byte": 5815,
-            "end_line": 132,
-            "line": 132,
+            "blob": "8842f2f27015a868024867e69cd0af29ac0b82b5",
+            "end_byte": 5896,
+            "end_line": 134,
+            "line": 134,
             "path": "sdk/python/bittensor/intents/emission_weights.py",
-            "start_byte": 5751
+            "start_byte": 5832
           },
           "value": {
             "tuple": [
@@ -9209,12 +9316,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 22184,
-            "end_line": 531,
-            "line": 531,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 23907,
+            "end_line": 571,
+            "line": 571,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 22166
+            "start_byte": 23889
           },
           "value": "spend_gamma"
         },
@@ -9231,12 +9338,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 22206,
-            "end_line": 532,
-            "line": 532,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 23929,
+            "end_line": 572,
+            "line": 572,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 22189
+            "start_byte": 23912
           },
           "value": "hotkey"
         },
@@ -9253,12 +9360,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "50cc2991df4260a8749905bca1efbf751ef35569",
-            "end_byte": 22256,
-            "end_line": 533,
-            "line": 533,
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 23979,
+            "end_line": 573,
+            "line": 573,
             "path": "sdk/python/bittensor/intents/gamma.py",
-            "start_byte": 22211
+            "start_byte": 23934
           },
           "value": {
             "tuple": [
@@ -10455,6 +10562,111 @@
       }
     },
     {
+      "name": "transfer_gamma",
+      "python_class": "TransferGamma",
+      "values": {
+        "all_amount_fields": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 7663,
+            "end_line": 173,
+            "line": 173,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 7614
+          },
+          "value": {
+            "tuple": []
+          }
+        },
+        "mev_shield_default": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8059,
+            "end_line": 179,
+            "line": 179,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8017
+          },
+          "value": false
+        },
+        "mev_shield_required": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8331,
+            "end_line": 183,
+            "line": 183,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8288
+          },
+          "value": false
+        },
+        "op": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 32717,
+            "end_line": 768,
+            "line": 768,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 32696
+          },
+          "value": "transfer_gamma"
+        },
+        "origin": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 6882,
+            "end_line": 162,
+            "line": 162,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 6847
+          },
+          "value": "signed"
+        },
+        "signer": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 32740,
+            "end_line": 769,
+            "line": 769,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 32722
+          },
+          "value": "coldkey"
+        },
+        "verify": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 7156,
+            "end_line": 166,
+            "line": 166,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 7118
+          },
+          "value": null
+        },
+        "wraps": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 32793,
+            "end_line": 770,
+            "line": 770,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 32745
+          },
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "transfer_gamma"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "transfer_stake",
       "python_class": "TransferStake",
       "values": {
@@ -11523,10 +11735,117 @@
           }
         }
       }
+    },
+    {
+      "name": "withdraw_gamma",
+      "python_class": "WithdrawGamma",
+      "values": {
+        "all_amount_fields": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 29913,
+            "end_line": 708,
+            "line": 708,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 29849
+          },
+          "value": {
+            "tuple": [
+              "amount_gamma"
+            ]
+          }
+        },
+        "mev_shield_default": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8059,
+            "end_line": 179,
+            "line": 179,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8017
+          },
+          "value": false
+        },
+        "mev_shield_required": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8331,
+            "end_line": 183,
+            "line": 183,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8288
+          },
+          "value": false
+        },
+        "op": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 29768,
+            "end_line": 705,
+            "line": 705,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 29747
+          },
+          "value": "withdraw_gamma"
+        },
+        "origin": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 6882,
+            "end_line": 162,
+            "line": 162,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 6847
+          },
+          "value": "signed"
+        },
+        "signer": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 29791,
+            "end_line": 706,
+            "line": 706,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 29773
+          },
+          "value": "coldkey"
+        },
+        "verify": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 7156,
+            "end_line": 166,
+            "line": 166,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 7118
+          },
+          "value": null
+        },
+        "wraps": {
+          "provenance": {
+            "blob": "831f1fc15c056755df6e9fb2ddff4aedbc05006f",
+            "end_byte": 29844,
+            "end_line": 707,
+            "line": 707,
+            "path": "sdk/python/bittensor/intents/gamma.py",
+            "start_byte": 29796
+          },
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "withdraw_gamma"
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   ],
   "parity": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
-    "tag": "v497"
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "tag": "v498"
   }
 }

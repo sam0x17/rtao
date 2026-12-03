@@ -34,6 +34,12 @@ plural = "Vec<rtao_primitives::Ss58Address>"
 "mint_gamma.daily_spend_cap_gamma" = "Option<rtao_primitives::Amount>"
 "mint_gamma_with_stake.daily_spend_cap_gamma" = "Option<rtao_primitives::Amount>"
 "set_gamma_deposit_daily_spend_cap.daily_spend_cap_gamma" = "Option<rtao_primitives::Amount>"
+# Spec 498 adds these catalog entries. Preserve their decimal input while
+# execution remains pending until each call's gamma conversion is ported.
+"deposit_gamma.amount_gamma" = "rtao_primitives::Amount"
+"deposit_gamma.daily_spend_cap_gamma" = "Option<rtao_primitives::Amount>"
+"transfer_gamma.amount_gamma" = "rtao_primitives::Amount"
+"withdraw_gamma.amount_gamma" = "rtao_primitives::Amount"
 
 [money_units]
 "set_min_collateral.min_alpha" = "alpha:netuid"

@@ -5853,6 +5853,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.services",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.storage",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -6190,6 +6196,12 @@
       {
         "oracle": "unverified",
         "python": "bittensor.DecreaseTake",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.DepositGamma",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
       },
@@ -6633,6 +6645,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.TransferGamma",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.TransferStake",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -6688,6 +6706,12 @@
       {
         "oracle": "unverified",
         "python": "bittensor.WithdrawCrowdloan",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.WithdrawGamma",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
       },
@@ -7407,6 +7431,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.DepositGamma",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.DisputeColdkeySwap",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -7869,6 +7899,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.TransferGamma",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.TransferStake",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -7925,6 +7961,12 @@
         "oracle": "unverified",
         "python": "bittensor.intents.WithdrawCrowdloan",
         "rtao": "decision",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.WithdrawGamma",
+        "rtao": "pending",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -8130,6 +8172,78 @@
         "python": "bittensor.reads.token_symbols",
         "rtao": "aliased",
         "source": "sdk/python/bittensor/reads/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.Input",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.Operation",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.Published",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.Response",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.Service",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.ServiceDocument",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.ServiceError",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.Skipped",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.discover",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.load",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.load_document",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.services.load_url",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/services.py"
       },
       {
         "oracle": "unverified",
@@ -8514,7 +8628,7 @@
           "codegen/frozen_models.toml",
           "rtao_runtime::models (metadata projections and authenticated subnet_info freeze_struct layout tripwires)"
         ],
-        "synced_blob": "a593f3dc0c6bb613b25c55c85218ac6e69235bf6"
+        "synced_blob": "31601ad0ed8ab14ee037bd8c5b9f0d017a56569f"
       },
       {
         "kind": "ported",
@@ -9185,7 +9299,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "506016fd5024fd09169c26ebe0d6fc4f6ded317d"
+        "synced_blob": "aaf94ab54d2cd1c57cc984525b77dc577ed43147"
       },
       {
         "kind": "generated",
@@ -9207,7 +9321,7 @@
         "rust": [
           "`rtao_runtime::generated::errors::MODULE_ERRORS`"
         ],
-        "synced_blob": "7a2d9980039329fc7488198b19aca482ab36ef7f"
+        "synced_blob": "763d8c8d8af0350518274b28839f9e8a4269b490"
       },
       {
         "kind": "generated",
@@ -9218,7 +9332,7 @@
         "rust": [
           "`rtao_runtime::generated::runtime_apis`"
         ],
-        "synced_blob": "95d516a63a44d168c499e25ff2ae2884c545a9c2"
+        "synced_blob": "04cba1d33915706897e34a60f8dbbfba5707e760"
       },
       {
         "kind": "generated",
@@ -9229,7 +9343,7 @@
         "rust": [
           "`rtao_runtime::generated::storage`"
         ],
-        "synced_blob": "875f33c1cc3df702b1d00f70ead462088a1185c9"
+        "synced_blob": "1fc8ec93db35eaf182c48ecc607afe6c2c49f11f"
       },
       {
         "kind": "n/a",
@@ -10380,7 +10494,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "849ea6e4b026514686a6285d058fb0b726881bc5"
+        "synced_blob": "36b0ce1f0cfe569d2d65fbbfa03fcff081fff371"
       },
       {
         "kind": "generated",
@@ -10662,7 +10776,7 @@
           "vendor/upstream/evm/abi/subnet.json",
           "rtao_evm::precompiles::PRECOMPILES embeds this exact ABI with include_str!"
         ],
-        "synced_blob": "d3747f845ec2ab192c93342bb42567eaf13f3706"
+        "synced_blob": "a381ae09c972a4a5feef103f52ad9cb6426d2379"
       },
       {
         "kind": "vendored",
@@ -11921,7 +12035,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "c19daf6fa6575a7478b134e2288c829579255fb6"
+        "synced_blob": "ff448e9a317a32fb1642331d6f68c86588964092"
       },
       {
         "kind": "oracle-only",
@@ -12056,7 +12170,7 @@
         "rust": [
           "rtao_testkit::fakes::FakeState"
         ],
-        "synced_blob": "37df982b736d60c3d80376117d1dd93a1f86fa99"
+        "synced_blob": "099c4eabc85f95d6277f65d7c6457d71d316847a"
       },
       {
         "kind": "extracted",
@@ -12070,7 +12184,7 @@
           "crates/rtao-intents/tests/intent_plans.rs",
           "crates/rtao-reads/tests/catalog_samples.rs"
         ],
-        "synced_blob": "c94a9b38a90f3e60185c9795f551b111c2a05777"
+        "synced_blob": "9012c6bbdd17a49ab6282c7f172079d2a1cd9cef"
       },
       {
         "kind": "n/a",
@@ -12540,7 +12654,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "eaf24c990f870fc8cb842ffaa48d8bff5e082d6e"
+        "synced_blob": "bc643a3cd912137ff04da528ef7aeb9b4b24b48e"
       },
       {
         "kind": "vendored",
@@ -12552,7 +12666,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "0fd47200daee1b8ffe80393d4eadc4c84a5e4ba0"
+        "synced_blob": "02bdcb56b40f534ecb7f520709e8b935396190c3"
       },
       {
         "kind": "vendored",
@@ -12564,7 +12678,7 @@
           "vendor/upstream/catalog/reads.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "458e618cde33a479524276efe2b066b99d9e88da"
+        "synced_blob": "85aba08f2995d1c5ebeddb4c67eb19e35fd7c7d1"
       },
       {
         "kind": "extracted",
@@ -12575,7 +12689,7 @@
         "rust": [
           "codegen/frozen_models.toml"
         ],
-        "synced_blob": "3ec0f4c362eed56c81978ee90720310a9f286ee8"
+        "synced_blob": "cfa26807fd87fa6c92aa4658e669c73dd794b89b"
       },
       {
         "kind": "n/a",
@@ -14044,6 +14158,94 @@
           "pending: new upstream file at v495, not yet classified or ported"
         ],
         "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/cli/commands/services.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/cli/stake_sweep.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/evm/abi/gamma.json",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/services.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_cli_overview.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_cli_rtl_symbols.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_cli_stake_remove_all.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_services.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v498, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
       }
     ],
     "intents": [
@@ -14178,6 +14380,12 @@
         "oracle": "missing",
         "python_class": "DecreaseTake",
         "rtao": "implemented"
+      },
+      {
+        "name": "deposit_gamma",
+        "oracle": "missing",
+        "python_class": "DepositGamma",
+        "rtao": "pending"
       },
       {
         "name": "dispute_coldkey_swap",
@@ -14618,6 +14826,12 @@
         "rtao": "implemented"
       },
       {
+        "name": "transfer_gamma",
+        "oracle": "missing",
+        "python_class": "TransferGamma",
+        "rtao": "pending"
+      },
+      {
         "name": "transfer_stake",
         "oracle": "missing",
         "python_class": "TransferStake",
@@ -14676,6 +14890,12 @@
         "oracle": "missing",
         "python_class": "WithdrawCrowdloan",
         "rtao": "implemented"
+      },
+      {
+        "name": "withdraw_gamma",
+        "oracle": "missing",
+        "python_class": "WithdrawGamma",
+        "rtao": "pending"
       }
     ],
     "reads": [
@@ -14863,6 +15083,11 @@
         "name": "existential_deposit",
         "oracle": "missing",
         "rtao": "implemented"
+      },
+      {
+        "name": "gamma_balances",
+        "oracle": "missing",
+        "rtao": "pending"
       },
       {
         "name": "gamma_deposit",
@@ -15359,8 +15584,8 @@
     ]
   },
   "pin": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
-    "tag": "v497"
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "tag": "v498"
   },
   "schema": 1,
   "status_semantics": {

@@ -600,6 +600,21 @@ pub async fn dispatch(
                 detail: error.to_string(),
             })
         }
+        ReadName::GammaBalances => {
+            let args: super::interfaces::GammaBalancesParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::gamma_balances(view, args.coldkey_ss58).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
         ReadName::GammaDeposit => {
             let args: super::interfaces::GammaDepositParams =
                 serde_json::from_value(Value::Object(params)).map_err(|error| {

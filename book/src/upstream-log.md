@@ -435,6 +435,31 @@ porting report lists 11 changed watched sources: 0 auto-blessed,
 1 re-derived and checked. 27 hand port(s) remain due and are listed in `parity/port_due.toml` (`eco-tests/Cargo.toml`, `pallets/admin-utils/src/lib.rs`, `pallets/subtensor/src/utils/rate_limiting.rs`, `sdk/bittensor-core-py/pyproject.toml`, `sdk/python/bittensor/_substrate.py`, `sdk/python/bittensor/_transport/interface.py`, `sdk/python/bittensor/cli/call.py`, `sdk/python/bittensor/cli/commands/misc.py`, `sdk/python/bittensor/cli/commands/proxy.py`, `sdk/python/bittensor/cli/commands/subnets.py`, `sdk/python/bittensor/cli/commands/wallet.py`, `sdk/python/bittensor/cli/commands/weights.py`, `sdk/python/bittensor/cli/context.py`, `sdk/python/bittensor/cli/globals.py`, `sdk/python/bittensor/cli/main.py`, `sdk/python/bittensor/cli/multisig_helpers.py`, `sdk/python/bittensor/cli/root_helpers.py`, `sdk/python/bittensor/cli/stake_exit.py`, `sdk/python/bittensor/cli/stake_picker.py`, `sdk/python/bittensor/intents/proxy.py`, `sdk/python/bittensor/multisig.py`, `sdk/python/bittensor/namespaces.pyi`, `sdk/python/bittensor/snapshot.py`, `sdk/python/bittensor/sync.py`, `sdk/python/tests/unit/test_cli.py`, `sdk/python/tests/unit/test_cli_commands.py`, `sdk/python/tests/unit/test_facades.py`); strict parity names them until they are ported and blessed. Core and its patch are unchanged. The validated range
 is unchanged. Workflow run: <https://github.com/sam0x17/rtao/actions/runs/45750029125>.
 
+## 2026-12-03 Finney runtime 498
+
+Finney activated spec 498 at block 9,638,795. The parity pin moves from v497
+(`24e1fc7b12ea7ce9d390925dac602ba961997824`) to v498
+(`24df82f16984c684f0380344c27c3715995cb1dd`). The v498 release WASM matches the
+live runtime code hash
+`0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`.
+The localnet image pin uses the release commit's image digest. The SDK uses
+core v490 and Finney reports transaction version 2.
+
+The [hosted attempt](https://github.com/sam0x17/rtao/actions/runs/47030884238)
+stopped at the frozen RPC model inventory. The inventory now includes
+`SubnetEmissionWeightsInfoV2` alongside the original layout. The generated
+catalog records the Gamma balance read and three Gamma intents as pending.
+The V15/V16 diff classifies `AdminUtils.sudo_toggle_evm_precompile` as
+breaking because its enum gained the `Gamma` variant. Regeneration updates
+the call descriptor. The extrinsic signing envelope passed the drift check.
+The porting report found 50 changed watched sources, re-derived and checked
+14, and lists 43 hand ports due in `parity/port_due.toml`. Oracle output
+comparison remains unverified because neither pin has committed outputs.
+
+The live Finney drift check confirmed the indexed v498 code hash. Public
+RPC metadata, runtime reads and storage proofs matched independent Finney
+archive results at the activation boundary.
+
 ## Recording the next change
 
 The `runtime-adopt` workflow appends an entry itself when it adopts a Finney
