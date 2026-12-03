@@ -115,14 +115,14 @@ impl NativeJournalStore {
         if !store.path.exists() {
             store.write(&JournalImage::default(), None)?;
         } else {
-            let (image, migrated) = super::migration::decode(store.read_raw()?, true)?;
+            let (image, migrated) = super::migration::decode_bytes(store.read_bytes()?, true)?;
             if migrated {
                 store.write(&image, migration_fault)?;
             }
         }
         Ok(store)
     }
-    fn read_raw(&self) -> Result<serde_json::Value, JournalError> {
+    fn read_bytes(&self) -> Result<Vec<u8>, JournalError> {
         regular(&self.path)?;
         let file = options().read(true).open(&self.path).map_err(error)?;
         let metadata = file.metadata().map_err(error)?;
@@ -145,10 +145,10 @@ impl NativeJournalStore {
         if bytes.len() as u64 > MAX_JOURNAL_BYTES {
             return Err(error("journal exceeds its byte limit"));
         }
-        super::migration::parse_unique(&bytes)
+        Ok(bytes)
     }
     fn read(&self) -> Result<JournalImage, JournalError> {
-        super::migration::decode(self.read_raw()?, false).map(|(image, _)| image)
+        super::migration::decode_bytes(self.read_bytes()?, false).map(|(image, _)| image)
     }
     fn write(
         &self,
@@ -164,7 +164,7 @@ impl NativeJournalStore {
         // Typed extension/material values can also serialize duplicate or
         // reserved object names. Never publish an image the strict reader would
         // subsequently refuse, even when it did not originate from a file.
-        super::migration::parse_unique(&bytes)?;
+        super::migration::validate_names(&bytes)?;
         interrupt(PublicationStage::Encoded, fault)?;
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let temp = self.path.with_file_name(format!(
@@ -253,6 +253,32 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::panic)]
     use super::*;
     use crate::journal::JOURNAL_SCHEMA;
+
+    #[test]
+    fn failed_write_name_validation_preserves_the_published_image() {
+        let root = PathBuf::from(std::env::var_os("RTAO_TEST_TMPDIR").unwrap())
+            .join(format!("write-names-{}", std::process::id()));
+        let path = root.join("journal.json");
+        let store = NativeJournalStore::open(&path).unwrap();
+        let original = fs::read(&path).unwrap();
+        for (name, reason) in [
+            ("revision", "duplicate journal field"),
+            (
+                "$serde_json::private::RawValue",
+                "reserved journal object name",
+            ),
+        ] {
+            let mut image = JournalImage::default();
+            image.extensions.insert(name.into(), serde_json::json!(13));
+            let error = store.write(&image, None).unwrap_err();
+            assert!(error.to_string().contains(reason));
+            assert_eq!(fs::read(&path).unwrap(), original);
+            assert_eq!(fs::read_dir(&root).unwrap().count(), 2);
+        }
+        drop(store);
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn ancestry_barrier_precedes_publication_and_retries_existing_directories() {
         let root = PathBuf::from(std::env::var_os("RTAO_TEST_TMPDIR").unwrap())
@@ -396,7 +422,7 @@ mod tests {
         fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
         let original = fs::read(&path).unwrap();
         let (candidate, _) =
-            super::super::migration::decode(store.read_raw().unwrap(), true).unwrap();
+            super::super::migration::decode_bytes(store.read_bytes().unwrap(), true).unwrap();
         assert!(
             store
                 .write(&candidate, Some(PublicationStage::TempSynced))

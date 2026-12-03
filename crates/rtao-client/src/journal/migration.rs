@@ -1,6 +1,8 @@
 //! Bounded raw-envelope migration before typed deserialization.
 use super::{JOURNAL_SCHEMA, JournalError, JournalImage};
-use serde_json::{Value, json};
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::{Value, json, value::RawValue};
+use std::collections::BTreeMap;
 
 // Validate object names while still reading bytes. Value's map deserializer
 // otherwise collapses repeated decoded names before a preservation check sees
@@ -98,17 +100,21 @@ fn ordinary_object_syntax(bytes: &[u8]) -> Result<(), JournalError> {
     Ok(())
 }
 
-pub(super) fn parse_unique(bytes: &[u8]) -> Result<Value, JournalError> {
-    // from_slice enforces EOF and serde_json's default recursion limit on BOTH
-    // passes. The native opened-descriptor byte limit is checked before here.
-    let error = || {
-        JournalError::Storage(
-            "invalid JSON or duplicate journal field; original bytes retained".into(),
-        )
-    };
-    serde_json::from_slice::<UniqueNames>(bytes).map_err(|_| error())?;
-    ordinary_object_syntax(bytes)?;
-    serde_json::from_slice(bytes).map_err(|_| error())
+fn invalid_json() -> JournalError {
+    JournalError::Storage("invalid JSON or duplicate journal field; original bytes retained".into())
+}
+
+pub(super) fn validate_names(bytes: &[u8]) -> Result<(), JournalError> {
+    // The UniqueNames parse enforces EOF and serde_json's recursion limit
+    // before the literal-name scan.
+    serde_json::from_slice::<UniqueNames>(bytes).map_err(|_| invalid_json())?;
+    ordinary_object_syntax(bytes)
+}
+
+#[cfg(test)]
+fn parse_unique(bytes: &[u8]) -> Result<Value, JournalError> {
+    validate_names(bytes)?;
+    serde_json::from_slice(bytes).map_err(|_| invalid_json())
 }
 
 fn invalid() -> JournalError {
@@ -136,20 +142,77 @@ pub(super) fn preserves(before: &Value, after: &Value) -> bool {
     }
 }
 
+fn schema(raw: &Value) -> Result<u32, JournalError> {
+    raw.get("schema_version")
+        .and_then(Value::as_u64)
+        .and_then(|v| u32::try_from(v).ok())
+        .ok_or_else(invalid)
+}
+
+fn decode_preserving<T: DeserializeOwned + Serialize>(raw: &Value) -> Result<T, JournalError> {
+    // Use JSON's deserializer so flattened values retain arbitrary-precision
+    // numbers, including integers too large for serde's Content adapter.
+    let bytes = serde_json::to_vec(raw).map_err(|_| invalid())?;
+    let value: T = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    drop(bytes);
+    if !preserves(raw, &serde_json::to_value(&value).map_err(|_| invalid())?) {
+        return Err(invalid());
+    }
+    Ok(value)
+}
+
+pub(super) fn decode_bytes(
+    bytes: Vec<u8>,
+    allow_migration: bool,
+) -> Result<(JournalImage, bool), JournalError> {
+    validate_names(&bytes)?;
+    let mut fields: BTreeMap<String, &RawValue> =
+        serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    let records = fields.remove("operations");
+    let envelope = fields
+        .into_iter()
+        .map(|(name, value)| {
+            serde_json::from_str(value.get())
+                .map(|parsed| (name, parsed))
+                .map_err(|_| invalid())
+        })
+        .collect::<Result<serde_json::Map<_, _>, _>>()?;
+    let mut envelope = Value::Object(envelope);
+    let version = schema(&envelope)?;
+    if matches!(version, 1 | 2) {
+        if !allow_migration {
+            return Err(JournalError::Schema(version));
+        }
+        // Only the one-time legacy migration needs the complete mutable tree.
+        drop(envelope);
+        let raw = serde_json::from_slice(&bytes).map_err(|_| invalid_json())?;
+        drop(bytes);
+        return decode(raw, true);
+    }
+    super::format::check_schema(version, envelope.get(super::JOURNAL_READABLE_BY))?;
+    let records: BTreeMap<String, &RawValue> =
+        serde_json::from_str(records.ok_or_else(invalid)?.get()).map_err(|_| invalid())?;
+    envelope["operations"] = Value::Object(serde_json::Map::new());
+    let mut image: JournalImage = decode_preserving(&envelope)?;
+    drop(envelope);
+    // Keep each raw record only while checking its typed roundtrip. Previous
+    // operations in the image no longer need an accompanying Value tree.
+    for (key, record) in records {
+        let raw = serde_json::from_str(record.get()).map_err(|_| invalid())?;
+        image.operations.insert(key, decode_preserving(&raw)?);
+    }
+    drop(bytes);
+    image.validate()?;
+    Ok((image, false))
+}
+
 /// Returns a validated image and whether it requires atomic publication.
 /// Schemas 1 and 2 migrate to [`JOURNAL_SCHEMA`]; schema 3, 4 and newer images
 /// declaring compatibility (D-120) are read as they are and keep their schema.
 /// Unknown nested fields must survive typed roundtripping; unsupported semantics
 /// are refused before the original file can be replaced.
-pub(super) fn decode(
-    mut raw: Value,
-    allow_migration: bool,
-) -> Result<(JournalImage, bool), JournalError> {
-    let version = raw
-        .get("schema_version")
-        .and_then(Value::as_u64)
-        .and_then(|v| u32::try_from(v).ok())
-        .ok_or_else(invalid)?;
+fn decode(mut raw: Value, allow_migration: bool) -> Result<(JournalImage, bool), JournalError> {
+    let version = schema(&raw)?;
     let migrated = matches!(version, 1 | 2);
     if !migrated {
         // Refuse an incompatible newer image by its declaration, before typed
@@ -223,4 +286,33 @@ pub(super) fn decode(
     }
     image.validate()?;
     Ok((image, migrated))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[test]
+    fn bounded_read_preserves_compatible_envelopes_and_operations() {
+        let mut image: Value =
+            serde_json::from_str(include_str!("tests/fixtures/schema3-before-d120.json")).unwrap();
+        image["schema_version"] = json!(JOURNAL_SCHEMA + 1);
+        image[super::super::JOURNAL_READABLE_BY] = json!(JOURNAL_SCHEMA);
+        let extension = serde_json::from_str::<Value>(
+            r#"{"values":[340282366920938463463374607431768211456,-1.234567891234567891e-100]}"#,
+        )
+        .unwrap();
+        image["future-envelope"] = extension.clone();
+        image["operations"]["logical-op"]["attempts"][0]["future-attempt"] = extension;
+
+        let bytes = serde_json::to_vec(&image).unwrap();
+        let (reference, _) = decode(parse_unique(&bytes).unwrap(), false).unwrap();
+        let (bounded, migrated) = decode_bytes(bytes, false).unwrap();
+        assert!(!migrated);
+        assert_eq!(
+            serde_json::to_vec(&bounded).unwrap(),
+            serde_json::to_vec(&reference).unwrap()
+        );
+    }
 }
