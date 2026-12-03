@@ -419,6 +419,7 @@ impl<T: Send + Sync> JournalLease for T {}
 /// Shared journal over an injected versioned storage adapter.
 pub struct OperationJournal {
     store: Arc<dyn JournalStore>,
+    native_store: bool,
     owners: Mutex<BTreeSet<String>>,
 }
 impl OperationJournal {
@@ -428,12 +429,17 @@ impl OperationJournal {
         image.validate()?;
         Ok(Arc::new(Self {
             store,
+            native_store: false,
             owners: Mutex::new(BTreeSet::new()),
         }))
     }
     /// Open the native exclusive, atomic-file backend.
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Arc<Self>, JournalError> {
-        Self::new(Arc::new(NativeJournalStore::open(path)?))
+        Ok(Arc::new(Self {
+            store: Arc::new(NativeJournalStore::open(path)?),
+            native_store: true,
+            owners: Mutex::new(BTreeSet::new()),
+        }))
     }
     /// Inspect all operations, including unresolved and finalized work.
     pub fn snapshot(&self) -> Result<JournalImage, JournalError> {
@@ -448,13 +454,17 @@ impl OperationJournal {
     ) -> Result<T, JournalError> {
         let mut image = self.snapshot()?;
         let before = image.revision;
-        let prior = image.clone();
+        // Native compare_exchange reads and validates the prior generation
+        // under the file-store mutex. Injected adapters still receive only
+        // transitions validated here.
+        let prior = (!self.native_store).then(|| image.clone());
         let result = f(&mut image)?;
         image.revision = before
             .checked_add(1)
             .ok_or_else(|| JournalError::Storage("generation exhausted".into()))?;
-        graph::validate_transition(&prior, &image)?;
-        drop(prior);
+        if let Some(prior) = prior {
+            graph::validate_transition(&prior, &image)?;
+        }
         self.store.compare_exchange(before, &image)?;
         Ok(result)
     }

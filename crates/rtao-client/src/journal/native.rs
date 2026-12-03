@@ -222,17 +222,7 @@ impl JournalStore for NativeJournalStore {
             .serial
             .lock()
             .map_err(|_| error("store mutex poisoned"))?;
-        let before = self.read()?;
-        if before.revision != expected
-            || image.revision
-                != expected
-                    .checked_add(1)
-                    .ok_or_else(|| error("generation exhausted"))?
-        {
-            return Err(JournalError::Conflict);
-        }
-        image.check_schema()?;
-        super::graph::validate_transition(&before, image)?;
+        super::migration::validate_native_transition(&self.read_bytes()?, expected, image)?;
         self.write(image, None)
     }
 }
@@ -253,6 +243,26 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::panic)]
     use super::*;
     use crate::journal::JOURNAL_SCHEMA;
+
+    #[test]
+    fn native_cas_refuses_an_invalid_prior_record_before_reporting_a_conflict() {
+        let root = PathBuf::from(std::env::var_os("RTAO_TEST_TMPDIR").unwrap())
+            .join(format!("prior-record-{}", std::process::id()));
+        let path = root.join("journal.json");
+        let store = NativeJournalStore::open(&path).unwrap();
+        let mut prior: serde_json::Value =
+            serde_json::from_str(include_str!("tests/fixtures/schema3-before-d120.json")).unwrap();
+        prior["operations"]["logical-op"]["intent"]["id"] = serde_json::json!("wrong-id");
+        let original = serde_json::to_vec(&prior).unwrap();
+        fs::write(&path, &original).unwrap();
+        assert!(matches!(
+            store.compare_exchange(0, &JournalImage::default()),
+            Err(JournalError::Storage(_))
+        ));
+        assert_eq!(fs::read(&path).unwrap(), original);
+        drop(store);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn failed_write_name_validation_preserves_the_published_image() {

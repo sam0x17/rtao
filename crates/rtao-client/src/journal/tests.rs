@@ -35,6 +35,38 @@ impl Drop for Fixture {
     }
 }
 
+#[test]
+fn invalid_transition_is_refused_before_calling_an_injected_adapter() {
+    struct SnapshotStore(JournalImage);
+    impl JournalStore for SnapshotStore {
+        fn claim_scope(&self, _: &str) -> Result<Box<dyn JournalLease>, JournalError> {
+            Ok(Box::new(()))
+        }
+
+        fn load(&self) -> Result<JournalImage, JournalError> {
+            Ok(self.0.clone())
+        }
+
+        fn compare_exchange(&self, _: u64, _: &JournalImage) -> Result<(), JournalError> {
+            panic!("invalid transition reached the storage adapter");
+        }
+    }
+
+    let prior =
+        serde_json::from_str(include_str!("tests/fixtures/schema3-before-d120.json")).unwrap();
+    let journal = OperationJournal::new(Arc::new(SnapshotStore(prior))).unwrap();
+    let result = journal.update(|image| {
+        image
+            .operations
+            .get_mut("logical-op")
+            .unwrap()
+            .intent
+            .effects = json!({"different": true});
+        Ok(())
+    });
+    assert!(matches!(result, Err(JournalError::Storage(_))));
+}
+
 // The parent kills this child after the signed attempt is durably published.
 // The synthetic chain is local to the child; this tests storage/process recovery,
 // while the separate lost-ack fixture tests external-chain reconciliation.
