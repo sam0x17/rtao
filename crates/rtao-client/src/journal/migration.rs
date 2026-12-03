@@ -161,13 +161,10 @@ fn decode_preserving<T: DeserializeOwned + Serialize>(raw: &Value) -> Result<T, 
     Ok(value)
 }
 
-pub(super) fn decode_bytes(
-    bytes: Vec<u8>,
-    allow_migration: bool,
-) -> Result<(JournalImage, bool), JournalError> {
-    validate_names(&bytes)?;
+fn split_envelope(bytes: &[u8]) -> Result<(Value, Option<&RawValue>), JournalError> {
+    validate_names(bytes)?;
     let mut fields: BTreeMap<String, &RawValue> =
-        serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+        serde_json::from_slice(bytes).map_err(|_| invalid())?;
     let records = fields.remove("operations");
     let envelope = fields
         .into_iter()
@@ -177,7 +174,34 @@ pub(super) fn decode_bytes(
                 .map_err(|_| invalid())
         })
         .collect::<Result<serde_json::Map<_, _>, _>>()?;
-    let mut envelope = Value::Object(envelope);
+    Ok((Value::Object(envelope), records))
+}
+
+struct BorrowedImage<'a> {
+    envelope: JournalImage,
+    operations: BTreeMap<String, &'a RawValue>,
+}
+
+fn decode_envelope(
+    mut envelope: Value,
+    records: Option<&RawValue>,
+    version: u32,
+) -> Result<BorrowedImage<'_>, JournalError> {
+    super::format::check_schema(version, envelope.get(super::JOURNAL_READABLE_BY))?;
+    let operations =
+        serde_json::from_str(records.ok_or_else(invalid)?.get()).map_err(|_| invalid())?;
+    envelope["operations"] = Value::Object(serde_json::Map::new());
+    Ok(BorrowedImage {
+        envelope: decode_preserving(&envelope)?,
+        operations,
+    })
+}
+
+pub(super) fn decode_bytes(
+    bytes: Vec<u8>,
+    allow_migration: bool,
+) -> Result<(JournalImage, bool), JournalError> {
+    let (envelope, records) = split_envelope(&bytes)?;
     let version = schema(&envelope)?;
     if matches!(version, 1 | 2) {
         if !allow_migration {
@@ -189,21 +213,61 @@ pub(super) fn decode_bytes(
         drop(bytes);
         return decode(raw, true);
     }
-    super::format::check_schema(version, envelope.get(super::JOURNAL_READABLE_BY))?;
-    let records: BTreeMap<String, &RawValue> =
-        serde_json::from_str(records.ok_or_else(invalid)?.get()).map_err(|_| invalid())?;
-    envelope["operations"] = Value::Object(serde_json::Map::new());
-    let mut image: JournalImage = decode_preserving(&envelope)?;
-    drop(envelope);
+    let BorrowedImage {
+        envelope: mut image,
+        operations,
+    } = decode_envelope(envelope, records, version)?;
     // Keep each raw record only while checking its typed roundtrip. Previous
     // operations in the image no longer need an accompanying Value tree.
-    for (key, record) in records {
+    for (key, record) in operations {
         let raw = serde_json::from_str(record.get()).map_err(|_| invalid())?;
         image.operations.insert(key, decode_preserving(&raw)?);
     }
     drop(bytes);
     image.validate()?;
     Ok((image, false))
+}
+
+pub(super) fn validate_native_transition(
+    bytes: &[u8],
+    expected: u64,
+    after: &JournalImage,
+) -> Result<(), JournalError> {
+    let (envelope, records) = split_envelope(bytes)?;
+    let version = schema(&envelope)?;
+    if matches!(version, 1 | 2) {
+        return Err(JournalError::Schema(version));
+    }
+    let BorrowedImage {
+        envelope: before,
+        operations,
+    } = decode_envelope(envelope, records, version)?;
+    let had_operation = |id: &str| operations.contains_key(id);
+    super::compaction::validate(&before, had_operation)?;
+
+    // Preserve read-before-CAS error ordering while holding just one decoded
+    // prior operation at a time. An invalid prior record still wins over any
+    // conflict or transition error in the proposed generation.
+    let mut transition = (|| {
+        if before.revision != expected
+            || after.revision
+                != expected
+                    .checked_add(1)
+                    .ok_or_else(|| JournalError::Storage("generation exhausted".into()))?
+        {
+            return Err(JournalError::Conflict);
+        }
+        after.validate()?;
+        super::compaction::validate_envelope_transition(&before, after, had_operation)
+    })();
+    for (id, record) in &operations {
+        let raw = serde_json::from_str(record.get()).map_err(|_| invalid())?;
+        let old = decode_preserving(&raw)?;
+        super::graph::validate_record(id, &old, before.revision)?;
+        transition =
+            transition.and_then(|()| super::graph::validate_record_transition(id, &old, after));
+    }
+    transition
 }
 
 /// Returns a validated image and whether it requires atomic publication.

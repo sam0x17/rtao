@@ -158,7 +158,10 @@ pub(super) fn compacted_form(
     }))
 }
 
-pub(super) fn validate(image: &JournalImage) -> Result<(), JournalError> {
+pub(super) fn validate(
+    image: &JournalImage,
+    has_operation: impl Fn(&str) -> bool,
+) -> Result<(), JournalError> {
     use blake2::{Blake2b, Digest, digest::consts::U32};
     if image.compacted.is_empty() {
         return Ok(());
@@ -169,7 +172,7 @@ pub(super) fn validate(image: &JournalImage) -> Result<(), JournalError> {
     for (id, done) in &image.compacted {
         let effect = &done.effect;
         if id != &done.intent.id
-            || image.operations.contains_key(id)
+            || has_operation(id)
             || done.revision == 0
             || done.revision > image.revision
             || !matches!(effect.outcome, AttemptOutcome::Finalized { .. })
@@ -198,11 +201,11 @@ pub(super) fn validate(image: &JournalImage) -> Result<(), JournalError> {
     Ok(())
 }
 
-/// Compacted entries are immutable; an operation leaves `operations` only as
-/// its exact compacted form; the schema never decreases.
-pub(super) fn validate_transition(
+/// Compacted entries are immutable and the schema never decreases.
+pub(super) fn validate_envelope_transition(
     before: &JournalImage,
     after: &JournalImage,
+    had_operation: impl Fn(&str) -> bool,
 ) -> Result<(), JournalError> {
     if after.schema_version < before.schema_version
         || (after.schema_version > before.schema_version
@@ -220,20 +223,23 @@ pub(super) fn validate_transition(
     // below; one with no prior operation would report work that never ran
     // as finished.
     for id in after.compacted.keys() {
-        if !before.compacted.contains_key(id) && !before.operations.contains_key(id) {
+        if !before.compacted.contains_key(id) && !had_operation(id) {
             return Err(invalid());
         }
     }
-    for (id, record) in &before.operations {
-        if after.operations.contains_key(id) {
-            continue;
-        }
-        let new = after.compacted.get(id).ok_or_else(invalid)?;
-        if compacted_form(record, new.revision)?.as_ref() != Some(new)
-            || new.revision != after.revision
-        {
-            return Err(invalid());
-        }
+    Ok(())
+}
+
+/// An operation leaves `operations` only as its exact compacted form.
+pub(super) fn validate_replaced_operation(
+    id: &str,
+    record: &OperationRecord,
+    after: &JournalImage,
+) -> Result<(), JournalError> {
+    let new = after.compacted.get(id).ok_or_else(invalid)?;
+    if compacted_form(record, new.revision)?.as_ref() != Some(new) || new.revision != after.revision
+    {
+        return Err(invalid());
     }
     Ok(())
 }

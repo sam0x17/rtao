@@ -110,23 +110,33 @@ impl JournalImage {
             self.schema_version,
             self.extensions.get(super::JOURNAL_READABLE_BY),
         )?;
-        super::compaction::validate(self)?;
+        super::compaction::validate(self, |id| self.operations.contains_key(id))?;
         for (id, record) in &self.operations {
-            if id != &record.intent.id {
-                return Err(invalid());
-            }
-            record.validate()?;
-            for pair in &record.shield_pairs {
-                if let PairPhase::DispatchAuthorized { revision } = pair.phase
-                    && (revision == 0 || revision > self.revision)
-                {
-                    return Err(invalid());
-                }
-            }
+            validate_record(id, record, self.revision)?;
         }
         Ok(())
     }
 }
+
+pub(super) fn validate_record(
+    id: &str,
+    record: &OperationRecord,
+    journal_revision: u64,
+) -> Result<(), JournalError> {
+    if id != record.intent.id {
+        return Err(invalid());
+    }
+    record.validate()?;
+    for pair in &record.shield_pairs {
+        if let PairPhase::DispatchAuthorized { revision } = pair.phase
+            && (revision == 0 || revision > journal_revision)
+        {
+            return Err(invalid());
+        }
+    }
+    Ok(())
+}
+
 impl OperationRecord {
     pub(super) fn validate(&self) -> Result<(), JournalError> {
         use blake2::{Blake2b, Digest, digest::consts::U32};
@@ -314,91 +324,101 @@ pub(super) fn validate_transition(
     after: &JournalImage,
 ) -> Result<(), JournalError> {
     after.validate()?;
-    super::compaction::validate_transition(before, after)?;
+    super::compaction::validate_envelope_transition(before, after, |id| {
+        before.operations.contains_key(id)
+    })?;
     for (id, old) in &before.operations {
-        let Some(new) = after.operations.get(id) else {
-            // compaction::validate_transition checked the compacted form.
-            continue;
-        };
-        if old.intent != new.intent
-            || old.attempts.len() > new.attempts.len()
-            || old.shield_pairs.len() > new.shield_pairs.len()
-            || (old.mode != new.mode && old.mode != ExecutionMode::Unselected)
-            || new.material_generation < old.material_generation
-            || (old.material_generation == new.material_generation && old.material != new.material)
+        validate_record_transition(id, old, after)?;
+    }
+    Ok(())
+}
+
+pub(super) fn validate_record_transition(
+    id: &str,
+    old: &OperationRecord,
+    after: &JournalImage,
+) -> Result<(), JournalError> {
+    let Some(new) = after.operations.get(id) else {
+        return super::compaction::validate_replaced_operation(id, old, after);
+    };
+    if old.intent != new.intent
+        || old.attempts.len() > new.attempts.len()
+        || old.shield_pairs.len() > new.shield_pairs.len()
+        || (old.mode != new.mode && old.mode != ExecutionMode::Unselected)
+        || new.material_generation < old.material_generation
+        || (old.material_generation == new.material_generation && old.material != new.material)
+    {
+        return Err(invalid());
+    }
+    for added in &new.attempts[old.attempts.len()..] {
+        if added.material_generation != Some(new.material_generation)
+            || added.material != new.material
         {
             return Err(invalid());
         }
-        for added in &new.attempts[old.attempts.len()..] {
-            if added.material_generation != Some(new.material_generation)
-                || added.material != new.material
-            {
-                return Err(invalid());
-            }
+    }
+    for (old, new) in old.attempts.iter().zip(&new.attempts) {
+        let mut expected = old.clone();
+        expected.next = new.next;
+        expected.finalized = new.finalized;
+        expected.outcome = new.outcome.clone();
+        expected.evidence_conflicts = new.evidence_conflicts.clone();
+        if expected != *new
+            || new.next < old.next
+            || (old.outcome != AttemptOutcome::Unresolved && old.outcome != new.outcome)
+            || !new.evidence_conflicts.starts_with(&old.evidence_conflicts)
+            || old.finalized.is_some_and(|(height, hash)| {
+                new.finalized
+                    .is_none_or(|(next, id)| next < height || (next == height && hash != id))
+            })
+        {
+            return Err(invalid());
         }
-        for (old, new) in old.attempts.iter().zip(&new.attempts) {
-            let mut expected = old.clone();
-            expected.next = new.next;
-            expected.finalized = new.finalized;
-            expected.outcome = new.outcome.clone();
-            expected.evidence_conflicts = new.evidence_conflicts.clone();
-            if expected != *new
-                || new.next < old.next
-                || (old.outcome != AttemptOutcome::Unresolved && old.outcome != new.outcome)
-                || !new.evidence_conflicts.starts_with(&old.evidence_conflicts)
-                || old.finalized.is_some_and(|(height, hash)| {
-                    new.finalized
-                        .is_none_or(|(next, id)| next < height || (next == height && hash != id))
-                })
+    }
+    for (old, new) in old.shield_pairs.iter().zip(&new.shield_pairs) {
+        let allowed = old.phase == new.phase
+            || matches!(
+                (&old.phase, &new.phase),
+                (
+                    PairPhase::Preparing,
+                    PairPhase::Prepared | PairPhase::Retired
+                ) | (
+                    PairPhase::Prepared,
+                    PairPhase::DispatchAuthorized { .. } | PairPhase::Retired
+                )
+            );
+        if !allowed
+            || old.id != new.id
+            || old.inner != new.inner
+            || old.material_generation != new.material_generation
+            || if old.phase == PairPhase::Preparing && new.phase == PairPhase::Prepared {
+                old.extensions
+                    .iter()
+                    .any(|(key, value)| new.extensions.get(key) != Some(value))
+            } else if matches!(old.phase, PairPhase::DispatchAuthorized { .. })
+                && old.phase == new.phase
+                && !old.extensions.contains_key(super::shield::ABSENCE)
+                && new.extensions.contains_key(super::shield::ABSENCE)
             {
-                return Err(invalid());
+                // The certificate may carry its code evidence, nothing else.
+                new.extensions.keys().any(|key| {
+                    !old.extensions.contains_key(key)
+                        && key != super::shield::ABSENCE
+                        && key != super::shield::CODE_EVIDENCE
+                }) || old
+                    .extensions
+                    .iter()
+                    .any(|(key, value)| new.extensions.get(key) != Some(value))
+            } else {
+                old.extensions != new.extensions
             }
-        }
-        for (old, new) in old.shield_pairs.iter().zip(&new.shield_pairs) {
-            let allowed = old.phase == new.phase
-                || matches!(
-                    (&old.phase, &new.phase),
-                    (
-                        PairPhase::Preparing,
-                        PairPhase::Prepared | PairPhase::Retired
-                    ) | (
-                        PairPhase::Prepared,
-                        PairPhase::DispatchAuthorized { .. } | PairPhase::Retired
-                    )
-                );
-            if !allowed
-                || old.id != new.id
-                || old.inner != new.inner
-                || old.material_generation != new.material_generation
-                || if old.phase == PairPhase::Preparing && new.phase == PairPhase::Prepared {
-                    old.extensions
-                        .iter()
-                        .any(|(key, value)| new.extensions.get(key) != Some(value))
-                } else if matches!(old.phase, PairPhase::DispatchAuthorized { .. })
-                    && old.phase == new.phase
-                    && !old.extensions.contains_key(super::shield::ABSENCE)
-                    && new.extensions.contains_key(super::shield::ABSENCE)
-                {
-                    // The certificate may carry its code evidence, nothing else.
-                    new.extensions.keys().any(|key| {
-                        !old.extensions.contains_key(key)
-                            && key != super::shield::ABSENCE
-                            && key != super::shield::CODE_EVIDENCE
-                    }) || old
-                        .extensions
-                        .iter()
-                        .any(|(key, value)| new.extensions.get(key) != Some(value))
-                } else {
-                    old.extensions != new.extensions
-                }
-                || (old.carrier != new.carrier
-                    && !matches!(
-                        (&old.phase, &new.phase, old.carrier, new.carrier),
-                        (PairPhase::Preparing, PairPhase::Prepared, None, Some(_))
-                    ))
-            {
-                return Err(invalid());
-            }
+            || (old.carrier != new.carrier
+                && !matches!(
+                    (&old.phase, &new.phase, old.carrier, new.carrier),
+                    (PairPhase::Preparing, PairPhase::Prepared, None, Some(_))
+                ))
+        {
+            return Err(invalid());
         }
     }
     Ok(())
