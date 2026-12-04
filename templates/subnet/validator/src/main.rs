@@ -67,6 +67,10 @@ impl Validator for EchoValidator {
 }
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    #[allow(
+        deprecated,
+        reason = "the template explicitly selects ring to match the SDK"
+    )]
     rustls::crypto::ring::default_provider()
         .install_default()
         .map_err(|_| anyhow::anyhow!("TLS crypto provider already installed"))?;
