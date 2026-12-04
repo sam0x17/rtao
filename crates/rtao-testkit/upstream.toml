@@ -11,7 +11,7 @@ fingerprint = "b3:c272a5b95e518b396708eecd865a660470682638280e85f7823c496fb5f3be
 [core.patch]
 repo = "https://github.com/sam0x17/subtensor.git"
 branch = "rtao-core-patch/v490"
-rev = "d7fd8762625a93b9837cde28d496b0819a976f0e"
+rev = "cc0433f1f4247192484821aec21479880543c528"
 base = "d967d13588834f4f5aaa8ef4c8fc1a865d581462"
 upstream_pr = "https://github.com/RaoFoundation/subtensor/pull/3242"
 upstream_pr_rev = "09f40dc4cf0af6668398adf1565358e77e910772"
@@ -19,15 +19,15 @@ security_issue = "https://github.com/RaoFoundation/subtensor/issues/3251"
 review_base = "850f2755bb05a3851f948489f0ab27b0645cebce"
 review_rev = "5f2477f5290f5f4cb467524754cc025626b52974"
 review_diff_sha256 = "8cf8ff28467ef20a8e47add1a600f60703941dbf3d9af6c2406b9f613e86c489"
-paths = ["sdk/bittensor-core/src/signers/mod.rs", "sdk/bittensor-core/src/signers/ledger.rs", "sdk/bittensor-core/src/signers/hid.rs", "sdk/bittensor-core/Cargo.toml", "sdk/bittensor-core/src/keys/mod.rs", "sdk/bittensor-core/src/keys/encrypted_json.rs", "sdk/bittensor-core/src/keys/hashed.rs"]
+paths = ["sdk/bittensor-core/src/signers/mod.rs", "sdk/bittensor-core/src/signers/ledger.rs", "sdk/bittensor-core/src/signers/hid.rs", "sdk/bittensor-core/Cargo.toml", "sdk/bittensor-core/src/keys/mod.rs", "sdk/bittensor-core/src/keys/encrypted_json.rs", "sdk/bittensor-core/src/keys/hashed.rs", "sdk/bittensor-core/src/keyfiles/mod.rs"]
 probe = ["bittensor_core::signers::ApduTransport", "bittensor_core::signers::ledger::LedgerDevice::with_transport"]
 shared = ["fips204", "subtensor-hashed", "subtensor-macros", "w3f-bls"]
 
 [[core.patch.adaptation]]
 tag = "v490"
 base = "61d2902f5bc8d7e1d97a59a22594cd9651e6b832"
-rev = "d7fd8762625a93b9837cde28d496b0819a976f0e"
-diff_sha256 = "1d71ea78bc18f20bd27c6221edb95e93747297b6a89c7cfeb47f78f1cf25fb14"
+rev = "cc0433f1f4247192484821aec21479880543c528"
+diff_sha256 = "cf11896aa014aaec31ba6a9ba3c9eea9b3aaf012c73f2322f721b364f905fce2"
 
 [publish]
 polkadot_sdk_rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a"
@@ -67,19 +67,17 @@ checksum = "3b1208977c861959f4a15795735692df380671dd50a0c52f12011b3374355255"
 
 [publish.tle]
 package = "rtao-upstream-tle"
-version = "0.490.0"
+version = "0.490.1"
 repo = "https://github.com/ideal-lab5/timelock"
 rev = "5416406cfd32799e31e1795393d4916894de4468"
 path = "tle"
-checksum = "5dba56a0245cf22b2bd6a5e5503b4f480ff888a2fa40061f128862a2da6c79bf"
 
 [publish.core]
 package = "rtao-upstream-core"
-version = "0.490.1"
+version = "0.490.2"
 repo = "https://github.com/sam0x17/subtensor.git"
-rev = "d7fd8762625a93b9837cde28d496b0819a976f0e"
+rev = "cc0433f1f4247192484821aec21479880543c528"
 path = "sdk/bittensor-core"
-checksum = "21cfb73ec1f1b7aae5be4e749c23fbd6396a9eeb9416d091e393f756255ec16e"
 
 [parity]
 tag = "v498"

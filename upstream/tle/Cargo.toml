@@ -4,7 +4,7 @@
 
 [package]
 name = "rtao-upstream-tle"
-version = "0.490.0"
+version = "0.490.1"
 edition = "2021"
 rust-version = "1.63"
 authors = ["Tony Riemer <driemworks@idealabs.network>"]
@@ -43,7 +43,6 @@ ark-serialize = { version = "0.4.0", default-features = false }
 ark-bls12-381 = { version = "0.4.0", default-features = false, features = ["curve"] }
 ark-bls12-377 = { version = "0.4.0", default-features = false, features = ["curve"] }
 serde_json = { version = "1.0.108", default-features = false, features = ["alloc"] }
-serde_cbor = { version = "0.11.2", default-features = false }
 chacha20poly1305 = { version = "0.10.1", default-features = false }
 rand_core = { version = "0.6.4" }
 rand_chacha = { version = "0.3.1", default-features = false }
@@ -51,7 +50,7 @@ w3f-bls = { package = "rtao-upstream-w3f-bls", version = "=0.490.0", path = "../
 
 [features]
 default = ["std"]
-std = ["codec/std", "scale-info/std", "sha2/std", "sha3/std", "ark-std/std", "ark-ff/std", "ark-poly/std", "ark-ec/std", "ark-serialize/std", "ark-bls12-381/std", "serde_json/std", "serde_cbor/std", "rand_chacha/std", "chacha20poly1305/std", "w3f-bls/std"]
+std = ["codec/std", "scale-info/std", "sha2/std", "sha3/std", "ark-std/std", "ark-ff/std", "ark-poly/std", "ark-ec/std", "ark-serialize/std", "ark-bls12-381/std", "serde_json/std", "rand_chacha/std", "chacha20poly1305/std", "w3f-bls/std"]
 
 [lints.rust]
 deprecated = "allow"
