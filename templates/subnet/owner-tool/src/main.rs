@@ -131,7 +131,12 @@ async fn configure(args: &Args, client: Client) -> anyhow::Result<()> {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    rustls::crypto::ring::default_provider()
+    #[allow(
+        deprecated,
+        reason = "the template explicitly selects ring to match the SDK"
+    )]
+    let provider = rustls::crypto::ring::default_provider();
+    provider
         .install_default()
         .map_err(|_| anyhow::anyhow!("TLS crypto provider already installed"))?;
     let args = Args::parse();
