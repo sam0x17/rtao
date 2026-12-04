@@ -482,15 +482,15 @@ fn check_ring_first(source: &str) -> Result<()> {
             _ => None,
         })
         .context("template binary has no main")?;
-    let first = main
-        .block
-        .stmts
-        .first()
-        .context("template main is empty")?
-        .to_token_stream()
-        .to_string();
+    let first = main.block.stmts.first().context("template main is empty")?;
+    let syn::Stmt::Expr(syn::Expr::Try(first), Some(_)) = first else {
+        bail!("template binary must install ring first in main");
+    };
     ensure!(
-        first.starts_with("rustls :: crypto :: ring :: default_provider () . install_default ()"),
+        first.attrs.iter().all(|attr| attr.path().is_ident("allow"))
+            && first.expr.to_token_stream().to_string().starts_with(
+                "rustls :: crypto :: ring :: default_provider () . install_default ()",
+            ),
         "template binary must install ring first in main"
     );
     Ok(())
@@ -720,6 +720,12 @@ mod tests {
             ensure!(
                 check_ring_first(&late).is_err(),
                 "provider installation after configuration passed the gate"
+            );
+            let conditional = source.replacen("#[allow(", "#[cfg(any())]\n    #[allow(", 1);
+            assert_ne!(conditional, source);
+            ensure!(
+                check_ring_first(&conditional).is_err(),
+                "conditional provider installation passed the template gate"
             );
         }
         Ok(())

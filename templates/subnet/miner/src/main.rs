@@ -36,8 +36,7 @@ async fn main() -> anyhow::Result<()> {
         deprecated,
         reason = "the template explicitly selects ring to match the SDK"
     )]
-    let provider = rustls::crypto::ring::default_provider();
-    provider
+    rustls::crypto::ring::default_provider()
         .install_default()
         .map_err(|_| anyhow::anyhow!("TLS crypto provider already installed"))?;
     let matches = Args::command().get_matches();
