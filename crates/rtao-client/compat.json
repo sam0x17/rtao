@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1796271499,
+        "measured_unix_seconds": 1796432561,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -20,7 +20,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "25d8ef46e710595ea11223d1721a2fd9418a425331bd5d45937d65f67796d99a",
+            "feature_graph_sha256": "c36ef79124f2fcdcd59c297b728b2498ed69dc306616f79b760a656b4b2ffc5c",
             "features": [],
             "normal_build_packages": 229,
             "package": "rtao-core",
@@ -260,7 +260,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "b756657e085bb9a293d5269d7bab736024242e57003258df85b049ff7eace260",
+            "feature_graph_sha256": "f9b21e66683ee7bfbf2ea2ad7e4b4e62f9224112a61e0d4a8ebd4be75a34dc6f",
             "features": [
               "validator"
             ],
@@ -640,7 +640,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "63c0993fbc0cee060a48056ec00f0aad13e4a009983e08f8ce61590f6de85dfc",
+            "feature_graph_sha256": "36d7be1daa8d9738358f3524caee5eae13d366cd30041257f175385f5268538b",
             "features": [
               "miner"
             ],
@@ -1024,7 +1024,7 @@
           {
             "core_host_enabled": true,
             "default_features": false,
-            "feature_graph_sha256": "78a5ed3132de3bc77f8da52a3637b33f682a17b77f677e067cbba5007620832d",
+            "feature_graph_sha256": "e126e460ad1b75c2b6aea69378048be0cf7042726c77ad73240f60114c2823eb",
             "features": [
               "owner"
             ],
@@ -1494,11 +1494,11 @@
           },
           "dependency_inputs_sha256": "337ae1da118931a90b72934da1f66a3d97beaad9e406358055cbe1d2858c59a1",
           "dirty": true,
-          "head_commit": "24202dfa4532cc3407aa1e417bfb3596128e299f"
+          "head_commit": "70d41db3e22f75be9df170f3b5f0a979ccc5faa7"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "4a4b289d5a6c1b237e6c211326579c841b218d6d06a43bc5f47eb1bd53a753aa"
+      "sha256": "efecabf62640c010d3e10b87b3eba3473a0dcfc9c3b0b7e547b90cc7a827295f"
     }
   ],
   "core": {

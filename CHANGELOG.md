@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 499 recorded automatically
+
+- Testnet finalized spec 499 (`:code` `0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c`) at block 8590804; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `additive`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/47457524614)). No upstream source is recorded: upstream has published no v499 release. The parity pin is unchanged.
+
 ### Finney runtime 498
 
 - Finney activated v498 at block 9,638,795. The parity pin now follows
