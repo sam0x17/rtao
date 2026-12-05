@@ -111,6 +111,8 @@ pub mod difficulty {
 pub mod epoch_status {}
 /// Extracted defaults for `existential_deposit`.
 pub mod existential_deposit {}
+/// Extracted defaults for `gamma_balances`.
+pub mod gamma_balances {}
 /// Extracted defaults for `gamma_deposit`.
 pub mod gamma_deposit {}
 /// Extracted defaults for `gamma_deposits`.

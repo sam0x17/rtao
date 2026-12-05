@@ -1,5 +1,5 @@
 # Operations awaiting behavior ports. The set only shrinks, except that a
 # parity pin bump adds operations new to the upstream catalog (D-128).
-intents = []
+intents = ["deposit_gamma", "transfer_gamma", "withdraw_gamma"]
 
-reads = []
+reads = ["gamma_balances"]

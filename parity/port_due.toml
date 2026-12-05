@@ -8,7 +8,7 @@
 py = "pallets/admin-utils/src/lib.rs"
 kind = "ported"
 from = "a81c0740bd8d8555c095ccc5cea744a635eb451d"
-to = "23f868643ba225a4274cc4bb305e0c142be5e181"
+to = "4ddbd0abe2dc2f576c5545c339444833756076bc"
 tag = "v494"
 symbols = []
 
@@ -21,12 +21,28 @@ tag = "v494"
 symbols = []
 
 [[file]]
+py = "sdk/python/bittensor/__init__.py"
+kind = "ported"
+from = "75159386404e4355b05f1499a1db0c52a65b3d58"
+to = "a079a8f4c7af1ad0d89ee685a755ea1a3bb2bcbe"
+tag = "v498"
+symbols = ["bittensor.__all__", "bittensor.evm", "bittensor.http_auth", "bittensor.intents", "bittensor.reads", "bittensor.services", "bittensor.timelock", "bittensor.wallets"]
+
+[[file]]
 py = "sdk/python/bittensor/_substrate.py"
 kind = "ported"
 from = "a203feb1dceedd9185c5b9093c59d4ae60d64b25"
-to = "86786abf72c45a93d3f8e2239e68b20af9c40a2d"
+to = "35d27b10a6f064a4b54f1c9abd195dc89abcec7a"
 tag = "v497"
-symbols = ["bittensor._substrate.RpcSubstrate", "bittensor._substrate.RpcSubstrate.submit_multisig", "bittensor._substrate.Substrate", "bittensor._substrate.Substrate.submit_multisig"]
+symbols = ["bittensor._substrate.RpcSubstrate", "bittensor._substrate.RpcSubstrate.chain_type", "bittensor._substrate.RpcSubstrate.estimate_weight", "bittensor._substrate.RpcSubstrate.submit_multisig", "bittensor._substrate.Substrate", "bittensor._substrate.Substrate.chain_type", "bittensor._substrate.Substrate.estimate_weight", "bittensor._substrate.Substrate.submit_multisig"]
+
+[[file]]
+py = "sdk/python/bittensor/_transport/errors.py"
+kind = "ported"
+from = "866578aface30a9e425c4084fcdc7426e65d1ba0"
+to = "3b9b296fcc83706581b7f1cb42bad626d250f240"
+tag = "v498"
+symbols = ["bittensor._transport.errors.RuntimeApiNotFound"]
 
 [[file]]
 py = "sdk/python/bittensor/_transport/interface.py"
@@ -37,12 +53,28 @@ tag = "v497"
 symbols = ["bittensor._transport.interface.SubstrateConnection", "bittensor._transport.interface.SubstrateConnection._sign_hashed", "bittensor._transport.interface.SubstrateConnection._sign_stateless_mldsa", "bittensor._transport.interface.SubstrateConnection.create_multisig_extrinsic", "bittensor._transport.interface.SubstrateConnection.create_signed_extrinsic", "bittensor._transport.interface.SubstrateConnection.sign_without_nonce_tracking", "bittensor._transport.interface._SigningRuntimeMismatch", "bittensor._transport.interface._require_spec_version"]
 
 [[file]]
+py = "sdk/python/bittensor/_transport/runtime_api.py"
+kind = "ported"
+from = "13579899960c2c546e51279ff9181542bfd28a7b"
+to = "6d2c7d04754ab6cce0100cc06b0e284f8c5c4e8b"
+tag = "v498"
+symbols = ["bittensor._transport.runtime_api.RuntimeApiNotFound", "bittensor._transport.runtime_api.SubstrateRequestException", "bittensor._transport.runtime_api._legacy_definition"]
+
+[[file]]
 py = "sdk/python/bittensor/cli/call.py"
 kind = "ported"
 from = "e47a4149465fa6f147b5c6701a43097111fb2c66"
 to = "6ae07d8ea0fb94ab95ce496521cae0020a775586"
 tag = "v497"
 symbols = ["bittensor.cli.call._checked_hash", "bittensor.cli.call._multisig_timepoint", "bittensor.cli.call.call", "bittensor.cli.call.re"]
+
+[[file]]
+py = "sdk/python/bittensor/cli/commands/gamma.py"
+kind = "ported"
+from = "74d16db5c1f99f9191bb8c0816cd451d19748fa5"
+to = "d88b4b6509380f5b1bb591a6d8756a64e0c8423f"
+tag = "v498"
+symbols = ["bittensor.cli.commands.gamma.asyncio", "bittensor.cli.commands.gamma.list_deposits"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/misc.py"
@@ -61,6 +93,14 @@ tag = "v491"
 symbols = ["bittensor.cli.commands.proxy.app", "bittensor.cli.commands.proxy.cancel_announcement", "bittensor.cli.commands.proxy.execute_announced", "bittensor.cli.commands.proxy.fund_controller", "bittensor.cli.commands.proxy.protect_account", "bittensor.cli.commands.proxy.rotate_controller", "bittensor.cli.commands.proxy.run_cancel", "bittensor.cli.commands.proxy.run_execute_protected", "bittensor.cli.commands.proxy.run_fund", "bittensor.cli.commands.proxy.run_protect", "bittensor.cli.commands.proxy.run_rotate", "bittensor.cli.commands.proxy.run_rotate_finalize", "bittensor.cli.commands.proxy.run_show", "bittensor.cli.commands.proxy.show_protected"]
 
 [[file]]
+py = "sdk/python/bittensor/cli/commands/stake.py"
+kind = "ported"
+from = "b3dddb347518217badb56f43655a3dad09948517"
+to = "5631369c0839fab7414ae96910ab7d7ab8c6c1c8"
+tag = "v498"
+symbols = ["bittensor.cli.commands.stake.stake_remove_command"]
+
+[[file]]
 py = "sdk/python/bittensor/cli/commands/subnets.py"
 kind = "ported"
 from = "b875a85679360670e6425eac88ab830f9994fed8"
@@ -72,9 +112,9 @@ symbols = ["bittensor.cli.commands.subnets.register_subnet"]
 py = "sdk/python/bittensor/cli/commands/wallet.py"
 kind = "ported"
 from = "8283ddf15eae1edcb7228d969c856047874f0ebc"
-to = "a945acbbca75d93a150e5d11b0a54d9714ebcaad"
+to = "ccd4f2ab1b3e8ef63165eb228319a7220c701f96"
 tag = "v491"
-symbols = ["bittensor.cli.commands.wallet.swap_coldkey"]
+symbols = ["bittensor.cli.commands.wallet.STAKE_LIST_TITLE", "bittensor.cli.commands.wallet.Text", "bittensor.cli.commands.wallet._NEURON_COLUMNS", "bittensor.cli.commands.wallet._age", "bittensor.cli.commands.wallet._bidi_isolate", "bittensor.cli.commands.wallet._neuron_cells", "bittensor.cli.commands.wallet._registration_targets", "bittensor.cli.commands.wallet.annotate_stake_groups_with_locks", "bittensor.cli.commands.wallet.chain_identity_names", "bittensor.cli.commands.wallet.combine_root_yields", "bittensor.cli.commands.wallet.dust_note", "bittensor.cli.commands.wallet.filter_stakes", "bittensor.cli.commands.wallet.format_balance", "bittensor.cli.commands.wallet.format_root_yield_value", "bittensor.cli.commands.wallet.has_root_yield_context", "bittensor.cli.commands.wallet.human_balance_fields", "bittensor.cli.commands.wallet.list_coldkeys", "bittensor.cli.commands.wallet.list_wallets_with_hotkeys", "bittensor.cli.commands.wallet.local_address_names", "bittensor.cli.commands.wallet.netuid_groups", "bittensor.cli.commands.wallet.neuron_overview", "bittensor.cli.commands.wallet.root_yield_record", "bittensor.cli.commands.wallet.split_dust", "bittensor.cli.commands.wallet.swap_coldkey", "bittensor.cli.commands.wallet.wallet_balance_row", "bittensor.cli.commands.wallet.wallet_balance_rows", "bittensor.cli.commands.wallet.wallet_inspect_data", "bittensor.cli.commands.wallet.wallet_neuron_rows", "bittensor.cli.commands.wallet.wallet_overview_rows", "bittensor.cli.commands.wallet.wallet_registration_rows", "bittensor.cli.commands.wallet.wallet_registrations"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/weights.py"
@@ -88,9 +128,9 @@ symbols = ["bittensor.cli.commands.weights.CommitWeightHash", "bittensor.cli.com
 py = "sdk/python/bittensor/cli/context.py"
 kind = "ported"
 from = "c26602dfcf62ff0a376116493f2a86bdd0863570"
-to = "ff2ecd19d5979087b312b109782eb58af81a16e9"
+to = "f4ee2298409d29fceca74670a748c5b01110780c"
 tag = "v491"
-symbols = ["bittensor.cli.context.AppContext", "bittensor.cli.context.AppContext._plan_signatory_rounds", "bittensor.cli.context.AppContext._protected_chain", "bittensor.cli.context.AppContext.max_controller_refill", "bittensor.cli.context.AppContext.no_controller_refill", "bittensor.cli.context.AppContext.resolve_dispatch_proxy", "bittensor.cli.context.AppContext.resolve_preparation_proxy", "bittensor.cli.context.AppContext.submit", "bittensor.cli.context.Intent", "bittensor.cli.context._ProtectedPreviewIntent", "bittensor.cli.context._ProtectedPreviewIntent.__getattr__", "bittensor.cli.context._ProtectedPreviewIntent.__post_init__", "bittensor.cli.context._ProtectedPreviewIntent.affects_all_subnets", "bittensor.cli.context._ProtectedPreviewIntent.build", "bittensor.cli.context._ProtectedPreviewIntent.dispatch_origin", "bittensor.cli.context._ProtectedPreviewIntent.inner", "bittensor.cli.context._ProtectedPreviewIntent.origin_view", "bittensor.cli.context._ProtectedPreviewIntent.preflight", "bittensor.cli.context._ProtectedPreviewIntent.requires_build_for_policy", "bittensor.cli.context._ProtectedPreviewIntent.semantic_intent", "bittensor.cli.context._ProtectedPreviewIntent.spend", "bittensor.cli.context._ProtectedPreviewIntent.summary", "bittensor.cli.context._ProtectedPreviewIntent.to_dict", "bittensor.cli.context._ProtectedPreviewIntent.touches_netuids", "bittensor.cli.context._ProtectedPreviewIntent.wrap_call"]
+symbols = ["bittensor.cli.context.Any", "bittensor.cli.context.AppContext", "bittensor.cli.context.AppContext._maybe_offer_root_claim", "bittensor.cli.context.AppContext._plan_signatory_rounds", "bittensor.cli.context.AppContext._protected_chain", "bittensor.cli.context.AppContext._shield_outer_fee_shortfall", "bittensor.cli.context.AppContext.max_controller_refill", "bittensor.cli.context.AppContext.no_controller_refill", "bittensor.cli.context.AppContext.resolve_dispatch_proxy", "bittensor.cli.context.AppContext.resolve_preparation_proxy", "bittensor.cli.context.AppContext.submit", "bittensor.cli.context.Awaitable", "bittensor.cli.context.Callable", "bittensor.cli.context.Intent", "bittensor.cli.context.Optional", "bittensor.cli.context.TypeVar", "bittensor.cli.context._ALPHA_FEE_OPS", "bittensor.cli.context._ProtectedPreviewIntent", "bittensor.cli.context._ProtectedPreviewIntent.__getattr__", "bittensor.cli.context._ProtectedPreviewIntent.__post_init__", "bittensor.cli.context._ProtectedPreviewIntent.affects_all_subnets", "bittensor.cli.context._ProtectedPreviewIntent.build", "bittensor.cli.context._ProtectedPreviewIntent.dispatch_origin", "bittensor.cli.context._ProtectedPreviewIntent.inner", "bittensor.cli.context._ProtectedPreviewIntent.origin_view", "bittensor.cli.context._ProtectedPreviewIntent.preflight", "bittensor.cli.context._ProtectedPreviewIntent.requires_build_for_policy", "bittensor.cli.context._ProtectedPreviewIntent.semantic_intent", "bittensor.cli.context._ProtectedPreviewIntent.spend", "bittensor.cli.context._ProtectedPreviewIntent.summary", "bittensor.cli.context._ProtectedPreviewIntent.to_dict", "bittensor.cli.context._ProtectedPreviewIntent.touches_netuids", "bittensor.cli.context._ProtectedPreviewIntent.wrap_call", "bittensor.cli.context._can_pay_fee_in_alpha", "bittensor.cli.context.escape"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/globals.py"
@@ -101,12 +141,28 @@ tag = "v491"
 symbols = ["bittensor.cli.globals._TX_FLOW", "bittensor.cli.globals.apply", "bittensor.cli.globals.parse_controller_refill"]
 
 [[file]]
+py = "sdk/python/bittensor/cli/helpers.py"
+kind = "ported"
+from = "bcf33aaeaa7fb18c25067064767b7bde8bdec496"
+to = "9eb78c087888ff0b0245450d752c354becbae103"
+tag = "v498"
+symbols = ["bittensor.cli.helpers.Any", "bittensor.cli.helpers.NEURON_METRIC_FIELDS", "bittensor.cli.helpers.Neuron", "bittensor.cli.helpers.Optional", "bittensor.cli.helpers.RAO_PER_TAO", "bittensor.cli.helpers.Snapshot", "bittensor.cli.helpers.StakePosition", "bittensor.cli.helpers.StakeValuation", "bittensor.cli.helpers.U16_MAX", "bittensor.cli.helpers.annotate_stake_groups_with_locks", "bittensor.cli.helpers.neuron_metrics", "bittensor.cli.helpers.wallet_neuron_rows", "bittensor.cli.helpers.wallet_registration_rows"]
+
+[[file]]
+py = "sdk/python/bittensor/cli/intent_prompts.py"
+kind = "ported"
+from = "84226b43f0eb3e3763a0652c58e8180b9e008cde"
+to = "ea297e1343b79bee6543e49c240aa1740a6020a9"
+tag = "v498"
+symbols = ["bittensor.cli.intent_prompts._POLICIES"]
+
+[[file]]
 py = "sdk/python/bittensor/cli/main.py"
 kind = "ported"
 from = "ca4ee4e650e99e1fe09623aeef1fdad276aeb56b"
-to = "4acaa48ba343969228532b0ddff63ee272b0da9c"
+to = "b8747495ce2e98dc2f195deb6e04cb03076787d5"
 tag = "v491"
-symbols = ["bittensor.cli.main.addresses", "bittensor.cli.main.axon", "bittensor.cli.main.collateral", "bittensor.cli.main.commitments", "bittensor.cli.main.config", "bittensor.cli.main.crowd", "bittensor.cli.main.evm", "bittensor.cli.main.extension", "bittensor.cli.main.gamma", "bittensor.cli.main.lock", "bittensor.cli.main.main_callback", "bittensor.cli.main.misc", "bittensor.cli.main.multisig", "bittensor.cli.main.proxy", "bittensor.cli.main.root", "bittensor.cli.main.stake", "bittensor.cli.main.subnets", "bittensor.cli.main.sudo", "bittensor.cli.main.timelock", "bittensor.cli.main.upgrade", "bittensor.cli.main.wallet", "bittensor.cli.main.weights"]
+symbols = ["bittensor.cli.main.addresses", "bittensor.cli.main.axon", "bittensor.cli.main.collateral", "bittensor.cli.main.commitments", "bittensor.cli.main.config", "bittensor.cli.main.crowd", "bittensor.cli.main.evm", "bittensor.cli.main.extension", "bittensor.cli.main.gamma", "bittensor.cli.main.lock", "bittensor.cli.main.main_callback", "bittensor.cli.main.misc", "bittensor.cli.main.multisig", "bittensor.cli.main.proxy", "bittensor.cli.main.root", "bittensor.cli.main.services", "bittensor.cli.main.stake", "bittensor.cli.main.subnets", "bittensor.cli.main.sudo", "bittensor.cli.main.timelock", "bittensor.cli.main.upgrade", "bittensor.cli.main.wallet", "bittensor.cli.main.weights"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/multisig_helpers.py"
@@ -117,12 +173,20 @@ tag = "v491"
 symbols = ["bittensor.cli.multisig_helpers._PROXY_ANNOUNCEMENT_FEE_PAYER_OPS", "bittensor.cli.multisig_helpers.announcement_cancel_completed", "bittensor.cli.multisig_helpers.build_pending_followup", "bittensor.cli.multisig_helpers.multisig_approval_only", "bittensor.cli.multisig_helpers.wrap_intent_for_multisig_wallet"]
 
 [[file]]
+py = "sdk/python/bittensor/cli/output.py"
+kind = "ported"
+from = "f8c0057428bf03fcc7f66ca288eb7a926ef02050"
+to = "dfe7cb6d1492e4f8123b3721f15284ef3a9552cc"
+tag = "v498"
+symbols = ["bittensor.cli.output.Output", "bittensor.cli.output.Output.__init__", "bittensor.cli.output.Output._amount_unit", "bittensor.cli.output.Output._linked_text", "bittensor.cli.output.Output._print_fields", "bittensor.cli.output.Output._print_title", "bittensor.cli.output.Output._record_line", "bittensor.cli.output.Output.alert", "bittensor.cli.output.Output.columns", "bittensor.cli.output.Output.conviction_list", "bittensor.cli.output.Output.detail", "bittensor.cli.output.Output.error", "bittensor.cli.output.Output.metagraph", "bittensor.cli.output.Output.stake_list", "bittensor.cli.output.Output.stake_table", "bittensor.cli.output.Output.subnet_list", "bittensor.cli.output.Output.subnet_text", "bittensor.cli.output.Output.update_subnet_names", "bittensor.cli.output.Output.with_subnets", "bittensor.cli.output._BALANCE_SUFFIX_RE", "bittensor.cli.output._BIDI_CONTROLS", "bittensor.cli.output._NETUID_BARE_RE", "bittensor.cli.output._NETUID_REF_RE", "bittensor.cli.output._URL_RE", "bittensor.cli.output._bidi_isolate", "bittensor.cli.output._isolate_balance_unit", "bittensor.cli.output._single_line_text"]
+
+[[file]]
 py = "sdk/python/bittensor/cli/root_helpers.py"
 kind = "ported"
 from = "4a40b8ea4dca212bb35a97f78056998c5a4d68fb"
-to = "11ab75807dbe0bec43d34d4a05c361f09f092cc5"
+to = "6afb2fa0ba5ff52bea3fdbb525cc04e1fe7311d4"
 tag = "v491"
-symbols = ["bittensor.cli.root_helpers.resolve_position_wallet"]
+symbols = ["bittensor.cli.root_helpers.CHOICE_INDENT", "bittensor.cli.root_helpers.PROMPT_KEY_WIDTH", "bittensor.cli.root_helpers.STYLE_COMMAND", "bittensor.cli.root_helpers.STYLE_HINT", "bittensor.cli.root_helpers.STYLE_KEY", "bittensor.cli.root_helpers.STYLE_NAME", "bittensor.cli.root_helpers._bidi_isolate", "bittensor.cli.root_helpers.kv_line", "bittensor.cli.root_helpers.prompt_header", "bittensor.cli.root_helpers.prompt_hint", "bittensor.cli.root_helpers.render_validator_detail", "bittensor.cli.root_helpers.resolve_position_wallet"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/stake_exit.py"
@@ -141,6 +205,46 @@ tag = "v491"
 symbols = ["bittensor.cli.stake_picker._stake_owner"]
 
 [[file]]
+py = "sdk/python/bittensor/evm/precompiles.py"
+kind = "ported"
+from = "ce5b43be2cb6c1477b970858bb9992bff348855e"
+to = "54ef1e75759fb5cf120536a52a157787ef8e1b40"
+tag = "v498"
+symbols = ["bittensor.evm.precompiles.CALLER_ROLES", "bittensor.evm.precompiles.PRECOMPILES", "bittensor.evm.precompiles._GAMMA_PARAMS", "bittensor.evm.precompiles._RAO_PARAM_NAMES", "bittensor.evm.precompiles._nine_decimals", "bittensor.evm.precompiles.coerce_argument", "bittensor.evm.precompiles.describe_arguments"]
+
+[[file]]
+py = "sdk/python/bittensor/executor.py"
+kind = "ported"
+from = "d2ed00f7bbff3529efc57a847c92fad3901e1b35"
+to = "f24193c1c46a39fccd2e4da834d28f2b40c85cd3"
+tag = "v498"
+symbols = ["bittensor.executor.Executor", "bittensor.executor.Executor._quote_submission", "bittensor.executor._FeePeriodView", "bittensor.executor._FeePeriodView.estimate_weight"]
+
+[[file]]
+py = "sdk/python/bittensor/intents/__init__.py"
+kind = "n/a"
+from = "daf48743b24a4dfb86856c7f6113a15edf681f3f"
+to = "463d7d684df1acebf93673fea67314b66238cd1c"
+tag = "v498"
+symbols = ["bittensor.intents.CloseGammaDeposit", "bittensor.intents.DepositGamma", "bittensor.intents.MintGamma", "bittensor.intents.MintGammaWithStake", "bittensor.intents.MoveGamma", "bittensor.intents.SetGammaDepositDailySpendCap", "bittensor.intents.SpendGamma", "bittensor.intents.TransferGamma", "bittensor.intents.WithdrawGamma", "bittensor.intents.__all__"]
+
+[[file]]
+py = "sdk/python/bittensor/intents/emission_weights.py"
+kind = "ported"
+from = "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a"
+to = "8842f2f27015a868024867e69cd0af29ac0b82b5"
+tag = "v498"
+symbols = ["bittensor.intents.emission_weights.RuntimeApiNotFound", "bittensor.intents.emission_weights.SetSubnetEmissionWeights", "bittensor.intents.emission_weights.SetSubnetEmissionWeights._current", "bittensor.intents.emission_weights.SetSubnetEmissionWeights._gamma_shares", "bittensor.intents.emission_weights.SetSubnetEmissionWeights._inputs", "bittensor.intents.emission_weights.SetSubnetEmissionWeights.build", "bittensor.intents.emission_weights.emission_weights_info_v1", "bittensor.intents.emission_weights.emission_weights_rate_limit_blocks", "bittensor.intents.emission_weights.emission_weights_rate_limit_key", "bittensor.intents.emission_weights.gamma_emission_shares", "bittensor.intents.emission_weights.gamma_emission_targets", "bittensor.intents.emission_weights.root_preservation_inputs"]
+
+[[file]]
+py = "sdk/python/bittensor/intents/gamma.py"
+kind = "ported"
+from = "50cc2991df4260a8749905bca1efbf751ef35569"
+to = "831f1fc15c056755df6e9fb2ddff4aedbc05006f"
+tag = "v498"
+symbols = ["bittensor.intents.gamma.DepositGamma", "bittensor.intents.gamma.DepositGamma.__post_init__", "bittensor.intents.gamma.DepositGamma.all_amount_fields", "bittensor.intents.gamma.DepositGamma.amount_gamma", "bittensor.intents.gamma.DepositGamma.blocks", "bittensor.intents.gamma.DepositGamma.build", "bittensor.intents.gamma.DepositGamma.daily_spend_cap_gamma", "bittensor.intents.gamma.DepositGamma.hotkey_ss58", "bittensor.intents.gamma.DepositGamma.netuid", "bittensor.intents.gamma.DepositGamma.op", "bittensor.intents.gamma.DepositGamma.signer", "bittensor.intents.gamma.DepositGamma.spend", "bittensor.intents.gamma.DepositGamma.summary", "bittensor.intents.gamma.DepositGamma.wraps", "bittensor.intents.gamma.MINT_HOTKEY_HELP", "bittensor.intents.gamma.MintGamma", "bittensor.intents.gamma.MintGamma.hotkey_ss58", "bittensor.intents.gamma.MintGammaWithStake", "bittensor.intents.gamma.MintGammaWithStake.hotkey_ss58", "bittensor.intents.gamma.MoveGamma", "bittensor.intents.gamma.MoveGamma.blocks", "bittensor.intents.gamma.MoveGamma.warnings", "bittensor.intents.gamma.TransferGamma", "bittensor.intents.gamma.TransferGamma.__post_init__", "bittensor.intents.gamma.TransferGamma.amount_gamma", "bittensor.intents.gamma.TransferGamma.blocks", "bittensor.intents.gamma.TransferGamma.build", "bittensor.intents.gamma.TransferGamma.dest_coldkey_ss58", "bittensor.intents.gamma.TransferGamma.destination_hotkey_ss58", "bittensor.intents.gamma.TransferGamma.netuid", "bittensor.intents.gamma.TransferGamma.op", "bittensor.intents.gamma.TransferGamma.origin_hotkey_ss58", "bittensor.intents.gamma.TransferGamma.signer", "bittensor.intents.gamma.TransferGamma.spend", "bittensor.intents.gamma.TransferGamma.summary", "bittensor.intents.gamma.TransferGamma.warnings", "bittensor.intents.gamma.TransferGamma.wraps", "bittensor.intents.gamma.WithdrawGamma", "bittensor.intents.gamma.WithdrawGamma.__post_init__", "bittensor.intents.gamma.WithdrawGamma.all_amount_fields", "bittensor.intents.gamma.WithdrawGamma.amount_gamma", "bittensor.intents.gamma.WithdrawGamma.blocks", "bittensor.intents.gamma.WithdrawGamma.build", "bittensor.intents.gamma.WithdrawGamma.hotkey_ss58", "bittensor.intents.gamma.WithdrawGamma.netuid", "bittensor.intents.gamma.WithdrawGamma.op", "bittensor.intents.gamma.WithdrawGamma.signer", "bittensor.intents.gamma.WithdrawGamma.summary", "bittensor.intents.gamma.WithdrawGamma.warnings", "bittensor.intents.gamma.WithdrawGamma.wraps", "bittensor.intents.gamma._account", "bittensor.intents.gamma._amount_blocks", "bittensor.intents.gamma._balance", "bittensor.intents.gamma._drops_cap", "bittensor.intents.gamma._looser", "bittensor.intents.gamma._mint_preflight", "bittensor.intents.gamma._new_deposit_blocks", "bittensor.intents.gamma._own_deposit_blocks"]
+
+[[file]]
 py = "sdk/python/bittensor/intents/proxy.py"
 kind = "ported"
 from = "bdbf035ee7db391e1b6b0ce9e70b27966c97de18"
@@ -157,6 +261,46 @@ tag = "v497"
 symbols = ["bittensor.multisig.Multisig", "bittensor.multisig.Multisig.approve"]
 
 [[file]]
+py = "sdk/python/bittensor/namespaces.py"
+kind = "ported"
+from = "50e955460ed0413f956398844f94d83dd00092c8"
+to = "7d2efee21cc73688b6ffddf422f59c411db0451d"
+tag = "v498"
+symbols = ["bittensor.namespaces.Gamma"]
+
+[[file]]
+py = "sdk/python/bittensor/namespaces.pyi"
+kind = "n/a"
+from = "05178aa666a4ae134e827dff37a04cbe3a1297e9"
+to = "1e41e32b581e4750ea16e3954264049edfe63121"
+tag = "v498"
+symbols = []
+
+[[file]]
+py = "sdk/python/bittensor/reads/gamma.py"
+kind = "ported"
+from = "26a8280ef6b3beebdea1b204f46a9fde7a6d324e"
+to = "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30"
+tag = "v498"
+symbols = ["bittensor.reads.gamma.RuntimeApiNotFound", "bittensor.reads.gamma.gamma_balances"]
+
+[[file]]
+py = "sdk/python/bittensor/reads/subnets.py"
+kind = "ported"
+from = "49dd2c9b9b34dc2555ce67740ed3320ba426117d"
+to = "7516d6a43033529be4f54b5060ada89c41a9bb59"
+tag = "v498"
+symbols = ["bittensor.reads.subnets.RuntimeApiNotFound", "bittensor.reads.subnets.StorageFunctionNotFound", "bittensor.reads.subnets.emission_weights_info_v1", "bittensor.reads.subnets.gamma_emission_shares", "bittensor.reads.subnets.gamma_emission_targets", "bittensor.reads.subnets.subnet_emission_weights"]
+
+[[file]]
+py = "sdk/python/bittensor/result.py"
+kind = "ported"
+from = "e07f33c7287a3472e6b4dd9ff56ddb74566648a9"
+to = "3ec9b7f556fbf7c65826bd1360a27ec083177c33"
+tag = "v498"
+symbols = ["bittensor.result._NAME_HELP_OVERRIDES"]
+
+[[file]]
 py = "sdk/python/tests/unit/test_cli.py"
 kind = "oracle-only"
 from = "7d24ce73f322515db1bebb0c81ec1f724ba879af"
@@ -171,3 +315,19 @@ from = "b327a7e65000b30bd4e0de9fb6f15e04a2cf1477"
 to = "ac777b7f0eb9ae56dee3aba76787dce7251c79ee"
 tag = "v494"
 symbols = ["tests.unit.test_cli_commands.test_colored_help_preserves_literal_long_and_short_options"]
+
+[[file]]
+py = "sdk/python/tests/unit/test_emission_weights.py"
+kind = "ported"
+from = "6bac50300f5ff7e1b0bee03bf16d0a124cb76a89"
+to = "51586300b4fc3b4f8f4ad72b8113130b8f5d7a5f"
+tag = "v498"
+symbols = ["tests.unit.test_emission_weights.test_a_missing_subnet_is_reported_without_reading_the_gamma_shares", "tests.unit.test_emission_weights.test_a_runtime_with_the_v2_method_gives_the_split_in_one_call", "tests.unit.test_emission_weights.test_v1_and_gamma_targets_tolerate_pre_gamma_storage_absence"]
+
+[[file]]
+py = "sdk/python/tests/unit/test_evm.py"
+kind = "ported"
+from = "f69e75ab6d302a2f39e11366e7f0dd36c0c00974"
+to = "8e6676e234603cb98e1267744e4ae94779a1f05f"
+tag = "v498"
+symbols = ["tests.unit.test_evm.TestPrecompileEncoding", "tests.unit.test_evm.TestPrecompileEncoding.test_bool_arguments_refuse_unknown_spellings", "tests.unit.test_evm.TestPrecompileEncoding.test_gamma_params_name_gamma_abi_inputs", "tests.unit.test_evm.TestPrecompileEncoding.test_gamma_precompile_is_registered_at_its_index", "tests.unit.test_evm.TestPrecompileEncoding.test_gamma_previews_show_gamma_amounts_in_gamma_and_tao_in_tao", "tests.unit.test_evm.TestPrecompileEncoding.test_integer_coercion_checks_bounds_and_nine_decimals_handles_negatives", "tests.unit.test_evm.abi_decode"]

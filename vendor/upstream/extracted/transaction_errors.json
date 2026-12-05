@@ -2,16 +2,16 @@
   "format": 1,
   "provenance": {
     "blob": "0b735429b0e11a172e6079ca7ba561cd7d350cfb",
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
     "path": "common/src/transaction_error.rs",
-    "tag": "v497"
+    "tag": "v498"
   },
   "python_mirror": {
     "provenance": {
       "blob": "5e7d6f784fbdc14b3be1a2e919a9412a3681611e",
-      "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+      "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v497"
+      "tag": "v498"
     },
     "source": {
       "end_line": 584,

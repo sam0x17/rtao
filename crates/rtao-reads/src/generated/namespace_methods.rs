@@ -343,6 +343,15 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Balances<'_, V> {
     }
 }
 impl<V: rtao_client::View + ?Sized> super::namespaces::Gamma<'_, V> {
+    #[doc = "The gamma a coldkey holds on no hotkey, on every subnet where it holds some.\n\nEach has its `netuid` and `balance_gamma` as an exact decimal string. A balance is sent\nwith `transfer_gamma` and spent once moved to a deposit with `deposit_gamma`. A runtime\nbefore 498 holds none."]
+    pub async fn gamma_balances(
+        &self,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<serde_json::Value, crate::ReadError> {
+        super::interfaces::gamma_balances(self.view, coldkey_ss58).await
+    }
+}
+impl<V: rtao_client::View + ?Sized> super::namespaces::Gamma<'_, V> {
     #[doc = "The gamma deposit at a hotkey on a subnet, or None.\n\nIts `netuid`, `hotkey`, `coldkey`, and `balance_gamma`,\n`daily_spend_cap_gamma` and `spendable_gamma` as exact decimal strings of\ngamma. A `daily_spend_cap_gamma` of None is no cap, and \"0\" pauses the\ndeposit. `spendable_gamma` is the balance within what its daily spend cap\nallows now, or 0 when that is below 0.1 gamma and short of the balance."]
     pub async fn gamma_deposit(
         &self,

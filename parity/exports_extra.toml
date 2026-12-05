@@ -2111,3 +2111,115 @@ home = "rtao_intents::SetMechWeightDelegate"
 reason = "Public typed hotkey intent (feature weights). Pinned v494 call encoding covers delegation and revocation."
 source = "sdk/python/bittensor/intents/__init__.py"
 pinning_tests = ["rtao_intents::weights::intents::tests::weight_delegate_authorization_and_revocation_encode_on_the_hotkey_intent"]
+
+[[export]]
+python = "bittensor.services"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/__init__.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.intents.DepositGamma"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.intents.TransferGamma"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.intents.WithdrawGamma"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.Input"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.Operation"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.Published"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.Response"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.Service"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.ServiceDocument"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.ServiceError"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.Skipped"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.discover"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.load"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.load_document"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.services.load_url"
+home = "pending: new public export at v498"
+reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/services.py"
+pending = "v498 adoption"

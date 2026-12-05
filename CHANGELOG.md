@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Testnet runtime 499 recorded automatically
+
+- Testnet finalized spec 499 (`:code` `0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c`) at block 8590804; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `additive`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/47457524614)). No upstream source is recorded: upstream has published no v499 release. The parity pin is unchanged.
+
+### Finney runtime 498
+
+- Finney activated v498 at block 9,638,795. The parity pin now follows
+  upstream commit `24df82f16984c684f0380344c27c3715995cb1dd` with runtime
+  code hash `0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`.
+  The transaction version is still 2 and the held core remains at v490.
+- Regenerated the runtime descriptors and catalog. The new
+  `SubnetEmissionWeightsInfoV2` layout includes gamma shares, and the
+  existing emission weights layout is retained. The parity ledger
+  records the new Gamma balance read and three Gamma intents as pending.
+- Public metadata, runtime reads and storage proofs were checked against
+  independent Finney headers at the activation boundary.
+
 ### Testnet runtime 498 recorded automatically
 
 - Testnet finalized spec 498 (`:code` `0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`) at block 8574873; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/46955759420)). Source: upstream commit `24df82f16984c684f0380344c27c3715995cb1dd`, whose v498 prerelease wasm is this `:code`. The parity pin is unchanged.
