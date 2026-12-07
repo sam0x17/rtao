@@ -50,7 +50,7 @@ tle = { package = "rtao-upstream-tle", path = "upstream/tle", version = "=0.490.
 # xtask only (never published).
 subtensor-linting = { git = "https://github.com/RaoFoundation/subtensor.git", tag = "v490" }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-serde_json = { version = "1.0.132", features = ["arbitrary_precision"] }
+serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
 tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util"] }
 schnorrkel = "0.11.5"
 ed25519-zebra = "4.0"
