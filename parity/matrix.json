@@ -846,6 +846,11 @@
         "rtao": "generated"
       },
       {
+        "name": "HotkeyStillInUse",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "IncorrectCommitRevealVersion",
         "oracle": "unverified",
         "rtao": "generated"
@@ -6207,6 +6212,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.DisassociateHotkey",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.DisputeColdkeySwap",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -7432,6 +7443,12 @@
       {
         "oracle": "unverified",
         "python": "bittensor.intents.DepositGamma",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.DisassociateHotkey",
         "rtao": "pending",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
@@ -9299,7 +9316,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "aaf94ab54d2cd1c57cc984525b77dc577ed43147"
+        "synced_blob": "b67333d8a779977376d86c454cc3657bd11a58e4"
       },
       {
         "kind": "generated",
@@ -9321,7 +9338,7 @@
         "rust": [
           "`rtao_runtime::generated::errors::MODULE_ERRORS`"
         ],
-        "synced_blob": "763d8c8d8af0350518274b28839f9e8a4269b490"
+        "synced_blob": "4c24e6da827950dd8d67c4e633f530f847e828ca"
       },
       {
         "kind": "generated",
@@ -9343,7 +9360,7 @@
         "rust": [
           "`rtao_runtime::generated::storage`"
         ],
-        "synced_blob": "1fc8ec93db35eaf182c48ecc607afe6c2c49f11f"
+        "synced_blob": "891f772251af2222f61e2a7b58e04c8b564b3f35"
       },
       {
         "kind": "n/a",
@@ -10494,7 +10511,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "36b0ce1f0cfe569d2d65fbbfa03fcff081fff371"
+        "synced_blob": "5ab943ea755ee7ec548292b3ff40d52f07a5979b"
       },
       {
         "kind": "generated",
@@ -10549,7 +10566,7 @@
         "rust": [
           "rtao_catalog::errors::{ErrorCode, CHAIN_ERRORS}; rtao_catalog::py"
         ],
-        "synced_blob": "5e7d6f784fbdc14b3be1a2e919a9412a3681611e"
+        "synced_blob": "3742334f01350f5566193fdce55b73a79f921d49"
       },
       {
         "kind": "n/a",
@@ -12035,7 +12052,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "ff448e9a317a32fb1642331d6f68c86588964092"
+        "synced_blob": "c2b546530a717a820d58c70caf52aa6dd5fc38a8"
       },
       {
         "kind": "oracle-only",
@@ -12184,7 +12201,7 @@
           "crates/rtao-intents/tests/intent_plans.rs",
           "crates/rtao-reads/tests/catalog_samples.rs"
         ],
-        "synced_blob": "9012c6bbdd17a49ab6282c7f172079d2a1cd9cef"
+        "synced_blob": "4a38b80365d2394714a3ee5c9bc954f6785b2f3b"
       },
       {
         "kind": "n/a",
@@ -12654,7 +12671,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "bc643a3cd912137ff04da528ef7aeb9b4b24b48e"
+        "synced_blob": "9e64e007e5c9d3afecf0cd640b7b1a06204e50b2"
       },
       {
         "kind": "vendored",
@@ -12666,7 +12683,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "02bdcb56b40f534ecb7f520709e8b935396190c3"
+        "synced_blob": "467277b395b5fbb20f94e7890fa344406242c097"
       },
       {
         "kind": "vendored",
@@ -14246,6 +14263,17 @@
           "pending: new upstream file at v498, not yet classified or ported"
         ],
         "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/keys/ed25519_seed.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v499, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
       }
     ],
     "intents": [
@@ -14385,6 +14413,12 @@
         "name": "deposit_gamma",
         "oracle": "missing",
         "python_class": "DepositGamma",
+        "rtao": "pending"
+      },
+      {
+        "name": "disassociate_hotkey",
+        "oracle": "missing",
+        "python_class": "DisassociateHotkey",
         "rtao": "pending"
       },
       {
@@ -15584,8 +15618,8 @@
     ]
   },
   "pin": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
-    "tag": "v498"
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+    "tag": "v499"
   },
   "schema": 1,
   "status_semantics": {

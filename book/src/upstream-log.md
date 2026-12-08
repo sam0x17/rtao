@@ -460,6 +460,27 @@ The live Finney drift check confirmed the indexed v498 code hash. Public
 RPC metadata, runtime reads and storage proofs matched independent Finney
 archive results at the activation boundary.
 
+## 2026-12-08 Finney runtime 499
+
+Finney activated spec 499 at block 9,679,903. The parity pin moves
+from v498 (`24df82f16984c684f0380344c27c3715995cb1dd`) to v499
+(`3efc1d78cd9f64f8e27a40cada82669295782f5f`). Four finalized
+endpoints agreed on the runtime code and both metadata versions.
+The release Wasm matched the runtime code hash
+`0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c`.
+
+The metadata adds the hotkey disassociation call, error, event and
+storage item. Both runtimes use transaction version 2 and the same
+signing envelope. The SDK builds against core v490. The porting report found
+27 changed watched sources and re-derived nine. Remaining hand ports
+are listed in `parity/port_due.toml`. Oracle output comparison
+remains unverified.
+
+Local runtime, reads, intents, client and signing tests passed. The
+built CLI read the existential deposit, timestamp and subnet
+hyperparameters on Finney. The CLI reported that the compiled
+compatibility record has no validated runtime range.
+
 ## Recording the next change
 
 The `runtime-adopt` workflow appends an entry itself when it adopts a Finney

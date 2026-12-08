@@ -2,16 +2,16 @@
   "format": 1,
   "provenance": {
     "blob": "ca9875b0ee1bbbd8d7bb4600f8a45625d7722f1b",
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
     "path": "runtime/src/fee_filters.rs",
-    "tag": "v498"
+    "tag": "v499"
   },
   "python_mirror": {
     "provenance": {
       "blob": "63ba35b88b039dfe547b29f30561c90dec09967d",
-      "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+      "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
       "path": "sdk/python/bittensor/fee_filters.py",
-      "tag": "v498"
+      "tag": "v499"
     },
     "source": {
       "end_line": 32,

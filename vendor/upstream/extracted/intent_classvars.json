@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "d5d8377cf7406e4397ff931f3fe36f13113de24b711e8cea01899c2a7e23e07b",
-    "tag": "v498"
+    "sha256": "0ad97e26edd45c3768a258c1b427262457bd7c360cacda17f34d1adfb7e85fdf",
+    "tag": "v499"
   },
   "format": 1,
   "intents": [
@@ -690,12 +690,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 2705,
-            "end_line": 69,
-            "line": 69,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 3942,
+            "end_line": 102,
+            "line": 102,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 2681
+            "start_byte": 3918
           },
           "value": "associate_evm_key"
         },
@@ -712,12 +712,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 2727,
-            "end_line": 70,
-            "line": 70,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 3964,
+            "end_line": 103,
+            "line": 103,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 2710
+            "start_byte": 3947
           },
           "value": "hotkey"
         },
@@ -734,12 +734,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 2783,
-            "end_line": 71,
-            "line": 71,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 4020,
+            "end_line": 104,
+            "line": 104,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 2732
+            "start_byte": 3969
           },
           "value": {
             "tuple": [
@@ -795,7 +795,7 @@
         },
         "op": {
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
             "end_byte": 946,
             "end_line": 28,
             "line": 28,
@@ -817,7 +817,7 @@
         },
         "signer": {
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
             "end_byte": 969,
             "end_line": 29,
             "line": 29,
@@ -839,7 +839,7 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
             "end_byte": 1028,
             "end_line": 30,
             "line": 30,
@@ -2455,6 +2455,111 @@
                 "tuple": [
                   "SubtensorModule",
                   "deposit_gamma"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "disassociate_hotkey",
+      "python_class": "DisassociateHotkey",
+      "values": {
+        "all_amount_fields": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 7663,
+            "end_line": 173,
+            "line": 173,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 7614
+          },
+          "value": {
+            "tuple": []
+          }
+        },
+        "mev_shield_default": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8059,
+            "end_line": 179,
+            "line": 179,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8017
+          },
+          "value": false
+        },
+        "mev_shield_required": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 8331,
+            "end_line": 183,
+            "line": 183,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 8288
+          },
+          "value": false
+        },
+        "op": {
+          "provenance": {
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 2193,
+            "end_line": 61,
+            "line": 61,
+            "path": "sdk/python/bittensor/intents/association.py",
+            "start_byte": 2167
+          },
+          "value": "disassociate_hotkey"
+        },
+        "origin": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 6882,
+            "end_line": 162,
+            "line": 162,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 6847
+          },
+          "value": "signed"
+        },
+        "signer": {
+          "provenance": {
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 2216,
+            "end_line": 62,
+            "line": 62,
+            "path": "sdk/python/bittensor/intents/association.py",
+            "start_byte": 2198
+          },
+          "value": "coldkey"
+        },
+        "verify": {
+          "provenance": {
+            "blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed",
+            "end_byte": 7156,
+            "end_line": 166,
+            "line": 166,
+            "path": "sdk/python/bittensor/intents/base.py",
+            "start_byte": 7118
+          },
+          "value": null
+        },
+        "wraps": {
+          "provenance": {
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 2274,
+            "end_line": 63,
+            "line": 63,
+            "path": "sdk/python/bittensor/intents/association.py",
+            "start_byte": 2221
+          },
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "disassociate_hotkey"
                 ]
               }
             ]
@@ -11845,7 +11950,7 @@
     }
   ],
   "parity": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
-    "tag": "v498"
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+    "tag": "v499"
   }
 }

@@ -2223,3 +2223,10 @@ home = "pending: new public export at v498"
 reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
 source = "sdk/python/bittensor/services.py"
 pending = "v498 adoption"
+
+[[export]]
+python = "bittensor.intents.DisassociateHotkey"
+home = "pending: new public export at v499"
+reason = "Added by the v499 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v499 adoption"

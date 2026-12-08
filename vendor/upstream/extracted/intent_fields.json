@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "d5d8377cf7406e4397ff931f3fe36f13113de24b711e8cea01899c2a7e23e07b",
-    "tag": "v498"
+    "sha256": "0ad97e26edd45c3768a258c1b427262457bd7c360cacda17f34d1adfb7e85fdf",
+    "tag": "v499"
   },
   "format": 1,
   "intents": [
@@ -498,12 +498,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 2883,
-            "end_line": 73,
-            "line": 73,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 4120,
+            "end_line": 106,
+            "line": 106,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 2789
+            "start_byte": 4026
           },
           "required": true
         },
@@ -516,12 +516,12 @@
           },
           "name": "evm_key",
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 3004,
-            "end_line": 76,
-            "line": 74,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 4241,
+            "end_line": 109,
+            "line": 107,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 2888
+            "start_byte": 4125
           },
           "required": true
         },
@@ -534,12 +534,12 @@
           },
           "name": "block_number",
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 3165,
-            "end_line": 81,
-            "line": 77,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 4402,
+            "end_line": 114,
+            "line": 110,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 3009
+            "start_byte": 4246
           },
           "required": true
         },
@@ -552,24 +552,24 @@
           },
           "name": "signature",
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-            "end_byte": 3457,
-            "end_line": 88,
-            "line": 82,
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 4694,
+            "end_line": 121,
+            "line": 115,
             "path": "sdk/python/bittensor/intents/association.py",
-            "start_byte": 3170
+            "start_byte": 4407
           },
           "required": true
         }
       ],
       "name": "associate_evm_key",
       "provenance": {
-        "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
-        "end_byte": 3946,
-        "end_line": 101,
-        "line": 52,
+        "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+        "end_byte": 5183,
+        "end_line": 134,
+        "line": 85,
         "path": "sdk/python/bittensor/intents/association.py",
-        "start_byte": 1744
+        "start_byte": 2981
       },
       "python_class": "AssociateEvmKey"
     },
@@ -584,7 +584,7 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
             "end_byte": 1177,
             "end_line": 35,
             "line": 32,
@@ -596,7 +596,7 @@
       ],
       "name": "associate_hotkey",
       "provenance": {
-        "blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c",
+        "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
         "end_byte": 1720,
         "end_line": 47,
         "line": 16,
@@ -1589,6 +1589,38 @@
         "start_byte": 25976
       },
       "python_class": "DepositGamma"
+    },
+    {
+      "fields": [
+        {
+          "annotation": "Optional[str]",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": null
+          },
+          "name": "hotkey_ss58",
+          "provenance": {
+            "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+            "end_byte": 2417,
+            "end_line": 68,
+            "line": 65,
+            "path": "sdk/python/bittensor/intents/association.py",
+            "start_byte": 2280
+          },
+          "required": false
+        }
+      ],
+      "name": "disassociate_hotkey",
+      "provenance": {
+        "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
+        "end_byte": 2957,
+        "end_line": 80,
+        "line": 52,
+        "path": "sdk/python/bittensor/intents/association.py",
+        "start_byte": 1744
+      },
+      "python_class": "DisassociateHotkey"
     },
     {
       "fields": [],
@@ -7894,7 +7926,7 @@
     }
   ],
   "parity": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
-    "tag": "v498"
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+    "tag": "v499"
   }
 }

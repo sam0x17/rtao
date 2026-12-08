@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Finney runtime 499
+
+- Finney activated spec 499 at block 9,679,903. The parity pin uses
+  upstream v499 at `3efc1d78cd9f64f8e27a40cada82669295782f5f`.
+  The release Wasm and four finalized RPC endpoints agree on the code hash.
+- The V15 and V16 metadata changes are additive. Both runtimes use
+  transaction version 2 and the same signing envelope. The SDK builds
+  against core v490.
+- Regenerated the catalogs and runtime descriptors. The new
+  `disassociate_hotkey` intent is tracked as a pending port.
+
 ### Testnet runtime 499 recorded automatically
 
 - Testnet finalized spec 499 (`:code` `0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c`) at block 8590804; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `additive`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/47457524614)). No upstream source is recorded: upstream has published no v499 release. The parity pin is unchanged.

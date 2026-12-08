@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1796432561,
+        "measured_unix_seconds": 1796764483,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -20,7 +20,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "c36ef79124f2fcdcd59c297b728b2498ed69dc306616f79b760a656b4b2ffc5c",
+            "feature_graph_sha256": "2b780bf39a9e77ca8485e571f14550bf05c1286e4c86ba35fc6eedd006040332",
             "features": [],
             "normal_build_packages": 229,
             "package": "rtao-core",
@@ -159,7 +159,7 @@
               "parity-scale-codec-derive v3.7.5 (proc-macro)",
               "paste v1.0.15 (proc-macro)",
               "pbkdf2 v0.12.2",
-              "pin-project-lite v0.2.17",
+              "pin-project-lite v0.2.19",
               "pkcs8 v0.10.2",
               "poly1305 v0.8.0",
               "polyval v0.6.2",
@@ -202,7 +202,7 @@
               "serde_cbor v0.11.2",
               "serde_core v1.0.229",
               "serde_derive v1.0.229 (proc-macro)",
-              "serde_json v1.0.154",
+              "serde_json v1.0.157",
               "serdect v0.2.0",
               "sha2 v0.10.9",
               "sha3 v0.10.9",
@@ -260,7 +260,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "f9b21e66683ee7bfbf2ea2ad7e4b4e62f9224112a61e0d4a8ebd4be75a34dc6f",
+            "feature_graph_sha256": "9ef9f4359dafe9090137a2b460b6a372b5daa827a1434b8f3b06001eca17d568",
             "features": [
               "validator"
             ],
@@ -467,7 +467,7 @@
               "paste v1.0.15 (proc-macro)",
               "pbkdf2 v0.12.2",
               "percent-encoding v2.3.2",
-              "pin-project-lite v0.2.17",
+              "pin-project-lite v0.2.19",
               "pkcs8 v0.10.2",
               "poly1305 v0.8.0",
               "polyval v0.6.2",
@@ -541,7 +541,7 @@
               "serde_cbor v0.11.2",
               "serde_core v1.0.229",
               "serde_derive v1.0.229 (proc-macro)",
-              "serde_json v1.0.154",
+              "serde_json v1.0.157",
               "serdect v0.2.0",
               "sha1 v0.11.0",
               "sha2 v0.10.9",
@@ -640,7 +640,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "36d7be1daa8d9738358f3524caee5eae13d366cd30041257f175385f5268538b",
+            "feature_graph_sha256": "5997dd871beab17422ff18945e07c37674f462dd692004f49f3f6daf649f0fd1",
             "features": [
               "miner"
             ],
@@ -850,7 +850,7 @@
               "paste v1.0.15 (proc-macro)",
               "pbkdf2 v0.12.2",
               "percent-encoding v2.3.2",
-              "pin-project-lite v0.2.17",
+              "pin-project-lite v0.2.19",
               "pkcs8 v0.10.2",
               "poly1305 v0.8.0",
               "polyval v0.6.2",
@@ -924,7 +924,7 @@
               "serde_cbor v0.11.2",
               "serde_core v1.0.229",
               "serde_derive v1.0.229 (proc-macro)",
-              "serde_json v1.0.154",
+              "serde_json v1.0.157",
               "serde_path_to_error v0.1.20",
               "serdect v0.2.0",
               "sha1 v0.11.0",
@@ -1024,7 +1024,7 @@
           {
             "core_host_enabled": true,
             "default_features": false,
-            "feature_graph_sha256": "e126e460ad1b75c2b6aea69378048be0cf7042726c77ad73240f60114c2823eb",
+            "feature_graph_sha256": "808f57ef51a777bca89b85ed224c0447fa9ba7d50baebef296fa9f356ac3c332",
             "features": [
               "owner"
             ],
@@ -1268,7 +1268,7 @@
               "pbkdf2 v0.12.2",
               "pbkdf2 v0.7.5",
               "percent-encoding v2.3.2",
-              "pin-project-lite v0.2.17",
+              "pin-project-lite v0.2.19",
               "pkcs8 v0.10.2",
               "pkg-config v0.3.34",
               "poly1305 v0.8.0",
@@ -1352,7 +1352,7 @@
               "serde_cbor v0.11.2",
               "serde_core v1.0.229",
               "serde_derive v1.0.229 (proc-macro)",
-              "serde_json v1.0.154",
+              "serde_json v1.0.157",
               "serde_urlencoded v0.7.1",
               "serdect v0.2.0",
               "sha1 v0.11.0",
@@ -1463,8 +1463,8 @@
         "schema": 1,
         "source": {
           "dependency_inputs": {
-            "Cargo.lock": "9ee006c6d61895b50dfe2947d24e783e9a3c83d029cc1f9a7bd0b3b4280f43f5",
-            "Cargo.toml": "0e6abe46a617019f2083118491c2c0586747c62352aa5c2733ff3a0364184086",
+            "Cargo.lock": "84cbf48159426ffefdefbc13bba4eba35c0664954f8bb8bcbea070c6d50fb513",
+            "Cargo.toml": "a265548cda0ae900b53f14b8327511f4467f32a31b4854b01a38a3699ac12215",
             "crates/rtao-arena/Cargo.toml": "b65a3acbbcd90d186c46e3db776336665a38fea5b2cbac7a6cccf8f2ae1833ea",
             "crates/rtao-btauth/Cargo.toml": "650c1ccaa7c178499fb6c63aa3da6a21c03fbeec578c244ba176dc8b7c5a4a5f",
             "crates/rtao-catalog/Cargo.toml": "82ea6c2ca4ac486e020b9c51b07334c7e8f744d8bdfaf118653e187d22928510",
@@ -1489,16 +1489,16 @@
             "crates/rtao-tx/Cargo.toml": "f3010c454a0707f25fb70a285c43c7ed87b68f5fb9ba79344bd19a16c45dfd1e",
             "crates/rtao-wallet/Cargo.toml": "776cb4e3136f13758185e38af4746181e385e1283a6b5233bd45752fbbf69dbe",
             "crates/rtao/Cargo.toml": "1718e111f0bbef655f5c2ec8ecbadf658aba15a2c590e0bc331ceaa3a2143b9b",
-            "upstream.toml": "3067071512db5aa3768806cb02cc96eaba8f59e3cf2523f92039a5fb13e1692a",
+            "upstream.toml": "528261026d8254120e8efd3bcd634188011c5afd2327ee3a52affe1cce289543",
             "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
           },
-          "dependency_inputs_sha256": "337ae1da118931a90b72934da1f66a3d97beaad9e406358055cbe1d2858c59a1",
+          "dependency_inputs_sha256": "d62df7b4095cc1fbb939a65a66959220cfa8457dfa232e2fa5e647e7fd09b578",
           "dirty": true,
-          "head_commit": "70d41db3e22f75be9df170f3b5f0a979ccc5faa7"
+          "head_commit": "57d2067976bd70844639bfbf6aa2f67a5c68ac33"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "efecabf62640c010d3e10b87b3eba3473a0dcfc9c3b0b7e547b90cc7a827295f"
+      "sha256": "2207cacfe5d3a7cf4997ac85fcb42adbcc7700a318ef6c9a4b0d60b6615550e9"
     }
   ],
   "core": {
@@ -1506,31 +1506,31 @@
     "tag": "v490"
   },
   "interop": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
     "package": "bittensor",
-    "source_version": "11.3.8.dev0",
-    "tag": "v498"
+    "source_version": "11.3.9.dev0",
+    "tag": "v499"
   },
   "localnet": {
     "devnet": {
-      "digest": "sha256:90eaa14cfa40ce0d5cf383ee8377acc91defdaf6b5d3982a7db1cf04148ffae8",
+      "digest": "sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
       "tag": "devnet"
     },
     "image": "ghcr.io/raofoundation/subtensor-localnet",
     "main": {
-      "digest": "sha256:f77a3fabfe52db5e1be016f2f755e0aefb45e5032dc3422006425106f30da8ff",
+      "digest": "sha256:cd0c70635ea40ba710e2f653f847374852c39e09a5c977f09974b7e2e470fea0",
       "tag": "main"
     },
     "mainnet": {
-      "digest": "sha256:4d7cc50477ce9bd0f86e758a977a94371c4dd0f8c1716e5cb597590083d142b3",
+      "digest": "sha256:24bcd57801babef53e055f412633b8650279ecc42960a5993ee6163b4c5391e3",
       "tag": "mainnet"
     },
     "pinned": {
-      "digest": "sha256:3e9e058cc382b4bbacdca0bd6cefc0df2d033914d37ae719103e2a5667ef6691",
-      "tag": "sha-24df82f16984c684f0380344c27c3715995cb1dd"
+      "digest": "sha256:bc085bb12f6e94ae4c9b42854e7748b0647a08715f2b9797b62407a8be18a4c4",
+      "tag": "sha-3efc1d78cd9f64f8e27a40cada82669295782f5f"
     },
     "testnet": {
-      "digest": "sha256:3e9e058cc382b4bbacdca0bd6cefc0df2d033914d37ae719103e2a5667ef6691",
+      "digest": "sha256:bc085bb12f6e94ae4c9b42854e7748b0647a08715f2b9797b62407a8be18a4c4",
       "tag": "testnet"
     }
   },
@@ -1982,21 +1982,49 @@
         "path": "vendor/metadata/finney/498.v16.scale",
         "sha256": "3bf622e198941742fdf18fb61f22bd59e143b3e89ce39628cc75b06837e776b0"
       }
+    },
+    {
+      "code_hash": "0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c",
+      "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+      "endpoint": "https://entrypoint-finney.opentensor.ai:443",
+      "finalized_head": "0x6c873876a555643762353a4c145e8fbe06fe37f63ca5b128032b66c20625f7d4",
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "network": "finney",
+      "spec_version": 499,
+      "tag": "v499",
+      "v15": {
+        "bytes": 459043,
+        "metadata_hash": {
+          "kind": "blake2b-256-raw",
+          "value": "0xf69d91dca530684d07d7977c005852fa563d03e6c389afd60b8161bd74768591"
+        },
+        "path": "vendor/metadata/finney/499.v15.scale",
+        "sha256": "ec6af22a4d5682fefde0c7850865410eb5dfa11d6676cf65a0e7daae8e0ac96d"
+      },
+      "v16": {
+        "bytes": 463315,
+        "metadata_hash": {
+          "kind": "blake2b-256-raw",
+          "value": "0x114822f64c589a86b99f20a99630bd302ec04b68b3b02fa0c731075e46efab64"
+        },
+        "path": "vendor/metadata/finney/499.v16.scale",
+        "sha256": "c687d770d384d3238f7c53812fa5a9b55f9b3f908e4a19ecbe0c93ae9754331b"
+      }
     }
   ],
   "milestone": null,
   "parity": {
-    "commit": "24df82f16984c684f0380344c27c3715995cb1dd",
+    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
     "pypi_release": null,
-    "python_source_version": "11.3.8.dev0",
-    "tag": "v498"
+    "python_source_version": "11.3.9.dev0",
+    "tag": "v499"
   },
   "rtao_version": "0.1.2",
   "schema": 1,
   "validated_runtimes": [],
   "validated_spec_range": null,
   "validation": {
-    "inputs_sha256": "4e0da4e775211cd7a21851193501dc9abc373d752c513c5cd98d83f125fc50bc",
+    "inputs_sha256": "a98fdc99dcf3b7722978839a7cda085ffd73ae2b60e66f304ac2032dd92fc757",
     "reports": []
   }
 }
