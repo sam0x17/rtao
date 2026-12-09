@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 500 recorded automatically
+
+- Testnet finalized spec 500 (`:code` `0x31d3fbe96013edee4ab51753224548f171fc7e2f9ceca873f7d3d43000f27288`) at block 8625857; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/48412821819)). Source: upstream commit `305feb21d0b8762ae62a45b790bcd77cca9e500a`, whose v500 prerelease wasm is this `:code`. The parity pin is unchanged.
+
 ### Finney runtime 499
 
 - Finney activated spec 499 at block 9,679,903. The parity pin uses
