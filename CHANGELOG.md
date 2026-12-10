@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 501 recorded automatically
+
+- Testnet finalized spec 501 (`:code` `0x5d6b4485af2db94738d748cbd66a01667e79cc4eb8ea62925b3dddac5c836902`) at block 8631857; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/48608146165)). No upstream source is recorded: upstream has published no v501 release. The parity pin is unchanged.
+
 ### Testnet runtime 500 recorded automatically
 
 - Testnet finalized spec 500 (`:code` `0x31d3fbe96013edee4ab51753224548f171fc7e2f9ceca873f7d3d43000f27288`) at block 8625857; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/48412821819)). Source: upstream commit `305feb21d0b8762ae62a45b790bcd77cca9e500a`, whose v500 prerelease wasm is this `:code`. The parity pin is unchanged.
