@@ -427,6 +427,18 @@ token_symbol = "TAO"
 rfc0078_digest = "0xcd2d8d036f839dbd8903a46f9168be8d696cd1a1a5c2a1879e6be72c44e034f0"
 
 [[runtimes]]
+network = "testnet"
+spec = 502
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+code_hash = "0x08e7f46f01804598cf46fa9a0698791886a2bfb4defdc8b6b71cd56346147f89"
+v15_sha256 = "1033cabcaffa3dd717d0270c2fe9f5674e1c9496e3c06b61688d6e0dac67aa7f"
+spec_name = "node-subtensor"
+base58_prefix = 42
+decimals = 9
+token_symbol = "TAO"
+rfc0078_digest = "0x0e774788dc0a46e1ec68577b56721c46213de111f00e5993a363383d4a0854e0"
+
+[[runtimes]]
 network = "devnet"
 spec = 478
 genesis = "0x077899043eb684c5277b6814a39161f4ce072b45e782e12c81a521c63fb4f3e5"
