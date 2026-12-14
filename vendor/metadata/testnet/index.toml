@@ -172,3 +172,12 @@ finalized_head = "0x65a387795c791721ad4d02a3593eda052ac7f6a55a9c5e1d5a1f870beab6
 endpoint = "https://test.finney.opentensor.ai:443"
 v15 = { path = "502.v15.scale", sha256 = "1033cabcaffa3dd717d0270c2fe9f5674e1c9496e3c06b61688d6e0dac67aa7f", bytes = 507075 }
 v16 = { path = "502.v16.scale", sha256 = "7fc8288adb65dd247b4766bd472dc704a2d4f540a32a8f0e12caf33428e3a077", bytes = 511510 }
+
+[[runtimes]]
+spec = 505
+code_hash = "0x5255a656ad97007363b61f9e4d8e1591aa5631316c7d3b03689cf01b4ea003c4"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0x7c3e7ae83ce20febbf6f9ae5799c32089e6d0959b8dd72418c47bdfa31eaa3d9"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "505.v15.scale", sha256 = "10247e4091f31787825485947a29276cfb4cce9c1ddf7da54758a2d74be8e8bb", bytes = 515721 }
+v16 = { path = "505.v16.scale", sha256 = "88c5b290e77d8b7aec8f9f44735d2e24e4bd99059199d9985ee8e3b4bc083ff6", bytes = 520175 }
