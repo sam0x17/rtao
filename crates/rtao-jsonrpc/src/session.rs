@@ -507,7 +507,7 @@ impl Session {
         }
         let id = self.next_id();
         let (sender, receiver) = oneshot::channel();
-        let hash = if generated::py_rpc::NON_IDEMPOTENT_METHODS.contains(&method) {
+        let hash = if is_extrinsic_submission(method) {
             params
                 .get(0)
                 .and_then(Value::as_str)
@@ -600,13 +600,11 @@ impl Session {
             SessionState::Closed => RpcError::Closed,
             _ => return None,
         };
-        Some(
-            if generated::py_rpc::NON_IDEMPOTENT_METHODS.contains(&method) {
-                WireError::Submit(SubmitError::Rpc(error))
-            } else {
-                WireError::Rpc(error)
-            },
-        )
+        Some(if is_extrinsic_submission(method) {
+            WireError::Submit(SubmitError::Rpc(error))
+        } else {
+            WireError::Rpc(error)
+        })
     }
     async fn subscription<T>(
         &self,
@@ -706,8 +704,44 @@ fn subscription_id(value: &Value) -> Option<String> {
     }
 }
 
+fn is_extrinsic_submission(method: &str) -> bool {
+    matches!(
+        method,
+        "author_submitExtrinsic" | "author_submitAndWatchExtrinsic"
+    )
+}
+
+fn is_keystore_mutation(method: &str) -> bool {
+    matches!(
+        method,
+        "author_generatePqConsensusKeys" | "author_insertKey" | "author_rotateKeys"
+    )
+}
+
+fn can_resend(method: &str) -> bool {
+    !generated::py_rpc::NON_IDEMPOTENT_METHODS.contains(&method)
+        && ReadMethod::from_str(method).is_ok()
+}
+
+fn contains_keystore_mutation(frame: &Value) -> bool {
+    let requests = frame
+        .as_array()
+        .map_or_else(|| std::slice::from_ref(frame), Vec::as_slice);
+    requests.iter().any(|request| {
+        request
+            .get("method")
+            .and_then(Value::as_str)
+            .is_some_and(is_keystore_mutation)
+    })
+}
+
 /// Log-only escaping: the parser and WebSocket send path keep the original bytes.
 struct DiagnosticFrame<'a>(&'a str);
+impl<'a> DiagnosticFrame<'a> {
+    fn new(raw: &'a str, sensitive: bool) -> Self {
+        Self(if sensitive { "<redacted>" } else { raw })
+    }
+}
 impl std::fmt::Display for DiagnosticFrame<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use std::fmt::Write;
@@ -743,6 +777,7 @@ struct Supervisor {
     closed_ids: VecDeque<String>,
     detached: VecDeque<(u64, Value)>,
     epoch: u64,
+    sensitive_inbound: bool,
     last_inbound: Instant,
     #[cfg(feature = "metrics")]
     gauge_reported: std::sync::atomic::AtomicUsize,
@@ -780,6 +815,7 @@ impl Supervisor {
             closed_ids: VecDeque::new(),
             detached: VecDeque::new(),
             epoch: 0,
+            sensitive_inbound: false,
             last_inbound: Instant::now(),
             #[cfg(feature = "metrics")]
             gauge_reported: std::sync::atomic::AtomicUsize::new(0),
@@ -805,6 +841,7 @@ impl Supervisor {
                 }
             };
             self.epoch = self.epoch.wrapping_add(1);
+            self.sensitive_inbound = false;
             self.last_inbound = Instant::now();
             if let Err(error) = self.resend(&mut socket).await {
                 retire_socket(socket).await;
@@ -1115,7 +1152,9 @@ impl Supervisor {
     fn inbound(&mut self, frame: Message) -> Result<(), RpcError> {
         let message = match frame {
             Message::Text(raw) => {
-                tracing::debug!(target:"rtao::rpc::raw",frame=%DiagnosticFrame(&raw),"WEBSOCKET_RECEIVE");
+                // A late response can arrive after its caller cancelled. Keep
+                // response contents private for the life of this socket.
+                tracing::debug!(target:"rtao::rpc::raw",frame=%DiagnosticFrame::new(&raw, self.sensitive_inbound),"WEBSOCKET_RECEIVE");
                 serde_json::from_str::<Value>(&raw).ok()
             }
             Message::Binary(raw) => serde_json::from_slice::<Value>(&raw).ok(),
@@ -1168,8 +1207,10 @@ impl Supervisor {
     where
         S: Sink<Message, Error = WsError> + Unpin,
     {
+        let sensitive = contains_keystore_mutation(&frame);
+        self.sensitive_inbound |= sensitive;
         let raw = frame.to_string();
-        tracing::debug!(target:"rtao::rpc::raw",frame=%DiagnosticFrame(&raw),"WEBSOCKET_SEND");
+        tracing::debug!(target:"rtao::rpc::raw",frame=%DiagnosticFrame::new(&raw, sensitive),"WEBSOCKET_SEND");
         let retained = socket.writers.len();
         socket.writers.extend(owners);
         let result = {
@@ -1240,7 +1281,7 @@ impl Supervisor {
                 self.pending.remove(&id);
                 continue;
             }
-            if ReadMethod::from_str(&pending.method).is_err() {
+            if !can_resend(&pending.method) {
                 if let Some(pending) = self.pending.remove(&id) {
                     let error = match pending.hash {
                         Some(hash) => WireError::Submit(SubmitError::FateUnknown { hash }),
@@ -1602,7 +1643,7 @@ impl Supervisor {
         let doomed: Vec<u64> = self
             .pending
             .values()
-            .filter(|p| p.sent && ReadMethod::from_str(&p.method).is_err())
+            .filter(|p| is_keystore_mutation(&p.method) || (p.sent && !can_resend(&p.method)))
             .map(|p| p.id)
             .collect();
         for id in doomed {

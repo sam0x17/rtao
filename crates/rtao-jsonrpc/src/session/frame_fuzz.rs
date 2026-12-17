@@ -638,4 +638,41 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    fn keystore_frames_are_redacted_and_pending_mutations_do_not_survive_a_disconnect()
+    -> Result<(), RpcError> {
+        let mut probe = Probe::new()?;
+        let (_commands, commands_rx) = mpsc::unbounded_channel();
+        probe.supervisor.commands = commands_rx;
+        let sink = futures::sink::drain().sink_map_err(|never| match never {});
+        let mut socket = OwnedSocket::new(sink);
+        let frame = json!([
+            {"jsonrpc":"2.0","id":1,"method":"author_insertKey","params":["private"]},
+            {"jsonrpc":"2.0","id":2,"method":"system_chain","params":[]}
+        ]);
+        assert_eq!(
+            DiagnosticFrame::new(&frame.to_string(), contains_keystore_mutation(&frame))
+                .to_string(),
+            "<redacted>"
+        );
+        tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .expect("build probe runtime")
+            .block_on(probe.supervisor.write_frame(&mut socket, frame))?;
+        let late = r#"{"jsonrpc":"2.0","id":99,"result":"late private response"}"#;
+        assert_eq!(
+            DiagnosticFrame::new(late, probe.supervisor.sensitive_inbound).to_string(),
+            "<redacted>"
+        );
+        let pending = probe.supervisor.pending.get_mut(&1).expect("pending probe");
+        pending.method = "author_insertKey".into();
+        pending.sent = false;
+        probe
+            .supervisor
+            .connection_lost(RpcError::Transport("closed".into()));
+        assert!(!probe.supervisor.pending.contains_key(&1));
+        Ok(())
+    }
 }

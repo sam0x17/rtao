@@ -3217,6 +3217,17 @@ fn rpc_diagnostic_limits(resolver: &Resolver<'_>, document: &mut Value) -> Resul
         rows.insert(name.to_string(),json!({"line":line(&source,span.start().to_usize()),"end_line":line(&source,span.end().to_usize()),"value":number,"expression":"inline diagnostic bound"}));
     }
     let mut calls = Vec::new();
+    let send_range = suite.iter().find_map(|stmt| match stmt {
+        ast::Stmt::ClassDef(class) if class.name.as_str() == "RpcSession" => {
+            class.body.iter().find_map(|stmt| match stmt {
+                ast::Stmt::AsyncFunctionDef(method) if method.name.as_str() == "_send_pendings" => {
+                    Some(method.range)
+                }
+                _ => None,
+            })
+        }
+        _ => None,
+    });
     super::effects::all_expressions(&suite, &mut |expression| {
         if let ast::Expr::Call(call) = expression
             && expression_path(&call.func).as_deref() == Some("_safe_diagnostic")
@@ -3251,6 +3262,30 @@ fn rpc_diagnostic_limits(resolver: &Resolver<'_>, document: &mut Value) -> Resul
             "POLICY_METADATA_LIMIT"
         } else if number == rows["POLICY_DETAIL_LIMIT"]["value"] {
             "POLICY_DETAIL_LIMIT"
+        } else if number == 300
+            && send_range.is_some_and(|range| {
+                range.start() <= call.range.start() && call.range.end() <= range.end()
+            })
+            && matches!(&call.args[0], ast::Expr::Call(stringify)
+                if call_path(&stringify.func).as_deref() == Some("str")
+                && stringify.keywords.is_empty()
+                && matches!(stringify.args.as_slice(), [ast::Expr::Name(error)] if error.id.as_str() == "error"))
+        {
+            let name = "SEND_ERROR_DETAIL_LIMIT";
+            ensure!(
+                !rows.contains_key(name),
+                "{RPC}: multiple send error diagnostic bounds"
+            );
+            rows.insert(
+                name.into(),
+                json!({
+                    "line": line(&source, call.range.start().to_usize()),
+                    "end_line": line(&source, call.range.end().to_usize()),
+                    "value": number,
+                    "expression": "inline send error diagnostic bound",
+                }),
+            );
+            name
         } else {
             bail!(
                 "{RPC}:{}: diagnostic use differs from extracted metadata/detail bounds",
@@ -4444,7 +4479,9 @@ mod tests {
         );
         assert_eq!(
             rpc["values"].as_object().context("RPC values")?.len(),
-            RPC_NAMES.len() + 3
+            RPC_NAMES.len()
+                + 3
+                + usize::from(rpc["values"].get("SEND_ERROR_DETAIL_LIMIT").is_some())
         );
         assert_eq!(value(&settings, "RAO_PER_TAO")?, &json!(1_000_000_000));
         assert_eq!(value(&rpc, "RpcSession.__init__.max_retries")?, &json!(5));
