@@ -3155,6 +3155,9 @@ fn named_table(
     if path == "sdk/python/bittensor/intents/proxy.py" {
         return proxy_type_table(resolver, pins, path, names);
     }
+    if path == "sdk/python/bittensor/fee_filters.py" {
+        return fee_filter_table(resolver, pins, path, names);
+    }
     if path != crate::extract_receipt::RECEIPT {
         return document(resolver, pins, path, names);
     }
@@ -3193,6 +3196,108 @@ fn named_table(
     );
     let mut result = document(resolver, pins, path, &[])?;
     result["values"][name] = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    Ok(result)
+}
+
+fn fee_filter_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    const NAME: &str = "COLDKEY_PAYS_FEE_CALLS";
+    const POLICY: &str = "sdk/bittensor-core/src/policy/financial/fees.rs";
+    resolver.module(path)?;
+    if matches!(
+        resolver.modules[path].bindings.get(NAME),
+        Some(Binding::Value(_))
+    ) {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let assignments: Vec<_> = suite
+        .iter()
+        .filter_map(|statement| match statement {
+            ast::Stmt::AnnAssign(binding)
+                if matches!(&*binding.target,
+                ast::Expr::Name(name) if name.id.as_str() == NAME) =>
+            {
+                Some(binding)
+            }
+            _ => None,
+        })
+        .collect();
+    let [assignment] = assignments.as_slice() else {
+        bail!("{path}: expected one coldkey fee filter assignment");
+    };
+    let value = assignment
+        .value
+        .as_ref()
+        .context("missing fee filter expression")?;
+    let value_source = &source[value.start().to_usize()..value.end().to_usize()];
+    ensure!(
+        value_source.lines().map(str::trim).collect::<String>()
+            == r#"frozenset(tuple(name.split(".", 1)) for name in evaluate_policy("financial.fee.constants", {}))"#,
+        "{path}: fee filter must split the shared policy's call names"
+    );
+
+    let policy = syn::parse_file(&resolver.source(POLICY)?)?;
+    let owner_arm: syn::Arm = syn::parse_quote! { "constants" => Ok(json!(OWNER_CALLS)), };
+    ensure!(
+        policy
+            .items
+            .iter()
+            .any(|item| matches!(item, syn::Item::Fn(function)
+            if function.sig.ident == "evaluate" && matches!(function.block.stmts.as_slice(),
+                [syn::Stmt::Expr(syn::Expr::Match(branch), None)]
+                if *branch.expr == syn::parse_quote!(op) && branch.arms.contains(&owner_arm)))),
+        "{POLICY}: fee constants must return OWNER_CALLS"
+    );
+    let calls = policy
+        .items
+        .iter()
+        .find_map(|item| match item {
+            syn::Item::Const(item) if item.ident == "OWNER_CALLS" => match &*item.expr {
+                syn::Expr::Reference(reference) => match &*reference.expr {
+                    syn::Expr::Array(array) => Some(&array.elems),
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => None,
+        })
+        .context("shared fee policy must declare OWNER_CALLS as an array literal")?;
+    let mut pairs = BTreeSet::new();
+    let mut rows = Vec::new();
+    for call in calls {
+        let syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(call),
+            ..
+        }) = call
+        else {
+            bail!("{POLICY}: owner calls must be string literals");
+        };
+        let call = call.value();
+        let (pallet, function) = call
+            .split_once('.')
+            .context("owner call must name a pallet and function")?;
+        ensure!(
+            !pallet.is_empty() && !function.is_empty() && pairs.insert(call.clone()),
+            "{POLICY}: duplicate or incomplete owner call"
+        );
+        rows.push(json!({"tuple": [pallet, function]}));
+    }
+    let other_names: Vec<_> = names.iter().copied().filter(|name| *name != NAME).collect();
+    let mut result = document(resolver, pins, path, &other_names)?;
+    result["values"][NAME] = json!({
+        "line": line(&source, assignment.start().to_usize()),
+        "end_line": line(&source, assignment.end().to_usize()),
+        "value": {"frozenset": rows},
+        "expression": "owner call names from financial.fee.constants",
+        "derived": {"path": POLICY, "blob": resolver.tree[POLICY]},
+    });
     Ok(result)
 }
 
@@ -4119,6 +4224,32 @@ fn root_public_exports(root: &Path, suite: &[ast::Stmt]) -> Result<Vec<String>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extracts_fee_filters_from_the_pinned_policy() -> Result<()> {
+        let root = root()?;
+        let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let mut resolver = Resolver::new(&root)?;
+        let path = "sdk/python/bittensor/fee_filters.py";
+        let table = named_table(
+            &mut resolver,
+            &pins,
+            path,
+            &["COLDKEY_PAYS_FEE_CALLS", "COLDKEY_FEE_WARNING"],
+        )?;
+        let calls = &table["values"]["COLDKEY_PAYS_FEE_CALLS"];
+        let entries = calls["value"]["frozenset"]
+            .as_array()
+            .context("missing fee filters")?;
+        assert!(entries.contains(&json!({"tuple": ["SubtensorModule", "set_weights"]})));
+        assert!(entries.contains(&json!({"tuple": ["Commitments", "set_commitment"]})));
+        assert!(table["values"]["COLDKEY_FEE_WARNING"]["value"].is_string());
+        if pins["parity"]["tag"].as_str() == Some("v508") {
+            let policy = "sdk/bittensor-core/src/policy/financial/fees.rs";
+            assert_eq!(calls["derived"]["blob"], resolver.tree[policy]);
+        }
+        Ok(())
+    }
 
     #[test]
     fn extracts_pinned_python_proxy_type_order() -> Result<()> {
