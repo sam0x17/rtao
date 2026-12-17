@@ -75,6 +75,8 @@ use super::{
 
 const SETTINGS: &str = "sdk/python/bittensor/settings.py";
 const RPC: &str = "sdk/python/bittensor/_transport/rpc.py";
+const LENDING_ADMIN: &str = "sdk/python/bittensor/intents/lending_admin.py";
+const LENDING_RANGE_HELP: &str = "bittensor.intents.lending_admin._range_help";
 const SETTINGS_NAMES: &[&str] = &[
     "SS58_FORMAT",
     "TAO_SYMBOL",
@@ -886,6 +888,21 @@ const V508_SAMPLE_POLICY_IMPORTS: &[(&str, &str)] = &[
     ),
 ];
 
+fn decimal_with_grouping(decimal: &str) -> String {
+    let mut result = String::new();
+    if decimal.starts_with('-') {
+        result.push('-');
+    }
+    let digits = decimal.trim_start_matches('-');
+    for (offset, digit) in digits.bytes().enumerate() {
+        if offset > 0 && (digits.len() - offset).is_multiple_of(3) {
+            result.push(',');
+        }
+        result.push(char::from(digit));
+    }
+    result
+}
+
 fn reviewed_v508_sample_core(path: &str, source: &str) -> bool {
     path == SAMPLE_CORE
         && format!("{:x}", Sha256::digest(source.as_bytes())) == V508_SAMPLE_CORE_SHA256
@@ -1282,10 +1299,20 @@ impl<'a> Resolver<'a> {
                         &source,
                         path,
                     )?;
-                    module.bindings.insert(
-                        function.name.to_string(),
-                        Binding::Refused("function values require a hand port".into()),
-                    );
+                    let declaration = &source[stmt.start().to_usize()..stmt.end().to_usize()];
+                    let binding = if path == LENDING_ADMIN
+                        && function.decorator_list.is_empty()
+                        && declaration
+                            == concat!(
+                                "def _range_help(text: str, bounds: tuple[int, int]) -> str:\n",
+                                "    low, high = bounds\n",
+                                "    return f\"{text} From {low:,} to {high:,}. {UNCHANGED_HELP}\"",
+                            ) {
+                        Binding::Symbol(LENDING_RANGE_HELP.into())
+                    } else {
+                        Binding::Refused("function values require a hand port".into())
+                    };
+                    module.bindings.insert(function.name.to_string(), binding);
                 }
                 ast::Stmt::AsyncFunctionDef(function) => {
                     for expression in &function.decorator_list {
@@ -2531,6 +2558,33 @@ impl<'a> Resolver<'a> {
         let Binding::Symbol(symbol) = binding else {
             bail!("call is not an accepted builtin or dataclass constructor");
         };
+        if symbol == LENDING_RANGE_HELP {
+            let [text, bounds] = call.args.as_slice() else {
+                bail!("lending range help requires text and a pair of bounds");
+            };
+            ensure!(
+                call.keywords.is_empty(),
+                "lending range help accepts positional arguments"
+            );
+            let Literal::Str(text) = self.eval(text, bindings, path, depth)? else {
+                bail!("lending range help requires literal text");
+            };
+            let Literal::Tuple(bounds) = self.eval(bounds, bindings, path, depth)? else {
+                bail!("lending range help requires literal bounds");
+            };
+            let [Literal::Int(low), Literal::Int(high)] = bounds.as_slice() else {
+                bail!("lending range help requires two integer bounds");
+            };
+            let Some(Binding::Value(Literal::Str(unchanged))) = bindings.get("UNCHANGED_HELP")
+            else {
+                bail!("lending range help requires the resolved UNCHANGED_HELP text");
+            };
+            return Ok(Literal::Str(format!(
+                "{text} From {} to {}. {unchanged}",
+                decimal_with_grouping(&low.to_string()),
+                decimal_with_grouping(&high.to_string())
+            )));
+        }
         if matches!(symbol.as_str(), "os.getenv" | "os.environ.get") {
             return self.environment(call, None, bindings, path, depth);
         }
@@ -4267,6 +4321,46 @@ fn root_public_exports(root: &Path, suite: &[ast::Stmt]) -> Result<Vec<String>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lending_range_help_preserves_the_static_bounds() -> Result<()> {
+        let root = root()?;
+        let fixture = r#"UNCHANGED_HELP = "Omit to keep the value in force."
+LIMITS = {"rate": (-1000, 10000000)}
+def _range_help(text: str, bounds: tuple[int, int]) -> str:
+    low, high = bounds
+    return f"{text} From {low:,} to {high:,}. {UNCHANGED_HELP}"
+HELP = _range_help("Rate.", LIMITS["rate"])
+"#;
+        let mut resolver = Resolver::new(&root)?;
+        resolver
+            .sources
+            .insert(LENDING_ADMIN.into(), fixture.into());
+        let values = resolver.values(LENDING_ADMIN, &["HELP", "LIMITS"])?;
+        assert_eq!(
+            values["HELP"]["value"],
+            "Rate. From -1,000 to 10,000,000. Omit to keep the value in force."
+        );
+        let mut changed = Resolver::new(&root)?;
+        changed.sources.insert(
+            LENDING_ADMIN.into(),
+            fixture.replace("low, high = bounds", "low, high = mutate(bounds)"),
+        );
+        assert!(changed.values(LENDING_ADMIN, &["HELP"]).is_err());
+
+        let mut imported = Resolver::new(&root)?;
+        if imported.tree.contains_key(LENDING_ADMIN) {
+            let tables = imported.values(LENDING_ADMIN, &["SetLendingParams.bounds"])?;
+            let bounds = &tables["SetLendingParams.bounds"]["value"]["dict"];
+            assert!(
+                bounds
+                    .as_array()
+                    .context("lending bounds must be a map")?
+                    .contains(&json!(["apr_bps", {"tuple": [1, 10_000]}]))
+            );
+        }
+        Ok(())
+    }
 
     #[test]
     fn extracts_fee_filters_from_the_pinned_policy() -> Result<()> {
