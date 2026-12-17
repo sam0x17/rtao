@@ -868,6 +868,38 @@ fn sample_producer_static_surface(path: &str, source: &str, suite: &[ast::Stmt])
 /// The refusal reason of an accepted opaque backend constant table.
 const OPAQUE_BACKEND_TABLE: &str = "opaque backend constant table";
 
+const SAMPLE_CORE: &str = "sdk/python/bittensor/sp_core.py";
+// The v508 module still re-exports the native Keypair. Its new import-time
+// work consists of reading a literal policy catalog, building profile tables
+// from it, and computing fixed curve constants. The policy adapter checks
+// that a native function exists without calling it on import.
+const V508_SAMPLE_CORE_SHA256: &str =
+    "bb88ae14f29d532438b0c4b148b7cf3300801c61ab4e9f02ed6850c28f453fef";
+const V508_SAMPLE_POLICY_IMPORTS: &[(&str, &str)] = &[
+    (
+        "sdk/python/bittensor/_policy.py",
+        "fc8c6c60e0b42b45ba977fe1492614bdd742c6d0337989d780ab12ca154ffc36",
+    ),
+    (
+        "sdk/python/bittensor/_policy_catalog.py",
+        "2149780e6b5c9d6b7d2a0d0950f971e0a5beb0c0facdc2b2c5e9b24c47f78c96",
+    ),
+];
+
+fn reviewed_v508_sample_core(path: &str, source: &str) -> bool {
+    path == SAMPLE_CORE
+        && format!("{:x}", Sha256::digest(source.as_bytes())) == V508_SAMPLE_CORE_SHA256
+}
+
+fn v508_opaque_initializer(target: &ast::Expr, path: &str, source: &str) -> bool {
+    matches!(target, ast::Expr::Name(name) if matches!(name.id.as_str(),
+        "_PROFILES" | "CLASSICAL_HASHED_CRYPTO_TYPES" | "MLDSA_CRYPTO_TYPES"
+        | "FALCON512_CRYPTO_TYPES" | "FALCON1024_CRYPTO_TYPES" | "FALCON_CRYPTO_TYPES"
+        | "PQ_CRYPTO_TYPES" | "FIXED_PQ_CRYPTO_TYPES" | "HASHED_CRYPTO_TYPES"
+        | "REGISTERED_CRYPTO_TYPES" | "PQ_PROFILES" | "_CURVE25519_SQRT_M1" | "_CURVE25519_D"
+    )) && reviewed_v508_sample_core(path, source)
+}
+
 struct Module {
     bindings: Bindings,
     locations: BTreeMap<String, (usize, usize)>,
@@ -1413,6 +1445,7 @@ impl<'a> Resolver<'a> {
         expr: &ast::Expr,
         bindings: &Bindings,
         path: &str,
+        reviewed_initializer: bool,
     ) -> Result<bool> {
         fn opaque(expr: &ast::Expr, bindings: &Bindings, depth: usize) -> bool {
             if depth >= MAX_DEPTH {
@@ -1454,9 +1487,11 @@ impl<'a> Resolver<'a> {
             }
         }
         if self.sample_producer_mode
-            && path == "sdk/python/bittensor/sp_core.py"
+            && path == SAMPLE_CORE
             && evaluated.is_err()
-            && (opaque(expr, bindings, 0) || core_helper_call(path, false, expr).is_some())
+            && (opaque(expr, bindings, 0)
+                || core_helper_call(path, false, expr).is_some()
+                || reviewed_initializer)
         {
             // A `_core_helper("NAME")` result (v489) stays unresolved like an
             // opaque table; the static surface checked the helper's reviewed
@@ -1558,7 +1593,13 @@ impl<'a> Resolver<'a> {
         );
         self.apply_effects(module, expr, None)?;
         let evaluated = self.eval_binding(expr, &module.bindings, path, 0);
-        let opaque = self.sample_declaration(&evaluated, expr, &module.bindings, path)?;
+        let opaque = self.sample_declaration(
+            &evaluated,
+            expr,
+            &module.bindings,
+            path,
+            self.sample_producer_mode && v508_opaque_initializer(target, path, source),
+        )?;
         let evaluated = evaluated.unwrap_or_else(|error| {
             Binding::Refused(if opaque {
                 OPAQUE_BACKEND_TABLE.to_owned()
@@ -2874,20 +2915,22 @@ impl<'a> Resolver<'a> {
         if path == "sdk/python/tests/harness/samples.py" {
             if !self.sample_producer_mode {
                 self.sample_producer_mode = true;
-                for producer in [
-                    path,
-                    "sdk/python/bittensor/keyfiles.py",
-                    "sdk/python/bittensor/sp_core.py",
-                ] {
+                for producer in [path, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
                     self.modules.remove(producer);
                 }
             }
-            for producer in [
-                path,
-                "sdk/python/bittensor/keyfiles.py",
-                "sdk/python/bittensor/sp_core.py",
-            ] {
+            for producer in [path, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
                 let source = self.source(producer)?;
+                if reviewed_v508_sample_core(producer, &source) {
+                    for (module, digest) in V508_SAMPLE_POLICY_IMPORTS {
+                        let imported = self.source(module)?;
+                        ensure!(
+                            format!("{:x}", Sha256::digest(imported.as_bytes())) == *digest,
+                            "{module}: sample producer policy import changed"
+                        );
+                    }
+                    continue;
+                }
                 let suite = ast::Suite::parse(&source, producer)
                     .map_err(|error| anyhow::anyhow!("{producer}: {error}"))?;
                 sample_producer_static_surface(producer, &source, &suite)?;
@@ -4359,6 +4402,31 @@ mod tests {
         let mut resolver = Resolver::new(&root)?;
         resolver.sources.insert("fixture.py".into(), source.into());
         Ok(resolver.values("fixture.py", &[name])?[name]["value"].clone())
+    }
+
+    #[test]
+    fn sample_keypair_resolves_with_reviewed_policy_imports() -> Result<()> {
+        const SAMPLES: &str = "sdk/python/tests/harness/samples.py";
+        let root = root()?;
+        let mut resolver = Resolver::new(&root)?;
+        let samples = resolver.values(SAMPLES, &["ALICE"])?;
+        assert_eq!(
+            samples["ALICE"]["value"],
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+        );
+        if reviewed_v508_sample_core(SAMPLE_CORE, &resolver.source(SAMPLE_CORE)?) {
+            for (module, _) in V508_SAMPLE_POLICY_IMPORTS {
+                let mut changed = Resolver::new(&root)?;
+                let source = changed.source(module)?;
+                changed.sources.insert(
+                    (*module).to_owned(),
+                    format!("{source}\nraise RuntimeError('unexpected import action')\n"),
+                );
+                let error = changed.values(SAMPLES, &["ALICE"]).unwrap_err();
+                assert!(format!("{error:#}").contains("sample producer policy import changed"));
+            }
+        }
+        Ok(())
     }
 
     #[test]
