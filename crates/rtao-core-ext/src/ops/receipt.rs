@@ -76,22 +76,30 @@ fn native_fee(value: &Value) -> Result<u64, CoreError> {
 /// First nested Err, with Utility's bare DispatchError supported separately.
 pub fn nested_dispatch_error(events: &[Value]) -> Option<&Value> {
     for record in events {
-        let Ok((module, event, attributes)) = parts(record) else {
+        let event = record.field("event").unwrap_or(record);
+        let (Some(module), Some(event_name), Some(attributes)) = (
+            event
+                .field("module_id")
+                .or_else(|| event.field("section"))
+                .and_then(Value::as_str),
+            event
+                .field("event_id")
+                .or_else(|| event.field("method"))
+                .and_then(Value::as_str),
+            event.field("attributes").or_else(|| event.field("data")),
+        ) else {
             continue;
         };
         let Some((_, _, field)) = tables::NESTED_RESULT_EVENTS
             .iter()
-            .find(|(candidate, name, _)| *candidate == module && *name == event)
+            .find(|(candidate, name, _)| *candidate == module && *name == event_name)
         else {
             continue;
         };
-        let result = if matches!(attributes, Value::Dict(_)) {
-            attributes.field(field)
-        } else {
-            Some(attributes)
-        };
-        let Some(result) = result else {
-            continue;
+        let result = attributes.field(field).unwrap_or(attributes);
+        let result = match result {
+            Value::List(values) | Value::Tuple(values) => values.last().unwrap_or(result),
+            _ => result,
         };
         if let Some(error) = result.variant("Err") {
             return Some(error);

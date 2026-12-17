@@ -3140,6 +3140,120 @@ fn document(
     }))
 }
 
+fn named_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    if path == "sdk/python/bittensor/executor.py" {
+        return executor_table(resolver, pins, path, names);
+    }
+    if path != crate::extract_receipt::RECEIPT {
+        return document(resolver, pins, path, names);
+    }
+    resolver.module(path)?;
+    let name = "_NESTED_RESULT_EVENTS";
+    if resolver.modules[path].bindings.contains_key(name) {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let receipt = suite
+        .iter()
+        .find_map(|stmt| match stmt {
+            ast::Stmt::FunctionDef(function)
+                if function.name.as_str() == "nested_dispatch_error" =>
+            {
+                Some(function)
+            }
+            _ => None,
+        })
+        .context("missing nested_dispatch_error")?;
+    let [ast::Stmt::Expr(docstring), ast::Stmt::Return(ret)] = receipt.body.as_slice() else {
+        bail!("nested_dispatch_error must delegate directly to the shared policy");
+    };
+    ensure!(
+        matches!(&*docstring.value, ast::Expr::Constant(value) if matches!(&value.value, ast::Constant::Str(_))),
+        "nested dispatch policy docstring changed"
+    );
+    ensure!(
+        matches!(ret.value.as_deref(), Some(ast::Expr::Call(call))
+        if call_path(&call.func).as_deref() == Some("evaluate_policy") && call.keywords.is_empty()
+            && matches!(call.args.as_slice(), [ast::Expr::Constant(operation), ast::Expr::Dict(_)]
+                if matches!(&operation.value, ast::Constant::Str(name) if name == "transaction.nested_dispatch_error"))),
+        "nested_dispatch_error policy call changed"
+    );
+    let mut result = document(resolver, pins, path, &[])?;
+    result["values"][name] = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    Ok(result)
+}
+
+fn executor_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    let name = "_SHIELDED_POLL_ATTEMPTS_PER_BLOCK";
+    resolver.module(path)?;
+    if resolver.modules[path].bindings.contains_key(name) {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let limit = suite
+        .iter()
+        .find_map(|stmt| match stmt {
+            ast::Stmt::Assign(assign)
+                if matches!(assign.targets.as_slice(), [ast::Expr::Name(target)]
+            if target.id.as_str() == "_SHIELDED_MAX_POLLS") =>
+            {
+                Some(&*assign.value)
+            }
+            _ => None,
+        })
+        .context("missing shield receipt polling limit")?;
+    let ast::Expr::BinOp(product) = limit else {
+        bail!("shield receipt polling limit must be a product");
+    };
+    ensure!(
+        product.op == ast::Operator::Mult
+            && matches!(&*product.left, ast::Expr::Constant(value) if matches!(&value.value, ast::Constant::Int(_)))
+            && matches!(&*product.right, ast::Expr::BinOp(era)
+            if era.op == ast::Operator::Add
+                && matches!(&*era.left, ast::Expr::Name(name) if name.id.as_str() == "MEV_SHIELD_ERA_PERIOD")
+                && matches!(&*era.right, ast::Expr::Constant(value)
+                    if matches!(&value.value, ast::Constant::Int(number) if number.to_string() == "1"))),
+        "shield receipt polling limit must multiply the era period plus one by its attempts per block"
+    );
+    let value = super::Evaluator {
+        bindings: &super::Bindings::new(),
+        budget: &Cell::new(MAX_ALLOCATION_UNITS),
+    }
+    .eval(&product.left, 0)?
+    .json()?;
+    ensure!(
+        value.as_u64().is_some_and(|attempts| attempts > 0),
+        "invalid shield poll attempt count"
+    );
+    let others: Vec<_> = names
+        .iter()
+        .copied()
+        .filter(|candidate| *candidate != name)
+        .collect();
+    let mut result = document(resolver, pins, path, &others)?;
+    result["values"][name] = json!({
+        "line": line(&source, product.left.range().start().to_usize()),
+        "end_line": line(&source, product.left.range().end().to_usize()),
+        "value": value,
+        "expression": "factor of _SHIELDED_MAX_POLLS",
+    });
+    Ok(result)
+}
+
 fn rpc_diagnostic_limits(resolver: &Resolver<'_>, document: &mut Value) -> Result<()> {
     let source = resolver.source(RPC)?;
     let suite =
@@ -3580,7 +3694,10 @@ fn outputs(root: &Path) -> Result<Vec<(&'static str, Vec<u8>)>> {
     let mut tables = serde_json::Map::new();
     for (path, names) in NAMED_TABLES {
         let mut resolver = Resolver::new(root)?;
-        tables.insert((*path).into(), document(&mut resolver, &pins, path, names)?);
+        tables.insert(
+            (*path).into(),
+            named_table(&mut resolver, &pins, path, names)?,
+        );
     }
     let mut resolver = Resolver::new(root)?;
     let intent_paths = resolver

@@ -84,6 +84,29 @@ fn every_nested_wrapper_overrides_outer_success() -> Result<(), Box<dyn Error>> 
 }
 
 #[test]
+fn nested_dispatch_error_handles_positional_wrapper_events() {
+    let failure = Value::str("BadOrigin");
+    let proxy = Value::record(vec![
+        ("section".into(), Value::str("Proxy")),
+        ("method".into(), Value::str("ProxyExecuted")),
+        (
+            "data".into(),
+            Value::List(vec![Value::record(vec![("Err".into(), failure.clone())])]),
+        ),
+    ]);
+    let batch = record(
+        "Utility",
+        "BatchInterrupted",
+        Value::Tuple(vec![Value::Int(1), failure.clone()]),
+    );
+    assert_eq!(
+        receipt::nested_dispatch_error(&[Value::Null, proxy]),
+        Some(&failure)
+    );
+    assert_eq!(receipt::nested_dispatch_error(&[batch]), Some(&failure));
+}
+
+#[test]
 fn fee_paid_last_wins_and_prevents_native_fallback_overflow() -> Result<(), Box<dyn Error>> {
     let runtime = runtime()?;
     let deposit = record(
