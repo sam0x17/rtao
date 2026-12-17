@@ -22,6 +22,11 @@ use crate::extract::INTENT_COUNT;
 
 const INTENTS: &str = "vendor/upstream/catalog/intents.json";
 const READS: &str = "vendor/upstream/catalog/reads.json";
+const MULTISIG: &str = "sdk/python/bittensor/intents/multisig.py";
+// The v508 mixin adds wrapped-call policy methods and a private annotation.
+// It contributes no dataclass fields or class variables to the intent spec.
+const V508_MULTISIG_MIXIN_SHA256: &str =
+    "c255fedc438ff0051012d1af108fe04683b09191e7926d021f19bc6de0654587";
 const VARS: &[&str] = &[
     "op",
     "signer",
@@ -122,12 +127,38 @@ fn ancestry<'a>(
         .get(name)
         .with_context(|| format!("intent base class {name} missing"))?;
     if name != "Intent" {
-        ensure!(
-            class.node.bases.len() == 1,
-            "intent {name} needs one statically resolved base"
-        );
-        let ast::Expr::Name(base) = &class.node.bases[0] else {
-            bail!("intent base must remain a bare class name");
+        let base = match class.node.bases.as_slice() {
+            [ast::Expr::Name(base)] => base,
+            [ast::Expr::Name(mixin), ast::Expr::Name(base)]
+                if class.path == MULTISIG
+                    && mixin.id.as_str() == "_MultisigCall"
+                    && base.id.as_str() == "Intent" =>
+            {
+                let mixin = classes
+                    .get("_MultisigCall")
+                    .context("multisig policy mixin missing")?;
+                let span = mixin.node.range();
+                let declaration = &mixin.source[span.start().to_usize()..span.end().to_usize()];
+                let suite = ast::Suite::parse(&mixin.source, &mixin.path)?;
+                let bindings = suite
+                    .iter()
+                    .filter(|statement| {
+                        super::super::effects::conditional_names(std::slice::from_ref(*statement))
+                            .contains("_MultisigCall")
+                    })
+                    .count();
+                ensure!(
+                    mixin.path == MULTISIG
+                        && mixin.node.decorator_list.is_empty()
+                        && span.end() < class.node.start()
+                        && bindings == 1
+                        && format!("{:x}", Sha256::digest(declaration.as_bytes()))
+                            == V508_MULTISIG_MIXIN_SHA256,
+                    "multisig policy mixin differs from the reviewed declaration"
+                );
+                base
+            }
+            _ => bail!("intent {name} needs one statically resolved base"),
         };
         ancestry(base.id.as_str(), classes, visiting, out)?;
     }
@@ -493,6 +524,61 @@ mod tests {
             .parent()
             .context("workspace missing")?
             .to_path_buf())
+    }
+
+    #[test]
+    fn reviewed_multisig_mixin_preserves_the_dataclass_ancestry() -> Result<()> {
+        let root = root()?;
+        let resolver = Resolver::new(&root)?;
+        let mut classes = classes(&resolver)?;
+        if !classes.contains_key("_MultisigCall") {
+            return Ok(());
+        }
+        for name in ["MultisigApprove", "MultisigExecute", "MultisigThreshold1"] {
+            let mut ancestors = Vec::new();
+            ancestry(name, &classes, &mut BTreeSet::new(), &mut ancestors)?;
+            assert_eq!(
+                ancestors
+                    .iter()
+                    .map(|class| class.node.name.as_str())
+                    .collect::<Vec<_>>(),
+                ["Intent", name]
+            );
+        }
+        let mixin = classes
+            .get_mut("_MultisigCall")
+            .context("multisig policy mixin missing")?;
+        let original = mixin.source.clone();
+        let span = mixin.node.range();
+        let declaration = &mixin.source[span.start().to_usize()..span.end().to_usize()];
+        let changed = declaration.replace("return None", "return True");
+        assert_ne!(changed, declaration);
+        mixin
+            .source
+            .replace_range(span.start().to_usize()..span.end().to_usize(), &changed);
+        assert!(
+            ancestry(
+                "MultisigApprove",
+                &classes,
+                &mut BTreeSet::new(),
+                &mut Vec::new()
+            )
+            .is_err()
+        );
+        classes
+            .get_mut("_MultisigCall")
+            .context("multisig policy mixin missing")?
+            .source = format!("{original}\n_MultisigCall = object\n");
+        assert!(
+            ancestry(
+                "MultisigApprove",
+                &classes,
+                &mut BTreeSet::new(),
+                &mut Vec::new()
+            )
+            .is_err()
+        );
+        Ok(())
     }
 
     #[test]
