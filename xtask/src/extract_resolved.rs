@@ -3149,6 +3149,9 @@ fn named_table(
     if path == "sdk/python/bittensor/executor.py" {
         return executor_table(resolver, pins, path, names);
     }
+    if path == "sdk/python/bittensor/_transport/extrinsics.py" {
+        return shield_carrier_table(resolver, pins, path, names);
+    }
     if path != crate::extract_receipt::RECEIPT {
         return document(resolver, pins, path, names);
     }
@@ -3187,6 +3190,88 @@ fn named_table(
     );
     let mut result = document(resolver, pins, path, &[])?;
     result["values"][name] = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    Ok(result)
+}
+
+fn shield_carrier_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    const LIMIT: &str = "MAX_SHIELDED_CIPHERTEXT_BYTES";
+    const POLICY: &str = "sdk/bittensor-core/src/policy/financial/shield.rs";
+    const MLKEM: &str = "sdk/bittensor-core/src/mlkem/mod.rs";
+    resolver.module(path)?;
+    if !resolver.modules[path]
+        .bindings
+        .contains_key("_SHIELD_LIMITS")
+    {
+        return document(resolver, pins, path, names);
+    }
+
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let assignment = |name: &str| {
+        suite.iter().find_map(|stmt| match stmt {
+            ast::Stmt::Assign(assign) if matches!(assign.targets.as_slice(), [ast::Expr::Name(target)] if target.id.as_str() == name) => Some(&*assign.value),
+            _ => None,
+        })
+    };
+    ensure!(
+        matches!(assignment("_SHIELD_LIMITS"), Some(ast::Expr::Call(call))
+        if call_path(&call.func).as_deref() == Some("evaluate_policy") && call.keywords.is_empty()
+            && matches!(call.args.as_slice(), [ast::Expr::Constant(operation), ast::Expr::Dict(input)]
+                if matches!(&operation.value, ast::Constant::Str(name) if name == "financial.shield.constants")
+                    && input.keys.is_empty() && input.values.is_empty())),
+        "shield carrier limits must come from financial.shield.constants"
+    );
+    let Some(ast::Expr::Subscript(limit)) = assignment(LIMIT) else {
+        bail!("shield carrier limit is missing its policy lookup");
+    };
+    ensure!(
+        matches!(&*limit.value, ast::Expr::Name(table) if table.id.as_str() == "_SHIELD_LIMITS")
+            && matches!(&*limit.slice, ast::Expr::Constant(key) if matches!(&key.value, ast::Constant::Str(value) if value == "maximum")),
+        "shield carrier limit must select the maximum from the shared policy"
+    );
+
+    let policy = syn::parse_file(&resolver.source(POLICY)?)?;
+    let returns_constants: syn::Stmt = syn::parse_quote! {
+        if operation == "constants" {
+            return Ok(json!({
+                "overhead": mlkem::SHIELD_ENCRYPTION_OVERHEAD,
+                "maximum": mlkem::MAX_SHIELDED_CIPHERTEXT_BYTES,
+            }));
+        }
+    };
+    ensure!(policy.items.iter().any(|item| matches!(item, syn::Item::Fn(function)
+        if function.sig.ident == "evaluate" && function.block.stmts.first() == Some(&returns_constants))),
+        "shield policy constants have a different source");
+    let mlkem = syn::parse_file(&resolver.source(MLKEM)?)?;
+    let value = mlkem
+        .items
+        .iter()
+        .find_map(|item| match item {
+            syn::Item::Const(item) if item.ident == LIMIT => match &*item.expr {
+                syn::Expr::Lit(syn::ExprLit {
+                    lit: syn::Lit::Int(limit),
+                    ..
+                }) => Some(limit.base10_parse::<u64>()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .context("shared shield carrier maximum must be an integer literal")??;
+    ensure!(value > 0, "shield carrier maximum must be positive");
+    let mut result = document(resolver, pins, path, &[])?;
+    result["values"][LIMIT] = json!({
+        "line": line(&source, limit.range.start().to_usize()),
+        "end_line": line(&source, limit.range.end().to_usize()),
+        "value": value,
+        "expression": "maximum from financial.shield.constants",
+        "derived": {"policy": POLICY, "policy_blob": resolver.tree[POLICY], "path": MLKEM, "blob": resolver.tree[MLKEM]},
+    });
     Ok(result)
 }
 
@@ -3949,6 +4034,28 @@ fn root_public_exports(root: &Path, suite: &[ast::Stmt]) -> Result<Vec<String>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extracts_pinned_shield_carrier_maximum() -> Result<()> {
+        let root = root()?;
+        let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let mut resolver = Resolver::new(&root)?;
+        let path = "sdk/python/bittensor/_transport/extrinsics.py";
+        let name = "MAX_SHIELDED_CIPHERTEXT_BYTES";
+        let table = named_table(&mut resolver, &pins, path, &[name])?;
+        let field = &table["values"][name];
+        assert_eq!(field["value"], 32_768);
+        if resolver.modules[path]
+            .bindings
+            .contains_key("_SHIELD_LIMITS")
+        {
+            let policy = "sdk/bittensor-core/src/policy/financial/shield.rs";
+            let mlkem = "sdk/bittensor-core/src/mlkem/mod.rs";
+            assert_eq!(field["derived"]["policy_blob"], resolver.tree[policy]);
+            assert_eq!(field["derived"]["blob"], resolver.tree[mlkem]);
+        }
+        Ok(())
+    }
 
     #[test]
     fn canonical_schema_keeps_python_dictionary_and_list_order() -> Result<()> {
