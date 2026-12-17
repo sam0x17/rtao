@@ -194,6 +194,7 @@ struct Dependency {
     path: Option<String>,
     git: Option<String>,
     registry: Option<String>,
+    optional: bool,
     canonical: Value,
 }
 
@@ -357,40 +358,27 @@ impl<'a> Inputs<'a> {
                 "nested workspace at {path} makes root inheritance ambiguous"
             );
         }
-        let mut ancestor = if self_rooted { "" } else { path };
-        while let Some((parent, _)) = ancestor.rsplit_once('/') {
-            let manifest = format!("{parent}/Cargo.toml");
-            if self.git.object(&manifest, "blob", false)?.is_some() {
-                ensure!(
-                    self.git.document(&manifest)?.get("workspace").is_none(),
-                    "nested workspace at {parent} makes root inheritance ambiguous"
-                );
+        let (base, nested) = self.workspace(path, &document)?;
+        let workspace = nested.as_ref().unwrap_or(&self.root).get("workspace");
+        let inherited_key = |key: &str| {
+            if base.is_empty() {
+                key.to_owned()
+            } else {
+                format!("{base}/{key}")
             }
-            ancestor = parent;
-        }
+        };
         let package = document
             .get("package")
             .and_then(Item::as_table_like)
             .context("path manifest must have a package table")?;
-        if let Some(workspace) = package.get("workspace") {
-            let location = workspace
-                .as_str()
-                .context("package.workspace must be a path")?;
-            ensure!(
-                normalize_path(path, location)?.is_empty(),
-                "only root workspace inheritance is supported"
-            );
-        }
         for (key, item) in package.iter() {
             if item.get("workspace").and_then(Item::as_bool) == Some(true) {
-                let root_item = self
-                    .root
-                    .get("workspace")
+                let root_item = workspace
                     .and_then(|i| i.get("package"))
                     .and_then(|i| i.get(key))
                     .with_context(|| format!("unresolved workspace.package.{key}"))?;
                 self.inherited_package
-                    .insert(key.to_owned(), canonical(root_item)?);
+                    .insert(inherited_key(key), canonical(root_item)?);
             }
         }
         let name = package
@@ -400,8 +388,7 @@ impl<'a> Inputs<'a> {
             .to_owned();
         let version_item = package.get("version").context("package.version missing")?;
         let version = if version_item.get("workspace").and_then(Item::as_bool) == Some(true) {
-            self.root
-                .get("workspace")
+            workspace
                 .and_then(|i| i.get("package"))
                 .and_then(|i| i.get("version"))
                 .and_then(Item::as_str)
@@ -420,6 +407,7 @@ impl<'a> Inputs<'a> {
                 .context("dependencies must be a table")?
                 .iter()
             {
+                let optional = item.get("optional").and_then(Item::as_bool) == Some(true);
                 let (item, base) = if item.get("workspace").and_then(Item::as_bool) == Some(true) {
                     for (key, _) in item
                         .as_table_like()
@@ -432,22 +420,20 @@ impl<'a> Inputs<'a> {
                             "inherited dependency {name} overrides unsupported key {key}"
                         );
                     }
-                    let inherited = self
-                        .root
-                        .get("workspace")
+                    let inherited = workspace
                         .and_then(|i| i.get("dependencies"))
                         .and_then(|i| i.get(name))
                         .with_context(|| format!("unresolved workspace dependency {name}"))?;
                     self.inherited_dependencies
-                        .insert(name.to_owned(), canonical(inherited)?);
-                    (inherited, "")
+                        .insert(inherited_key(name), canonical(inherited)?);
+                    (inherited, base.as_str())
                 } else {
                     (item, path)
                 };
-                dependencies.push(
-                    dependency(name, item, base)
-                        .with_context(|| format!("resolve {name} in {path}"))?,
-                );
+                let mut resolved = dependency(name, item, base)
+                    .with_context(|| format!("resolve {name} in {path}"))?;
+                resolved.optional = optional;
+                dependencies.push(resolved);
             }
         }
         let children: Vec<_> = dependencies.iter().filter_map(|d| d.path.clone()).collect();
@@ -464,6 +450,51 @@ impl<'a> Inputs<'a> {
             self.visit(&child)?;
         }
         Ok(())
+    }
+
+    fn workspace(
+        &self,
+        path: &str,
+        manifest: &DocumentMut,
+    ) -> Result<(String, Option<DocumentMut>)> {
+        if manifest.get("workspace").is_some() {
+            // Standalone packages such as vendor/fips204 carry no inherited fields.
+            return Ok((String::new(), None));
+        }
+        if let Some(location) = manifest.get("package").and_then(|p| p.get("workspace")) {
+            let base = normalize_path(
+                path,
+                location
+                    .as_str()
+                    .context("package.workspace must be a path")?,
+            )?;
+            if base.is_empty() {
+                return Ok((base, None));
+            }
+            ensure!(
+                path.strip_prefix(&base)
+                    .is_some_and(|rest| rest.starts_with('/')),
+                "workspace {base} is not an ancestor of {path}"
+            );
+            let document = self.git.document(&format!("{base}/Cargo.toml"))?;
+            ensure!(
+                document.get("workspace").is_some(),
+                "workspace {base} has no workspace table"
+            );
+            return Ok((base, Some(document)));
+        }
+        let mut ancestor = path;
+        while let Some((parent, _)) = ancestor.rsplit_once('/') {
+            let name = format!("{parent}/Cargo.toml");
+            if self.git.object(&name, "blob", false)?.is_some() {
+                let document = self.git.document(&name)?;
+                if document.get("workspace").is_some() {
+                    return Ok((parent.to_owned(), Some(document)));
+                }
+            }
+            ancestor = parent;
+        }
+        Ok((String::new(), None))
     }
 
     fn path_index(&self, package: &Package) -> Result<usize> {
@@ -502,7 +533,7 @@ impl<'a> Inputs<'a> {
             matches!(fields.len(), 1 | 2),
             "invalid lock dependency reference {reference}"
         );
-        let found: Vec<_> = self
+        let mut found: Vec<_> = self
             .lock
             .iter()
             .enumerate()
@@ -517,6 +548,11 @@ impl<'a> Inputs<'a> {
             })
             .map(|(i, _)| i)
             .collect();
+        // Cargo writes `name version` for a path package when another source
+        // provides the same version. The other reference includes its source.
+        if found.len() > 1 && fields.len() == 2 && source.is_none() {
+            found.retain(|index| self.lock[*index].source.is_none());
+        }
         ensure!(
             found.len() == 1,
             "unresolved or ambiguous lock dependency {reference}"
@@ -558,6 +594,12 @@ impl<'a> Inputs<'a> {
                                 })
                         })
                         .collect();
+                    // The upstream workspace may never enable this optional
+                    // edge. The Cargo projection still checks any edge the
+                    // core actually activates against the upstream lock.
+                    if candidates.is_empty() && dep.optional {
+                        continue;
+                    }
                     ensure!(
                         candidates.len() == 1,
                         "dependency {} of {} is missing or ambiguous in Cargo.lock",
@@ -657,7 +699,7 @@ impl Projection {
         allow_fetch: bool,
     ) -> Result<BTreeSet<usize>> {
         let patches = inputs.patches()?;
-        let mut paths = BTreeSet::new();
+        let mut paths = BTreeMap::new();
         self.materialize(inputs, CORE, &mut paths)?;
         for key in selected {
             if let Some(path) = &patches[key].path {
@@ -670,9 +712,40 @@ impl Projection {
         root["workspace"]["members"] = toml_edit::value(
             paths
                 .iter()
-                .map(String::as_str)
+                .filter(|(_, owner)| owner.is_empty())
+                .map(|(path, _)| path.as_str())
                 .collect::<toml_edit::Array>(),
         );
+        let nested: BTreeSet<_> = paths.values().filter(|owner| !owner.is_empty()).collect();
+        if !nested.is_empty() {
+            root["workspace"]["exclude"] = toml_edit::value(
+                nested
+                    .iter()
+                    .map(|path| path.as_str())
+                    .collect::<toml_edit::Array>(),
+            );
+        }
+        for owner in nested {
+            let original = inputs.git.document(&format!("{owner}/Cargo.toml"))?;
+            let mut workspace = DocumentMut::new();
+            workspace["workspace"] = Item::Table(toml_edit::Table::new());
+            for key in ["resolver", "package", "dependencies", "lints"] {
+                if let Some(value) = original["workspace"].get(key) {
+                    workspace["workspace"][key] = value.clone();
+                }
+            }
+            workspace["workspace"]["members"] = toml_edit::value(
+                paths
+                    .iter()
+                    .filter(|(_, base)| *base == owner)
+                    .map(|(path, _)| &path[owner.len() + 1..])
+                    .collect::<toml_edit::Array>(),
+            );
+            fs::write(
+                self.path.join(owner).join("Cargo.toml"),
+                workspace.to_string(),
+            )?;
+        }
         for key in ["package", "dependencies", "lints"] {
             if let Some(value) = inputs.root.get("workspace").and_then(|w| w.get(key)) {
                 root["workspace"][key] = value.clone();
@@ -824,16 +897,19 @@ impl Projection {
         &self,
         inputs: &Inputs<'_>,
         path: &str,
-        paths: &mut BTreeSet<String>,
+        paths: &mut BTreeMap<String, String>,
     ) -> Result<()> {
         ensure!(
             !path.is_empty(),
             "a core path dependency cannot be the repository root"
         );
-        if !paths.insert(path.to_owned()) {
+        if paths.contains_key(path) {
             return Ok(());
         }
         let mut manifest = inputs.git.document(&format!("{path}/Cargo.toml"))?;
+        let (base, nested) = inputs.workspace(path, &manifest)?;
+        let workspace = nested.as_ref().unwrap_or(&inputs.root).get("workspace");
+        paths.insert(path.to_owned(), base.clone());
         strip_dev_tables(manifest.as_item_mut())?;
         prune_dev_feature_references(&mut manifest)?;
         manifest.as_table_mut().remove("workspace");
@@ -849,10 +925,6 @@ impl Projection {
         ] {
             manifest["package"][key] = toml_edit::value(false);
         }
-        manifest["package"]
-            .as_table_like_mut()
-            .context("package table absent")?
-            .remove("workspace");
         if manifest.get("lib").is_none() {
             manifest["lib"] = Item::Table(toml_edit::Table::new());
         }
@@ -868,13 +940,11 @@ impl Projection {
             {
                 let (item, base) = if item.get("workspace").and_then(Item::as_bool) == Some(true) {
                     (
-                        inputs
-                            .root
-                            .get("workspace")
+                        workspace
                             .and_then(|w| w.get("dependencies"))
                             .and_then(|d| d.get(alias))
                             .with_context(|| format!("unresolved workspace dependency {alias}"))?,
-                        "",
+                        base.as_str(),
                     )
                 } else {
                     (item, path)
@@ -1074,6 +1144,7 @@ fn dependency(alias: &str, item: &Item, base: &str) -> Result<Dependency> {
         path,
         git,
         registry,
+        optional: false,
         canonical: canonical(item)?,
     })
 }
@@ -1507,6 +1578,52 @@ version = "1.0.0"
     }
 
     #[test]
+    fn nested_workspace_dependencies_use_their_own_manifest() -> Result<()> {
+        let fixture = Fixture::new()?;
+        let helper = fs::read_to_string(fixture.path.join("support/helper/Cargo.toml"))?;
+        fixture.write(
+            "support/helper/Cargo.toml",
+            &format!("{helper}nested = {{ path = '../../vendor/sdk/nested' }}\n"),
+        )?;
+        fixture.write(
+            "vendor/sdk/Cargo.toml",
+            "[workspace]\nresolver='2'\nmembers=['nested','leaf']\n[workspace.package]\nversion='0.4.2'\nedition='2021'\n[workspace.dependencies]\nleaf={path='leaf'}\nwire='1'\n",
+        )?;
+        fixture.write(
+            "vendor/sdk/nested/Cargo.toml",
+            "[package]\nname='nested'\nversion.workspace=true\nedition.workspace=true\n[dependencies]\nleaf.workspace=true\nwire.workspace=true\n",
+        )?;
+        fixture.write("vendor/sdk/nested/src/lib.rs", "")?;
+        fixture.write(
+            "vendor/sdk/leaf/Cargo.toml",
+            "[package]\nname='leaf'\nversion.workspace=true\nedition.workspace=true\n",
+        )?;
+        fixture.write("vendor/sdk/leaf/src/lib.rs", "")?;
+        fixture.replace(
+            "Cargo.lock",
+            "name = \"helper\"\nversion = \"0.1.0\"\ndependencies = [\"wire\"]",
+            "name = \"helper\"\nversion = \"0.1.0\"\ndependencies = [\"nested\", \"wire\"]",
+        )?;
+        let lock = fs::read_to_string(fixture.path.join("Cargo.lock"))?;
+        fixture.write(
+            "Cargo.lock",
+            &format!("{lock}\n[[package]]\nname='nested'\nversion='0.4.2'\ndependencies=['leaf','wire']\n\n[[package]]\nname='leaf'\nversion='0.4.2'\n"),
+        )?;
+        fixture.commit()?;
+        let initial = fixture.hash()?;
+        let graph = resolved_graph(&fixture.path, "HEAD")?;
+        assert!(
+            graph
+                .iter()
+                .any(|p| p.name == "leaf" && p.version == "0.4.2")
+        );
+        fixture.replace("vendor/sdk/Cargo.toml", "wire='1'", "wire='>=1, <2'")?;
+        fixture.commit()?;
+        assert_ne!(fixture.hash()?, initial);
+        Ok(())
+    }
+
+    #[test]
     fn rejects_unresolved_inheritance_escape_and_revision_injection() -> Result<()> {
         let fixture = Fixture::new()?;
         for revision in [
@@ -1571,6 +1688,25 @@ version = "1.0.0"
         )?;
         fixture.commit()?;
         assert!(fixture.hash().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn lock_can_disambiguate_path_and_registry_packages_at_the_same_version() -> Result<()> {
+        let fixture = Fixture::new()?;
+        let lock = fs::read_to_string(fixture.path.join("Cargo.lock"))?;
+        fixture.write(
+            "Cargo.lock",
+            &format!("{lock}\n[[package]]\nname='wire'\nversion='1.0.0'\nsource='registry+https://github.com/rust-lang/crates.io-index'\n"),
+        )?;
+        fixture.commit()?;
+        let inputs = Inputs::new(&fixture.path, "HEAD")?;
+        assert!(inputs.lock_reference("wire").is_err());
+        let path = inputs.lock_reference("wire 1.0.0")?;
+        assert!(inputs.lock[path].source.is_none());
+        let registry = inputs
+            .lock_reference("wire 1.0.0 (registry+https://github.com/rust-lang/crates.io-index)")?;
+        assert!(inputs.lock[registry].source.is_some());
         Ok(())
     }
 
