@@ -1124,7 +1124,11 @@ impl<'a> Resolver<'a> {
         // watched tree, including EVM validation on releases that have it.
         const PALLET: &str = "pallets/subtensor/src/lib.rs";
         let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
-        for extra in [PALLET, crate::import_upstream::EVM_ORIGIN] {
+        for extra in [
+            PALLET,
+            crate::import_upstream::EVM_ORIGIN,
+            crate::import_upstream::HASHED_EXTRINSIC,
+        ] {
             let Some(artifact) = pins["artifacts"].get(extra) else {
                 ensure!(extra != PALLET, "pallet source artifact pin missing");
                 continue;

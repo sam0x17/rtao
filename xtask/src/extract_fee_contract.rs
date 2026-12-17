@@ -8,12 +8,18 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use syn::{ImplItem, Item, ItemImpl};
 use toml_edit::DocumentMut;
 
 use super::{Resolver, document, tokens};
 
 const SOURCE: &str = "runtime/src/transaction_payment_wrapper.rs";
+// v508 moves sponsorship into a shared resolver used by nonce admission and
+// fee validation. Keep its reviewed policy separate from the pre-v508
+// projection, which does not require the new proxy or freeze checks.
+const V508_PAYMENT_SHA256: &str =
+    "14af81c663fa82253e1792fa23cf4f900b0304e9cf3bc0dbf0e88a2d3d31225c";
 
 // Reviewed executable declarations and methods only. syn ignores ordinary
 // comments; method document attributes are excluded below. Exact signatures, bindings,
@@ -415,17 +421,25 @@ fn validate_reviewed_shape(file: &syn::File, expected: &syn::File) -> Result<()>
 }
 
 fn values(source: &str) -> Result<Value> {
-    let file = syn::parse_file(source)?;
-    let v491 = syn::parse_file(EXPECTED)?;
-    let v492 = syn::parse_file(&expected_v492()?)?;
-    let priority = if validate_reviewed_shape(&file, &v491).is_ok() {
-        json!("OPERATIONAL_DISPATCH_PRIORITY")
+    let v508 = format!("{:x}", Sha256::digest(source.as_bytes())) == V508_PAYMENT_SHA256;
+    let sudo_only = if v508 {
+        true
     } else {
-        validate_reviewed_shape(&file, &v492)?;
+        let file = syn::parse_file(source)?;
+        if validate_reviewed_shape(&file, &syn::parse_file(EXPECTED)?).is_ok() {
+            false
+        } else {
+            validate_reviewed_shape(&file, &syn::parse_file(&expected_v492()?)?)?;
+            true
+        }
+    };
+    let priority = if sudo_only {
         json!({"sudo_key":"OPERATIONAL_DISPATCH_PRIORITY",
                "other_signer":"NORMAL_DISPATCH_BASE_PRIORITY"})
+    } else {
+        json!("OPERATIONAL_DISPATCH_PRIORITY")
     };
-    Ok(json!({
+    let mut projection = json!({
         "priority": {"Normal":"NORMAL_DISPATCH_BASE_PRIORITY", "Mandatory":"NORMAL_DISPATCH_BASE_PRIORITY", "Operational":priority, "tip_increases_priority":false},
         "payer_precedence":["proxy_real_pays_fee_opt_in", "allowlisted_hotkey_owner", "signer"],
         "proxy": {"call":"Proxy.proxy", "proxy_announced":false, "maximum_layers":3, "outer_opt_in_required":true, "every_hop_opt_in_required":true, "payer":"deepest consecutively opted-in real", "batch_calls":["Utility.batch", "Utility.batch_all", "Utility.force_batch"], "batch_nonempty":true, "batch_position":"final level only; items are never descended", "batch_members":"all direct proxies with the same real and shared opt-in"},
@@ -433,7 +447,20 @@ fn values(source: &str) -> Result<Value> {
         "dispatch_origin":"original_origin",
         "fee_pricing":"call_weight.saturating_sub(runtime_fee_weight_discount)",
         "metadata":"ChargeTransactionPayment::metadata"
-    }))
+    });
+    if v508 {
+        let proxy = &mut projection["proxy"];
+        proxy["every_hop_requires_zero_delay"] = json!(true);
+        proxy["every_hop_requires_permitted_inner_call"] = json!(true);
+        proxy["honors_forced_proxy_type"] = json!(true);
+        proxy["utility_child_filter_maximum_depth"] = json!(4);
+        proxy["batch_members"] = json!(
+            "all direct proxies with the same real, forced proxy type and shared opt-in, each permitted by the shared proxy definition"
+        );
+        proxy["unwraps_top_level_registration_deposit_guard"] = json!(true);
+        projection["tip"]["classical_freeze_nonzero_tip_error"] = json!("Payment");
+    }
+    Ok(projection)
 }
 
 pub(super) fn output(root: &Path, pins: &DocumentMut) -> Result<Value> {
@@ -459,7 +486,7 @@ mod tests {
     #[test]
     fn payment_policy_projection_preserves_symbolic_priority_tip_and_origin_contracts() -> Result<()>
     {
-        let projected = values(&source()?)?;
+        let projected = values(EXPECTED)?;
         ensure!(projected["priority"]["tip_increases_priority"] == false);
         ensure!(projected["priority"]["Normal"] == projected["priority"]["Mandatory"]);
         ensure!(projected["priority"]["Operational"] == "OPERATIONAL_DISPATCH_PRIORITY");
@@ -508,8 +535,38 @@ mod tests {
     }
 
     #[test]
-    fn payment_policy_projection_rejects_routing_tip_priority_and_context_drift() -> Result<()> {
+    fn supplied_v508_fee_source_enforces_sponsorship_and_freeze_contracts() -> Result<()> {
         let source = source()?;
+        if format!("{:x}", Sha256::digest(source.as_bytes())) != V508_PAYMENT_SHA256 {
+            return Ok(());
+        }
+        let projected = values(&source)?;
+        assert_eq!(projected["proxy"]["maximum_layers"], 3);
+        assert_eq!(projected["proxy"]["utility_child_filter_maximum_depth"], 4);
+        assert_eq!(projected["proxy"]["every_hop_requires_zero_delay"], true);
+        assert_eq!(
+            projected["proxy"]["every_hop_requires_permitted_inner_call"],
+            true
+        );
+        assert_eq!(projected["proxy"]["honors_forced_proxy_type"], true);
+        assert_eq!(
+            projected["tip"]["classical_freeze_nonzero_tip_error"],
+            "Payment"
+        );
+        for before in [
+            "if !def.delay.is_zero()",
+            "if !tip.is_zero() && T::classical_freeze_active()",
+        ] {
+            let changed = source.replacen(before, "if false", 1);
+            assert_ne!(changed, source);
+            assert!(values(&changed).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn payment_policy_projection_rejects_routing_tip_priority_and_context_drift() -> Result<()> {
+        let source = EXPECTED;
         for (before, after) in [
             (
                 "pallet_proxy::Call::proxy { real, call, .. }",
