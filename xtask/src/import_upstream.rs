@@ -93,6 +93,7 @@ const EXTRA_INPUTS: &[&str] = &[
     "pallets/subtensor/src/subnets/uids.rs",
     "LICENSE",
 ];
+pub(crate) const EVM_ORIGIN: &str = "runtime/src/evm_origin.rs";
 
 #[derive(Clone, Debug)]
 struct Artifact {
@@ -249,16 +250,24 @@ fn import(root: &Path, cache: &Path) -> Result<usize> {
     let tree = parse_tree(&tree_bytes)?;
     ensure!(!tree.is_empty(), "pinned watched tree is empty");
     let canonical = canonical_abi_inputs(&tree)?;
+    let mut extra_args = vec!["ls-tree", "-r", "--full-tree", &commit, "--"];
+    extra_args.extend_from_slice(EXTRA_INPUTS);
+    extra_args.push(EVM_ORIGIN);
+    extra_args.extend(canonical.values().map(String::as_str));
+    let extra = parse_tree_unscoped(&git(cache, &extra_args)?)?;
+    let extra_count =
+        EXTRA_INPUTS.len() + canonical.len() + usize::from(extra.contains_key(EVM_ORIGIN));
+    ensure!(
+        extra.len() == extra_count
+            && EXTRA_INPUTS.iter().all(|path| extra.contains_key(*path))
+            && canonical.values().all(|path| extra.contains_key(path)),
+        "required extraction/attribution inputs are absent or not regular files"
+    );
 
     // Keep canonical artifact destinations supplied by pin. Every other watched
     // input is retained under src, so Rust-native extraction never needs Python
     // or the cached git repository on an ordinary push.
-    for source in tree
-        .keys()
-        .map(String::as_str)
-        .chain(EXTRA_INPUTS.iter().copied())
-        .chain(canonical.values().map(String::as_str))
-    {
+    for source in tree.keys().chain(extra.keys()).map(String::as_str) {
         imports
             .entry(source.to_owned())
             .or_insert_with(|| Artifact {
@@ -274,16 +283,6 @@ fn import(root: &Path, cache: &Path) -> Result<usize> {
         },
     );
     validate_scope(&imports, &tree)?;
-    let mut extra_args = vec!["ls-tree", "-r", "--full-tree", &commit, "--"];
-    extra_args.extend_from_slice(EXTRA_INPUTS);
-    extra_args.extend(canonical.values().map(String::as_str));
-    let extra = parse_tree_unscoped(&git(cache, &extra_args)?)?;
-    ensure!(
-        extra.len() == EXTRA_INPUTS.len() + canonical.len()
-            && EXTRA_INPUTS.iter().all(|path| extra.contains_key(*path))
-            && canonical.values().all(|path| extra.contains_key(path)),
-        "required extraction/attribution inputs are absent or not regular files"
-    );
     prefetch_blobs(cache, tree.values().chain(extra.values()))?;
 
     // Validate and fetch everything before touching the committed copies.
@@ -434,6 +433,12 @@ fn validate_scope_with_canonical(
             "required input destination differs: {path}"
         );
     }
+    if let Some(artifact) = imports.get(EVM_ORIGIN) {
+        ensure!(
+            artifact.to == format!("vendor/upstream/src/{EVM_ORIGIN}"),
+            "EVM transaction validation input destination differs"
+        );
+    }
     for path in &canonical {
         if !require_canonical && !imports.contains_key(path) {
             continue;
@@ -451,6 +456,7 @@ fn validate_scope_with_canonical(
             source == TREE_KEY
                 || tree.contains_key(source)
                 || EXTRA_INPUTS.contains(&source.as_str())
+                || source == EVM_ORIGIN
                 || canonical.contains(source),
             "artifact outside declared watched/extraction scope: {source}"
         );

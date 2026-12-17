@@ -1120,29 +1120,32 @@ impl<'a> Resolver<'a> {
                     Ok((path.to_owned(), blob.to_owned()))
                 })
                 .collect::<Result<_>>()?;
-        // import-upstream retains this bounded extra input outside the watched
-        // Python tree. Its artifact SHA binds the bytes to the parity pin.
-        let extra = "pallets/subtensor/src/lib.rs";
+        // The artifact digests authenticate the extra inputs outside the
+        // watched tree, including EVM validation on releases that have it.
+        const PALLET: &str = "pallets/subtensor/src/lib.rs";
         let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
-        let artifact = pins["artifacts"]
-            .get(extra)
-            .context("pallet source artifact pin missing")?;
-        let destination = format!("vendor/upstream/src/{extra}");
-        ensure!(
-            artifact.get("to").and_then(toml_edit::Item::as_str) == Some(destination.as_str()),
-            "pallet artifact destination differs from source input"
-        );
-        let bytes = fs::read(root.join(destination))?;
-        ensure!(
-            bytes.len() <= MAX_SOURCE_BYTES,
-            "pallet source exceeds extraction byte limit"
-        );
-        ensure!(
-            artifact.get("sha256").and_then(toml_edit::Item::as_str)
-                == Some(format!("{:x}", Sha256::digest(&bytes)).as_str()),
-            "pallet source differs from pinned artifact SHA256"
-        );
-        tree.insert(extra.into(), git_blob(&bytes));
+        for extra in [PALLET, crate::import_upstream::EVM_ORIGIN] {
+            let Some(artifact) = pins["artifacts"].get(extra) else {
+                ensure!(extra != PALLET, "pallet source artifact pin missing");
+                continue;
+            };
+            let destination = format!("vendor/upstream/src/{extra}");
+            ensure!(
+                artifact.get("to").and_then(toml_edit::Item::as_str) == Some(destination.as_str()),
+                "{extra}: artifact destination differs from source input"
+            );
+            let bytes = fs::read(root.join(destination))?;
+            ensure!(
+                bytes.len() <= MAX_SOURCE_BYTES,
+                "{extra}: source exceeds extraction byte limit"
+            );
+            ensure!(
+                artifact.get("sha256").and_then(toml_edit::Item::as_str)
+                    == Some(format!("{:x}", Sha256::digest(&bytes)).as_str()),
+                "{extra}: source differs from pinned artifact SHA256"
+            );
+            tree.insert(extra.into(), git_blob(&bytes));
+        }
         Ok(Self {
             root,
             tree,

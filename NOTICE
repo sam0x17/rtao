@@ -196,6 +196,7 @@ precompiles/src/solidity/timestamp.abi -> vendor/upstream/src/precompiles/src/so
 precompiles/src/solidity/uidLookup.abi -> vendor/upstream/src/precompiles/src/solidity/uidLookup.abi; 35b852f747fde92e138998a4216aceac44ee14dc0be26c9cdbf361c7cb8d9356
 precompiles/src/solidity/votingPower.abi -> vendor/upstream/src/precompiles/src/solidity/votingPower.abi; f7b4d8c25fb779ef812403bb8dae423d1d86b9505e79dcb80bdfb17cc3b5d133
 runtime/src/check_mortality.rs -> vendor/upstream/src/runtime/src/check_mortality.rs; 49400692259e4a3679ffc236ab820accbf1b3d412847f10c700010cce259be71
+runtime/src/evm_origin.rs -> vendor/upstream/src/runtime/src/evm_origin.rs; 086186a027b3cc8789e25f20d522284954aa08304ffd219801327ef9d540e73e
 runtime/src/fee_filters.rs -> vendor/upstream/src/runtime/src/fee_filters.rs; 9694acf499e47243142450d7a05b6e0438c5b14248411b23b4c494b8336b3a11
 runtime/src/transaction_payment_wrapper.rs -> vendor/upstream/src/runtime/src/transaction_payment_wrapper.rs; 6b0f9f320c4c6acfbea43356c4f6eff7dc7ecbffc1917a6bd5dccab640012bf8
 sdk/bittensor-core-py/Cargo.toml -> vendor/upstream/src/sdk/bittensor-core-py/Cargo.toml; d74529e097176bf3f0560751a0d4e8408aa7d9c714526d6423df640b0e8649d9

@@ -14,10 +14,12 @@ use syn::{
     Token,
     parse::{Parse, ParseStream, Parser},
     punctuated::Punctuated,
+    visit::{self, Visit},
 };
 use toml_edit::DocumentMut;
 
 use super::{Resolver, header, pretty, rust_string, rustfmt};
+use crate::import_upstream::EVM_ORIGIN;
 
 #[path = "extract_fee_contract.rs"]
 mod fee_contract;
@@ -251,6 +253,57 @@ fn custom_codes(source: &str) -> Result<BTreeMap<u8, String>> {
         mapped == names,
         "custom error conversion must cover every enum variant exactly once"
     );
+    Ok(codes)
+}
+
+fn evm_custom_codes(source: &str) -> Result<BTreeMap<u8, String>> {
+    #[derive(Default)]
+    struct Calls(Vec<Result<u8>>);
+
+    impl<'ast> Visit<'ast> for Calls {
+        fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+            if expression_path_is(&call.func, &["InvalidTransaction", "Custom"]) {
+                self.0.push((|| {
+                    ensure!(call.args.len() == 1, "invalid EVM custom error call");
+                    let argument = call.args.first().context("missing EVM custom error code")?;
+                    Ok(u8::try_from(number(argument, 0, "u8")?)?)
+                })());
+            }
+            visit::visit_expr_call(self, call);
+        }
+    }
+
+    let file = syn::parse_file(source)?;
+    let mut codes_by_name = BTreeMap::new();
+    for item in &file.items {
+        let syn::Item::Fn(function) = item else {
+            continue;
+        };
+        let mut calls = Calls::default();
+        calls.visit_block(&function.block);
+        for code in calls.0 {
+            let code = code?;
+            let name = match function.sig.ident.to_string().as_str() {
+                "ensure_legacy_ethereum_allowed" => "PqAuthorizationRequired",
+                "ensure_unfrozen_legacy_ethereum_allowed"
+                | "ensure_frozen_ethereum_value_allowed" => "EcFreezeRejected",
+                _ => bail!("unmapped EVM custom error in {}", function.sig.ident),
+            };
+            ensure!(
+                codes_by_name
+                    .insert(name, code)
+                    .is_none_or(|previous| previous == code),
+                "EVM validation assigns different error codes to {name}"
+            );
+        }
+    }
+    let mut codes = BTreeMap::new();
+    for (name, code) in codes_by_name {
+        ensure!(
+            codes.insert(code, name.to_owned()).is_none(),
+            "duplicate EVM custom error code {code}"
+        );
+    }
     Ok(codes)
 }
 
@@ -788,7 +841,18 @@ pub(super) fn outputs(
     tables: &Value,
 ) -> Result<Vec<(&'static str, Vec<u8>)>> {
     let resolver = Resolver::new(root)?;
-    let codes = custom_codes(&resolver.source(TRANSACTION_ERRORS)?)?;
+    let mut codes = custom_codes(&resolver.source(TRANSACTION_ERRORS)?)?;
+    let evm = if resolver.tree.contains_key(EVM_ORIGIN) {
+        evm_custom_codes(&resolver.source(EVM_ORIGIN)?)?
+    } else {
+        BTreeMap::new()
+    };
+    for (code, name) in &evm {
+        ensure!(
+            codes.insert(*code, name.clone()).is_none(),
+            "EVM and Subtensor validations both use custom error code {code}"
+        );
+    }
     let mut errors = document(
         &resolver,
         pins,
@@ -799,6 +863,9 @@ pub(super) fn outputs(
         )?,
     );
     errors["python_mirror"] = json!({"provenance":tables[ERROR_MAP]["provenance"],"table":"CUSTOM_TRANSACTION_ERRORS","source":tables[ERROR_MAP]["values"]["CUSTOM_TRANSACTION_ERRORS"]});
+    if !evm.is_empty() {
+        errors["evm_validation"] = document(&resolver, pins, EVM_ORIGIN, json!(evm));
+    }
     let calls = fee_calls(&resolver.source(FEE_FILTERS)?)?;
     check_fee_mirror(
         &calls,
@@ -911,6 +978,40 @@ mod tests {
         let mut changed = python.clone();
         changed["dict"][0][1] = json!("ColdkeyInSwapSchedule");
         assert!(custom_error_rows(&codes, &changed).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn evm_validation_errors_are_authenticated_and_checked_against_python() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .context("workspace root missing")?;
+        let mut resolver = Resolver::new(root)?;
+        if !resolver.tree.contains_key(EVM_ORIGIN) {
+            return Ok(());
+        }
+        let runtime = resolver.source(EVM_ORIGIN)?;
+        let evm = evm_custom_codes(&runtime)?;
+        if evm.is_empty() {
+            return Ok(());
+        }
+        assert_eq!(
+            evm,
+            BTreeMap::from([
+                (220, "PqAuthorizationRequired".to_owned()),
+                (221, "EcFreezeRejected".to_owned()),
+            ])
+        );
+        let with_drift = runtime.replacen(
+            "InvalidTransaction::Custom(221)",
+            "InvalidTransaction::Custom(219)",
+            1,
+        );
+        assert!(evm_custom_codes(&with_drift).is_err());
+        let mut codes = custom_codes(&source(TRANSACTION_ERRORS)?)?;
+        codes.extend(evm);
+        let python = resolver.values(ERROR_MAP, &["CUSTOM_TRANSACTION_ERRORS"])?;
+        custom_error_rows(&codes, &python["CUSTOM_TRANSACTION_ERRORS"]["value"])?;
         Ok(())
     }
 
