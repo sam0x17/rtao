@@ -3299,7 +3299,10 @@ fn named_table(
         "nested_dispatch_error policy call changed"
     );
     let mut result = document(resolver, pins, path, &[])?;
-    result["values"][name] = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    let mut table = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    table["line"] = json!(line(&source, ret.start().to_usize()));
+    table["end_line"] = json!(line(&source, ret.end().to_usize()));
+    result["values"][name] = table;
     Ok(result)
 }
 
