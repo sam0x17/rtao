@@ -3152,6 +3152,9 @@ fn named_table(
     if path == "sdk/python/bittensor/_transport/extrinsics.py" {
         return shield_carrier_table(resolver, pins, path, names);
     }
+    if path == "sdk/python/bittensor/intents/proxy.py" {
+        return proxy_type_table(resolver, pins, path, names);
+    }
     if path != crate::extract_receipt::RECEIPT {
         return document(resolver, pins, path, names);
     }
@@ -3190,6 +3193,88 @@ fn named_table(
     );
     let mut result = document(resolver, pins, path, &[])?;
     result["values"][name] = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    Ok(result)
+}
+
+fn proxy_type_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    const NAME: &str = "PROXY_TYPES";
+    const CATALOG: &str = "sdk/python/bittensor/_policy_catalog.py";
+    resolver.module(path)?;
+    if !resolver.modules[path]
+        .bindings
+        .contains_key("POLICY_CATALOG")
+    {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let source_of = |stmt: &ast::Stmt| &source[stmt.start().to_usize()..stmt.end().to_usize()];
+    let mut assignments = suite.iter().filter(|statement| {
+        matches!(statement, ast::Stmt::Assign(binding) if binding.targets.iter().any(|target|
+            matches!(target, ast::Expr::Name(name) if name.id.as_str() == NAME)))
+    });
+    let actual = assignments
+        .next()
+        .context("missing proxy types assignment")?;
+    ensure!(
+        assignments.next().is_none()
+            && suite
+                .iter()
+                .any(|stmt| matches!(stmt, ast::Stmt::ImportFrom(_))
+                    && source_of(stmt) == "from .._policy_catalog import POLICY_CATALOG")
+            && source_of(actual)
+                == r#"PROXY_TYPES = tuple(POLICY_CATALOG["transaction"]["proxy_types"])"#,
+        "{path}: proxy types must come directly from the policy catalog"
+    );
+
+    let catalog = resolver.source(CATALOG)?;
+    let statements = ast::Suite::parse(&catalog, CATALOG)
+        .map_err(|error| anyhow::anyhow!("{CATALOG}: {error}"))?;
+    let [ast::Stmt::Import(import), ast::Stmt::Assign(binding)] = statements.as_slice() else {
+        bail!("{CATALOG}: expected a JSON import and a literal policy catalog");
+    };
+    ensure!(
+        matches!(import.names.as_slice(), [alias] if alias.name.as_str() == "json" && alias.asname.is_none())
+            && matches!(binding.targets.as_slice(), [ast::Expr::Name(name)] if name.id.as_str() == "POLICY_CATALOG"),
+        "{CATALOG}: unexpected policy catalog declaration"
+    );
+    let ast::Expr::Call(call) = &*binding.value else {
+        bail!("{CATALOG}: expected json.loads");
+    };
+    let [ast::Expr::Constant(literal)] = call.args.as_slice() else {
+        bail!("{CATALOG}: expected a single JSON literal");
+    };
+    let ast::Constant::Str(payload) = &literal.value else {
+        bail!("{CATALOG}: the policy catalog must be a JSON string");
+    };
+    ensure!(
+        call_path(&call.func).as_deref() == Some("json.loads") && call.keywords.is_empty(),
+        "{CATALOG}: unexpected JSON loader"
+    );
+    let decoded: Value = serde_json::from_str(payload)?;
+    let variants = decoded["transaction"]["proxy_types"]
+        .as_array()
+        .context("policy catalog proxy_types must be an array")?;
+    ensure!(
+        !variants.is_empty()
+            && variants.len() <= MAX_CONTAINER_ITEMS
+            && variants.iter().all(Value::is_string),
+        "policy catalog proxy_types must be a bounded list of strings"
+    );
+    let mut result = document(resolver, pins, path, &[])?;
+    result["values"][NAME] = json!({
+        "line": line(&source, actual.range().start().to_usize()),
+        "end_line": line(&source, actual.range().end().to_usize()),
+        "value": {"tuple": variants},
+        "expression": "proxy_types from the transaction policy catalog",
+        "derived": {"path": CATALOG, "blob": resolver.tree[CATALOG]},
+    });
     Ok(result)
 }
 
@@ -4034,6 +4119,37 @@ fn root_public_exports(root: &Path, suite: &[ast::Stmt]) -> Result<Vec<String>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extracts_pinned_python_proxy_type_order() -> Result<()> {
+        let root = root()?;
+        let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let mut resolver = Resolver::new(&root)?;
+        let path = "sdk/python/bittensor/intents/proxy.py";
+        let field =
+            &named_table(&mut resolver, &pins, path, &["PROXY_TYPES"])?["values"]["PROXY_TYPES"];
+        let variants = field["value"]["tuple"]
+            .as_array()
+            .context("proxy type tuple")?;
+        assert_eq!(
+            &variants[..4],
+            json!(["Any", "Owner", "NonCritical", "NonTransfer"])
+                .as_array()
+                .unwrap()
+        );
+        assert_eq!(variants.get(22), Some(&json!("GammaSpend")));
+        if pins["parity"]["tag"].as_str() == Some("v508") {
+            assert_eq!(variants.get(23), Some(&json!("Lending")));
+        }
+        if resolver.modules[path]
+            .bindings
+            .contains_key("POLICY_CATALOG")
+        {
+            let catalog = "sdk/python/bittensor/_policy_catalog.py";
+            assert_eq!(field["derived"]["blob"], resolver.tree[catalog]);
+        }
+        Ok(())
+    }
 
     #[test]
     fn extracts_pinned_shield_carrier_maximum() -> Result<()> {
