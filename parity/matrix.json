@@ -10724,7 +10724,7 @@
           "crates/rtao-cli/src/application.rs",
           "crates/rtao-cli/src/entry.rs"
         ],
-        "synced_blob": "ca813ed10b6c3833c255aea22c11b08cf0ae1cb2"
+        "synced_blob": "13a28386598450a05ad78b229960f58097b13197"
       },
       {
         "kind": "ported",
