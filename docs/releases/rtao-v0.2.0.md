@@ -37,6 +37,11 @@ Python behaviors still need ports in `parity/port_due.toml`.
   date-time or duration types. CLI and JSON timestamps keep the existing
   Python serialization.
 
+- D-323 updates the arithmetic dependency for local EVM signing and external
+  ECDSA recovery. Use `rtao_evm::EvmAccount` and its inherent signing methods
+  where code previously used Alloy's local signer traits. Keystore, signing
+  and association proof formats are compatible with 0.1.2.
+
 ## Journal compatibility
 
 The operation journal reads schemas 1 through 4 and newer schemas that

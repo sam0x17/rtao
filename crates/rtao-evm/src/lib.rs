@@ -6,6 +6,7 @@
 #![doc = include_str!("../README.md")]
 #![deny(missing_docs)]
 
+mod account;
 /// The two mappings between native accounts and EVM addresses.
 pub mod addresses;
 /// User contract artifacts and deployment argument encoding.
@@ -23,11 +24,11 @@ pub mod rpc;
 /// Legacy transaction preparation, signing and ownership proofs.
 pub mod transactions;
 
+pub use account::EvmAccount;
 pub use addresses::{
     h160_to_ss58, is_h160, normalize_h160, pubkey_to_ss58, ss58_to_h160_truncated, ss58_to_pubkey,
 };
 pub use alloy_primitives::{Address, B256, U256};
-pub use alloy_signer_local::PrivateKeySigner as EvmAccount;
 pub use contracts::{ContractArtifact, encode_deploy, load_artifact};
 pub use error::EvmError;
 /// Failure returned by an EVM library helper.

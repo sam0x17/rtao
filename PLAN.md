@@ -1287,6 +1287,8 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-321 | Use maintained date-time types in the SDK | Replace the public chrono types with time types in the next minor release. Keep the Python calendar and UTC-offset grammar, year limits, microsecond rounding and serialized timestamps. Route block and reveal timestamps through the same conversions. The raw lockfile still records chrono as an optional serde_with dependency, so the advisory remains open. | Minor release |
 | D-322 | Release the Finney 508 SDK as 0.2.0 | Runtime 508 changes signing metadata and generated call and storage types. The intervening Gamma service payment port replaces public spending types from 0.1.2, so ship the adopted Finney surface at the next minor version. Bump the shared crate versions and template requirements together. Preserve the journal schema and verify published core package inputs under D-121 and D-183. | SDK source and crate release |
 
+| D-323 | Update direct SDK ECDSA signing and recovery | Use k256 0.14 and a crypto-bigint floor of 0.7.6 for external ECDSA recovery and local EVM keys. Keep EIP-155 and EIP-191 encoding, recovery ID normalization and sender and chain guards. EvmAccount becomes an SDK type with inherent local signing methods. Substrate still requires the older arithmetic dependency. | Minor release |
+
 ## 9. Testing strategy
 
 ### 9.1 Layers

@@ -1144,7 +1144,7 @@ async fn literal_hex_byte_spans_and_some_u256_calls_import_before_fixture_signin
 fn ecdsa_key() -> (k256::ecdsa::SigningKey, AccountId) {
     // Public deterministic fixture key; no wallet material is accessed.
     let key = k256::ecdsa::SigningKey::from_slice(&[1; 32]).unwrap();
-    let compressed = key.verifying_key().to_encoded_point(true);
+    let compressed = key.verifying_key().to_sec1_point(true);
     let account = rtao_core::keys::account_id_from_ecdsa_public(compressed.as_bytes()).unwrap();
     (key, AccountId(account))
 }
@@ -1152,7 +1152,7 @@ fn ecdsa_key() -> (k256::ecdsa::SigningKey, AccountId) {
 fn ecdsa_sign(key: &k256::ecdsa::SigningKey, payload: &[u8]) -> [u8; 65] {
     use blake2::{Blake2b, Digest, digest::consts::U32};
     let digest: [u8; 32] = Blake2b::<U32>::digest(payload).into();
-    let (signature, id) = key.sign_prehash_recoverable(&digest).unwrap();
+    let (signature, id) = key.sign_prehash_recoverable(&digest);
     let mut raw = [0; 65];
     raw[..64].copy_from_slice(&signature.to_bytes());
     raw[64] = id.to_byte();
