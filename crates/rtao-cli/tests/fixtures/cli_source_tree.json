@@ -28,7 +28,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
-      "sha256": "b6484a83610ecf41443a6e18d4fd373c47ece225f7e3cb40b41288685d5efe3d"
+      "sha256": "36d3c057da8d272184f286d8c533e6409e1bbfb9e2ab9099dd3d8e0606b77b2e"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root.py",
@@ -116,7 +116,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/evm/stake.py",
-      "sha256": "1575b612fd7f5d91edf308b7237837109ca3b9542e47e86400f9373f938c61f5"
+      "sha256": "b2100a6cfb722ab61d56f268187f17c79a6e81efb91ded2cbfe3bdcae7a7d691"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/evm/address.py",
@@ -696,6 +696,15 @@
       "unresolved": []
     },
     {
+      "path": "gamma deposit",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
+      "function": null,
+      "generated_intent": "deposit_gamma",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
       "path": "gamma list",
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
       "function": "list_deposits",
@@ -757,6 +766,24 @@
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
       "function": null,
       "generated_intent": "spend_gamma",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "gamma transfer",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
+      "function": null,
+      "generated_intent": "transfer_gamma",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "gamma withdraw",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
+      "function": null,
+      "generated_intent": "withdraw_gamma",
       "options": [],
       "positionals": [],
       "unresolved": []

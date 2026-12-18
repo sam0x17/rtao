@@ -132,6 +132,7 @@ function surface(parameters) {
       if (!declared) options.add('--' + name.replaceAll('_', '-'));
     } else if (fallback.some(token => token.value === 'RPC_URL_OPTION')) options.add('--rpc-url');
     else if (fallback.some(token => token.value === '_proxy_type_option')) options.add('--proxy-type');
+    else if (fallback[0]?.value === '_hotkey_option') options.add('--hotkey');
     else if (!fallback.length || fallback.length === 1) positionals.push(name);
     else unresolved.push(name);
   }
@@ -195,12 +196,14 @@ for (const source of sources) {
   }
 }
 
-if (include('commands/stake.py')) {
-  const stake = sources.find(source => source.name === 'commands/stake.py').source;
-  const loopStart = stake.indexOf('for _alias, _op in (');
-  const loop = stake.slice(loopStart, stake.indexOf('mount_stake_exit_commands', loopStart));
-  for (const [, name, op] of loop.matchAll(/\("([^"]+)", "([^"]+)"\)/g)) {
-    rows.push({ path: `stake ${name}`, source: base + 'commands/stake.py', function: null, generated_intent: op, options: [], positionals: [], unresolved: [] });
+for (const [group, stop] of [['stake', 'mount_stake_exit_commands'], ['gamma', 'app.command(_alias)']]) {
+  const name = `commands/${group}.py`;
+  if (!include(name)) continue;
+  const source = sources.find(item => item.name === name).source;
+  const loopStart = source.indexOf('for _alias, _op in (');
+  const loop = source.slice(loopStart, source.indexOf(stop, loopStart));
+  for (const [, alias, op] of loop.matchAll(/\("([^"]+)", "([^"]+)"\)/g)) {
+    rows.push({ path: `${group} ${alias}`, source: base + name, function: null, generated_intent: op, options: [], positionals: [], unresolved: [] });
   }
 }
 if (include('stake_exit.py')) {

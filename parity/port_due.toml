@@ -261,22 +261,6 @@ tag = "v508"
 symbols = ["bittensor.cli.commands.evm.precompiles_cmd.Balance", "bittensor.cli.commands.evm.precompiles_cmd.call", "bittensor.cli.commands.evm.precompiles_cmd.evm_rpc"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/evm/stake.py"
-kind = "ported"
-from = "820c2d34c8ca4c14f920e00c5659c58fa81f017d"
-to = "5c3b11825c848f4da3d2d6792bd9fbdc2b58d217"
-tag = "v508"
-symbols = ["bittensor.cli.commands.evm.stake.stake_remove"]
-
-[[file]]
-py = "sdk/python/bittensor/cli/commands/gamma.py"
-kind = "ported"
-from = "74d16db5c1f99f9191bb8c0816cd451d19748fa5"
-to = "d88b4b6509380f5b1bb591a6d8756a64e0c8423f"
-tag = "v498"
-symbols = ["bittensor.cli.commands.gamma.asyncio", "bittensor.cli.commands.gamma.list_deposits"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/misc.py"
 kind = "ported"
 from = "d1e70356c68e48b9ceb2ae559e1b2e473d4f125a"
@@ -355,14 +339,6 @@ from = "bcf33aaeaa7fb18c25067064767b7bde8bdec496"
 to = "9eb78c087888ff0b0245450d752c354becbae103"
 tag = "v498"
 symbols = ["bittensor.cli.helpers.Any", "bittensor.cli.helpers.NEURON_METRIC_FIELDS", "bittensor.cli.helpers.Neuron", "bittensor.cli.helpers.Optional", "bittensor.cli.helpers.RAO_PER_TAO", "bittensor.cli.helpers.Snapshot", "bittensor.cli.helpers.StakePosition", "bittensor.cli.helpers.StakeValuation", "bittensor.cli.helpers.U16_MAX", "bittensor.cli.helpers.annotate_stake_groups_with_locks", "bittensor.cli.helpers.neuron_metrics", "bittensor.cli.helpers.wallet_neuron_rows", "bittensor.cli.helpers.wallet_registration_rows"]
-
-[[file]]
-py = "sdk/python/bittensor/cli/intent_prompts.py"
-kind = "ported"
-from = "84226b43f0eb3e3763a0652c58e8180b9e008cde"
-to = "b17ef8278fe6b7b26864d774642a65642112b9e5"
-tag = "v498"
-symbols = ["bittensor.cli.intent_prompts._POLICIES"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/logs.py"

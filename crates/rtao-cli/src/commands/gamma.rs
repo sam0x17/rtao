@@ -1,5 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/gamma.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
-//! `rtao gamma`: gamma minting, deposits and spending.
+//! `rtao gamma`: gamma minting, deposits, balances, transfers and spending.
 
 use super::generated::{self, TxRequest};
 use crate::{
@@ -10,7 +10,7 @@ use crate::{
     prompt::PromptHistory,
 };
 use clap::{Arg, ArgMatches, Command};
-use rtao_client::Client;
+use rtao_client::{Client, View};
 use rtao_primitives::AccountId;
 use rtao_reads::ReadName;
 use serde_json::{Map, Value, json};
@@ -18,13 +18,16 @@ use serde_json::{Map, Value, json};
 /// The Gamma calls are the generated intent commands (`tx
 /// mint-gamma` and so on), mounted as `stake` mounts its verbs, so both
 /// spellings stay in sync.
-const INTENT_COMMANDS: [(&str, &str); 6] = [
+const INTENT_COMMANDS: [(&str, &str); 9] = [
     ("mint", "mint_gamma"),
     ("mint-with-stake", "mint_gamma_with_stake"),
     ("move", "move_gamma"),
     ("close", "close_gamma_deposit"),
     ("spend", "spend_gamma"),
     ("set-cap", "set_gamma_deposit_daily_spend_cap"),
+    ("deposit", "deposit_gamma"),
+    ("withdraw", "withdraw_gamma"),
+    ("transfer", "transfer_gamma"),
 ];
 
 fn netuid(help: &'static str) -> Arg {
@@ -69,13 +72,13 @@ pub fn command() -> Result<Command, CliError> {
         ))
         .subcommand(with_globals(
             Command::new("list")
-                .about("List every gamma deposit of a coldkey, on every subnet.")
+                .about("List every gamma deposit and balance of a coldkey, on every subnet.")
                 .long_about(format!(
-                    "List every gamma deposit of a coldkey, on every subnet.\n\nDocs: {}/query/gamma-deposits",
+                    "List every gamma deposit and balance of a coldkey, on every subnet. With --json, lists only deposits. Use `rtao query gamma-balances` to list balances in JSON.\n\nDocs: {}/query/gamma-deposits",
                     rtao_catalog::py::DOCS_URL
                 ))
                 .arg(Arg::new("coldkey_ss58").long("coldkey").help(format!(
-                    "Coldkey owning the deposits. {}",
+                    "Coldkey owning the deposits and balances. {}",
                     crate::books::ss58_param_help("coldkey_ss58")
                 ))),
             Tier::Read,
@@ -133,7 +136,7 @@ pub enum ReadRequest {
         /// Hotkey of the deposit.
         hotkey: AccountId,
     },
-    /// Every deposit of a coldkey.
+    /// Every deposit and balance of a coldkey.
     List {
         /// The owning coldkey.
         coldkey: AccountId,
@@ -268,9 +271,19 @@ pub async fn execute_prepared_read(
         }
         ReadRequest::List { coldkey } => {
             let params = Map::from_iter([("coldkey_ss58".into(), json!(coldkey))]);
-            let deposits = rtao_reads::dispatch(client, ReadName::GammaDeposits, &params)
-                .await
-                .map_err(CliError::from)?;
+            let output = &ctx.output;
+            if output.options.json_mode {
+                let deposits = rtao_reads::dispatch(client, ReadName::GammaDeposits, &params)
+                    .await
+                    .map_err(CliError::from)?;
+                return output.value(&deposits).map_err(failure);
+            }
+            let snapshot = client.pin().await.map_err(CliError::from)?;
+            let (deposits, balances) = tokio::try_join!(
+                rtao_reads::dispatch(&snapshot, ReadName::GammaDeposits, &params),
+                rtao_reads::generated::interfaces::gamma_balances(&snapshot, *coldkey),
+            )
+            .map_err(CliError::from)?;
             let rows = deposits
                 .as_array()
                 .map(|deposits| {
@@ -288,7 +301,7 @@ pub async fn execute_prepared_read(
                         .collect()
                 })
                 .unwrap_or_default();
-            ctx.output
+            output
                 .columns(&TableSpec {
                     title: "gamma deposits".into(),
                     columns: [
@@ -307,7 +320,28 @@ pub async fn execute_prepared_read(
                     legend: vec![],
                     footer: None,
                 })
-                .map_err(failure)
+                .map_err(failure)?;
+            if !balances.is_empty() {
+                let rows = balances
+                    .into_iter()
+                    .map(|balance| {
+                        vec![
+                            json!(balance.netuid),
+                            json!(gamma_text(&json!(balance.balance_gamma))),
+                        ]
+                    })
+                    .collect();
+                let mut table = TableSpec::new(
+                    "gamma balances (on no hotkey)",
+                    vec!["netuid".into(), "balance".into()],
+                    rows,
+                );
+                table.right_align = [0, 1].into_iter().collect();
+                output.columns(&table).map_err(failure)?;
+                output.message("A balance is spent once moved to a deposit. Use `rtao gamma deposit --netuid N --hotkey HOTKEY --all`.")
+                    .map_err(failure)?;
+            }
+            Ok(())
         }
     }
 }
@@ -328,6 +362,118 @@ mod tests {
         assert_eq!(gamma_text(&Value::Null), "no cap");
     }
 
+    #[tokio::test]
+    async fn gamma_list_shares_one_snapshot_and_preserves_deposit_only_json()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use crate::{
+            application,
+            books::Books,
+            globals::Globals,
+            output::{MemorySink, Output, OutputOptions, Stream},
+            prompt::LiveTerminal,
+        };
+        use rtao_client::{ClientConfig, Network};
+        use rtao_testkit::{FakeChain, FakeState, rpc::RpcClient};
+        use std::{
+            path::Path,
+            sync::{Arc, Mutex},
+        };
+
+        let coldkey = AccountId([1; 32]);
+        let hotkey = AccountId([2; 32]);
+        let mut state = FakeState::try_default()?;
+        state.seed_runtime("GammaRuntimeApi", "get_gamma_deposits_for_coldkey",
+            json!([{"netuid":1, "hotkey":hotkey,
+                    "deposit":{"coldkey":coldkey, "balance":3_000_000_001u64, "daily_spend_cap":null},
+                    "spendable":500_000_000}]))?;
+        state.seed_runtime(
+            "GammaRuntimeApi",
+            "get_gamma_balances",
+            json!([[3, 9_007_199_254_740_993u64]]),
+        )?;
+        let chain = FakeChain::from_state(state);
+        let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
+        config.track_heads = false;
+        config.runtime_cache_dir = None;
+        config.config_store = None;
+        let client = Client::from_rpc(RpcClient::new(chain.clone()), config).await?;
+        let coldkey_arg = coldkey.to_string();
+        let expected = json!([{"netuid":1, "hotkey":hotkey, "coldkey":coldkey,
+                               "balance_gamma":"3.000000001", "daily_spend_cap_gamma":null,
+                               "spendable_gamma":"0.5"}]);
+
+        for machine in [true, false] {
+            let mut args = vec!["rtao", "gamma", "list", "--coldkey", &coldkey_arg];
+            if machine {
+                args.push("--json");
+            }
+            let parsed = application::command_tree([command()?]).try_get_matches_from(args)?;
+            let group = parsed.subcommand().ok_or("gamma group")?.1;
+            let leaf = group.subcommand().ok_or("list")?.1;
+            let config = Map::new();
+            let mut globals =
+                Globals::resolve(&parsed, &config, Path::new("/isolated/gamma"), |_| None)?;
+            globals.apply_with_env(leaf, &reserved(group)?, |_| None)?;
+            let mut ctx = AppContext::new(
+                globals,
+                config,
+                Books::default(),
+                Arc::new(Mutex::new(Box::new(LiveTerminal))),
+            );
+            let sink = MemorySink::default();
+            ctx.output = Output::new(
+                OutputOptions {
+                    json_mode: machine,
+                    quiet: false,
+                    network: None,
+                },
+                Arc::new(sink.clone()),
+            );
+            let request = prepare_read(&mut ctx, group, &mut PromptHistory::default())?;
+            let start = chain.requests().len();
+            execute_prepared_read(&ctx, &client, &request).await?;
+            let stdout = sink.text(Stream::Stdout)?;
+            let calls = chain
+                .requests()
+                .into_iter()
+                .skip(start)
+                .filter(|request| {
+                    request.method == "state_call"
+                        && request.params[0]
+                            .as_str()
+                            .is_some_and(|method| method.starts_with("GammaRuntimeApi_"))
+                })
+                .collect::<Vec<_>>();
+            if machine {
+                assert_eq!(serde_json::from_str::<Value>(&stdout)?, expected);
+                assert_eq!(calls.len(), 1);
+                assert_eq!(
+                    calls[0].params[0],
+                    "GammaRuntimeApi_get_gamma_deposits_for_coldkey"
+                );
+            } else {
+                assert!(stdout.contains("gamma deposits"));
+                assert!(stdout.contains("gamma balances (on no hotkey)"));
+                assert!(stdout.contains("9,007,199.254740993 gamma"));
+                assert!(
+                    sink.text(Stream::Stderr)?
+                        .contains("rtao gamma deposit --netuid N --hotkey HOTKEY --all")
+                );
+                assert_eq!(calls.len(), 2);
+                assert!(calls[0].params[2].is_string());
+                assert_eq!(calls[0].params[2], calls[1].params[2]);
+            }
+        }
+        assert!(
+            chain
+                .requests()
+                .iter()
+                .all(|request| !request.method.starts_with("author_"))
+        );
+        client.close().await;
+        Ok(())
+    }
+
     #[test]
     fn the_group_mounts_every_owner_call_and_spend() -> Result<(), CliError> {
         let group = command()?;
@@ -340,6 +486,9 @@ mod tests {
             "close",
             "set-cap",
             "spend",
+            "deposit",
+            "withdraw",
+            "transfer",
         ] {
             assert!(
                 group.find_subcommand(name).is_some(),

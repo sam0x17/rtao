@@ -1100,7 +1100,7 @@ async fn stake_with_backend(
             ("addStake", amount, summary)
         }
         "remove" => {
-            let amount = DynBalance::from_alpha(required(leaf, "amount_alpha")?, NetUid(netuid))
+            let amount = DynBalance::from_amount(required(leaf, "amount_alpha")?, NetUid(netuid))
                 .map_err(|error| CliError::input(error.to_string()))?;
             let summary =
                 format!("unstake {amount} from {hotkey} on netuid {netuid} to the EVM key");
@@ -1516,37 +1516,17 @@ mod input_regression_tests {
     }
 
     #[tokio::test]
-    async fn root_alpha_remove_refuses_before_public_or_private_backend_calls() -> TestResult {
-        let hotkey = rtao_primitives::AccountId([9; 32]).to_string();
-        let fixture = Fixture::new(&[
-            "rtao",
-            "evm",
-            "stake",
-            "remove",
-            "--netuid",
-            "0",
-            "--amount-alpha",
-            "1",
-            "--hotkey",
-            &hotkey,
-            "--json",
-            "--yes",
-        ])?;
-        let fake = FakeTx::default();
-        let error = stake_with_backend(&fixture.ctx, fixture.leaf()?, &fake)
-            .await
-            .err()
-            .ok_or("expected alpha unit refusal")?;
-        assert_eq!(error.code, 2);
-        assert!(fake.calls.lock().map_err(|_| "poisoned")?.is_empty());
-        assert!(fake.previews.lock().map_err(|_| "poisoned")?.is_empty());
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn valid_alpha_remove_and_root_add_keep_exact_call_words_and_dry_run() -> TestResult {
+    async fn subnet_and_root_stake_amounts_keep_exact_call_words_and_dry_run() -> TestResult {
         let hotkey = rtao_primitives::AccountId([9; 32]).to_string();
         for (command, flag, netuid, amount, rao, function) in [
+            (
+                "remove",
+                "--amount-alpha",
+                "0",
+                "1.000000001",
+                1_000_000_001_u64,
+                "removeStake",
+            ),
             (
                 "remove",
                 "--amount-alpha",
