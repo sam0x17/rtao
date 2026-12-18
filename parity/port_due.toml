@@ -317,14 +317,6 @@ tag = "v508"
 symbols = ["bittensor.cli.commands.root.root_allocate"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/root_swap.py"
-kind = "ported"
-from = "491e2cf0c7fc7d501c603538a75efdac5d6b6102"
-to = "0561fec44cba3706ea4aa1ccf3f16668be36f2d3"
-tag = "v508"
-symbols = ["bittensor.cli.commands.root_swap._swap_review", "bittensor.cli.commands.root_swap.root_swap"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/stake.py"
 kind = "ported"
 from = "b3dddb347518217badb56f43655a3dad09948517"

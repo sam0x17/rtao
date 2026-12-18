@@ -10466,7 +10466,7 @@
         "rust": [
           "rtao_cli::commands::root"
         ],
-        "synced_blob": "491e2cf0c7fc7d501c603538a75efdac5d6b6102"
+        "synced_blob": "0561fec44cba3706ea4aa1ccf3f16668be36f2d3"
       },
       {
         "kind": "ported",

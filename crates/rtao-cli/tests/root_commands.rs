@@ -1845,10 +1845,12 @@ async fn swap_quotes_both_legs_sets_destination_floor_and_keeps_all_sentinel() -
         state.seed_runtime_encoded("SwapRuntimeApi_sim_swap_alpha_for_tao", sell_input, vec![])
     });
     let failed_quote =
-        root::prepare_transaction(&mut ctx, &client, &request, &mut PromptHistory::default())
-            .await?
-            .ok_or("quote failure fallback")?;
-    assert_eq!(failed_quote.args["min_amount_out"], "0");
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("failed quote should refuse submission")?;
+    assert_eq!(failed_quote.code, 1);
+    assert!(!failed_quote.message.contains("no quote for this swap"));
     // Root cash legs are TAO 1:1 and must bypass their AMM simulation.
     for (origin, dest, amount, expected_floor, expected_method, absent_method) in [
         (
@@ -1890,18 +1892,58 @@ async fn swap_quotes_both_legs_sets_destination_floor_and_keeps_all_sentinel() -
         assert!(calls.contains(&json!(expected_method)));
         assert!(!calls.contains(&json!(absent_method)));
     }
-    // No holding means there is no amount to quote, matching Python's best-
-    // effort floor fallback. It still delegates refusal/execution to the SDK.
     let parsed = parse(&[
-        "rtao", "root", "swap", "--hotkey", &hotkey, "--from", "3", "--to", "2", "--amount", "all",
+        "rtao",
+        "root",
+        "swap",
+        "--hotkey",
+        &hotkey,
+        "--from",
+        "0",
+        "--to",
+        "2",
+        "--amount",
+        "4",
+        "--max-slippage",
+        "100",
         "--json",
     ])?;
     let (mut ctx, _) = context(&parsed)?;
     let request = parse_request(&mut ctx, &parsed)?;
     let tx = root::prepare_transaction(&mut ctx, &client, &request, &mut PromptHistory::default())
         .await?
-        .ok_or("unquoted swap")?;
+        .ok_or("quote with an explicitly disabled floor")?;
     assert_eq!(tx.args["min_amount_out"], "0");
+    chain.mutate_state(|state| {
+        state.seed_runtime(
+            "SwapRuntimeApi",
+            "sim_swap_tao_for_alpha",
+            json!({"tao_amount":4_000_000_000u64, "alpha_amount":0}),
+        )
+    })?;
+    let zero_quote =
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("zero quote should refuse submission")?;
+    let no_quote = "no quote for this swap: nothing to sell, or the pools cannot fill it";
+    assert_eq!(zero_quote.code, 1);
+    assert_eq!(zero_quote.message, no_quote);
+
+    // A missing holding leaves no sell amount for the all sentinel.
+    let parsed = parse(&[
+        "rtao", "root", "swap", "--hotkey", &hotkey, "--from", "3", "--to", "2", "--amount", "all",
+        "--json",
+    ])?;
+    let (mut ctx, _) = context(&parsed)?;
+    let request = parse_request(&mut ctx, &parsed)?;
+    let missing_holding =
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("missing holding should refuse submission")?;
+    assert_eq!(missing_holding.code, 1);
+    assert_eq!(missing_holding.message, no_quote);
     assert!(
         !chain
             .requests()
@@ -1982,8 +2024,27 @@ async fn root_decimal_spellings_prepare_exact_typed_amounts_and_identical_quote_
                 &request,
                 &mut PromptHistory::default(),
             )
-            .await?
-            .ok_or("prepared money command")?;
+            .await;
+            if command == "swap" && matches!(expected_rao, 0 | u64::MAX) {
+                let error = prepared
+                    .err()
+                    .ok_or("unquotable sell should refuse submission")?;
+                assert_eq!(error.code, 1);
+                let expected_message = if expected_rao == 0 {
+                    "no quote for this swap: nothing to sell, or the pools cannot fill it"
+                } else {
+                    "invalid amount_alpha: amount exceeds native u64 rao"
+                };
+                assert_eq!(error.message, expected_message);
+                assert!(chain.requests()[start..].iter().all(|request| {
+                    request.method != "state_call"
+                        || !request.params[0]
+                            .as_str()
+                            .is_some_and(|method| method.starts_with("SwapRuntimeApi_sim_swap_"))
+                }));
+                continue;
+            }
+            let prepared = prepared?.ok_or("prepared money command")?;
             let tx = prepared.request;
             let intent = tx.intent()?;
             let resolved = match &intent {

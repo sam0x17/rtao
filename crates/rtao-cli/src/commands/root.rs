@@ -128,7 +128,7 @@ pub fn command() -> Result<Command, CliError> {
             Command::new("swap")
                 .about("Rebalance a validator basket between subnet holdings.")
                 .long_about(
-                    "Rebalance a validator basket between subnet holdings. Each AMM leg must fill within the configured band of its price reference. TAO traded between the sell and buy legs counts against the fund's turnover budget, and the destination holding must stay within the concentration cap.",
+                    "Rebalance a validator basket between subnet holdings. A positive output quote is required. Each AMM leg must fill within the configured band of its price reference. TAO traded between the sell and buy legs counts against the fund's turnover budget, and the destination holding must stay within the concentration cap.",
                 )
                 .arg(hotkey())
                 .arg(
@@ -1479,67 +1479,51 @@ async fn prepare_transaction_inner(
             amount,
             max_slippage,
         } => {
-            let context = async {
-                let holdings = m6_root::validator_basket(client, *hotkey)
-                    .await
-                    .map_err(failure)?;
-                let status = m6_root::basket_trading_status(client, *hotkey)
-                    .await
-                    .map_err(failure)?;
-                let sell = match Amount::parse(amount)
-                    .and_then(|amount| amount.resolve(*origin, true))
-                    .map_err(failure)?
-                {
-                    ResolvedAmount::Exact(amount) => Some(amount),
-                    ResolvedAmount::All => holdings
+            let resolved = Amount::parse(amount)
+                .and_then(|amount| amount.resolve(*origin, true))
+                .map_err(|error| CliError::input(error.to_string()))?;
+            let holdings = m6_root::validator_basket(client, *hotkey)
+                .await
+                .map_err(failure)?;
+            let status = m6_root::basket_trading_status(client, *hotkey)
+                .await
+                .map_err(failure)?;
+            let (sell, amount_display) = match resolved {
+                ResolvedAmount::All => (
+                    holdings
                         .iter()
                         .find(|row| row.netuid == *origin)
                         .map(|row| row.alpha.clone()),
-                };
-                let expected = if let Some(sell) = sell.filter(|amount| amount.rao > 0) {
-                    let quote = async {
-                        let tao = if *origin == NetUid::ROOT {
-                            sell
-                        } else {
-                            m6_staking::quote_unstake(client, *origin, sell.amount())
-                                .await
-                                .map_err(failure)?
-                                .tao
-                        };
-                        if *dest == NetUid::ROOT {
-                            Ok::<_, CliError>(tao)
-                        } else {
-                            Ok(m6_staking::quote_stake(client, *dest, tao.amount())
-                                .await
-                                .map_err(failure)?
-                                .alpha)
-                        }
-                    }
+                    "the whole holding".into(),
+                ),
+                ResolvedAmount::Exact(value) => {
+                    let display = value.to_string();
+                    (Some(value), display)
+                }
+            };
+            let no_quote =
+                || failure("no quote for this swap: nothing to sell, or the pools cannot fill it");
+            let sell = sell.filter(|amount| amount.rao > 0).ok_or_else(no_quote)?;
+            let tao = if *origin == NetUid::ROOT {
+                sell
+            } else {
+                m6_staking::quote_unstake(client, *origin, sell.amount())
                     .await
-                    .ok();
-                    quote.filter(|amount| amount.rao > 0)
-                } else {
-                    None
-                };
-                Ok::<_, CliError>((holdings, status, expected))
+                    .map_err(failure)?
+                    .tao
+            };
+            let expected = if *dest == NetUid::ROOT {
+                tao
+            } else {
+                m6_staking::quote_stake(client, *dest, tao.amount())
+                    .await
+                    .map_err(failure)?
+                    .alpha
+            };
+            if expected.rao == 0 {
+                return Err(no_quote());
             }
-            .await;
-            let (holdings, status, expected) = match context {
-                Ok((holdings, status, expected)) => (holdings, Some(status), expected),
-                Err(_) => (Vec::new(), None, None),
-            };
-            let floor = expected
-                .as_ref()
-                .map(|expected| minimum_out(expected.rao, *max_slippage))
-                .transpose()?
-                .unwrap_or(0);
-            let amount_display = match Amount::parse(amount)
-                .and_then(|amount| amount.resolve(*origin, true))
-                .map_err(|error| CliError::input(error.to_string()))?
-            {
-                ResolvedAmount::All => "the whole holding".into(),
-                ResolvedAmount::Exact(value) => value.to_string(),
-            };
+            let floor = minimum_out(expected.rao, *max_slippage)?;
             let mut rows = vec![
                 ("validator", json!(hotkey)),
                 ("sell", json!(format!("{amount_display} (netuid {origin})"))),
@@ -1550,39 +1534,30 @@ async fn prepare_transaction_inner(
                     rows.push((key, json!(format!("{} worth {}", row.alpha, row.value_tao))));
                 }
             }
-            if let Some(expected) = expected {
-                rows.push((
-                    "expected out",
-                    json!(format!("~{expected} (quoted now, after fees)")),
-                ));
-                rows.push((
-                    "minimum out",
-                    json!(format!(
-                        "{} (expected less {}% max slippage; the trade rolls back below this)",
-                        DynBalance::from_rao(floor, *dest),
-                        rtao_primitives::pyfmt::fmt_g(*max_slippage)
-                    )),
-                ));
-            } else {
-                rows.push((
-                    "warning",
-                    json!("No quote available. The minimum output is 0 and the configured protocol price band still applies."),
-                ));
+            rows.push((
+                "expected out",
+                json!(format!("~{expected} (quoted now, after fees)")),
+            ));
+            rows.push((
+                "minimum out",
+                json!(format!(
+                    "{} (expected less {}% max slippage; the trade rolls back below this)",
+                    DynBalance::from_rao(floor, *dest),
+                    rtao_primitives::pyfmt::fmt_g(*max_slippage)
+                )),
+            ));
+            rows.push((
+                "turnover budget",
+                json!(format!(
+                    "{} of {} available (refills {} per block)",
+                    status.remaining_tao, status.budget_tao, status.refill_per_block_tao
+                )),
+            ));
+            if !status.enabled {
+                rows.push(("warning", json!("basket trading is disabled network-wide")));
             }
-            if let Some(status) = status {
-                rows.push((
-                    "turnover budget",
-                    json!(format!(
-                        "{} of {} available (refills {} per block)",
-                        status.remaining_tao, status.budget_tao, status.refill_per_block_tao
-                    )),
-                ));
-                if !status.enabled {
-                    rows.push(("warning", json!("basket trading is disabled network-wide")));
-                }
-                if status.frozen {
-                    rows.push(("warning", json!("trading is frozen for this validator")));
-                }
+            if status.frozen {
+                rows.push(("warning", json!("trading is frozen for this validator")));
             }
             rows.push((
                 "note",
