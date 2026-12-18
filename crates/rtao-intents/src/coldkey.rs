@@ -29,14 +29,17 @@ impl Intent for SwapColdkey {
         &self,
         cx: &PreflightCx<'_, V>,
     ) -> Result<IntentPreflight, IntentError> {
-        let (account, cost) = tokio::try_join!(
-            cx.view.storage(
+        let account = cx
+            .view
+            .storage(
                 &storage::system::ACCOUNT,
-                (self.new_coldkey_ss58.account(),)
-            ),
-            cx.view
-                .constant(&constants::subtensor_module::KEY_SWAP_COST),
-        )?;
+                (self.new_coldkey_ss58.account(),),
+            )
+            .await?;
+        let cost = cx
+            .view
+            .constant(&constants::subtensor_module::KEY_SWAP_COST)
+            .await?;
         let balance = |field| {
             account
                 .as_core()
