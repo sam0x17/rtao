@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/limit_orders.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/limit_orders.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/limit_orders.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Owner authorization, cancellation and relay of complete limit orders.
 //!
 //! Orders are the runtime's `VersionedOrder` values as JSON (`{"V1": {...}}`,
@@ -18,8 +19,12 @@ use rtao_client::{Client, View};
 use rtao_core::{DynValue, codec::Value as CoreValue};
 use rtao_primitives::receiving::{Recipient, parse_recipient};
 use rtao_primitives::{AccountId, NetUid, Spend};
-use rtao_runtime::{RuntimeHandle, calls::limit_orders as calls};
-use rtao_tx::{BuildCx, Built, Intent, IntentError};
+use rtao_runtime::{CallDescriptor, RuntimeHandle, calls::limit_orders as calls};
+use rtao_signer::{Coldkey, KeySource};
+use rtao_tx::{
+    BuildCx, Built, ExecuteOptions, Executor, ExtrinsicResult, Intent, IntentError,
+    IntentInterface, IntentSafety, Signed, TxError,
+};
 use serde_json::{Map, Value, json};
 use smallvec::SmallVec;
 
@@ -49,6 +54,17 @@ fn u64_of(value: &Value, label: &str) -> Result<u64, IntentError> {
         .ok_or_else(|| validation(format!("{label} must be a u64 integer")))
 }
 
+fn exact_u64(value: &Value, label: &str) -> Result<u64, IntentError> {
+    match value {
+        Value::String(raw) => raw
+            .parse::<i128>()
+            .ok()
+            .and_then(|value| u64::try_from(value).ok())
+            .ok_or_else(|| validation(format!("{label} must be a u64 integer"))),
+        value => u64_of(value, label),
+    }
+}
+
 // py: sdk/python/bittensor/limit_orders.py:31-49
 /// The economic terms of a complete order, through one `Authorized` layer.
 pub fn order_terms(order: &Value) -> Result<&Map<String, Value>, IntentError> {
@@ -63,7 +79,7 @@ pub fn order_terms(order: &Value) -> Result<&Map<String, Value>, IntentError> {
                 fields.len() == 2 && fields.contains_key("nonce") && fields.contains_key("terms")
             })
             .ok_or_else(|| validation("authorized order must contain nonce and complete terms"))?;
-        u64_of(&fields["nonce"], "order nonce")?;
+        exact_u64(&fields["nonce"], "order nonce")?;
         let terms = &fields["terms"];
         if !terms.as_object().is_some_and(|terms| {
             terms.len() == 1 && (terms.contains_key("V1") || terms.contains_key("V2"))
@@ -156,6 +172,9 @@ fn term_netuid(terms: &Map<String, Value>) -> Result<NetUid, IntentError> {
 pub fn canonical_order(order: &Value) -> Result<Value, IntentError> {
     let mut result = order.clone();
     let terms = order_terms(&result)?.clone();
+    if let Some(authorized) = result.get_mut("Authorized") {
+        authorized["nonce"] = json!(exact_u64(&authorized["nonce"], "order nonce")?);
+    }
     let canonical = order_terms_mut(&mut result)
         .ok_or_else(|| validation("VersionedOrder terms must be an object"))?;
     for field in ["signer", "hotkey"] {
@@ -386,12 +405,26 @@ impl PreparedOrder {
         runtime: &RuntimeHandle,
         genesis_hash: [u8; 32],
     ) -> Result<(), IntentError> {
-        if genesis_hash != self.genesis_hash
-            || encoded_order(runtime, self.nonce, &self.order)? != self.encoded
-        {
-            return Err(validation(
-                "prepared order bytes or chain changed; prepare and authorize the complete order again",
-            ));
+        self.check_genesis(genesis_hash)?;
+        self.check_encoding(runtime, &self.order)
+    }
+
+    fn mismatch() -> IntentError {
+        validation(
+            "prepared order bytes or chain changed; prepare and authorize the complete order again",
+        )
+    }
+
+    fn check_genesis(&self, genesis_hash: [u8; 32]) -> Result<(), IntentError> {
+        if genesis_hash != self.genesis_hash {
+            return Err(Self::mismatch());
+        }
+        Ok(())
+    }
+
+    fn check_encoding(&self, runtime: &RuntimeHandle, order: &Value) -> Result<(), IntentError> {
+        if encoded_order(runtime, self.nonce, order)? != self.encoded {
+            return Err(Self::mismatch());
         }
         Ok(())
     }
@@ -403,6 +436,14 @@ impl PreparedOrder {
             "partial_fill": partial_fill,
         })
     }
+    /// Keep a prepared order and its approved terms together for checked relay.
+    pub fn signed_account_approved(&self, partial_fill: Option<u64>) -> SignedOrder<'_> {
+        SignedOrder {
+            prepared: self,
+            partial_fill,
+        }
+    }
+
     /// The authorization intent for these terms, pinned to their encoding.
     pub fn authorize(&self) -> AuthorizeOrder {
         AuthorizeOrder {
@@ -418,6 +459,187 @@ impl PreparedOrder {
             order: self.order.clone(),
             order_data: hex::encode(&self.encoded),
         }
+    }
+}
+
+/// Account-approved order paired with the evidence from its preparation.
+#[doc(alias = "bittensor.limit_orders.SignedOrder")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SignedOrder<'a> {
+    prepared: &'a PreparedOrder,
+    partial_fill: Option<u64>,
+}
+
+impl SignedOrder<'_> {
+    /// The canonical signed-order value accepted by the execution intents.
+    pub fn value(&self) -> Result<Value, IntentError> {
+        Ok(json!({
+            "order": authorized_order(self.prepared.nonce, &self.prepared.order)?,
+            "signature": "AccountApproved",
+            "partial_fill": self.partial_fill,
+        }))
+    }
+}
+
+/// Prepare and submit account-approved orders through a configured executor.
+#[doc(alias = "bittensor.limit_orders.LimitOrders")]
+pub struct LimitOrders<'a> {
+    executor: &'a Executor,
+}
+
+impl<'a> LimitOrders<'a> {
+    /// Use the executor's chain connection, signing options and transaction policy.
+    pub fn new(executor: &'a Executor) -> Self {
+        Self { executor }
+    }
+
+    /// Prepare complete terms at the chain's best block for the supplied nonce.
+    pub async fn prepare(&self, nonce: u64, order: &Value) -> Result<PreparedOrder, IntentError> {
+        PreparedOrder::prepare_checked(self.executor.client(), nonce, order).await
+    }
+
+    /// Authorize the prepared terms under their owner nonce.
+    pub async fn authorize(
+        &self,
+        prepared: &PreparedOrder,
+        keys: &impl KeySource<Coldkey>,
+        options: &ExecuteOptions,
+    ) -> Result<ExtrinsicResult, TxError> {
+        self.submit(prepared.authorize(), vec![prepared.clone()], keys, options)
+            .await
+    }
+
+    /// Cancel the prepared terms and their unfilled remainder.
+    pub async fn cancel(
+        &self,
+        prepared: &PreparedOrder,
+        keys: &impl KeySource<Coldkey>,
+        options: &ExecuteOptions,
+    ) -> Result<ExtrinsicResult, TxError> {
+        self.submit(prepared.cancel(), vec![prepared.clone()], keys, options)
+            .await
+    }
+
+    /// Relay one to eight prepared orders, optionally reverting the whole batch on failure.
+    pub async fn execute(
+        &self,
+        orders: &[SignedOrder<'_>],
+        should_fail: bool,
+        keys: &impl KeySource<Coldkey>,
+        options: &ExecuteOptions,
+    ) -> Result<ExtrinsicResult, TxError> {
+        let (orders, prepared) = Self::relay_args(orders)?;
+        self.submit(
+            ExecuteOrders {
+                orders,
+                should_fail,
+            },
+            prepared,
+            keys,
+            options,
+        )
+        .await
+    }
+
+    /// Relay one to eight prepared orders through atomic netting on a single non-root subnet.
+    pub async fn execute_batched(
+        &self,
+        netuid: NetUid,
+        orders: &[SignedOrder<'_>],
+        keys: &impl KeySource<Coldkey>,
+        options: &ExecuteOptions,
+    ) -> Result<ExtrinsicResult, TxError> {
+        let (orders, prepared) = Self::relay_args(orders)?;
+        self.submit(
+            ExecuteBatchedOrders {
+                orders,
+                should_fail: true,
+                netuid,
+            },
+            prepared,
+            keys,
+            options,
+        )
+        .await
+    }
+
+    fn relay_args(
+        orders: &[SignedOrder<'_>],
+    ) -> Result<(Vec<Value>, Vec<PreparedOrder>), IntentError> {
+        if !(1..=MAX_AUTHORIZED_ORDERS).contains(&orders.len()) {
+            return Err(validation("authorized execution requires 1..8 orders"));
+        }
+        let calls = orders
+            .iter()
+            .map(SignedOrder::value)
+            .collect::<Result<_, _>>()?;
+        let evidence = orders.iter().map(|order| order.prepared.clone()).collect();
+        Ok((calls, evidence))
+    }
+
+    async fn submit<I: Intent<Role = Coldkey, Origin = Signed, Output = ()>>(
+        &self,
+        intent: I,
+        prepared: Vec<PreparedOrder>,
+        keys: &impl KeySource<Coldkey>,
+        options: &ExecuteOptions,
+    ) -> Result<ExtrinsicResult, TxError> {
+        let genesis = self.executor.client().genesis().0;
+        for order in &prepared {
+            order.check_genesis(genesis)?;
+        }
+        self.executor
+            .execute(&CheckedOrderIntent { intent, prepared }, keys, options)
+            .await
+    }
+}
+
+// Keep the check on the semantic build so a retry or runtime change rechecks
+// the prepared terms before the executor resolves the private signer.
+struct CheckedOrderIntent<I> {
+    intent: I,
+    prepared: Vec<PreparedOrder>,
+}
+
+impl<I: IntentInterface> IntentInterface for CheckedOrderIntent<I> {
+    const SPEC: &'static rtao_catalog::IntentSpec = I::SPEC;
+    type Role = I::Role;
+    type Origin = I::Origin;
+    type Output = I::Output;
+    const WRAPS: &'static [&'static CallDescriptor] = I::WRAPS;
+
+    fn to_json(&self) -> Value {
+        self.intent.to_json()
+    }
+}
+
+impl<I: Intent> Intent for CheckedOrderIntent<I> {
+    fn summary(&self) -> String {
+        self.intent.summary()
+    }
+
+    fn validate(&self) -> Result<(), IntentError> {
+        self.intent.validate()
+    }
+
+    fn safety(&self) -> Result<IntentSafety, IntentError> {
+        self.intent.safety()
+    }
+
+    fn spend(&self) -> Spend {
+        self.intent.spend()
+    }
+
+    fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
+        self.intent.touches_netuids()
+    }
+
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        for prepared in &self.prepared {
+            let terms = order_for_chain(cx.view, &prepared.order).await?;
+            prepared.check_encoding(cx.runtime, &terms)?;
+        }
+        self.intent.build(cx).await
     }
 }
 
@@ -550,14 +772,7 @@ fn signed_orders(orders: &[Value]) -> Result<Vec<Value>, IntentError> {
         let order = canonical_order(&fields["order"])?;
         let partial_fill = match &fields["partial_fill"] {
             Value::Null => None,
-            Value::String(amount) => Some(
-                amount
-                    .parse::<i128>()
-                    .ok()
-                    .and_then(|amount| u64::try_from(amount).ok())
-                    .ok_or_else(|| validation("partial fill must be a u64 integer"))?,
-            ),
-            amount => Some(u64_of(amount, "partial fill")?),
+            amount => Some(exact_u64(amount, "partial fill")?),
         };
         let authorized = order.get("Authorized").is_some();
         authorized_count += usize::from(authorized);
@@ -862,6 +1077,195 @@ mod tests {
         let runtime = rtao_client::View::runtime(&client).await?;
         prepared.check(&runtime, prepared.genesis_hash)?;
         assert_eq!(prepared.authorize().order, prepared.order);
+        client.close().await;
+        Ok(())
+    }
+
+    #[test]
+    fn authorized_nonce_is_normalized_before_scale_encoding() {
+        let nonce = 9_007_199_254_740_993u64;
+        let terms = full_terms();
+        let mut authorized = json!({"Authorized": {"nonce": nonce.to_string(), "terms": terms}});
+        let canonical = canonical_order(&authorized).unwrap();
+        assert_eq!(canonical["Authorized"]["nonce"], nonce);
+        let runtime = runtime();
+        let call = calls::authorize_order(dyn_value(&canonical).unwrap())
+            .compose(&runtime)
+            .unwrap();
+        assert_eq!(call.as_bytes()[3..11], nonce.to_le_bytes());
+        for bad in [json!("-1"), json!("18446744073709551616"), json!("1.0")] {
+            authorized["Authorized"]["nonce"] = bad;
+            assert!(canonical_order(&authorized).is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn prepared_order_helpers_keep_executor_policy_and_check_terms_before_signing()
+    -> anyhow::Result<()> {
+        use rtao_client::{ClientConfig, Network};
+        use rtao_primitives::Balance;
+        use rtao_signer::{KeyView, Signer, SignerError, SignerRole};
+        use rtao_testkit::{FakeChain, FakeState, rpc::RpcClient};
+        use rtao_tx::Policy;
+        use std::sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        };
+
+        struct PublicColdkey {
+            account: AccountId,
+            unlocks: AtomicUsize,
+        }
+
+        impl KeyView for PublicColdkey {
+            fn hotkey_address(&self) -> Result<AccountId, SignerError> {
+                Err(SignerError::KeyUnavailable(SignerRole::Hotkey))
+            }
+
+            fn hotkey_public_key(&self) -> Result<[u8; 32], SignerError> {
+                Err(SignerError::KeyUnavailable(SignerRole::Hotkey))
+            }
+
+            fn coldkey_address(&self) -> Result<AccountId, SignerError> {
+                Ok(self.account)
+            }
+        }
+
+        impl KeySource<Coldkey> for PublicColdkey {
+            fn address(&self) -> Result<AccountId, SignerError> {
+                Ok(self.account)
+            }
+
+            async fn signer(&self) -> Result<Arc<dyn Signer>, SignerError> {
+                self.unlocks.fetch_add(1, Ordering::SeqCst);
+                Err(SignerError::KeyUnavailable(SignerRole::Coldkey))
+            }
+        }
+
+        let chain = FakeChain::from_state(FakeState::try_default()?);
+        let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
+        config.track_heads = false;
+        config.runtime_cache_dir = None;
+        config.config_store = None;
+        let client = Client::from_rpc(RpcClient::new(chain.clone()), config).await?;
+        let executor = Executor::new(client.clone());
+        let orders = LimitOrders::new(&executor);
+        let prepared = orders.prepare(7, &full_terms()).await?;
+        let signed = prepared.signed_account_approved(Some(5));
+        assert_eq!(signed.value()?, prepared.account_approved(Some(5)));
+        let keys = PublicColdkey {
+            account: prepared.owner()?,
+            unlocks: AtomicUsize::new(0),
+        };
+
+        let capped = ExecuteOptions {
+            policy: Some(Policy {
+                max_spend: Some(Balance::from_rao(1)),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let error = orders
+            .authorize(&prepared, &keys, &capped)
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("max_spend_tao"), "{error}");
+        let default = ExecuteOptions::default();
+        let mut changed = prepared.clone();
+        changed.order["V1"]["amount"] = json!(101);
+        let mut foreign = prepared.clone();
+        foreign.genesis_hash[0] ^= 1;
+        for error in [
+            orders.cancel(&foreign, &keys, &default).await.unwrap_err(),
+            orders
+                .execute(
+                    &[changed.signed_account_approved(None)],
+                    true,
+                    &keys,
+                    &default,
+                )
+                .await
+                .unwrap_err(),
+            orders
+                .execute_batched(
+                    NetUid(1),
+                    &[changed.signed_account_approved(None)],
+                    &keys,
+                    &default,
+                )
+                .await
+                .unwrap_err(),
+        ] {
+            assert!(
+                error
+                    .to_string()
+                    .contains("prepared order bytes or chain changed"),
+                "{error}"
+            );
+        }
+        let error = orders
+            .execute_batched(NetUid(2), &[signed], &keys, &default)
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("same non-root subnet"),
+            "{error}"
+        );
+        let too_many = [signed; MAX_AUTHORIZED_ORDERS + 1];
+        let error = orders
+            .execute(&too_many, true, &keys, &default)
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("1..8 orders"), "{error}");
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(
+            !chain
+                .requests()
+                .iter()
+                .any(|request| request.method.starts_with("author_submit"))
+        );
+
+        let runtime = client.runtime().await?;
+        let authorized = dyn_value(&authorized_order(prepared.nonce, &prepared.order)?)?;
+        let values = vec![dyn_value(&signed.value()?)?];
+        let reviewed = |call| ExecuteOptions {
+            expected_call: Some(call),
+            ..Default::default()
+        };
+        let authorize = reviewed(calls::authorize_order(authorized.clone()).compose(&runtime)?);
+        let cancel = reviewed(calls::cancel_order(authorized).compose(&runtime)?);
+        let ordinary = reviewed(calls::execute_orders(values.clone(), true).compose(&runtime)?);
+        let netted = reviewed(calls::execute_batched_orders(NetUid(1), values).compose(&runtime)?);
+        for error in [
+            orders
+                .authorize(&prepared, &keys, &authorize)
+                .await
+                .unwrap_err(),
+            orders.cancel(&prepared, &keys, &cancel).await.unwrap_err(),
+            orders
+                .execute(&[signed], true, &keys, &ordinary)
+                .await
+                .unwrap_err(),
+            orders
+                .execute_batched(NetUid(1), &[signed], &keys, &netted)
+                .await
+                .unwrap_err(),
+        ] {
+            assert!(
+                matches!(
+                    error,
+                    TxError::Signer(SignerError::KeyUnavailable(SignerRole::Coldkey))
+                ),
+                "{error}"
+            );
+        }
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 4);
+        assert!(
+            !chain
+                .requests()
+                .iter()
+                .any(|request| request.method.starts_with("author_submit"))
+        );
         client.close().await;
         Ok(())
     }

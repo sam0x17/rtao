@@ -661,14 +661,6 @@ tag = "v508"
 symbols = ["bittensor.ledger.LedgerSigner", "bittensor.ledger.LedgerSigner.__init__"]
 
 [[file]]
-py = "sdk/python/bittensor/limit_orders.py"
-kind = "ported"
-from = "504d9f0fab2413858639aab05c7af704e714a0ee"
-to = "f6d668642d5beb4ef14592decd81fc545ce93ca1"
-tag = "v508"
-symbols = ["bittensor.limit_orders.LimitOrders", "bittensor.limit_orders.LimitOrders.execute", "bittensor.limit_orders.PreparedOrder", "bittensor.limit_orders.PreparedOrder.order_id", "bittensor.limit_orders._u64", "bittensor.limit_orders.authorized_order", "bittensor.limit_orders.encoded_order", "bittensor.limit_orders.evaluate_policy", "bittensor.limit_orders.order_terms"]
-
-[[file]]
 py = "sdk/python/bittensor/metagraph.py"
 kind = "ported"
 from = "80f0f0c9016c8f379254d9a880cef4afac4fc921"
