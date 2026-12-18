@@ -136,6 +136,9 @@ fn request() -> RawCallRequest {
         proxy_for: None,
         force_proxy_type: None,
         multisig: None,
+        expected_call_hash: None,
+        expected_spec_version: None,
+        reviewed_operation: None,
         rounds: vec![SigningSelection {
             display_name: None,
             wallet: "alice".into(),
@@ -992,10 +995,11 @@ async fn refusal_and_required_shield_fail_before_any_private_key_acquisition() -
     assert_eq!(error.code, 1);
     let (mut ctx, _) = context(&["--yes", "--no-mev-shield"])?;
     let mut required = request();
-    required.target = "SubtensorModule.burned_register".into();
+    required.target = "SubtensorModule.register_limit".into();
     required.params = serde_json::Map::from_iter([
         ("netuid".into(), json!(1)),
         ("hotkey".into(), json!(keys.key.account())),
+        ("limit_price".into(), json!(10)),
     ]);
     ctx.globals.dry_run = true;
     assert_eq!(
@@ -1252,6 +1256,110 @@ fn chained_request(keys: &[Keys]) -> RawCallRequest {
         })
         .collect();
     raw
+}
+
+#[test]
+fn raw_review_flags_validate_hash_timepoint_and_spec_fields() -> TestResult {
+    let tree = command_tree([call::command()]);
+    let hash = format!("0x{}", "12".repeat(32));
+    let parse = |tail: &[&str]| {
+        tree.clone().try_get_matches_from(
+            ["rtao", "call", "System.remark"]
+                .into_iter()
+                .chain(tail.iter().copied()),
+        )
+    };
+    let spec = parse(&[
+        "--expected-call-hash",
+        &hash,
+        "--multisig-operation",
+        "12:3",
+        "--expected-spec-version",
+        "508",
+    ])?;
+    let cmd = spec.subcommand().ok_or("call")?.1;
+    assert_eq!(
+        cmd.get_one::<[u8; 32]>("expected_call_hash"),
+        Some(&[0x12; 32])
+    );
+    assert!(
+        matches!(cmd.get_one::<rtao_tx::multisig::ReviewedOperation>("multisig_operation"),
+        Some(rtao_tx::multisig::ReviewedOperation::Continue(at)) if at.height == 12 && at.index == 3)
+    );
+    assert_eq!(cmd.get_one::<u32>("expected_spec_version"), Some(&508));
+    for flags in [
+        &["--expected-call-hash", "0xdead"][..],
+        &["--multisig-operation", "4294967296:0"][..],
+        &["--multisig-operation", "0:+1"][..],
+        &["--expected-spec-version", "4294967296"][..],
+    ] {
+        assert!(parse(flags).is_err());
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn reviewed_raw_approval_checks_hash_and_runtime_before_acquiring_the_signer() -> TestResult {
+    use rtao_tx::multisig::ReviewedOperation;
+
+    let keys = [Keys::new(7)?, Keys::new(8)?];
+    let (client, chain) = fixture(&keys).await?;
+    let runtime = View::runtime(&client).await?;
+    let mut raw = chained_request(&keys);
+    let composed = call::compose(&runtime, &raw)?;
+    let (ctx, _) = context(&["--yes", "--no-mev-shield"])?;
+    let factory = Factory::new([("member0".into(), keys[0].clone())]);
+    let cache = Cache::default();
+    raw.reviewed_operation = Some(ReviewedOperation::Open);
+    let multiple = call::execute_rounds_with(&ctx, &client, &raw, "rtao call", &factory, &cache)
+        .await
+        .err()
+        .ok_or("reviewed approval must use a single member")?;
+    assert!(multiple.message.contains("one approval"));
+
+    raw.rounds.truncate(1);
+    raw.sudo = true;
+    raw.expected_call_hash = Some(composed.hash());
+    raw.expected_spec_version = Some(composed.spec_version());
+    let wrong_hash = call::execute_rounds_with(&ctx, &client, &raw, "rtao call", &factory, &cache)
+        .await
+        .err()
+        .ok_or("reviewed hash must match")?;
+    assert!(wrong_hash.message.contains("--expected-call-hash"));
+    raw.sudo = false;
+    raw.expected_spec_version = Some(composed.spec_version().saturating_sub(1));
+    let wrong_spec = call::execute_rounds_with(&ctx, &client, &raw, "rtao call", &factory, &cache)
+        .await
+        .err()
+        .ok_or("reviewed spec must match")?;
+    assert!(wrong_spec.message.contains("differs from reviewed"));
+    assert_eq!(factory.acquired.load(Ordering::SeqCst), 0);
+    assert_eq!(keys[0].unlocks.load(Ordering::SeqCst), 0);
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+
+    let group = Multisig::new(
+        &runtime,
+        &raw.multisig.as_ref().ok_or("group")?.signatories,
+        2,
+    )?;
+    chain.mutate_state(|state| {
+        state.queue_submit(SubmitScript::InBlockThenFinalized {
+            events: approval_events(keys[0].key.account(), &group, composed.hash(), None),
+        })
+    });
+    raw.expected_spec_version = Some(composed.spec_version());
+    let receipt = call::execute_rounds_with(&ctx, &client, &raw, "rtao call", &factory, &cache)
+        .await?
+        .ok_or("reviewed approval receipt")?;
+    assert!(receipt.success);
+    let followup = &receipt.data["multisig_followup"];
+    assert_eq!(followup["status"], "pending");
+    assert_eq!(followup["commands_available"], false);
+    assert_eq!(followup["co_signer_commands"], json!([]));
+    assert_eq!(factory.acquired.load(Ordering::SeqCst), 1);
+    assert_eq!(keys[0].unlocks.load(Ordering::SeqCst), 1);
+    client.close().await;
+    Ok(())
 }
 
 #[tokio::test]

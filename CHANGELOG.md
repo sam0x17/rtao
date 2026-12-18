@@ -34,7 +34,9 @@
   require MEV Shield for capped registration inside batches and wrappers
   too. Crowdloan callbacks cannot defer burned registration (D-327). Multisig
   approvals verify saved call bytes, hashes, runtime versions and opening
-  timepoints. Cancellation uses the original hash or resolves it from the
+  timepoints. A reviewed raw approval can pin its call hash and runtime
+  spec version and name an opening timepoint or an explicit new operation
+  (D-328). Cancellation uses the original hash or resolves it from the
   opening timepoint.
 - Epoch reads support a mechanism ID. Commitment reads handle raw plaintext
   and the legacy SCALE-encoded form. `wallet swap-coldkey` uses the immediate

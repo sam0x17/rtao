@@ -247,6 +247,49 @@ pub async fn as_multi_with_mode<V: View + ?Sized>(
     .map_err(ClientError::from)
 }
 
+/// Open a new full-call multisig operation only if no matching approval exists.
+pub async fn as_multi_opening_with_mode<V: View + ?Sized>(
+    view: &V,
+    signer: AccountId,
+    signatories: &[AccountId],
+    threshold: u16,
+    inner: CallBytes,
+    estimate: &rtao_core::ops::fee::FeeEstimate,
+    mode: AccountMode,
+) -> Result<CallBytes, ClientError> {
+    let snapshot = view.pin().await?;
+    let runtime = &snapshot.block().runtime;
+    inner.ensure_runtime(runtime)?;
+    let (account, others) = multisig_members(runtime, signer, signatories, threshold, mode)?;
+    if threshold < 2 {
+        return Err(ClientError::Protocol(
+            "reviewed multisig opening requires threshold at least two".into(),
+        ));
+    }
+    if snapshot
+        .storage(
+            &rtao_runtime::storage::multisig::MULTISIGS,
+            (account, inner.hash()),
+        )
+        .await?
+        .is_some()
+    {
+        return Err(ClientError::SigningDisabled {
+            reason: "the multisig operation is already open. Use its reviewed timepoint for a continuation".into(),
+        });
+    }
+    as_multi_call(
+        mode,
+        threshold,
+        others,
+        None,
+        inner,
+        DynValue::new(estimate.weight.clone()),
+    )
+    .compose(runtime)
+    .map_err(ClientError::from)
+}
+
 /// Continue a specific pending full-call multisig operation without reopening it.
 ///
 /// Automatic later approvals must retain the opening timepoint reviewed by the

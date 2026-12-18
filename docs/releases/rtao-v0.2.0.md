@@ -18,8 +18,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
   that policy to composed raw calls and requires MEV Shield for nested
   capped registrations. Multisig
   approvals check the saved call bytes, hash, runtime version and opening
-  timepoint. Cancellation uses the original hash or resolves it from the
-  opening timepoint.
+  timepoint. D-328 lets a reviewed raw approval pin the hash, runtime spec
+  version and intended opening. Cancellation uses the original hash or
+  resolves it from the opening timepoint.
 - D-295 and D-322 update Gamma calls and reads for the service payment
   surface. Epoch reads accept a mechanism ID. Commitment reads support raw
   plaintext and legacy SCALE encoding.

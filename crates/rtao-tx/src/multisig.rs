@@ -7,6 +7,7 @@ use rtao_catalog::py::RAO_PER_TAO;
 use rtao_client::{CallBytes, Client, ClientError, View, ViewExt};
 use rtao_core::{DynValue, value_ext::ValueExt};
 use rtao_primitives::{AccountId, AccountMode, Balance, CryptoType, Tao};
+use rtao_runtime::models::MultisigTimepoint;
 use rtao_signer::{DynKeySource, KeyView, SignerRole};
 use std::time::Duration;
 
@@ -21,6 +22,15 @@ pub struct Multisig {
     pub address: AccountId,
     /// The derivation of [`Self::address`]; every approval uses its calls.
     pub account_mode: AccountMode,
+}
+
+/// Opening state explicitly reviewed for a full-call approval.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ReviewedOperation {
+    /// Open a new approval with no timepoint.
+    Open,
+    /// Continue only this exact opening.
+    Continue(MultisigTimepoint),
 }
 
 /// Public signer selection and waiting options for one approval.
@@ -40,6 +50,8 @@ pub struct ApproveOptions {
     pub submit_deadline: Option<Duration>,
     /// Optional display label in funding remediation.
     pub signer_label: Option<String>,
+    /// Restrict the emitted approval to the reviewed opening state.
+    pub reviewed_operation: Option<ReviewedOperation>,
 }
 impl Default for ApproveOptions {
     fn default() -> Self {
@@ -51,6 +63,7 @@ impl Default for ApproveOptions {
             deadline: None,
             submit_deadline: None,
             signer_label: None,
+            reviewed_operation: None,
         }
     }
 }
@@ -218,6 +231,12 @@ impl Multisig {
         keys: &dyn DynKeySource,
         options: &ApproveOptions,
     ) -> Result<ExtrinsicResult, TxError> {
+        if options.reviewed_operation.is_some() && self.threshold < 2 {
+            return Err(IntentError::InvalidArgument(
+                "reviewed multisig approval requires threshold at least two".into(),
+            )
+            .into());
+        }
         let signer = public_signer(keys, options.signer)?;
         if !self.signatories.contains(&signer) {
             return Err(
@@ -263,6 +282,54 @@ impl Multisig {
                     rtao_primitives::receiving::descriptor_account(descriptor)
                         .is_ok_and(|account| account == signer)
                 });
+            if let Some(operation) = &options.reviewed_operation {
+                let estimate = client
+                    .estimate_weight(call.clone(), signer, CryptoType::Sr25519)
+                    .await?;
+                let outer = match operation {
+                    ReviewedOperation::Open => {
+                        rtao_client::compose::as_multi_opening_with_mode(
+                            &snapshot,
+                            signer,
+                            &self.signatories,
+                            self.threshold,
+                            call,
+                            &estimate,
+                            self.account_mode,
+                        )
+                        .await?
+                    }
+                    ReviewedOperation::Continue(expected) => {
+                        rtao_client::compose::as_multi_existing_with_mode(
+                            &snapshot,
+                            signer,
+                            &self.signatories,
+                            self.threshold,
+                            call,
+                            &estimate,
+                            expected.clone(),
+                            self.account_mode,
+                        )
+                        .await?
+                    }
+                };
+                check_multisig_funds(
+                    client,
+                    &snapshot,
+                    FundsRequest {
+                        signer,
+                        threshold: self.threshold,
+                        opening: matches!(operation, ReviewedOperation::Open),
+                        outer_call: Some(&outer),
+                        crypto_type: CryptoType::Sr25519,
+                        descriptor: descriptor.as_deref(),
+                        signer_label: options.signer_label.as_deref(),
+                        shielded,
+                    },
+                )
+                .await?;
+                return Ok((outer, shielded));
+            }
             self.preflight_funds(
                 client,
                 &snapshot,

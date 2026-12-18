@@ -19,7 +19,7 @@ use rtao_runtime::{Call, CallBytes, CallDescriptor, RuntimeHandle, models::Proxy
 use rtao_signer::{BoxFuture, DynKeySource, SignerRole};
 use rtao_tx::{
     ApproveOptions, ExecuteOptions, ExtrinsicResult, Multisig,
-    multisig::{FundsRequest, check_multisig_funds},
+    multisig::{FundsRequest, ReviewedOperation, check_multisig_funds},
     pinned::PinnedInputs,
 };
 use rtao_wallet::Wallet;
@@ -89,6 +89,24 @@ pub fn command() -> Command {
                     .help("Other signer set; add this wallet's selected key."),
             )
             .arg(
+                Arg::new("expected_call_hash")
+                    .long("expected-call-hash")
+                    .value_parser(clap::builder::ValueParser::new(parse_reviewed_hash))
+                    .help("Require the reviewed 32-byte hash of the composed call."),
+            )
+            .arg(
+                Arg::new("expected_spec_version")
+                    .long("expected-spec-version")
+                    .value_parser(clap::value_parser!(u32))
+                    .help("Require the runtime spec version of the reviewed multisig approval."),
+            )
+            .arg(
+                Arg::new("multisig_operation")
+                    .long("multisig-operation")
+                    .value_parser(clap::builder::ValueParser::new(parse_reviewed_operation))
+                    .help("Pin one approval to open or to HEIGHT:INDEX."),
+            )
+            .arg(
                 Arg::new("signer_backend")
                     .long("signer")
                     .alias("key")
@@ -106,6 +124,42 @@ pub fn command() -> Command {
             ),
         Tier::Tx,
     )
+}
+
+fn parse_reviewed_hash(value: &str) -> Result<[u8; 32], &'static str> {
+    let hex = value
+        .strip_prefix("0x")
+        .ok_or("expected a 0x-prefixed 32-byte hash")?;
+    let mut hash = [0; 32];
+    hex::decode_to_slice(hex, &mut hash).map_err(|_| "expected a 0x-prefixed 32-byte hash")?;
+    Ok(hash)
+}
+
+fn parse_reviewed_operation(value: &str) -> Result<ReviewedOperation, &'static str> {
+    if value == "open" {
+        return Ok(ReviewedOperation::Open);
+    }
+    let (height, index) = value
+        .split_once(':')
+        .ok_or("expected open or HEIGHT:INDEX")?;
+    let number = |part: &str| {
+        if part.is_empty() || part.len() > 10 || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err("expected open or HEIGHT:INDEX");
+        }
+        part.parse::<u32>()
+            .map_err(|_| "multisig timepoint is out of range")
+    };
+    Ok(ReviewedOperation::Continue(MultisigTimepoint {
+        height: number(height)?,
+        index: number(index)?,
+    }))
+}
+
+fn operation_text(operation: &ReviewedOperation) -> String {
+    match operation {
+        ReviewedOperation::Open => "open".into(),
+        ReviewedOperation::Continue(at) => format!("{}:{}", at.height, at.index),
+    }
 }
 
 /// `--multisig-account-mode`: the derivation of an inline group, or a check of
@@ -432,6 +486,12 @@ pub struct RawCallRequest {
     pub multisig: Option<RawMultisig>,
     /// Ordered signing members; one member for an ordinary call.
     pub rounds: Vec<SigningSelection>,
+    /// Hash of the reviewed call including its origin wrappers.
+    pub expected_call_hash: Option<[u8; 32]>,
+    /// Runtime version bound to a reviewed approval.
+    pub expected_spec_version: Option<u32>,
+    /// Whether the approval opens or continues a reviewed operation.
+    pub reviewed_operation: Option<ReviewedOperation>,
 }
 
 impl RawCallRequest {
@@ -613,6 +673,22 @@ impl RawCallRequest {
             force_proxy_type,
             multisig,
             rounds: Vec::new(),
+            expected_call_hash: matches.get_one::<[u8; 32]>("expected_call_hash").copied(),
+            expected_spec_version: matches.get_one::<u32>("expected_spec_version").copied(),
+            reviewed_operation: matches
+                .get_one::<ReviewedOperation>("multisig_operation")
+                .cloned(),
+        };
+        validate_rounds(&request)?;
+        let selection = if request.reviewed_operation.is_some() {
+            if ctx.globals.signatories.len() > 1 {
+                return Err(CliError::input(
+                    "--multisig-operation requires a single signing member",
+                ));
+            }
+            SigningRounds::Reviewed
+        } else {
+            SigningRounds::Automatic
         };
         request.rounds = signing_rounds(
             ctx,
@@ -621,7 +697,7 @@ impl RawCallRequest {
             request.multisig.as_ref(),
             request.role,
             request.backend.as_deref(),
-            true,
+            selection,
         )?;
         // Required-shield refusal is an input error before connecting or unlocking.
         let (default, required) = shield_policy_for_target(&request.target);
@@ -764,6 +840,22 @@ pub fn compose(runtime: &RuntimeHandle, request: &RawCallRequest) -> Result<Call
             .map_err(public_input)?;
     } else if request.force_proxy_type.is_some() {
         return Err(CliError::input("--force-proxy-type requires --proxy-for"));
+    }
+    if let Some(expected) = request.expected_call_hash
+        && expected != call.hash()
+    {
+        return Err(CliError::input(format!(
+            "composed call hash 0x{} does not match --expected-call-hash",
+            hex::encode(call.hash()),
+        )));
+    }
+    if let Some(expected) = request.expected_spec_version
+        && expected != call.spec_version()
+    {
+        return Err(CliError::input(format!(
+            "composed runtime spec version {} differs from reviewed {expected}. Regenerate and review the proposal",
+            call.spec_version(),
+        )));
     }
     Ok(call)
 }
@@ -1370,6 +1462,7 @@ async fn approve_or_submit(
                     signer: request.role,
                     shielded: use_shield,
                     signer_label: Some(payer.to_string()),
+                    reviewed_operation: request.reviewed_operation.clone(),
                     ..Default::default()
                 },
             )
@@ -1469,6 +1562,14 @@ fn show_dry_run(
             );
         }
     }
+    if let Some(version) = request.expected_spec_version {
+        fields.insert("expected_spec_version".into(), json!(version));
+    }
+    let replay = if request.reviewed_operation.is_some() {
+        "Use the reviewed proposal verifier for this pinned approval."
+    } else {
+        replay
+    };
     fields.insert("command".into(), json!(replay));
     ctx.output
         .detail(
@@ -1541,6 +1642,24 @@ fn show_raw_review(
         call.push(("proxy for".into(), json!(proxy)));
     }
     call.push(("summary".into(), json!(raw_label(request, shield))));
+    if let Some(hash) = request.expected_call_hash {
+        call.push((
+            "reviewed call hash".into(),
+            json!(format!("0x{}", hex::encode(hash))),
+        ));
+    }
+    if let Some(version) = request.expected_spec_version {
+        call.push((
+            "reviewed runtime spec version".into(),
+            json!(version.to_string()),
+        ));
+    }
+    if let Some(operation) = &request.reviewed_operation {
+        call.push((
+            "multisig operation".into(),
+            json!(operation_text(operation)),
+        ));
+    }
     let mut signer = vec![("signer".into(), json!(ctx.globals.wallet_name))];
     for (index, selection) in request.rounds.iter().enumerate() {
         signer.push((
@@ -1750,7 +1869,15 @@ pub fn plan_rounds(
         &ctx.globals.wallet_name,
         &ctx.globals.hotkey_name,
     );
-    signing_rounds(ctx, &lookup, &names, group, role, backend, true)
+    signing_rounds(
+        ctx,
+        &lookup,
+        &names,
+        group,
+        role,
+        backend,
+        SigningRounds::Automatic,
+    )
 }
 
 /// Select one public multisig member, without automatically chaining approvals.
@@ -1773,10 +1900,18 @@ pub fn select_member(
         &ctx.globals.wallet_name,
         &ctx.globals.hotkey_name,
     );
-    signing_rounds(ctx, &lookup, &names, Some(group), role, backend, false)?
-        .into_iter()
-        .next()
-        .ok_or_else(|| CliError::input("no selected signing member"))
+    signing_rounds(
+        ctx,
+        &lookup,
+        &names,
+        Some(group),
+        role,
+        backend,
+        SigningRounds::Single,
+    )?
+    .into_iter()
+    .next()
+    .ok_or_else(|| CliError::input("no selected signing member"))
 }
 
 // Keep Python's naturally ordered wallet scan local to multisig consumers.
@@ -1804,6 +1939,13 @@ fn local_multisig_wallets(
     locals
 }
 
+#[derive(Clone, Copy)]
+enum SigningRounds {
+    Automatic,
+    Single,
+    Reviewed,
+}
+
 fn signing_rounds(
     ctx: &AppContext,
     lookup: &FsAccountLookup,
@@ -1811,7 +1953,7 @@ fn signing_rounds(
     group: Option<&RawMultisig>,
     role: SignerRole,
     backend_override: Option<&str>,
-    automatic: bool,
+    selection: SigningRounds,
 ) -> Result<Vec<SigningSelection>, CliError> {
     let selected_backend = backend_override.or(ctx.globals.signer_backend.as_deref());
     let backend = selected_backend.unwrap_or("wallet");
@@ -2041,7 +2183,7 @@ fn signing_rounds(
         let wallet_only = selected_backend.is_some_and(|backend| !backend.is_empty());
         return member(reference, wallet_only, true).map(|selected| vec![selected]);
     }
-    if automatic
+    if matches!(selection, SigningRounds::Automatic)
         && role == SignerRole::Coldkey
         && normalized_backend == "wallet"
         && selected_backend.is_none_or(str::is_empty)
@@ -2114,6 +2256,11 @@ fn signing_rounds(
             backend: "wallet".into(),
             address: Some(address),
         }]);
+    }
+    if matches!(selection, SigningRounds::Reviewed) {
+        return Err(CliError::input(
+            "the selected wallet must be a member for a reviewed approval. Select a member with --signatory",
+        ));
     }
     if locals.len() == 1 {
         return Ok(vec![SigningSelection {
@@ -2289,6 +2436,24 @@ fn raw_load_contacts(path: &Path) -> Result<Vec<Json>, CliError> {
 }
 
 fn validate_rounds(request: &RawCallRequest) -> Result<(), CliError> {
+    if request.expected_spec_version.is_some()
+        && (request.reviewed_operation.is_none() || request.expected_call_hash.is_none())
+    {
+        return Err(CliError::input(
+            "--expected-spec-version requires --multisig-operation and --expected-call-hash",
+        ));
+    }
+    if request.reviewed_operation.is_some()
+        && (request
+            .multisig
+            .as_ref()
+            .is_none_or(|group| group.threshold < 2)
+            || request.rounds.len() > 1)
+    {
+        return Err(CliError::input(
+            "--multisig-operation requires one approval of a multisig with threshold at least two",
+        ));
+    }
     if request.rounds.len() > 1 {
         let group = request
             .multisig
@@ -2946,7 +3111,7 @@ async fn multisig_followup(
         .multisig
         .as_ref()
         .ok_or_else(|| CliError::input("multisig followup requires multisig settings"))?;
-    multisig_followup_for_spec(
+    let mut followup = multisig_followup_for_spec(
         ctx,
         client,
         MultisigFollowup {
@@ -2958,7 +3123,14 @@ async fn multisig_followup(
         },
         cache,
     )
-    .await
+    .await?;
+    if request.reviewed_operation.is_some() && followup["status"] == "pending" {
+        followup["co_signer_commands"] = json!([]);
+        followup["commands_available"] = json!(false);
+        followup["decode_note"] = json!("pinned operation: use the reviewed proposal verifier");
+        followup["decode_hint"] = json!("subsequent approvals must use the opening timepoint");
+    }
+    Ok(followup)
 }
 
 /// Persist a known public spec and report executed, pending or submitted status.
