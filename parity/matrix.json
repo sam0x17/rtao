@@ -8957,7 +8957,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "49943de77ec9d52bb19d2c0b67ec0c4b70a03080"
+        "synced_blob": "44e04e8fa4df90e3dbe4fcab39d98962f6f9b685"
       },
       {
         "kind": "n/a",
@@ -8968,7 +8968,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "de836a285792f302379c039915489176242a6ea2"
+        "synced_blob": "e182d01e87ad8d6ab97f6dcc145f90a08d1e4db3"
       },
       {
         "kind": "n/a",
@@ -8990,7 +8990,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "d344a44ab4e2cd5df56622b2f81cfdd93a155d37"
+        "synced_blob": "9214ce942cf6aeea5aae73c87afc0f5b8b0bcf09"
       },
       {
         "kind": "n/a",
@@ -9187,7 +9187,7 @@
           "rtao_neuron::publisher::{AxonConfig,AxonPublisher}",
           "rtao_intents::serving::{ServeAxon,ServeAxonTls,ServePrometheus,ResetAxon}"
         ],
-        "synced_blob": "9fc27bf8b8dd954df3b737fd08d75afc922cf5c5"
+        "synced_blob": "f56f86e6af30eff7fe134c5f4db55e229b4cfdcb"
       },
       {
         "kind": "ported",
@@ -9199,7 +9199,7 @@
           "crates/rtao-neuron/src/owner_ops.rs (registration and activation orchestration)",
           "crates/rtao-tx/src/registration.rs (immediate and queued completion correlation)"
         ],
-        "synced_blob": "326756fd5a792b4c17dce75e3266db822d1a16e7"
+        "synced_blob": "d8ed46b6377b40214f03370e616a3cf2550835b0"
       },
       {
         "kind": "ported",

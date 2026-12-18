@@ -264,7 +264,7 @@ fn certificate_bytes(input: &str) -> Result<Vec<u8>, IntentError> {
     // bytes. Check after decoding so Python's fromhex diagnostics keep priority.
     if bytes.len() > 65 {
         return Err(IntentError::Validation(
-            "TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it".into(),
+            "TLS certificate exceeds 65 bytes including its algorithm byte".into(),
         ));
     }
     Ok(bytes)
@@ -440,7 +440,7 @@ mod tests {
         tls.certificate.push_str("ab");
         assert_eq!(
             tls.chain_call().unwrap_err().to_string(),
-            "TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it"
+            "TLS certificate exceeds 65 bytes including its algorithm byte"
         );
     }
 
@@ -475,7 +475,7 @@ mod tests {
         tls.certificate = long_hex;
         assert_eq!(
             tls.chain_call().unwrap_err().to_string(),
-            "TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it"
+            "TLS certificate exceeds 65 bytes including its algorithm byte"
         );
     }
 

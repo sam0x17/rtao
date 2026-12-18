@@ -5,51 +5,11 @@
 # strict parity reports them as due.
 
 [[file]]
-py = "eco-tests/Cargo.toml"
-kind = "n/a"
-from = "49943de77ec9d52bb19d2c0b67ec0c4b70a03080"
-to = "44e04e8fa4df90e3dbe4fcab39d98962f6f9b685"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "eco-tests/src/helpers.rs"
-kind = "n/a"
-from = "de836a285792f302379c039915489176242a6ea2"
-to = "e182d01e87ad8d6ab97f6dcc145f90a08d1e4db3"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "eco-tests/src/mock.rs"
-kind = "n/a"
-from = "d344a44ab4e2cd5df56622b2f81cfdd93a155d37"
-to = "9214ce942cf6aeea5aae73c87afc0f5b8b0bcf09"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "pallets/admin-utils/src/lib.rs"
 kind = "ported"
 from = "a81c0740bd8d8555c095ccc5cea744a635eb451d"
 to = "da8aacc14c7891beff157eb83e11b79597c6ff3b"
 tag = "v494"
-symbols = []
-
-[[file]]
-py = "pallets/subtensor/src/subnets/serving.rs"
-kind = "ported"
-from = "9fc27bf8b8dd954df3b737fd08d75afc922cf5c5"
-to = "f56f86e6af30eff7fe134c5f4db55e229b4cfdcb"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "pallets/subtensor/src/subnets/subnet.rs"
-kind = "ported"
-from = "326756fd5a792b4c17dce75e3266db822d1a16e7"
-to = "d8ed46b6377b40214f03370e616a3cf2550835b0"
-tag = "v508"
 symbols = []
 
 [[file]]
