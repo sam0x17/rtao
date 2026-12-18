@@ -711,11 +711,28 @@ fn is_extrinsic_submission(method: &str) -> bool {
     )
 }
 
+fn keystore_method(method: &str) -> Option<&'static str> {
+    [
+        "author_generatePqConsensusKeys",
+        "author_insertKey",
+        "author_rotateKeys",
+    ]
+    .into_iter()
+    .find(|name| *name == method)
+}
+
 fn is_keystore_mutation(method: &str) -> bool {
-    matches!(
-        method,
-        "author_generatePqConsensusKeys" | "author_insertKey" | "author_rotateKeys"
-    )
+    keystore_method(method).is_some()
+}
+
+fn lost_response(pending: &Pending) -> WireError {
+    if let Some(method) = keystore_method(&pending.method) {
+        WireError::Rpc(RpcError::KeystoreOutcomeUnknown { method })
+    } else if let Some(hash) = pending.hash {
+        WireError::Submit(SubmitError::FateUnknown { hash })
+    } else {
+        WireError::Rpc(RpcError::ConnectionLost { resent: false })
+    }
 }
 
 fn can_resend(method: &str) -> bool {
@@ -1283,10 +1300,7 @@ impl Supervisor {
             }
             if !can_resend(&pending.method) {
                 if let Some(pending) = self.pending.remove(&id) {
-                    let error = match pending.hash {
-                        Some(hash) => WireError::Submit(SubmitError::FateUnknown { hash }),
-                        None => WireError::Rpc(RpcError::ConnectionLost { resent: false }),
-                    };
+                    let error = lost_response(&pending);
                     self.observe(&pending, "connection_lost");
                     let _ = pending.sender.send(Err(error));
                 }
@@ -1656,10 +1670,7 @@ impl Supervisor {
                         "connection_lost"
                     },
                 );
-                let error = match pending.hash {
-                    Some(hash) => WireError::Submit(SubmitError::FateUnknown { hash }),
-                    None => WireError::Rpc(RpcError::ConnectionLost { resent: false }),
-                };
+                let error = lost_response(&pending);
                 let _ = pending.sender.send(Err(error));
             }
         }

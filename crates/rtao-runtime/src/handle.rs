@@ -1562,6 +1562,28 @@ mod tests {
         assert_eq!(core.encode_spec(&spec, &canonical).unwrap(), encoded);
     }
 
+    // pyt: sdk/python/tests/unit/test_codec_properties.py::test_decoded_bytes_recompose_to_the_same_call
+    #[test]
+    fn remark_with_event_roundtrip_preserves_literal_payload_bytes() {
+        let runtime = RuntimeHandle::parse(METADATA, 478, 1, 42).unwrap();
+        for payload in [
+            b"0xdeadbeef".as_slice(),
+            b"0xhello",
+            b"0x",
+            b"",
+            "remark α".as_bytes(),
+            &[0, 255, 128],
+        ] {
+            let original = crate::calls::system::remark_with_event(payload.to_vec())
+                .compose(&runtime)
+                .unwrap();
+            // The saved-call import decodes and re-encodes the payload through
+            // the same canonical bridge used by multisig reconstruction.
+            let recomposed = CallBytes::decode(original.as_bytes(), &runtime).unwrap();
+            assert_eq!(recomposed, original, "payload: {payload:?}");
+        }
+    }
+
     #[test]
     fn literal_hex_text_and_non_utf8_byte_leaves_keep_their_original_spans() {
         let runtime = RuntimeHandle::parse(METADATA, 478, 1, 42).unwrap();

@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_rpc.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Offline probes that feed the same inbound path as a connected session.
 
 use super::*;
@@ -639,40 +640,78 @@ mod tests {
         Ok(())
     }
 
+    // pyt: sdk/python/tests/unit/test_rpc.py::test_sensitive_authority_rpc_is_redacted_and_never_resubmitted
     #[test]
-    fn keystore_frames_are_redacted_and_pending_mutations_do_not_survive_a_disconnect()
-    -> Result<(), RpcError> {
-        let mut probe = Probe::new()?;
-        let (_commands, commands_rx) = mpsc::unbounded_channel();
-        probe.supervisor.commands = commands_rx;
-        let sink = futures::sink::drain().sink_map_err(|never| match never {});
-        let mut socket = OwnedSocket::new(sink);
-        let frame = json!([
-            {"jsonrpc":"2.0","id":1,"method":"author_insertKey","params":["private"]},
-            {"jsonrpc":"2.0","id":2,"method":"system_chain","params":[]}
-        ]);
-        assert_eq!(
-            DiagnosticFrame::new(&frame.to_string(), contains_keystore_mutation(&frame))
-                .to_string(),
-            "<redacted>"
-        );
-        tokio::runtime::Builder::new_current_thread()
+    fn sensitive_authority_frames_are_redacted_and_never_resubmitted() -> Result<(), RpcError> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_time()
             .build()
-            .expect("build probe runtime")
-            .block_on(probe.supervisor.write_frame(&mut socket, frame))?;
-        let late = r#"{"jsonrpc":"2.0","id":99,"result":"late private response"}"#;
-        assert_eq!(
-            DiagnosticFrame::new(late, probe.supervisor.sensitive_inbound).to_string(),
-            "<redacted>"
-        );
-        let pending = probe.supervisor.pending.get_mut(&1).expect("pending probe");
-        pending.method = "author_insertKey".into();
-        pending.sent = false;
-        probe
-            .supervisor
-            .connection_lost(RpcError::Transport("closed".into()));
-        assert!(!probe.supervisor.pending.contains_key(&1));
+            .expect("build probe runtime");
+        for method in [
+            "author_generatePqConsensusKeys",
+            "author_insertKey",
+            "author_rotateKeys",
+        ] {
+            for sent in [false, true] {
+                let mut probe = Probe::new()?;
+                let (_commands, commands_rx) = mpsc::unbounded_channel();
+                probe.supervisor.commands = commands_rx;
+                let sink = futures::sink::drain().sink_map_err(|never| match never {});
+                let mut socket = OwnedSocket::new(sink);
+                let frame = json!([
+                    {"jsonrpc":"2.0","id":1,"method":method,"params":["fixture-private-input"]},
+                    {"jsonrpc":"2.0","id":2,"method":"system_chain","params":[]}
+                ]);
+                let pending = probe
+                    .supervisor
+                    .pending
+                    .get_mut(&1)
+                    .expect("authority request");
+                pending.method = method.into();
+                pending.frame = frame[0].clone();
+                pending.sent = sent;
+                let read = probe.supervisor.pending.get_mut(&2).expect("read request");
+                read.method = "system_chain".into();
+
+                if sent {
+                    let capture = RawCapture::default();
+                    tracing::subscriber::with_default(
+                        capture.clone(),
+                        || -> Result<(), RpcError> {
+                            runtime.block_on(probe.supervisor.write_frame(&mut socket, frame))?;
+                            probe.supervisor.inbound(Message::Text(
+                            r#"{"jsonrpc":"2.0","id":99,"result":"fixture-private-late-result"}"#.into(),
+                        ))?;
+                            probe.supervisor.inbound(Message::Text(
+                                r#"{"jsonrpc":"2.0","result":"fixture-private-malformed"#.into(),
+                            ))?;
+                            Ok(())
+                        },
+                    )?;
+                    let logged = capture.0.lock().expect("capture lock");
+                    assert_eq!(logged.len(), 3);
+                    assert!(logged.iter().all(|entry| entry.contains("<redacted>")));
+                    assert!(
+                        logged
+                            .iter()
+                            .all(|entry| !entry.contains("fixture-private"))
+                    );
+                }
+
+                probe
+                    .supervisor
+                    .connection_lost(RpcError::Transport("closed".into()));
+                let observed = probe.observe(None);
+                assert!(!observed.pending.contains(&1));
+                assert!(observed.pending.contains(&2));
+                let expected = RpcError::KeystoreOutcomeUnknown { method };
+                assert_eq!(observed.replies[0], (1, Some(Err(expected.clone()))));
+                let diagnostic = expected.to_string();
+                assert!(diagnostic.contains(method));
+                assert!(diagnostic.contains("Verify node state before retrying"));
+                assert!(!diagnostic.contains("fixture-private"));
+            }
+        }
         Ok(())
     }
 }

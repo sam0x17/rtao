@@ -9995,7 +9995,7 @@
           "rtao_jsonrpc::{RpcError,PolicyRefusal,policy::format_rpc_error}",
           "rtao_client::ClientError"
         ],
-        "synced_blob": "866578aface30a9e425c4084fcdc7426e65d1ba0"
+        "synced_blob": "3b9b296fcc83706581b7f1cb42bad626d250f240"
       },
       {
         "kind": "ported",
@@ -10067,7 +10067,7 @@
           "crates/rtao-jsonrpc/src/subscription.rs",
           "crates/rtao-jsonrpc/src/generated/py_rpc.rs"
         ],
-        "synced_blob": "132871ca8047858efc2d6c0991dcf818312b5303"
+        "synced_blob": "03985d7d18209648c7f754a192235144b301b2ac"
       },
       {
         "kind": "ported",
@@ -10092,7 +10092,7 @@
           "crates/rtao-client/src/legacy_api_table.rs",
           "xtask/src/extract_legacy_runtime_api.rs"
         ],
-        "synced_blob": "13579899960c2c546e51279ff9181542bfd28a7b"
+        "synced_blob": "6d2c7d04754ab6cce0100cc06b0e284f8c5c4e8b"
       },
       {
         "kind": "ported",
@@ -11548,7 +11548,7 @@
         "rust": [
           "rtao_signer::extension::{ExtensionSigner,ExtensionAccountSelection,account_crypto_type,select_extension_account,open_extension_signer,connect_extension_signer}"
         ],
-        "synced_blob": "4181733d556723a826115c4f27a10a49e2dae712"
+        "synced_blob": "9d7b1b1129881d5a6f715d15f33c02eb0b5a38c0"
       },
       {
         "kind": "vendored",
@@ -12060,7 +12060,7 @@
         "rust": [
           "`rtao_reads` crate root"
         ],
-        "synced_blob": "70894659bc957942e1a6f699380224e25acd06b7"
+        "synced_blob": "1d3b02c2648f88ab6a97130c24121eb2fc633179"
       },
       {
         "kind": "ported",
@@ -12321,7 +12321,7 @@
           "rtao_client::Snapshot::spec_version",
           "crates/rtao-client/tests/block_info.rs"
         ],
-        "synced_blob": "4f39783788d11557dcbf423bb468b4cacc8b07d4"
+        "synced_blob": "b8387a76d2033f531e3f65700c46e908fafd21df"
       },
       {
         "kind": "n/a",
@@ -12517,7 +12517,7 @@
         "rust": [
           "replaced by `xtask regen` (§3.7)"
         ],
-        "synced_blob": "8e476929ad0e6c90fb2f217a10e4f2000a636b6b"
+        "synced_blob": "bcac7ef4aa8edfc33d864aeff445365bd8be40a4"
       },
       {
         "kind": "n/a",
@@ -12829,7 +12829,7 @@
         "rust": [
           "Complete reviewed upstream pytest input; native analogues in crates/rtao-primitives/tests/primitives.rs, crates/rtao-runtime/src/{handle.rs,models/tests.rs} and recorded codec fixtures"
         ],
-        "synced_blob": "db1928ae4c1bb51efafff579d74b55ff64de65b1"
+        "synced_blob": "74267d2f7ebb60548632a4afde1ddd4472236b91"
       },
       {
         "kind": "ported",
@@ -12882,7 +12882,7 @@
         "rust": [
           "Complete reviewed upstream pytest input; native assertion homes in crates/rtao-signer/src/extension/tests.rs"
         ],
-        "synced_blob": "8eb5edd6a010feec23fe5ce5336929a6b15cb0d9"
+        "synced_blob": "659ffecdcc7896dc64d0fa9fed33aa583715fbcb"
       },
       {
         "kind": "ported",
@@ -13089,13 +13089,14 @@
         "python": "sdk/python/tests/unit/test_rpc.py",
         "rtao": "reconciled",
         "rust": [
+          "crates/rtao-jsonrpc/src/session/frame_fuzz.rs",
           "crates/rtao-testkit/tests/rpc.rs",
           "crates/rtao-jsonrpc/src/policy.rs",
           "crates/rtao-client/tests/public_rpc.rs",
           "xtask/src/extract_rpc_test_fixtures.rs",
           "crates/rtao-catalog/src/py.rs"
         ],
-        "synced_blob": "47ecc619720512a599ed8107f947f2dbee7d71f8"
+        "synced_blob": "e3f3f8e9a436324b6dff1389b291448890de9d46"
       },
       {
         "kind": "ported",
@@ -13293,7 +13294,7 @@
           "crates/rtao-tx/src/pinned.rs",
           "crates/rtao-intents/tests/pinned_inputs.rs"
         ],
-        "synced_blob": "6f4277d738ee03fe5e73ec31d680dcffba08c234"
+        "synced_blob": "d69ceed51137f5e0f4419c7f07d6a2699a6f284e"
       },
       {
         "kind": "ported",

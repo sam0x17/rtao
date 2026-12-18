@@ -361,6 +361,11 @@ pub enum RpcError {
         /// Whether this method was resent.
         resent: bool,
     },
+    /// A sensitive node keystore operation lost its response and may have taken effect.
+    KeystoreOutcomeUnknown {
+        /// The allowlisted keystore method, without its parameters.
+        method: &'static str,
+    },
     /// A transmitted watched extrinsic lost its connection and may already be on chain.
     FateUnknown {
         /// Blake2-256 hash of the submitted extrinsic.
@@ -401,6 +406,10 @@ impl fmt::Display for RpcError {
             Self::MaxRetriesExceeded{detail}|Self::Timeout{detail}=>f.write_str(detail), Self::Closed=>f.write_str("RPC session closed"),
             Self::SubscriptionLost=>f.write_str("Connection lost while waiting for a subscription response (e.g. extrinsic finalization). The transaction may already be on chain — verify balances before retrying."),
             Self::ConnectionLost{..}=>f.write_str("Connection lost while an RPC request was in flight"),
+            Self::KeystoreOutcomeUnknown { method } => write!(
+                f,
+                "Connection dropped during sensitive non-idempotent RPC {method:?}. The node may already have mutated its keystore. Verify node state before retrying."
+            ),
             Self::FateUnknown{hash}=>fmt::Display::fmt(&SubmitError::FateUnknown{hash:*hash},f),
             Self::Handshake{status,detail}=> {
                 write!(f,"RPC endpoint rejected the WebSocket handshake (HTTP {status})")?;

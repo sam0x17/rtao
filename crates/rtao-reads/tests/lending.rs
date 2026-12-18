@@ -5,7 +5,7 @@ use std::error::Error;
 
 use rtao_client::{Client, ClientConfig, Network, View};
 use rtao_primitives::{AccountId, DynBalance, NetUid};
-use rtao_reads::{ReadError, generated::interfaces};
+use rtao_reads::{Namespaces, ReadError, generated::interfaces};
 use rtao_testkit::{FakeChain, FakeState, fakes::RpcRequest, rpc::RpcClient};
 use serde_json::{Value, json};
 
@@ -54,7 +54,7 @@ async fn parameter_read_reports_current_switches_units_and_defaults() -> Result<
             pinned.block().runtime.runtime_api_version(API),
             Some(expected_version)
         );
-        let result = interfaces::lending_params(&pinned).await?;
+        let result = pinned.lending().lending_params().await?;
         assert_eq!(result["short_funding"], expected);
         assert_eq!(result["shorting_enabled"], true);
         assert_eq!(result["longing_enabled"], true);
