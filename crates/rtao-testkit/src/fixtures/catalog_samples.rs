@@ -589,6 +589,13 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
         state.seed(&st::MAX_REGISTRATIONS_PER_BLOCK, (SUBNET,), 1u16)?;
         state.seed(&st::REGISTRATIONS_THIS_BLOCK, (SUBNET,), 0u16)?;
     }
+    if op == "set_channel_commitment" {
+        state.seed_runtime(
+            "SubnetRegistrationRuntimeApi",
+            "get_commit_burn",
+            Value::Null,
+        )?;
+    }
     Ok(state)
 }
 

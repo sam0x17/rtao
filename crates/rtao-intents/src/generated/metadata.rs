@@ -305,9 +305,9 @@ InterfaceMetadata{name:"set_auto_stake",feature:"staking",compiled:true,implemen
 #[cfg(not(feature="staking"))]
 InterfaceMetadata{name:"set_auto_stake",feature:"staking",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_buy_longing_enabled",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetBuyLongingEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetBuyLongingEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetBuyLongingEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_buy_longing_enabled",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetBuyLongingEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetBuyLongingEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetBuyLongingEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_buy_longing_enabled",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_buy_longing_enabled",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "commitments")]
 InterfaceMetadata{name:"set_channel_commitment",feature:"commitments",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetChannelCommitment>()),role:Some(std::any::type_name::<<super::interfaces::SetChannelCommitment as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetChannelCommitment as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="commitments"))]
@@ -341,21 +341,21 @@ InterfaceMetadata{name:"set_identity",feature:"identity",compiled:true,implement
 #[cfg(not(feature="identity"))]
 InterfaceMetadata{name:"set_identity",feature:"identity",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_lending_params",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetLendingParams>()),role:Some(std::any::type_name::<<super::interfaces::SetLendingParams as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLendingParams as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_lending_params",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetLendingParams>()),role:Some(std::any::type_name::<<super::interfaces::SetLendingParams as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLendingParams as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_lending_params",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_lending_params",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_long_params",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetLongParams>()),role:Some(std::any::type_name::<<super::interfaces::SetLongParams as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLongParams as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_long_params",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetLongParams>()),role:Some(std::any::type_name::<<super::interfaces::SetLongParams as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLongParams as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_long_params",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_long_params",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_long_yield_per_root_proportion",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetLongYieldPerRootProportion>()),role:Some(std::any::type_name::<<super::interfaces::SetLongYieldPerRootProportion as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLongYieldPerRootProportion as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_long_yield_per_root_proportion",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetLongYieldPerRootProportion>()),role:Some(std::any::type_name::<<super::interfaces::SetLongYieldPerRootProportion as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLongYieldPerRootProportion as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_long_yield_per_root_proportion",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_long_yield_per_root_proportion",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_longing_enabled",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetLongingEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetLongingEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLongingEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_longing_enabled",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetLongingEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetLongingEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetLongingEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_longing_enabled",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_longing_enabled",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "weights")]
 InterfaceMetadata{name:"set_mech_weight_delegate",feature:"weights",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetMechWeightDelegate>()),role:Some(std::any::type_name::<<super::interfaces::SetMechWeightDelegate as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetMechWeightDelegate as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="weights"))]
@@ -389,21 +389,21 @@ InterfaceMetadata{name:"set_service",feature:"serving",compiled:true,implemented
 #[cfg(not(feature="serving"))]
 InterfaceMetadata{name:"set_service",feature:"serving",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_short_funding",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetShortFunding>()),role:Some(std::any::type_name::<<super::interfaces::SetShortFunding as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortFunding as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_short_funding",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetShortFunding>()),role:Some(std::any::type_name::<<super::interfaces::SetShortFunding as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortFunding as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_short_funding",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_short_funding",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_short_params",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetShortParams>()),role:Some(std::any::type_name::<<super::interfaces::SetShortParams as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortParams as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_short_params",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetShortParams>()),role:Some(std::any::type_name::<<super::interfaces::SetShortParams as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortParams as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_short_params",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_short_params",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_short_yield_per_root_proportion",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetShortYieldPerRootProportion>()),role:Some(std::any::type_name::<<super::interfaces::SetShortYieldPerRootProportion as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortYieldPerRootProportion as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_short_yield_per_root_proportion",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetShortYieldPerRootProportion>()),role:Some(std::any::type_name::<<super::interfaces::SetShortYieldPerRootProportion as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortYieldPerRootProportion as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_short_yield_per_root_proportion",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_short_yield_per_root_proportion",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending_admin")]
-InterfaceMetadata{name:"set_shorting_enabled",feature:"lending_admin",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SetShortingEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetShortingEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortingEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"set_shorting_enabled",feature:"lending_admin",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetShortingEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetShortingEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetShortingEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending_admin"))]
-InterfaceMetadata{name:"set_shorting_enabled",feature:"lending_admin",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"set_shorting_enabled",feature:"lending_admin",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "root")]
 InterfaceMetadata{name:"set_subnet_emission_enabled",feature:"root",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SetSubnetEmissionEnabled>()),role:Some(std::any::type_name::<<super::interfaces::SetSubnetEmissionEnabled as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SetSubnetEmissionEnabled as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="root"))]

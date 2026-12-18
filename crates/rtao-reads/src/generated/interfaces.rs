@@ -878,11 +878,9 @@ pub struct LendingParamsParams {}
 #[doc = "Whether shorts and longs may open, and every lending parameter in force.\n\n`shorting_enabled`, `longing_enabled` (borrows) and `buy_longing_enabled`\n(buying longs) are the three root switches. A switch stops new opens only:\nopen positions still close, pay interest and expire. `short_funding` is how\nnew shorts are funded: `lift` (out of the pool, the default) or `mint`. Open\nshorts keep the kind they opened with.\n\nThe parameter groups, with rates and shares in basis points (bps; 10,000 bps\nare 100%) and durations in blocks:\n\n- `short`: `cover_bps` (the collateral and the proceeds of a short must reach\n  this multiple of its size), `max_short_share_bps` (the proceeds of a\n  subnet's shorts may be at most this share of its pool TAO) and\n  `max_short_duration_blocks` (a short expires after it).\n- `long`: `dump_cover_bps` (the scale of a long's cover; 0 turns the cover\n  check off), `max_long_share_bps` (the TAO a subnet's longs borrow may be at\n  most this share of its pool TAO), `max_long_duration_blocks`, `apr_bps`\n  (the base yearly rate) and `rate_cap_bps` (no long rate is above it).\n  Borrows and buying longs share this group.\n- `lending`: `min_notional_tao` (the smallest position) and\n  `charge_interval_blocks` (the blocks between two interest charges) are\n  shared. `apr_bps` and `rate_cap_bps` are the independent short settings.\n  `yield_margin_bps` is retained for compatibility but ignored by both sides.\n  Each side's base is its APR or that side's staker yield\n  (`X × root_proportion`), whichever is higher, capped by that side's cap.\n  `short_yield_per_root_proportion` and `long_yield_per_root_proportion` are\n  the sudo-settable multipliers `X_short` and `X_long` (default 2).\n  A change of a parameter is live at once."]
 #[doc(alias = "bittensor.reads.lending_params")]
 pub async fn lending_params<V: rtao_client::View + ?Sized>(
-    _view: &V,
+    view: &V,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::LendingParams,
-    ))
+    crate::reads::lending::lending_params(view).await
 }
 #[doc = "Typed parameters for `locks_for_coldkey`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

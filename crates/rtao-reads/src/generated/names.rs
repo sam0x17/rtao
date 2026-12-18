@@ -881,7 +881,7 @@ impl ReadName {
             Self::Lease => true,
             Self::Leases => true,
             Self::LendingMarket => false,
-            Self::LendingParams => false,
+            Self::LendingParams => true,
             Self::LocksForColdkey => true,
             Self::LocksForHotkey => true,
             Self::LongPosition => false,
@@ -1288,7 +1288,7 @@ impl ReadName {
                 output_type_name: std::any::type_name::<serde_json::Value>(),
             },
             Self::LendingParams => ReadInterfaceMetadata {
-                implemented: false,
+                implemented: true,
                 params_type_name: std::any::type_name::<super::interfaces::LendingParamsParams>(),
                 output_type_name: std::any::type_name::<serde_json::Value>(),
             },

@@ -15435,14 +15435,14 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "M5",
         "oracle": "unverified",
         "python": "sdk/python/bittensor/intents/lending_admin.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v508, not yet classified or ported"
+          "crates/rtao-intents/src/lending_parameters.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "82a5f02ff2e17e6efce208755c400a09ee3f6ef1"
       },
       {
         "kind": "ported",
@@ -16398,7 +16398,7 @@
         "name": "set_buy_longing_enabled",
         "oracle": "missing",
         "python_class": "SetBuyLongingEnabled",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_channel_commitment",
@@ -16452,25 +16452,25 @@
         "name": "set_lending_params",
         "oracle": "missing",
         "python_class": "SetLendingParams",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_long_params",
         "oracle": "missing",
         "python_class": "SetLongParams",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_long_yield_per_root_proportion",
         "oracle": "missing",
         "python_class": "SetLongYieldPerRootProportion",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_longing_enabled",
         "oracle": "missing",
         "python_class": "SetLongingEnabled",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_mech_weight_delegate",
@@ -16524,25 +16524,25 @@
         "name": "set_short_funding",
         "oracle": "missing",
         "python_class": "SetShortFunding",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_short_params",
         "oracle": "missing",
         "python_class": "SetShortParams",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_short_yield_per_root_proportion",
         "oracle": "missing",
         "python_class": "SetShortYieldPerRootProportion",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_shorting_enabled",
         "oracle": "missing",
         "python_class": "SetShortingEnabled",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "set_subnet_emission_enabled",
@@ -17000,7 +17000,7 @@
       {
         "name": "lending_params",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "locks_for_coldkey",

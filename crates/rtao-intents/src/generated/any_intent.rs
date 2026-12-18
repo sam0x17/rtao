@@ -1556,7 +1556,8 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
-                let intent: super::interfaces::SetShortFunding = serde_json::from_value(args)?;
+                let mut intent: super::interfaces::SetShortFunding = serde_json::from_value(args)?;
+                intent.kind = intent.kind.trim().to_ascii_lowercase();
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetShortFunding(intent))
             }

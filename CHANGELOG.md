@@ -10,6 +10,8 @@
 - Read a coldkey's direct gamma balances and compose a coldkey-signed
   hotkey release on Finney 508 (D-325).
 - Submit a UTF-8 on-chain remark with `rtao tx remark --remark <text>` (D-330).
+- Read lending parameters at a pinned block and plan the nine root lending
+  settings through the SDK and CLI (D-331).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and

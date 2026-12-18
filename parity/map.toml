@@ -5016,12 +5016,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/intents/lending_admin.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-intents/src/lending_parameters.rs"]
 kind = "ported"
-synced_blob = "pending"
+synced_blob = "82a5f02ff2e17e6efce208755c400a09ee3f6ef1"
 synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+milestone = "M5"
+notes = "D-331: all nine root calls use the existing sudo executor. Partial group edits merge pinned runtime API values and enforce the resulting bounds. Native fixtures verify sudo wrapping, parameter previews, funding variants, and readback."
 
 [[file]]
 py = "sdk/python/bittensor/intents/remark.py"

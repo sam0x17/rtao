@@ -55,6 +55,10 @@ Python behaviors still need ports in `parity/port_due.toml`.
   hotkey address.
 - D-330 adds the `Remark` intent and `rtao tx remark`. The call records the
   UTF-8 text on chain and emits a `System.Remarked` event.
+- D-331 adds `rtao query lending-params` and the root lending setters under
+  `rtao tx`. Partial updates retain the other values at the reviewed block.
+  Plans show the complete parameter change and warn about short-rate increases.
+  Saved approvals must still match the complete group shown in the review.
 
 ## Journal compatibility
 

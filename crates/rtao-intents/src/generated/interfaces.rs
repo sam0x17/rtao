@@ -2718,7 +2718,7 @@ impl rtao_tx::IntentInterface for SetShortFunding {
         &rtao_runtime::calls::sudo::SUDO,
     ];
     fn to_json(&self) -> serde_json::Value {
-        crate::args_with_op("set_short_funding", self)
+        serde_json::json!({"op":"set_short_funding","kind":self.kind.trim().to_ascii_lowercase()})
     }
 }
 #[cfg(feature = "lending_admin")]

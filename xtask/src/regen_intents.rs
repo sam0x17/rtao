@@ -740,6 +740,8 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
             )
         } else if spec.name == "set_hyperparameter" {
             "crate::hyperparameters::intent_json(self)".to_owned()
+        } else if spec.name == "set_short_funding" {
+            r#"serde_json::json!({"op":"set_short_funding","kind":self.kind.trim().to_ascii_lowercase()})"#.to_owned()
         } else if matches!(
             spec.name,
             "increase_take" | "decrease_take" | "set_childkey_take" | "set_take"
@@ -945,6 +947,10 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
         } else if spec.name == "set_hyperparameter" {
             format!(
                 "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; crate::hyperparameters::canonicalize(&mut intent)?;"
+            )
+        } else if spec.name == "set_short_funding" {
+            format!(
+                "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; intent.kind=intent.kind.trim().to_ascii_lowercase();"
             )
         } else if spec.name == "spend_gamma"
             && spec.fields.iter().any(|field| field.name == "spends")

@@ -101,6 +101,8 @@ mod identity_account;
 #[cfg(feature = "leasing")]
 #[cfg_attr(docsrs, doc(cfg(feature = "leasing")))]
 pub mod leasing;
+#[cfg(feature = "lending_admin")]
+mod lending_parameters;
 #[cfg(feature = "lock")]
 #[cfg_attr(docsrs, doc(cfg(feature = "lock")))]
 pub mod lock;

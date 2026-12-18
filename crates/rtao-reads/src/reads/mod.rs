@@ -8,6 +8,8 @@ pub mod epochs;
 pub mod gamma;
 /// Generated scalar hyperparameter entry points.
 pub mod hyperparameters;
+/// Pinned lending switches and parameter groups.
+pub mod lending;
 /// Reporting subnet lifecycle and legacy fallback.
 pub mod lifecycle;
 /// Epoch, weight and chain reads ported in the submission milestone.
