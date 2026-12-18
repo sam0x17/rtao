@@ -589,13 +589,24 @@ async fn run(cancel: TerminalCancel, final_output: &mut Output) -> Result<(), Cl
             }
             "weights" | "axon" => {
                 let request = if name == "weights" {
-                    weights::request(matches)?
+                    if let Some(read) =
+                        weights::prepare_read(&mut app, matches, &mut invocation.history)?
+                    {
+                        let ctx = &app;
+                        return app
+                            .run(|client| async move {
+                                weights::execute_prepared_read(ctx, &client, read).await
+                            })
+                            .await;
+                    }
+                    weights::request_with_context(&mut app, matches, &mut invocation.history)?
                 } else {
                     axon::request(matches)?
                 };
                 let runner = app.clone();
                 let app_ref = &mut app;
                 let history = &mut invocation.history;
+                let replay = history.replay_command(replay_args);
                 runner
                     .run(|client| async move {
                         generated::execute_tx(
