@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/subnets.py @ d967d13588834f4f5aaa8ef4c8fc1a865d581462 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/base.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/base.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Subnet catalog reads over pinned client views.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -521,14 +522,18 @@ pub async fn subnet_emission_weights<V: View + ?Sized>(
     }))
 }
 
-// py: sdk/python/bittensor/reads/base.py:169-184
+// py: sdk/python/bittensor/reads/base.py:174-195
 pub(crate) fn utf8_text(value: JsonValue) -> Result<JsonValue, ReadError> {
     let bytes = match &value {
         // The core decoder renders a byte string as UTF-8 text when it is
-        // valid and as 0x-hex otherwise, so "0x" text that is not hex (a subnet
-        // named "0xgrizz") is already decoded and stays as it is (D-079).
-        JsonValue::String(text) if text.starts_with("0x") => {
-            match rtao_primitives::pyfmt::bytes_fromhex(&text[2..]) {
+        // valid. A prefixed string with an odd body or invalid hex keeps
+        // its original text, including the spelling of its prefix.
+        JsonValue::String(text) if text.starts_with("0x") || text.starts_with("0X") => {
+            let body = &text[2..];
+            if !body.len().is_multiple_of(2) {
+                return Ok(value);
+            }
+            match rtao_primitives::pyfmt::bytes_fromhex(body) {
                 Ok(bytes) => Some(bytes),
                 Err(_) => return Ok(value),
             }
@@ -637,6 +642,17 @@ mod tests {
         for input in ["0xggé", "0x6\u{b}1"] {
             assert_eq!(utf8_text(json!(input)).unwrap(), json!(input));
         }
+    }
+
+    #[test]
+    fn utf8_text_decodes_both_hex_prefixes_only_with_even_bodies() {
+        for input in ["0x6162", "0X6162", "0X61  62"] {
+            assert_eq!(utf8_text(json!(input)).unwrap(), json!("ab"));
+        }
+        for input in ["0x61 62", "0X61 62", "0Xabc", "0Xzz"] {
+            assert_eq!(utf8_text(json!(input)).unwrap(), json!(input));
+        }
+        assert_eq!(utf8_text(json!("0XFF")).unwrap(), json!("0xff"));
     }
 
     #[test]

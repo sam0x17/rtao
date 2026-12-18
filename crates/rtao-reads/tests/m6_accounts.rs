@@ -518,21 +518,11 @@ async fn swap_dispute_truthiness_and_absence_match_python() {
     }
 }
 
-// A stored dispute block of zero is root's keep-locked reset: the coldkey is
-// recovery-locked even without an announcement, while a real dispute block
-// alone still reads as no swap state.
+// An orphaned dispute still exposes the swap state. Zero is root's
+// keep-locked reset and has no dispute block in the read result.
 #[tokio::test]
-async fn recovery_lock_without_an_announcement_matches_python() {
-    for (dispute, expected) in [
-        (
-            0,
-            Some(json!({
-                "execute_block": null, "new_coldkey_hash": null, "disputed": false,
-                "dispute_block": null, "recovery_locked": true,
-            })),
-        ),
-        (99, None),
-    ] {
+async fn dispute_without_an_announcement_matches_python() {
+    for dispute in [0, 99] {
         let mut state = seed();
         state
             .seed_python(
@@ -551,15 +541,109 @@ async fn recovery_lock_without_an_announcement_matches_python() {
             .hits
             .iter()
             .any(|hit| hit.name == "ColdkeySwapV2PolicySnapshots");
-        let expected = expected.map(|mut value| {
-            if policy_in_catalog {
-                value["import_source_policies"] = Value::Null;
-            }
-            value
+        let mut expected = json!({
+            "execute_block": null,
+            "new_coldkey_hash": null,
+            "disputed": dispute != 0,
+            "dispute_block": (dispute != 0).then_some(dispute),
+            "recovery_locked": dispute == 0,
         });
-        assert_eq!(value.map(|value| json!(value)), expected);
+        if policy_in_catalog {
+            expected["import_source_policies"] = Value::Null;
+        }
+        assert_eq!(json!(value), expected);
         client.close().await;
     }
+}
+
+#[tokio::test]
+async fn swap_reads_support_independently_removed_storage_entries() {
+    let items = [
+        "ColdkeySwapAnnouncements",
+        "ColdkeySwapDisputes",
+        "ColdkeySwapV2PolicySnapshots",
+    ];
+    let policy_in_catalog = ReadName::ColdkeySwapAnnouncement
+        .spec()
+        .hits
+        .iter()
+        .any(|hit| hit.name == items[2]);
+    for removed in [&items[0..1], &items[1..2], &items[2..3], items.as_slice()] {
+        let mut state = seed();
+        state
+            .patch_metadata(|metadata| {
+                let storage = metadata
+                    .pallets
+                    .iter_mut()
+                    .find(|pallet| pallet.name == "SubtensorModule")
+                    .unwrap()
+                    .storage
+                    .as_mut()
+                    .unwrap();
+                storage
+                    .entries
+                    .retain(|entry| !removed.contains(&entry.name.as_str()));
+            })
+            .unwrap();
+        let (client, _) = setup_client(state).await;
+        let snapshot = client.at(BlockRef::Best).await.unwrap();
+        let hash = snapshot.block().hash;
+        let view = RecordingView::new(snapshot);
+        let result = reads::coldkey_swap_announcement(&view, COLD).await.unwrap();
+        if removed == items.as_slice() {
+            assert!(result.is_none());
+        } else {
+            let value = result.unwrap();
+            assert_eq!(
+                value.execute_block,
+                (!removed.contains(&items[0])).then_some(123)
+            );
+            assert_eq!(
+                value.dispute_block,
+                (!removed.contains(&items[1])).then_some(99)
+            );
+            assert_eq!(
+                value.import_source_policies,
+                policy_in_catalog.then_some((!removed.contains(&items[2])).then_some(false))
+            );
+        }
+        let touched = view.touches();
+        assert!(touched.iter().all(|touch| touch.at == Some(hash)));
+        assert_eq!(
+            touched
+                .iter()
+                .map(|touch| touch.item.as_str())
+                .collect::<BTreeSet<_>>(),
+            items
+                .into_iter()
+                .enumerate()
+                .filter(|(i, item)| !removed.contains(item) && (*i != 2 || policy_in_catalog))
+                .map(|(_, item)| item)
+                .collect()
+        );
+        client.close().await;
+    }
+}
+
+#[tokio::test]
+async fn swap_reads_propagate_malformed_storage_values() {
+    let mut state = seed();
+    let entry = state
+        .runtime
+        .storage_entry("SubtensorModule", "ColdkeySwapDisputes")
+        .unwrap();
+    let key = state
+        .runtime
+        .storage_key(entry, &[rtao_core::codec::Value::Str(COLD.to_string())])
+        .unwrap();
+    state.seed_encoded(key, vec![1]);
+    let (client, _) = setup_client(state).await;
+    assert!(
+        reads::coldkey_swap_announcement(&client, COLD)
+            .await
+            .is_err()
+    );
+    client.close().await;
 }
 
 #[tokio::test]
