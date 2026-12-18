@@ -5,7 +5,9 @@ mod support;
 
 use rtao_core::{keyfile_json, keys::Keypair};
 use rtao_signer::{CryptoType, KeyView, SignerRole};
-use rtao_wallet::{Overwrite, RegenerateFrom, Wallet, WriteOptions, read_keyfile_data};
+use rtao_wallet::{
+    Overwrite, RegenerateFrom, Wallet, WalletError, WriteOptions, read_keyfile_data,
+};
 use std::error::Error;
 use support::TempRoot;
 use zeroize::Zeroizing;
@@ -16,6 +18,25 @@ type TestResult = Result<(), Box<dyn Error>>;
 // Native API adaptation: Python function-object alias identity has no Rust
 // counterpart. The actual APIs are rtao_core::keys::{verify, ss58_from_public,
 // public_key_from_ss58}. Do not invent aliases here to manufacture this test.
+
+#[test]
+fn test_wallet_names_cannot_leave_the_wallet_dir() -> TestResult {
+    // pyt: unit/test_wallet_compat.py::test_wallet_names_cannot_leave_the_wallet_dir
+    let root = TempRoot::new();
+    for (name, hotkey) in [
+        ("..", "default"),
+        ("../w", "default"),
+        ("w", "../coldkey"),
+        ("w", ""),
+    ] {
+        assert!(matches!(
+            Wallet::new(name, hotkey, root.path()),
+            Err(WalletError::InvalidName(_))
+        ));
+    }
+    assert!(std::fs::read_dir(root.path())?.next().is_none());
+    Ok(())
+}
 
 #[test]
 fn test_keypair_sign_accepts_str_and_hex() -> TestResult {
