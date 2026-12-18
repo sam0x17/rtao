@@ -14,21 +14,11 @@ pub(super) async fn show(
     genesis: H256,
     index: Option<u64>,
 ) -> Result<(), CliError> {
-    let path = path.to_owned();
-    let rows = rtao_core::offload(move || load(&path))
-        .await
-        .map_err(failure)?
-        .map_err(failure)?;
     let genesis = format!("0x{}", hex::encode(genesis.0));
     let wallet = &ctx.globals.wallet_name;
-    let mut scoped = rows
+    let mut scoped = scoped_rows(path, wallet, &genesis)
+        .await?
         .into_iter()
-        .filter(|row| {
-            row["controller_wallet"].as_str() == Some(wallet.as_str())
-                && row["genesis_hash"]
-                    .as_str()
-                    .is_some_and(|stored| stored.eq_ignore_ascii_case(&genesis))
-        })
         .filter_map(|row| row_index(&row).map(|index| (index, row)))
         .collect::<Vec<_>>();
     if let Some(index) = index {
@@ -93,6 +83,29 @@ pub(super) async fn show(
         .map_err(failure)
 }
 
+pub(super) async fn scoped_rows(
+    path: &Path,
+    wallet: &str,
+    genesis: &str,
+) -> Result<Vec<Value>, CliError> {
+    let path = path.to_owned();
+    let rows = rtao_core::offload(move || load(&path))
+        .await
+        .map_err(failure)?
+        .map_err(failure)?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| belongs_to(row, wallet, genesis))
+        .collect())
+}
+
+pub(super) fn belongs_to(row: &Value, wallet: &str, genesis: &str) -> bool {
+    row["controller_wallet"].as_str() == Some(wallet)
+        && row["genesis_hash"]
+            .as_str()
+            .is_some_and(|stored| stored.eq_ignore_ascii_case(genesis))
+}
+
 fn load(path: &Path) -> io::Result<Vec<Value>> {
     let bytes = match read_bounded_json_file(path) {
         Ok(bytes) => bytes,
@@ -115,14 +128,14 @@ fn load(path: &Path) -> io::Result<Vec<Value>> {
     }
 }
 
-fn row_index(row: &Value) -> Option<u64> {
+pub(super) fn row_index(row: &Value) -> Option<u64> {
     row["index"]
         .as_u64()
         .or_else(|| row["index"].as_str()?.trim().parse().ok())
         .filter(|index| *index > 0)
 }
 
-fn hash_matches(row: &Value) -> Result<Option<bool>, CliError> {
+pub(super) fn hash_matches(row: &Value) -> Result<Option<bool>, CliError> {
     let Some(data) = row.get("call_data") else {
         return Ok(None);
     };

@@ -1726,10 +1726,10 @@
     }
   ],
   "parity": {
-    "consumers": 29,
-    "divergences": 3,
+    "consumers": 30,
+    "divergences": 2,
     "path": "parity/env.toml",
-    "pending": 2,
+    "pending": 1,
     "status": "matches"
   },
   "provenance": {

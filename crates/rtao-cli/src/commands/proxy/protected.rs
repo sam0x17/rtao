@@ -1,0 +1,221 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/{protected_account.py,cli/protected.py} @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
+//! Inspect a saved controller binding and its finalized on-chain evidence.
+
+use super::{failure, journal, show_detail};
+use crate::{books::account_of, context::AppContext, error::CliError};
+use rtao_client::{
+    BlockRef, Client,
+    config::{Paths, read_bounded_json_file},
+};
+use rtao_primitives::{AccountId, json as exact_json};
+use rtao_reads::reads::owner::{ProxyAnnouncement, proxies, proxy_announcements};
+use rtao_runtime::models::ProxyType;
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, io, path::Path};
+
+pub(super) async fn show(
+    ctx: &AppContext,
+    client: &Client,
+    paths: Paths,
+    index: Option<u64>,
+) -> Result<(), CliError> {
+    let wallet = &ctx.globals.wallet_name;
+    let genesis = format!("0x{}", hex::encode(client.genesis().0));
+    let path = paths.protected_accounts().to_owned();
+    let bindings = rtao_core::offload(move || load_bindings(&path))
+        .await
+        .map_err(failure)?
+        .map_err(failure)?;
+    let mut scoped = bindings
+        .iter()
+        .filter(|row| journal::belongs_to(row, wallet, &genesis));
+    let binding = scoped.next().ok_or_else(|| {
+        if bindings.iter().any(|row| {
+            row["controller_wallet"].as_str() == Some(wallet) && row["genesis_hash"].is_null()
+        }) {
+            CliError::failure("the saved protected-account binding has no chain genesis")
+        } else {
+            CliError::failure(format!(
+                "no protected account saved for wallet {wallet:?} on this chain"
+            ))
+        }
+    })?;
+    if scoped.next().is_some() {
+        return Err(CliError::failure(format!(
+            "multiple protected accounts saved for wallet {wallet:?} on this chain"
+        )));
+    }
+    let protected = binding_account(binding, "protected_ss58")?;
+    let controller = if binding["controller_ss58"].is_null() {
+        ctx.resolve_account("coldkey_ss58", None)?
+            .ok_or_else(|| CliError::failure("the binding has no saved controller account"))?
+    } else {
+        binding_account(binding, "controller_ss58")?
+    };
+
+    let saved = journal::scoped_rows(paths.proxy_announcements(), wallet, &genesis)
+        .await?
+        .into_iter()
+        .filter(|row| {
+            account(row, "real_ss58") == Some(protected)
+                && account(row, "delegate_ss58") == Some(controller)
+        })
+        .collect::<Vec<_>>();
+    let state = client.at(BlockRef::Finalized).await?;
+    let (grants, announcements) = futures::try_join!(
+        proxies(&state, protected),
+        proxy_announcements(&state, controller),
+    )?;
+    let height = state.block().number;
+    let delay = grants
+        .proxies
+        .iter()
+        .filter(|grant| grant.delegate == controller && grant.proxy_type == ProxyType::Any)
+        .map(|grant| grant.delay)
+        .min();
+    let live = announcements_for(&announcements.announcements, protected);
+    let protected = json!({
+        "controller_wallet": wallet,
+        "controller_ss58": controller,
+        "protected_ss58": protected,
+        "genesis_hash": genesis,
+        "name": binding["name"],
+        "saved_delay_blocks": binding["delay_blocks"],
+        "live_any_delay_blocks": delay,
+        "setup_status": binding["setup"]["status"],
+        "coldkey_swap_status": binding["coldkey_swap"]["status"],
+    });
+
+    let block_hash = format!("0x{}", hex::encode(state.block().hash.0));
+    let payload = if let Some(index) = index {
+        let mut matches = saved
+            .iter()
+            .filter(|row| journal::row_index(row) == Some(index));
+        let row = matches.next().ok_or_else(|| {
+            CliError::failure(format!(
+                "no saved announcement #{index} for this protected account"
+            ))
+        })?;
+        if matches.next().is_some() {
+            return Err(CliError::failure(format!(
+                "multiple saved announcements share index #{index} for this protected account"
+            )));
+        }
+        let evidence = live.iter().find(|item| item.matches(row));
+        json!({
+            "protected": protected,
+            "current_block": height,
+            "block_hash": block_hash,
+            "saved": row,
+            "hash_match": journal::hash_matches(row)?,
+            "on_chain": evidence.map(|item| item.details(height, delay)),
+        })
+    } else {
+        let pending = live
+            .iter()
+            .map(|item| {
+                let mut matches = saved.iter().filter(|row| item.matches(row));
+                let index = matches.next().and_then(journal::row_index);
+                let index = index.filter(|_| matches.next().is_none());
+                let mut evidence = item.details(height, delay);
+                evidence["index"] = json!(index);
+                evidence
+            })
+            .collect::<Vec<_>>();
+        let saved_only = saved
+            .iter()
+            .filter(|row| {
+                matches!(
+                    row["status"].as_str(),
+                    Some("pending" | "submitting" | "awaiting_approval")
+                ) && !live.iter().any(|item| item.matches(row))
+            })
+            .map(|row| {
+                json!({
+                    "index": journal::row_index(row),
+                    "saved_status": row["status"],
+                    "call_hash": row["call_hash"],
+                })
+            })
+            .collect::<Vec<_>>();
+        json!({
+            "protected": protected,
+            "current_block": height,
+            "block_hash": block_hash,
+            "proxy_grants": grants.proxies,
+            "pending": pending,
+            "saved_only": saved_only,
+        })
+    };
+    show_detail(ctx, &format!("protected account for {wallet}"), payload)
+}
+
+fn load_bindings(path: &Path) -> io::Result<Vec<Value>> {
+    match read_bounded_json_file(path) {
+        Ok(bytes) => exact_json::from_slice(&bytes).map_err(io::Error::other),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error),
+    }
+}
+
+fn account(row: &Value, field: &str) -> Option<AccountId> {
+    account_of(row[field].as_str()?).ok()
+}
+
+fn binding_account(row: &Value, field: &str) -> Result<AccountId, CliError> {
+    account(row, field).ok_or_else(|| {
+        CliError::failure(format!("the saved protected account has invalid {field}"))
+    })
+}
+
+struct Announcement<'a> {
+    chain: &'a ProxyAnnouncement,
+    ordinal: u64,
+}
+
+impl Announcement<'_> {
+    fn matches(&self, row: &Value) -> bool {
+        row["call_hash"]
+            .as_str()
+            .is_some_and(|hash| hash.eq_ignore_ascii_case(&self.chain.call_hash))
+            && row["announced_at_block"].as_u64() == Some(u64::from(self.chain.height))
+            && match row.get("announcement_ordinal") {
+                None => self.ordinal == 0,
+                Some(ordinal) => ordinal.as_u64() == Some(self.ordinal),
+            }
+    }
+
+    fn details(&self, height: u64, delay: Option<u32>) -> Value {
+        let executable_at = delay.map(|delay| u64::from(self.chain.height) + u64::from(delay));
+        json!({
+            "call_hash": self.chain.call_hash,
+            "announced_at_block": self.chain.height,
+            "announcement_ordinal": self.ordinal,
+            "executable_at_block": executable_at,
+            "delay_elapsed": executable_at.map(|at| height >= at),
+        })
+    }
+}
+
+fn announcements_for(rows: &[ProxyAnnouncement], protected: AccountId) -> Vec<Announcement<'_>> {
+    let mut occurrences = BTreeMap::new();
+    let mut matching = Vec::new();
+    for chain in rows.iter().filter(|row| row.real == protected) {
+        let ordinal = occurrences
+            .entry((chain.height, chain.call_hash.as_str()))
+            .or_insert(0);
+        matching.push(Announcement {
+            chain,
+            ordinal: *ordinal,
+        });
+        *ordinal += 1;
+    }
+    matching.sort_by_key(|item| {
+        (
+            item.chain.height,
+            item.chain.call_hash.as_str(),
+            item.ordinal,
+        )
+    });
+    matching
+}

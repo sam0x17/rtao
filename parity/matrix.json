@@ -5885,11 +5885,11 @@
         "rtao": "divergence"
       },
       {
-        "consumer": null,
-        "divergence": "ENV-ADOPTION-PENDING-BTCLI_PROTECTED_PATH",
+        "consumer": "rtao_cli::commands::proxy::execute",
+        "divergence": null,
         "name": "BTCLI_PROTECTED_PATH",
         "oracle": "unverified",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "consumer": "rtao_cli::commands::proxy::execute",

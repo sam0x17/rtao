@@ -195,6 +195,7 @@ impl ConfigFile {
 pub struct Paths {
     paths: [PathBuf; 7],
     proxy_announcements: PathBuf,
+    protected_accounts: PathBuf,
 }
 
 impl Paths {
@@ -219,9 +220,14 @@ impl Paths {
             "BTCLI_PROXY_ANNOUNCEMENTS_PATH",
             &[".bittensor", "btcli_proxy_announcements.json"],
         );
+        let protected_accounts = resolve(
+            "BTCLI_PROTECTED_PATH",
+            &[".bittensor", "btcli_protected.json"],
+        );
         Self {
             paths,
             proxy_announcements,
+            protected_accounts,
         }
     }
 
@@ -243,6 +249,11 @@ impl Paths {
     /// The btcli delayed proxy announcement journal.
     pub fn proxy_announcements(&self) -> &Path {
         &self.proxy_announcements
+    }
+
+    /// The btcli protected-account controller bindings.
+    pub fn protected_accounts(&self) -> &Path {
+        &self.protected_accounts
     }
 }
 
@@ -949,19 +960,25 @@ mod tests {
     }
 
     #[test]
-    fn announcement_path_preserves_nonempty_overrides() {
-        let default = Path::new("/isolated/home/.bittensor/btcli_proxy_announcements.json");
-        for (value, expected) in [
-            (None, default),
-            (Some(""), default),
-            (Some("~/relative.json"), Path::new("~/relative.json")),
-            (Some(" "), Path::new(" ")),
-        ] {
+    fn protected_store_paths_preserve_nonempty_overrides() {
+        let announcements = Path::new("/isolated/home/.bittensor/btcli_proxy_announcements.json");
+        let bindings = Path::new("/isolated/home/.bittensor/btcli_protected.json");
+        for value in [None, Some(""), Some("~/relative.json"), Some(" ")] {
             let paths = Paths::new("/isolated/home", |name| match name {
-                "BTCLI_PROXY_ANNOUNCEMENTS_PATH" => value.map(OsString::from),
+                "BTCLI_PROXY_ANNOUNCEMENTS_PATH" | "BTCLI_PROTECTED_PATH" => {
+                    value.map(OsString::from)
+                }
                 _ => None,
             });
-            assert_eq!(paths.proxy_announcements(), expected);
+            let override_path = value.filter(|value| !value.is_empty()).map(Path::new);
+            assert_eq!(
+                paths.proxy_announcements(),
+                override_path.unwrap_or(announcements)
+            );
+            assert_eq!(
+                paths.protected_accounts(),
+                override_path.unwrap_or(bindings)
+            );
         }
     }
 
