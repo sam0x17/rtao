@@ -55,6 +55,10 @@
   shares, with a v1 fallback for older blocks. The CLI and intent preflight
   apply the burn, recycle and miner limits of the runtime at the pinned block.
 
+### Testnet runtime 600 recorded automatically
+
+- Testnet finalized spec 600 (`:code` `0x334855c0480954ea8f29ec080bf073fc6df55448b8a37c581de2983472f18a27`) at block 8689907; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/50374659342)). Source: upstream commit `e51a5410a594c9e9db91ea3cac66c093e0c832ce`, whose v600 prerelease wasm is this `:code`. The parity pin is unchanged.
+
 ### Finney runtime 509 adopted automatically
 
 - The parity pin moves from spec 508 to v509 (`30a3d5cd5ab804e570d2e0c22b278cb426687f67`, pinned as `v509`), the runtime Finney finalized at block 9750611 with `:code` `0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98`.
