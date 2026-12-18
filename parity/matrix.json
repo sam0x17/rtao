@@ -7902,7 +7902,7 @@
       {
         "oracle": "unverified",
         "python": "bittensor.intents.DepositGamma",
-        "rtao": "pending",
+        "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -8448,7 +8448,7 @@
       {
         "oracle": "unverified",
         "python": "bittensor.intents.TransferGamma",
-        "rtao": "pending",
+        "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -8514,7 +8514,7 @@
       {
         "oracle": "unverified",
         "python": "bittensor.intents.WithdrawGamma",
-        "rtao": "pending",
+        "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {

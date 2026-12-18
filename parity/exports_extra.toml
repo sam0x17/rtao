@@ -2111,24 +2111,33 @@ pending = "v498 adoption"
 
 [[export]]
 python = "bittensor.intents.DepositGamma"
-home = "pending: new public export at v498"
-reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::DepositGamma"
+reason = "The typed coldkey intent composes exact gamma units and preserves the optional daily cap. The preview estimates the deposited balance and refuses dust."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v498 adoption"
+pinning_tests = [
+  "rtao_intents::gamma::calls_carry_chain_units",
+  "rtao_intents::gamma::deposit_and_withdrawal_clip_to_the_balance_and_refuse_dust",
+]
 
 [[export]]
 python = "bittensor.intents.TransferGamma"
-home = "pending: new public export at v498"
-reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::TransferGamma"
+reason = "The typed coldkey intent composes the exact gamma amount and explicit deposit endpoints. The preview checks both owners and the available balance."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v498 adoption"
+pinning_tests = [
+  "rtao_intents::gamma::calls_carry_chain_units",
+  "rtao_intents::gamma::transfer_checks_both_owners_and_spends_exactly_the_requested_amount",
+]
 
 [[export]]
 python = "bittensor.intents.WithdrawGamma"
-home = "pending: new public export at v498"
-reason = "Added by the v498 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::WithdrawGamma"
+reason = "The typed coldkey intent composes exact gamma units from the selected deposit. The preview refuses dust and reports when a full withdrawal closes the deposit."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v498 adoption"
+pinning_tests = [
+  "rtao_intents::gamma::calls_carry_chain_units",
+  "rtao_intents::gamma::deposit_and_withdrawal_clip_to_the_balance_and_refuse_dust",
+]
 
 [[export]]
 python = "bittensor.services.Input"
