@@ -289,13 +289,11 @@ pub struct BuyLongPositionParams {
 #[doc = "The buying long a coldkey holds on a subnet, or None.\n\nA coldkey holds at most one buying long on a subnet. `amount_tao` is the TAO\nthe pool lent and the open spent on alpha; the close puts it back by a sale\nof locked alpha. `collateral_alpha` is the alpha locked: the alpha taken\nfrom the stake on `hotkey` and the alpha the open bought, less the alpha\nsold for interest. `collateral_value_tao` is what the pool would pay for it\nnow. `lifted_alpha` is the alpha taken out of the pool with the TAO, which\nthe close puts back. `rate_bps` is its yearly rate now, in bps. `opened_at`,\n`charge_by`, `ends_from` and `ends_by` are block numbers. The next interest\ncharge is at a random block, at the latest `charge_by`. A buying long that\nis not closed before `ends_from` defaults at a random block from there to\n`ends_by`."]
 #[doc(alias = "bittensor.reads.buy_long_position")]
 pub async fn buy_long_position<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::BuyLongPosition,
-    ))
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Option<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::buy_long_position(view, netuid, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `buy_long_positions`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -307,12 +305,10 @@ pub struct BuyLongPositionsParams {
 #[doc = "Every buying long a coldkey holds. Each is as `buy_long_position` gives it."]
 #[doc(alias = "bittensor.reads.buy_long_positions")]
 pub async fn buy_long_positions<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::BuyLongPositions,
-    ))
+    view: &V,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Vec<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::buy_long_positions(view, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `channel_commitment`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -864,12 +860,10 @@ pub struct LendingMarketParams {
 #[doc = "A subnet's lending market: its pool, what is borrowed, the room left, and the rates.\n\nNone when the subnet does not exist. Positions open only on non-root,\ndynamic-mechanism subnets that are not dissolving. `in_emission_set` reports\nwhether the chain emits to the subnet; it is not an admission requirement.\n\n- `pool_tao`, `pool_alpha` and `spot_price` (TAO per alpha): the subnet pool now.\n- `staker_yield_bps`: the short-side yearly yield as lending reads it, in bps:\n  `X_short × root_proportion` (default `X_short = 2`).\n- `long_staker_yield_bps`: the long-side yearly yield, in bps:\n  `X_long × root_proportion` (default `X_long = 2`).\n- Shorts: `short_base_rate_bps` (the yearly util-scaled short rate before\n  per-position stretch: floor base scaled linearly by open-interest\n  utilisation of the short cap up to `rate_cap_bps`), `short_alpha_owed`\n  (the alpha the open shorts owe), `short_proceeds_tao` (the TAO their sales\n  paid), `short_room_tao` (the most proceeds one more short can add under the\n  cap) and `residual_alpha` (minted alpha that defaulted shorts did not buy\n  back).\n- Longs: `long_base_rate_bps`, `long_borrowed_tao` (the TAO the open longs\n  borrowed) and `long_room_tao` (the most TAO one more long can borrow under\n  the cap)."]
 #[doc(alias = "bittensor.reads.lending_market")]
 pub async fn lending_market<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::LendingMarket,
-    ))
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+) -> Result<Option<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::lending_market(view, netuid).await
 }
 #[doc = "Typed parameters for `lending_params`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -927,13 +921,11 @@ pub struct LongPositionParams {
 #[doc = "The long a coldkey holds on a subnet, or None.\n\nA coldkey holds at most one long on a subnet. `amount_tao` is the TAO the long\nborrowed; the close repays it. `collateral_alpha` is the alpha locked from the\nstake on `hotkey`; interest is paid by sales of it, so it falls, and the close\nreturns the rest to that stake. `collateral_value_tao` is what the pool would\npay for the collateral now. `lifted_alpha` is the alpha taken out of the pool\nwith the TAO, which the close puts back. `rate_bps` is its yearly rate now, in\nbps. `opened_at`, `charge_by`, `ends_from` and `ends_by` are block numbers.\nThe next interest charge is at a random block, at the latest `charge_by`. A\nlong that is not closed before `ends_from` defaults at a random block from\nthere to `ends_by`."]
 #[doc(alias = "bittensor.reads.long_position")]
 pub async fn long_position<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::LongPosition,
-    ))
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Option<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::long_position(view, netuid, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `long_positions`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -945,12 +937,10 @@ pub struct LongPositionsParams {
 #[doc = "Every long a coldkey holds, on every subnet. Each is as `long_position` gives it."]
 #[doc(alias = "bittensor.reads.long_positions")]
 pub async fn long_positions<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::LongPositions,
-    ))
+    view: &V,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Vec<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::long_positions(view, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `max_weight_limit`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1276,13 +1266,11 @@ pub struct QuoteCloseBuyLongParams {
 #[doc = "What closing a coldkey's buying long would do now.\n\n`interest_tao` is the interest the close settles first, and\n`interest_alpha_sold` is the locked alpha it would sell to pay it.\n`repay_tao` is the borrowed TAO the close puts back into the pool, and\n`repay_alpha_sold` is the locked alpha it would sell for it. No TAO is taken\nfrom the free balance. `collateral_returned_alpha` is the alpha that goes to\nthe holder's stake. `lifted_alpha` is the alpha the close puts back into the\npool.\n\nRaises the chain error that stops the close, such as `NoPosition`, or\n`CloseInsolvent` when the locked alpha does not sell for the borrowed TAO."]
 #[doc(alias = "bittensor.reads.quote_close_buy_long")]
 pub async fn quote_close_buy_long<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _coldkey_ss58: rtao_primitives::AccountId,
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    coldkey_ss58: rtao_primitives::AccountId,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::QuoteCloseBuyLong,
-    ))
+    crate::reads::lending::quote_close_buy_long(view, netuid, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `quote_close_long`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1296,13 +1284,11 @@ pub struct QuoteCloseLongParams {
 #[doc = "What closing a coldkey's long would do now.\n\n`interest_tao` is the interest the close settles first, and\n`interest_alpha_sold` is the collateral it would sell to pay it. `repay_tao`\nis the borrowed TAO the close takes from the holder's free balance.\n`collateral_returned_alpha` is the collateral that goes back to the holder's\nstake. `lifted_alpha` is the alpha the close puts back into the pool.\n\nRaises the chain error that stops the close, such as `NoPosition`. A close\nof a long is never stopped by its interest."]
 #[doc(alias = "bittensor.reads.quote_close_long")]
 pub async fn quote_close_long<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _coldkey_ss58: rtao_primitives::AccountId,
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    coldkey_ss58: rtao_primitives::AccountId,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::QuoteCloseLong,
-    ))
+    crate::reads::lending::quote_close_long(view, netuid, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `quote_close_short`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1316,13 +1302,11 @@ pub struct QuoteCloseShortParams {
 #[doc = "What closing a coldkey's short would do now.\n\n`interest_tao` is the interest the close settles first, from the collateral;\nit is burned.\n`buyback_cost_tao` is what buying the owed alpha back would cost.\n`refund_tao` is what the holder would get back: the collateral and the\nproceeds, less the interest and the cost.\n\nRaises the chain error that stops the close, such as `NoPosition` or\n`CloseInsolvent` (the position cannot pay for the buy-back)."]
 #[doc(alias = "bittensor.reads.quote_close_short")]
 pub async fn quote_close_short<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _coldkey_ss58: rtao_primitives::AccountId,
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    coldkey_ss58: rtao_primitives::AccountId,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::QuoteCloseShort,
-    ))
+    crate::reads::lending::quote_close_short(view, netuid, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `quote_mint_gamma`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1375,14 +1359,12 @@ pub struct QuoteOpenBuyLongParams {
 #[doc = "What a buying long that borrows `amount_tao` would do now.\n\n`bought_alpha` is the alpha the borrowed TAO would buy from the pool, swap\nfee included; the open locks it with the collateral. `lifted_alpha` is the\nalpha the chain takes out of the pool with the TAO. `required_alpha` is what\nthe collateral and the lifted alpha together must reach (the cover): 0 when\nthe cover check is off, None when no collateral covers this amount. The\nbought alpha does not count towards the cover. `min_collateral_alpha` is a\ncollateral that meets the cover now (None when none does). `covered` says\nwhether `collateral_alpha` meets it.\n\nRaises the chain error that stops the open, such as `BuyLongingDisabled`,\n`SubnetNotInEmission`, `BelowMinNotional` or `LongInterestCapExceeded`."]
 #[doc(alias = "bittensor.reads.quote_open_buy_long")]
 pub async fn quote_open_buy_long<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _amount_tao: f64,
-    _collateral_alpha: f64,
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    amount_tao: f64,
+    collateral_alpha: f64,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::QuoteOpenBuyLong,
-    ))
+    crate::reads::lending::quote_open_buy_long(view, netuid, amount_tao, collateral_alpha).await
 }
 #[doc = "Typed parameters for `quote_open_long`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1399,14 +1381,12 @@ pub struct QuoteOpenLongParams {
 #[doc = "What a long that borrows `amount_tao` would do now, and the collateral it needs.\n\n`lifted_alpha` is the alpha the chain takes out of the pool with the TAO, so\nthat the price does not move. `required_alpha` is what the collateral and the\nlifted alpha together must reach (the cover): 0 when the cover check is off,\nNone when no collateral covers this amount. `min_collateral_alpha` is a\ncollateral that meets the cover now (None when none does). `covered` says\nwhether `collateral_alpha` meets it. The cover moves with the pool, so lock\nmore than the minimum.\n\nRaises the chain error that stops the open, such as `LongingDisabled`,\n`SubnetNotInEmission`, `BelowMinNotional` or `LongInterestCapExceeded`."]
 #[doc(alias = "bittensor.reads.quote_open_long")]
 pub async fn quote_open_long<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _amount_tao: f64,
-    _collateral_alpha: f64,
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    amount_tao: f64,
+    collateral_alpha: f64,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::QuoteOpenLong,
-    ))
+    crate::reads::lending::quote_open_long(view, netuid, amount_tao, collateral_alpha).await
 }
 #[doc = "Typed parameters for `quote_open_short`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1420,13 +1400,11 @@ pub struct QuoteOpenShortParams {
 #[doc = "What a short of `amount_alpha` would do now, and the collateral it needs.\n\n`proceeds_tao` is the TAO the sale of the alpha would pay. `debt_value_tao` is\nthe alpha at the spot price before the sale. `cover_tao` is what the\ncollateral and the proceeds together must reach, and `min_collateral_tao` is\nthe least collateral that meets it now. The cover moves with the price, so\nlock more than the minimum.\n\nRaises the chain error that stops the open, such as `ShortingDisabled`,\n`SubnetNotInEmission`, `BelowMinNotional` or `ShortInterestCapExceeded`."]
 #[doc(alias = "bittensor.reads.quote_open_short")]
 pub async fn quote_open_short<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _amount_alpha: f64,
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    amount_alpha: f64,
 ) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::QuoteOpenShort,
-    ))
+    crate::reads::lending::quote_open_short(view, netuid, amount_alpha).await
 }
 #[doc = "Typed parameters for `quote_stake`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1614,13 +1592,11 @@ pub struct ShortPositionParams {
 #[doc = "The short a coldkey holds on a subnet, or None.\n\nA coldkey holds at most one short on a subnet. `kind` is `lift` (the alpha it\nsold was lifted out of the pool with `lifted_tao` of TAO, which custody holds\nfor the pool and every end returns) or `mint` (the alpha was minted).\n`amount_alpha` is the alpha the short owes. `proceeds_tao` (the TAO its sale\npaid) and `collateral_tao` are locked in the `custody` account; interest is\ntaken from the collateral, so it falls. The interest is burned as TAO; it does\nnot touch the pool and does not lower `amount_alpha`. `debt_value_tao` is the\nalpha owed at the spot price now. `rate_bps` is its yearly rate now, in bps.\n`opened_at`, `charge_by`, `ends_from` and `ends_by` are block numbers. The next\ninterest charge is at a random block, at the latest `charge_by`; no one knows\nthe block ahead of time. The chain does not end the short before `ends_from`.\nFrom that block to `ends_by`, at a random block, the chain closes the short in\nfull with no price bound, if the locked TAO can pay for the whole buy-back. If\nit cannot, the short is force-settled in that same block as a default: interest\nis charged, the locked TAO buys back what it can, the rest of the alpha is\nwritten off, and the position is removed."]
 #[doc(alias = "bittensor.reads.short_position")]
 pub async fn short_position<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _netuid: rtao_primitives::NetUid,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::ShortPosition,
-    ))
+    view: &V,
+    netuid: rtao_primitives::NetUid,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Option<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::short_position(view, netuid, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `short_positions`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1632,12 +1608,10 @@ pub struct ShortPositionsParams {
 #[doc = "Every short a coldkey holds, on every subnet. Each is as `short_position` gives it."]
 #[doc(alias = "bittensor.reads.short_positions")]
 pub async fn short_positions<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::ShortPositions,
-    ))
+    view: &V,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Vec<serde_json::Value>, crate::ReadError> {
+    crate::reads::lending::short_positions(view, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `stake`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

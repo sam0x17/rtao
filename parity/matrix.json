@@ -15479,14 +15479,14 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "v508",
         "oracle": "unverified",
         "python": "sdk/python/bittensor/reads/lending.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v508, not yet classified or ported"
+          "crates/rtao-reads/src/reads/lending.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff"
       },
       {
         "kind": "ported",
@@ -16820,12 +16820,12 @@
       {
         "name": "buy_long_position",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "buy_long_positions",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "channel_commitment",
@@ -16995,7 +16995,7 @@
       {
         "name": "lending_market",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "lending_params",
@@ -17015,12 +17015,12 @@
       {
         "name": "long_position",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "long_positions",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "max_weight_limit",
@@ -17115,17 +17115,17 @@
       {
         "name": "quote_close_buy_long",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "quote_close_long",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "quote_close_short",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "quote_mint_gamma",
@@ -17140,17 +17140,17 @@
       {
         "name": "quote_open_buy_long",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "quote_open_long",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "quote_open_short",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "quote_stake",
@@ -17210,12 +17210,12 @@
       {
         "name": "short_position",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "short_positions",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "stake",

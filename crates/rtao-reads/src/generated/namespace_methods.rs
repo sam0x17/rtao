@@ -164,7 +164,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
         &self,
         netuid: rtao_primitives::NetUid,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Option<serde_json::Value>, crate::ReadError> {
         super::interfaces::buy_long_position(self.view, netuid, coldkey_ss58).await
     }
 }
@@ -173,7 +173,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
     pub async fn buy_long_positions(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Vec<serde_json::Value>, crate::ReadError> {
         super::interfaces::buy_long_positions(self.view, coldkey_ss58).await
     }
 }
@@ -488,7 +488,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
     pub async fn lending_market(
         &self,
         netuid: rtao_primitives::NetUid,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Option<serde_json::Value>, crate::ReadError> {
         super::interfaces::lending_market(self.view, netuid).await
     }
 }
@@ -523,7 +523,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
         &self,
         netuid: rtao_primitives::NetUid,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Option<serde_json::Value>, crate::ReadError> {
         super::interfaces::long_position(self.view, netuid, coldkey_ss58).await
     }
 }
@@ -532,7 +532,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
     pub async fn long_positions(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Vec<serde_json::Value>, crate::ReadError> {
         super::interfaces::long_positions(self.view, coldkey_ss58).await
     }
 }
@@ -885,7 +885,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
         &self,
         netuid: rtao_primitives::NetUid,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Option<serde_json::Value>, crate::ReadError> {
         super::interfaces::short_position(self.view, netuid, coldkey_ss58).await
     }
 }
@@ -894,7 +894,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Lending<'_, V> {
     pub async fn short_positions(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Vec<serde_json::Value>, crate::ReadError> {
         super::interfaces::short_positions(self.view, coldkey_ss58).await
     }
 }

@@ -671,6 +671,13 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
     ] {
         state.seed_runtime(api, method, value)?;
     }
+    // The native lending fixture has no positions for the sample coldkeys.
+    for method in ["position", "long_position", "buy_long_position"] {
+        state.seed_runtime("LendingRuntimeApi", method, Value::Null)?;
+    }
+    for method in ["positions_of", "longs_of", "buy_longs_of"] {
+        state.seed_runtime("LendingRuntimeApi", method, json!([]))?;
+    }
     // These seven Python fake answers name APIs absent from pinned metadata.
     // Their native consumers use storage or stake-info projections instead.
     // Retain their identities explicitly; never suppress arbitrary seed errors.

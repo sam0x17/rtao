@@ -1,11 +1,13 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/lending.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
-//! Pinned lending parameters and the switches that govern new positions.
+//! Pinned lending parameters, markets, positions and quotes.
 
-use rtao_client::{View, ViewExt};
-use rtao_primitives::{DynBalance, NetUid};
+use rtao_client::{ClientError, Snapshot, View, ViewExt};
+use rtao_core::{DynValue, codec::Value as ScaleValue};
+use rtao_primitives::{AccountId, DynBalance, IntoCoreValue, NetUid, Symbol};
 use rtao_runtime::{runtime_apis::lending_runtime_api as api, storage::lending as st};
 use serde_json::{Value, json};
 
+use super::m6_staking::quote_rao;
 use crate::ReadError;
 
 const SURFACE: &str = "LendingRuntimeApi.params";
@@ -35,9 +37,19 @@ fn flag(record: &Value, name: &str) -> Result<bool, ReadError> {
 /// All parameter groups and switches, read at a single block.
 pub async fn lending_params<V: View + ?Sized>(view: &V) -> Result<Value, ReadError> {
     let snapshot = view.pin().await?;
-    let current = snapshot.call(&api::PARAMS, ()).await?.to_json();
-    let longs = snapshot.call(&api::LONG_PARAMS, ()).await?.to_json();
     let runtime = &snapshot.block().runtime;
+    let (current, longs) = if runtime.runtime_api_version(API) == Some(1) {
+        // Both parameter methods predate the v2 market addition.
+        (
+            snapshot.call_dyn(API, "params", &[]).await?.to_json(),
+            snapshot.call_dyn(API, "long_params", &[]).await?.to_json(),
+        )
+    } else {
+        (
+            snapshot.call(&api::PARAMS, ()).await?.to_json(),
+            snapshot.call(&api::LONG_PARAMS, ()).await?.to_json(),
+        )
+    };
     let funding = if runtime.storage_entry("Lending", "ShortFunding").is_some() {
         let value = snapshot.fetch(st::SHORT_FUNDING.at(())).await?.to_json();
         match value {
@@ -89,4 +101,513 @@ pub async fn lending_params<V: View + ?Sized>(view: &V) -> Result<Value, ReadErr
         "long": group(&longs, "long")?,
         "lending": parameters,
     }))
+}
+
+const API: &str = "LendingRuntimeApi";
+
+/// One subnet's pool, open interest, remaining room and lending rates.
+pub async fn lending_market<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+) -> Result<Option<Value>, ReadError> {
+    let snapshot = view.pin().await?;
+    let args = [netuid.into_core_value()];
+    let market = match snapshot.call(&api::MARKET_V2, (netuid,)).await {
+        Ok(market) => market.map(|value| value.to_json()),
+        Err(ClientError::RuntimeApiUnavailable { .. } | ClientError::ApiVersion { .. }) => {
+            let legacy = snapshot.call_dyn(API, "market", &args).await?.to_json();
+            (!legacy.is_null()).then_some(legacy)
+        }
+        Err(error) => return Err(error.into()),
+    };
+    let Some(market) = market else {
+        return Ok(None);
+    };
+    let fields = Fields::new("LendingRuntimeApi.market", &market);
+    let balances = Balances::new(&snapshot, netuid).await;
+    let price = &market["spot_price"];
+    let bits = price.get("bits").unwrap_or(price);
+    let bits: u128 = bits
+        .as_u64()
+        .map(u128::from)
+        .or_else(|| bits.as_str().and_then(|text| text.parse().ok()))
+        .or_else(|| bits.as_number().and_then(|number| number.as_u128()))
+        .ok_or_else(|| fields.invalid("spot_price", "an unsigned U64F64 value"))?;
+    let short_yield = fields.uint("staker_yield_bps")?;
+    let long_yield = if market.get("long_staker_yield_bps").is_some() {
+        fields.uint("long_staker_yield_bps")?
+    } else {
+        short_yield
+    };
+    Ok(Some(json!({
+        "netuid": netuid,
+        "in_emission_set": fields.flag("in_emission_set")?,
+        "is_dissolving": fields.flag("is_dissolving")?,
+        "pool_tao": balances.tao(fields.uint("pool_tao")?),
+        "pool_alpha": balances.alpha(fields.uint("pool_alpha")?),
+        "spot_price": bits as f64 / (1u128 << 64) as f64,
+        "staker_yield_bps": short_yield,
+        "long_staker_yield_bps": long_yield,
+        "short_base_rate_bps": fields.uint("base_rate_bps")?,
+        "short_alpha_owed": balances.alpha(fields.uint("synthetic_outstanding")?),
+        "short_proceeds_tao": balances.tao(fields.uint("short_proceeds_total")?),
+        "short_room_tao": balances.tao(fields.uint("cap_room")?),
+        "residual_alpha": balances.alpha(fields.uint("residual_alpha")?),
+        "long_base_rate_bps": fields.uint("long_base_rate_bps")?,
+        "long_borrowed_tao": balances.tao(fields.uint("long_lift_total")?),
+        "long_room_tao": balances.tao(fields.uint("long_cap_room")?),
+    })))
+}
+
+/// A coldkey's short on one subnet.
+pub async fn short_position<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey_ss58: AccountId,
+) -> Result<Option<Value>, ReadError> {
+    position(view, netuid, coldkey_ss58, "position", short_record).await
+}
+
+/// All of a coldkey's shorts in runtime order.
+pub async fn short_positions<V: View + ?Sized>(
+    view: &V,
+    coldkey_ss58: AccountId,
+) -> Result<Vec<Value>, ReadError> {
+    positions(view, coldkey_ss58, "positions_of", short_record).await
+}
+
+/// A coldkey's borrow on one subnet.
+pub async fn long_position<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey_ss58: AccountId,
+) -> Result<Option<Value>, ReadError> {
+    position(view, netuid, coldkey_ss58, "long_position", long_record).await
+}
+
+/// All of a coldkey's borrows in runtime order.
+pub async fn long_positions<V: View + ?Sized>(
+    view: &V,
+    coldkey_ss58: AccountId,
+) -> Result<Vec<Value>, ReadError> {
+    positions(view, coldkey_ss58, "longs_of", long_record).await
+}
+
+/// A coldkey's buying long on one subnet.
+pub async fn buy_long_position<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey_ss58: AccountId,
+) -> Result<Option<Value>, ReadError> {
+    position(view, netuid, coldkey_ss58, "buy_long_position", long_record).await
+}
+
+/// All of a coldkey's buying longs in runtime order.
+pub async fn buy_long_positions<V: View + ?Sized>(
+    view: &V,
+    coldkey_ss58: AccountId,
+) -> Result<Vec<Value>, ReadError> {
+    positions(view, coldkey_ss58, "buy_longs_of", long_record).await
+}
+
+type PositionProjector = fn(&Fields<'_>, &Balances) -> Result<Value, ReadError>;
+
+async fn position<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey: AccountId,
+    method: &'static str,
+    project: PositionProjector,
+) -> Result<Option<Value>, ReadError> {
+    let snapshot = view.pin().await?;
+    // Old short layouts omit the funding fields. Decode with the pinned metadata.
+    let info = snapshot
+        .call_dyn(
+            API,
+            method,
+            &[coldkey.into_core_value(), netuid.into_core_value()],
+        )
+        .await?
+        .to_json();
+    if info.is_null() {
+        return Ok(None);
+    }
+    Ok(Some(
+        position_record(&snapshot, coldkey, method, &info, project).await?,
+    ))
+}
+
+async fn positions<V: View + ?Sized>(
+    view: &V,
+    coldkey: AccountId,
+    method: &'static str,
+    project: PositionProjector,
+) -> Result<Vec<Value>, ReadError> {
+    let snapshot = view.pin().await?;
+    let infos = snapshot
+        .call_dyn(API, method, &[coldkey.into_core_value()])
+        .await?
+        .to_json();
+    let list = infos
+        .as_array()
+        .ok_or_else(|| Fields::new(method, &infos).invalid("positions", "a list"))?;
+    let mut records = Vec::with_capacity(list.len());
+    for info in list {
+        records.push(position_record(&snapshot, coldkey, method, info, project).await?);
+    }
+    Ok(records)
+}
+
+async fn position_record(
+    snapshot: &Snapshot,
+    coldkey: AccountId,
+    method: &'static str,
+    info: &Value,
+    project: PositionProjector,
+) -> Result<Value, ReadError> {
+    let info = Fields::new(method, info);
+    let position = Fields::new(method, &info.value["position"]);
+    let netuid = u16::try_from(info.uint("netuid")?)
+        .map(NetUid)
+        .map_err(|_| info.invalid("netuid", "a subnet index"))?;
+    let balances = Balances::new(snapshot, netuid).await;
+    let mut record = project(&info, &balances)?;
+    record["netuid"] = json!(netuid);
+    record["coldkey"] = json!(coldkey);
+    record["rate_bps"] = json!(info.uint("rate_bps")?);
+    record["opened_at"] = json!(position.uint("opened_at")?);
+    record["charge_by"] = json!(position.uint("charge_by")?);
+    record["ends_from"] = json!(info.uint("ends_from")?);
+    record["ends_by"] = json!(info.uint("ends_by")?);
+    Ok(record)
+}
+
+fn short_record(info: &Fields<'_>, balances: &Balances) -> Result<Value, ReadError> {
+    let position = Fields::new(info.method, &info.value["position"]);
+    let kind = match &position.value["kind"] {
+        Value::Null => "mint",
+        value if value.as_str() == Some("Mint") || value.get("Mint").is_some() => "mint",
+        value if value.as_str() == Some("Lift") || value.get("Lift").is_some() => "lift",
+        _ => return Err(position.invalid("kind", "Lift or Mint")),
+    };
+    let lifted = if position.value["lifted_tao"].is_null() {
+        0
+    } else {
+        position.uint("lifted_tao")?
+    };
+    Ok(json!({
+        "kind": kind,
+        "amount_alpha": balances.alpha(position.uint("q")?),
+        "proceeds_tao": balances.tao(position.uint("proceeds")?),
+        "lifted_tao": balances.tao(lifted),
+        "collateral_tao": balances.tao(position.uint("collateral")?),
+        "debt_value_tao": balances.tao(info.uint("notional")?),
+        "custody": info.text("custody")?,
+    }))
+}
+
+fn long_record(info: &Fields<'_>, balances: &Balances) -> Result<Value, ReadError> {
+    let position = Fields::new(info.method, &info.value["position"]);
+    Ok(json!({
+        "hotkey": position.text("hotkey")?,
+        "amount_tao": balances.tao(position.uint("lifted_tao")?),
+        "lifted_alpha": balances.alpha(position.uint("lifted_alpha")?),
+        "collateral_alpha": balances.alpha(position.uint("collateral")?),
+        "collateral_value_tao": balances.tao(info.uint("sale_value")?),
+    }))
+}
+
+/// Quote a new short and its minimum TAO collateral.
+pub async fn quote_open_short<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    amount_alpha: f64,
+) -> Result<Value, ReadError> {
+    let amount = quote_rao(amount_alpha, "amount_alpha")?;
+    let snapshot = view.pin().await?;
+    let method = "quote_open_short";
+    let quote = quote_at(
+        &snapshot,
+        method,
+        &[netuid.into_core_value(), amount.into_core_value()],
+    )
+    .await?;
+    let fields = Fields::new(method, &quote);
+    let balances = Balances::new(&snapshot, netuid).await;
+    Ok(json!({
+        "netuid": netuid,
+        "amount_alpha": balances.alpha(amount),
+        "proceeds_tao": balances.tao(fields.uint("proceeds")?),
+        "debt_value_tao": balances.tao(fields.uint("notional")?),
+        "cover_tao": balances.tao(fields.uint("cover")?),
+        "min_collateral_tao": balances.tao(fields.uint("min_collateral")?),
+    }))
+}
+
+/// Quote the interest, buyback and refund for a short.
+pub async fn quote_close_short<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey_ss58: AccountId,
+) -> Result<Value, ReadError> {
+    let snapshot = view.pin().await?;
+    let method = "quote_close_short";
+    let quote = close_quote(&snapshot, method, netuid, coldkey_ss58).await?;
+    let fields = Fields::new(method, &quote);
+    let balances = Balances::new(&snapshot, netuid).await;
+    Ok(json!({
+        "netuid": netuid,
+        "interest_tao": balances.tao(fields.uint("interest")?),
+        "buyback_cost_tao": balances.tao(fields.uint("cost")?),
+        "refund_tao": balances.tao(fields.uint("refund")?),
+    }))
+}
+
+/// Quote a borrow and its alpha collateral requirement.
+pub async fn quote_open_long<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    amount_tao: f64,
+    collateral_alpha: f64,
+) -> Result<Value, ReadError> {
+    open_long_quote(view, netuid, amount_tao, collateral_alpha, false).await
+}
+
+/// Quote a buying long and its alpha collateral requirement.
+pub async fn quote_open_buy_long<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    amount_tao: f64,
+    collateral_alpha: f64,
+) -> Result<Value, ReadError> {
+    open_long_quote(view, netuid, amount_tao, collateral_alpha, true).await
+}
+
+async fn open_long_quote<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    amount_tao: f64,
+    collateral_alpha: f64,
+    buying: bool,
+) -> Result<Value, ReadError> {
+    let amount = quote_rao(amount_tao, "amount_tao")?;
+    let collateral = quote_rao(collateral_alpha, "collateral_alpha")?;
+    let snapshot = view.pin().await?;
+    let method = if buying {
+        "quote_open_buy_long"
+    } else {
+        "quote_open_long"
+    };
+    let quote = quote_at(
+        &snapshot,
+        method,
+        &[
+            netuid.into_core_value(),
+            amount.into_core_value(),
+            collateral.into_core_value(),
+        ],
+    )
+    .await?;
+    let fields = Fields::new(method, &quote);
+    let balances = Balances::new(&snapshot, netuid).await;
+    let lifted = fields.uint("lifted_alpha")?;
+    let required = fields.uint("required_alpha")?;
+    let coverable = required != u64::MAX;
+    let mut result = json!({
+        "netuid": netuid,
+        "amount_tao": balances.tao(amount),
+        "lifted_alpha": balances.alpha(lifted),
+        "required_alpha": coverable.then(|| balances.alpha(required)),
+        "min_collateral_alpha": coverable.then(|| balances.alpha(required.saturating_sub(lifted))),
+        "covered": coverable && u128::from(collateral) + u128::from(lifted) >= u128::from(required),
+    });
+    if buying {
+        result["bought_alpha"] = json!(balances.alpha(fields.uint("alpha_bought")?));
+    }
+    Ok(result)
+}
+
+/// Quote closing a borrow and the amount repaid from free TAO.
+pub async fn quote_close_long<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey_ss58: AccountId,
+) -> Result<Value, ReadError> {
+    close_long_quote(view, netuid, coldkey_ss58, false).await
+}
+
+/// Quote closing a buying long and the locked alpha sold for repayment.
+pub async fn quote_close_buy_long<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey_ss58: AccountId,
+) -> Result<Value, ReadError> {
+    close_long_quote(view, netuid, coldkey_ss58, true).await
+}
+
+async fn close_long_quote<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey: AccountId,
+    buying: bool,
+) -> Result<Value, ReadError> {
+    let snapshot = view.pin().await?;
+    let method = if buying {
+        "quote_close_buy_long"
+    } else {
+        "quote_close_long"
+    };
+    let quote = close_quote(&snapshot, method, netuid, coldkey).await?;
+    let fields = Fields::new(method, &quote);
+    let balances = Balances::new(&snapshot, netuid).await;
+    let mut result = json!({
+        "netuid": netuid,
+        "interest_tao": balances.tao(fields.uint("interest_burned")?),
+        "interest_alpha_sold": balances.alpha(fields.uint(if buying { "interest_alpha_sold" } else { "alpha_sold" })?),
+        "repay_tao": balances.tao(fields.uint("lifted_tao")?),
+        "collateral_returned_alpha": balances.alpha(fields.uint("collateral_returned")?),
+        "lifted_alpha": balances.alpha(fields.uint("lifted_alpha")?),
+    });
+    if buying {
+        result["repay_alpha_sold"] = json!(balances.alpha(fields.uint("alpha_sold")?));
+    }
+    Ok(result)
+}
+
+async fn close_quote(
+    snapshot: &Snapshot,
+    method: &'static str,
+    netuid: NetUid,
+    coldkey: AccountId,
+) -> Result<Value, ReadError> {
+    quote_at(
+        snapshot,
+        method,
+        &[coldkey.into_core_value(), netuid.into_core_value()],
+    )
+    .await
+}
+
+async fn quote_at(
+    snapshot: &Snapshot,
+    method: &'static str,
+    args: &[ScaleValue],
+) -> Result<Value, ReadError> {
+    let quote = snapshot.call_dyn(API, method, args).await?;
+    let fields = Fields::new(method, &Value::Null);
+    if let ScaleValue::Dict(entries) = quote.as_core() {
+        for (key, value) in entries {
+            match key {
+                ScaleValue::Str(key) if key == "Ok" => {
+                    return Ok(DynValue::new(value.clone()).to_json());
+                }
+                ScaleValue::Str(key) if key == "Err" => {
+                    let decode = |detail: String| ReadError::SurfaceChanged {
+                        descriptor: method,
+                        detail,
+                    };
+                    let decoded = rtao_core::ops::dispatch_error::decode(
+                        snapshot.block().runtime.core(),
+                        value,
+                    )
+                    .map_err(|error| decode(error.to_string()))?;
+                    let (name, message) = match decoded {
+                        Some(info) => {
+                            let message = info
+                                .result_message()
+                                .map_err(|error| decode(error.to_string()))?;
+                            (Some(info.name), message)
+                        }
+                        None => (None, "dispatch error".to_owned()),
+                    };
+                    return Err(ReadError::Chain { name, message });
+                }
+                _ => {}
+            }
+        }
+    }
+    Err(fields.invalid("quote", "a dispatch result"))
+}
+
+struct Fields<'a> {
+    method: &'static str,
+    value: &'a Value,
+}
+
+impl<'a> Fields<'a> {
+    fn new(method: &'static str, value: &'a Value) -> Self {
+        Self { method, value }
+    }
+
+    fn invalid(&self, field: &str, expected: &str) -> ReadError {
+        ReadError::SurfaceChanged {
+            descriptor: self.method,
+            detail: format!("{field} is not {expected}"),
+        }
+    }
+
+    fn uint(&self, name: &str) -> Result<u64, ReadError> {
+        self.value[name]
+            .as_u64()
+            .ok_or_else(|| self.invalid(name, "an unsigned integer"))
+    }
+
+    fn flag(&self, name: &str) -> Result<bool, ReadError> {
+        self.value[name]
+            .as_bool()
+            .ok_or_else(|| self.invalid(name, "a boolean"))
+    }
+
+    fn text(&self, name: &str) -> Result<&'a str, ReadError> {
+        self.value[name]
+            .as_str()
+            .ok_or_else(|| self.invalid(name, "a string"))
+    }
+}
+
+struct Balances {
+    netuid: NetUid,
+    symbol: Option<Symbol>,
+}
+
+impl Balances {
+    async fn new(snapshot: &Snapshot, netuid: NetUid) -> Self {
+        let symbol = snapshot.balance(0, netuid).await.symbol;
+        Self { netuid, symbol }
+    }
+
+    fn alpha(&self, rao: u64) -> DynBalance {
+        let mut balance = DynBalance::from_rao(rao, self.netuid);
+        balance.symbol.clone_from(&self.symbol);
+        balance
+    }
+
+    fn tao(&self, rao: u64) -> DynBalance {
+        DynBalance::from_rao(rao, NetUid::ROOT)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_short_defaults_to_mint_with_zero_lifted_tao() {
+        let info = json!({
+            "position": { "q": 12, "proceeds": 14, "collateral": 15 },
+            "notional": 18,
+            "custody": "custody",
+        });
+        let fields = Fields::new("position", &info);
+        let balances = Balances {
+            netuid: NetUid(7),
+            symbol: None,
+        };
+        let position = short_record(&fields, &balances).unwrap();
+        assert_eq!(position["kind"], "mint");
+        assert_eq!(
+            position["lifted_tao"],
+            json!(DynBalance::from_rao(0, NetUid::ROOT))
+        );
+    }
 }

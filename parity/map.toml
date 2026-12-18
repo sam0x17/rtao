@@ -5052,12 +5052,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/reads/lending.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-reads/src/reads/lending.rs"]
 kind = "ported"
-synced_blob = "pending"
+synced_blob = "5f6c8aa2f5b343757bc0317465e71a63194f06ff"
 synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+milestone = "v508"
+notes = "The native lending reads use pinned runtime parameters, version-aware markets, legacy short defaults, and metadata-decoded quote errors."
 
 [[file]]
 py = "sdk/python/bittensor/seed_migration.py"

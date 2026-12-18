@@ -477,7 +477,7 @@ impl SyncLending<'_> {
         &self,
         netuid: rtao_primitives::NetUid,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Option<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::buy_long_position(&view, netuid, coldkey_ss58).await
         })
@@ -488,7 +488,7 @@ impl SyncLending<'_> {
     pub fn buy_long_positions(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Vec<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::buy_long_positions(&view, coldkey_ss58).await
         })
@@ -873,7 +873,7 @@ impl SyncLending<'_> {
     pub fn lending_market(
         &self,
         netuid: rtao_primitives::NetUid,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Option<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::lending_market(&view, netuid).await
         })
@@ -916,7 +916,7 @@ impl SyncLending<'_> {
         &self,
         netuid: rtao_primitives::NetUid,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Option<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::long_position(&view, netuid, coldkey_ss58).await
         })
@@ -927,7 +927,7 @@ impl SyncLending<'_> {
     pub fn long_positions(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Vec<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::long_positions(&view, coldkey_ss58).await
         })
@@ -1370,7 +1370,7 @@ impl SyncLending<'_> {
         &self,
         netuid: rtao_primitives::NetUid,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Option<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::short_position(&view, netuid, coldkey_ss58).await
         })
@@ -1381,7 +1381,7 @@ impl SyncLending<'_> {
     pub fn short_positions(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Vec<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::short_positions(&view, coldkey_ss58).await
         })
