@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Core package maintenance
+
+- Remove the unused `serde_cbor` dependency from the timelock package
+  (RUSTSEC-2021-0127, D-307). Timelock moves to `0.490.1` and the core
+  package that pins it moves to `0.490.2`.
+- Replace `sodiumoxide` with maintained libsodium bindings in the core
+  package (RUSTSEC-2021-0137, D-320). Existing NaCl keyfiles, encrypted JSON
+  imports, and Ed25519 sealed messages retain their wire formats.
+
 ### Finney runtime 508
 
 - Pin the SDK to the authenticated upstream v508 release. Finney uses
