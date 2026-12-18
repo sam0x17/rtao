@@ -497,6 +497,17 @@ impl AppContext {
         &self,
         client: &Client,
         _payer: AccountId,
+        choice: ShieldChoice,
+        required: bool,
+        op: &str,
+    ) -> Result<ShieldChoice, CliError> {
+        self.resolve_available_shield(client, choice, required, op)
+            .await
+    }
+
+    pub(crate) async fn resolve_available_shield(
+        &self,
+        client: &Client,
         mut choice: ShieldChoice,
         required: bool,
         op: &str,
@@ -504,9 +515,8 @@ impl AppContext {
         if !choice.enabled {
             return Ok(choice);
         }
-        let key = rtao_reads::generated::interfaces::mev_shield_next_key(client)
-            .await
-            .map_err(|e| CliError::failure(e.to_string()))?;
+        let snapshot = rtao_client::View::pin(client).await?;
+        let key = rtao_reads::generated::interfaces::mev_shield_next_key(&snapshot).await?;
         if key.is_none() {
             if choice.forced || required {
                 return Err(CliError::input(
@@ -518,6 +528,7 @@ impl AppContext {
                     "pass --no-mev-shield to submit unshielded".into()
                 }));
             }
+            rtao_tx::ensure_shield_fallback_allowed(&snapshot).await?;
             choice.enabled = false;
             self.output
                 .message("MEV shield is not active on this network — submitting unshielded")

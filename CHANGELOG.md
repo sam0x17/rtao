@@ -42,7 +42,10 @@
   and the legacy SCALE-encoded form. `wallet swap-coldkey` uses the immediate
   swap and requires confirmation of its destination address. Use
   `wallet swap-coldkey-announced` to finish a previously announced swap
-  (D-326). Lending behavior remains in the parity ledger.
+  (D-326). Protected account registration uses Shield by default in raw
+  wrappers and batches. A scheduled PQ Aura rotation with no announced
+  Shield key requires an explicit choice to submit in the clear (D-329).
+  Lending behavior remains in the parity ledger.
 
 ### Testnet runtime 508 recorded automatically
 

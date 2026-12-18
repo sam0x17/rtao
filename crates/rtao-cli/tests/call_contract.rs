@@ -195,6 +195,9 @@ async fn absent_raw_shield_key_allows_only_the_unforced_default_to_submit() -> T
                         "MEV shield is not active on this network — submitting unshielded"
                     )
                 );
+                let output = sink.text(Stream::Stdout)?;
+                assert!(output.contains("submitted SubtensorModule.add_stake"));
+                assert!(!output.contains("submitted SubtensorModule.add_stake [MEV-shielded]"));
             }
             Ok(())
         }
@@ -415,6 +418,75 @@ async fn raw_registration_enforces_the_cap_and_shield_through_nested_calls() -> 
         }
         assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
         assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+        Ok(())
+    }
+    .await;
+    client.close().await;
+    checked
+}
+
+#[tokio::test]
+async fn scheduled_pq_aura_refuses_implicit_clear_registration_in_cli_and_sdk() -> TestResult {
+    let keys = Keys {
+        signer: KeypairSigner::from_seed(&[7; 32], CryptoType::Ed25519)?,
+        unlocks: AtomicUsize::new(0),
+    };
+    let mut state = FakeState::try_default()?;
+    let next_key = state
+        .runtime
+        .storage_entry("MevShield", "NextKey")
+        .ok_or("NextKey metadata")?;
+    state.seed_encoded(state.runtime.storage_key(next_key, &[])?, None::<Vec<u8>>);
+    state.seed_python("AdminUtils", "PqAuraFromSlot", &[], json!(0))?;
+    state.seed_python(
+        "System",
+        "Account",
+        &[json!(keys.signer.account())],
+        json!({"data":{"free":10_000_000_000_u64}}),
+    )?;
+    let fake = FakeChain::from_state(state);
+    let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
+    config.track_heads = false;
+    config.runtime_cache_dir = None;
+    config.config_store = None;
+    let client = Client::from_rpc(RpcClient::new(fake.clone()), config).await?;
+    let checked: TestResult = async {
+        let params = json!({"calls":[{
+            "module":"Proxy",
+            "function":"create_protected_pure",
+            "params":{"proxy_type":"Any","delay":0,"index":0}
+        }]})
+        .to_string();
+        let (ctx, raw, sink) = request("Utility.batch_all", &params, false, &[])?;
+        let error = call::execute_with(&ctx, &client, &keys, &raw, "rtao call")
+            .await
+            .err()
+            .ok_or("implicit clear registration must refuse")?;
+        assert!(error.message.contains("scheduled PQ Aura rotation"));
+        assert!(!sink.text(Stream::Stderr)?.contains("submitting unshielded"));
+        let runtime = View::runtime(&client).await?;
+        let composed = call::compose(&runtime, &raw)?;
+        let executor = rtao_intents::executor(client.clone());
+        let error = executor
+            .submit_call_dyn(
+                composed,
+                &keys,
+                SignerRole::Coldkey,
+                &rtao_tx::ExecuteOptions::default(),
+            )
+            .await
+            .err()
+            .ok_or("implicit SDK routing must refuse")?;
+        assert!(error.to_string().contains("scheduled PQ Aura rotation"));
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+
+        let (ctx, clear, _) = request("Utility.batch_all", &params, false, &["--no-mev-shield"])?;
+        let receipt = call::execute_with(&ctx, &client, &keys, &clear, "rtao call")
+            .await?
+            .ok_or("explicit clear receipt")?;
+        assert!(receipt.success);
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 1);
         Ok(())
     }
     .await;

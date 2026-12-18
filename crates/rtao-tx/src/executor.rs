@@ -2517,12 +2517,34 @@ impl Executor {
         if key.is_some_and(|key| !key.is_empty()) {
             return Ok(true);
         }
+        ensure_shield_fallback_allowed(view).await?;
         warnings.push(
             "MEV Shield is not active on this network; submitting account registration unshielded. Set ExecuteOptions::shielded to require encrypted submission."
                 .into(),
         );
         Ok(false)
     }
+}
+
+/// Require an explicit unshielded choice when PQ Aura has an activation slot
+/// but the default Shield route has no announced key.
+#[doc(alias = "bittensor.shielding.ensure_shield_fallback_allowed")]
+pub async fn ensure_shield_fallback_allowed<V: View + ?Sized>(view: &V) -> Result<(), TxError> {
+    use rtao_client::ViewExt;
+    let snapshot = view.pin().await?;
+    let runtime = &snapshot.block().runtime;
+    if runtime
+        .storage_entry("AdminUtils", "PqAuraFromSlot")
+        .is_some()
+        && snapshot
+            .storage_exists("AdminUtils", "PqAuraFromSlot", &[])
+            .await?
+    {
+        return Err(TxError::SigningDisabled {
+            reason: "MEV Shield has no announced key for the scheduled PQ Aura rotation. Retry when MevShield.NextKey is available or explicitly choose unshielded submission.".into(),
+        });
+    }
+    Ok(())
 }
 
 // py: sdk/python/bittensor/shielding.py:10-74

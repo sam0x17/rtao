@@ -26,7 +26,7 @@ pub mod wallet_registration;
 pub use error::{ChainError, IntentError, PolicyError, TxError, classify};
 pub use executor::{
     ExecuteOptions, Executor, IntentRegistry, PlanOptions, Progress, ShieldOptions, ToolSpec,
-    compose_nested_intent_call, contains_account_registration,
+    compose_nested_intent_call, contains_account_registration, ensure_shield_fallback_allowed,
 };
 pub use intent::{
     BuildCx, Built, Clock, DynIntent, FactsTitle, Intent, IntentInterface, IntentPreflight,

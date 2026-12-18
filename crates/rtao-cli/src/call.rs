@@ -824,7 +824,9 @@ fn review_raw_policy(
     }
     let (default, required) = shield_policy_for_target(target);
     let required = required || registration("register_limit");
-    let choice = ctx.resolve_mev_shield(default || required, required, target)?;
+    let registration =
+        rtao_tx::contains_account_registration(runtime, call).map_err(CliError::transaction)?;
+    let choice = ctx.resolve_mev_shield(default || required || registration, required, target)?;
     ctx.confirm_coldkey_swaps(&calls)?;
     Ok(RawShield { choice, required })
 }
@@ -1150,17 +1152,17 @@ pub async fn execute_with(
     }
     show_raw_review(ctx, request, shield.enabled)?;
     ctx.confirm(&confirmation(request, shield.enabled))?;
+    let use_shield = ctx
+        .resolve_available_shield(client, shield, required, &request.target)
+        .await?
+        .enabled;
     let mut result = approve_or_submit(
-        ctx,
         &executor,
         keys,
         request,
         &multisig,
         call.clone(),
-        RawShield {
-            choice: shield,
-            required,
-        },
+        use_shield,
     )
     .await?;
     if let Some(group) = &multisig {
@@ -1182,7 +1184,7 @@ pub async fn execute_with(
     }
     if !ctx
         .output
-        .result(&result, &success_message(request, shield.enabled))
+        .result(&result, &success_message(request, use_shield))
         .map_err(|error| crate::context::known_receipt_error(public_failure(error), &result))?
     {
         return Err(CliError::failure(""));
@@ -1238,11 +1240,11 @@ pub async fn execute_rounds_with(
     let request = &reviewed;
     show_raw_review(ctx, request, shield.enabled)?;
     ctx.confirm(&confirmation(request, shield.enabled))?;
-    let mut last: Option<ExtrinsicResult> = None;
+    let mut last: Option<(ExtrinsicResult, bool)> = None;
     let mut opening: Option<MultisigTimepoint> = None;
     for (index, selection) in request.rounds.iter().enumerate() {
         let mut continuation = None;
-        if let Some(result) = &last {
+        if let Some((result, _)) = &last {
             if multisig_executed(result) {
                 ctx.output.message(&format!("the call executed after {index} approval(s) — skipping the remaining signatories")).map_err(public_failure)?;
                 break;
@@ -1270,6 +1272,17 @@ pub async fn execute_rounds_with(
                 );
             }
         }
+        let use_shield = ctx
+            .resolve_available_shield(client, shield, required, &request.target)
+            .await
+            .map_err(|error| {
+                if index > 0 {
+                    continuation_failure(error, &call)
+                } else {
+                    error
+                }
+            })?
+            .enabled;
         ctx.output
             .step(
                 &format!("approval {}", index.saturating_add(1)),
@@ -1285,11 +1298,7 @@ pub async fn execute_rounds_with(
             }
         })?;
         let result = async {
-            factory.set_summary(
-                selection,
-                source.as_ref(),
-                &raw_label(request, shield.enabled),
-            );
+            factory.set_summary(selection, source.as_ref(), &raw_label(request, use_shield));
             if let Some(expected) = selection.address
                 && public_signer(source.as_ref(), request.role)? != expected
             {
@@ -1298,8 +1307,6 @@ pub async fn execute_rounds_with(
                 ));
             }
             if let Some(continuation) = continuation {
-                let use_shield =
-                    honor_raw_shield(ctx, client, shield, required, &request.target).await?;
                 return executor
                     .submit_call_dyn(
                         continuation,
@@ -1316,16 +1323,12 @@ pub async fn execute_rounds_with(
                     .map_err(CliError::transaction);
             }
             approve_or_submit(
-                ctx,
                 &executor,
                 source.as_ref(),
                 request,
                 &multisig,
                 call.clone(),
-                RawShield {
-                    choice: shield,
-                    required,
-                },
+                use_shield,
             )
             .await
         }
@@ -1339,15 +1342,16 @@ pub async fn execute_rounds_with(
                 result.as_ref().is_ok_and(|receipt| receipt.success),
             )
             .await;
-        last = Some(result.map_err(|error| {
+        let result = result.map_err(|error| {
             if index > 0 {
                 continuation_failure(error, &call)
             } else {
                 error
             }
-        })?);
+        })?;
+        last = Some((result, use_shield));
     }
-    let mut result = last.ok_or_else(|| CliError::failure("no approval result"))?;
+    let (mut result, use_shield) = last.ok_or_else(|| CliError::failure("no approval result"))?;
     if let Some(group) = &multisig {
         let followup = multisig_followup(ctx, client, request, group, &call, &result, cache)
             .await
@@ -1358,7 +1362,7 @@ pub async fn execute_rounds_with(
     }
     if !ctx
         .output
-        .result(&result, &success_message(request, shield.enabled))
+        .result(&result, &success_message(request, use_shield))
         .map_err(|error| crate::context::known_receipt_error(public_failure(error), &result))?
     {
         return Err(CliError::failure(""));
@@ -1433,26 +1437,15 @@ struct RawShield {
 }
 
 async fn approve_or_submit(
-    ctx: &AppContext,
     executor: &rtao_tx::Executor,
     keys: &dyn DynKeySource,
     request: &RawCallRequest,
     multisig: &Option<Multisig>,
     call: CallBytes,
-    shield: RawShield,
+    use_shield: bool,
 ) -> Result<ExtrinsicResult, CliError> {
-    let payer = public_signer(keys, request.role)?;
-    // Raw calls only degrade for an unavailable shield key, exactly as call.py;
-    // the library performs real carrier funding/signing checks on submission.
-    let use_shield = honor_raw_shield(
-        ctx,
-        executor.client(),
-        shield.choice,
-        shield.required,
-        &request.target,
-    )
-    .await?;
     if let Some(multisig) = multisig {
+        let payer = public_signer(keys, request.role)?;
         return multisig
             .approve(
                 executor,
@@ -1482,39 +1475,6 @@ async fn approve_or_submit(
         )
         .await
         .map_err(CliError::transaction)
-}
-
-async fn honor_raw_shield(
-    ctx: &AppContext,
-    client: &Client,
-    shield: crate::context::ShieldChoice,
-    required: bool,
-    target: &str,
-) -> Result<bool, CliError> {
-    if !shield.enabled {
-        return Ok(false);
-    }
-    let key = client
-        .storage(&rtao_runtime::storage::mev_shield::NEXT_KEY, ())
-        .await
-        .map_err(CliError::from)?;
-    if key.is_some() {
-        return Ok(true);
-    }
-    if shield.forced || required {
-        return Err(CliError::input(
-            "MEV shield is not active on this network (MevShield.NextKey is unset)",
-        )
-        .with_help(if required {
-            format!("{target} cannot submit unshielded")
-        } else {
-            "pass --no-mev-shield to submit unshielded".into()
-        }));
-    }
-    ctx.output
-        .message("MEV shield is not active on this network — submitting unshielded")
-        .map_err(public_failure)?;
-    Ok(false)
 }
 
 fn show_dry_run(
