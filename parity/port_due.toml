@@ -13,22 +13,6 @@ tag = "v494"
 symbols = []
 
 [[file]]
-py = "pallets/subtensor/src/subnets/weights.rs"
-kind = "ported"
-from = "d65116644324bc7fafcb7d2db9f403d44fec0bb2"
-to = "77ea8dd705f082ad8f2c224d8b91c3f5f9631d91"
-tag = "v499"
-symbols = []
-
-[[file]]
-py = "pallets/subtensor/src/utils/rate_limiting.rs"
-kind = "ported"
-from = "7c50fd80383b16eb7c647afb075185e2982cb4db"
-to = "f500eb5e957248e633178e94707fbe93a09aad65"
-tag = "v494"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core-py/Cargo.toml"
 kind = "oracle-only"
 from = "4c67d9b75aeb0267d3816bb07d67d657583db46e"

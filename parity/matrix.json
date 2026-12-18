@@ -9211,7 +9211,7 @@
           "crates/rtao-neuron/src/weights.rs",
           "crates/rtao-neuron/src/weights/{reveal,submit}.rs"
         ],
-        "synced_blob": "d65116644324bc7fafcb7d2db9f403d44fec0bb2"
+        "synced_blob": "77ea8dd705f082ad8f2c224d8b91c3f5f9631d91"
       },
       {
         "kind": "ported",
@@ -9237,7 +9237,7 @@
           "vendor/upstream/extracted/owner_map.json (selected owner policy source projection)",
           "vendor/upstream/extracted/chain_rules.json (selected production/fast rate-limit projection)"
         ],
-        "synced_blob": "7c50fd80383b16eb7c647afb075185e2982cb4db"
+        "synced_blob": "f500eb5e957248e633178e94707fbe93a09aad65"
       },
       {
         "kind": "extracted",
