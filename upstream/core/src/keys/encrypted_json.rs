@@ -5,10 +5,10 @@
 #![allow(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
 
 use base64::{engine::general_purpose, Engine as _};
+use libsodium_rs::crypto_secretbox::{self as secretbox, Key, Nonce};
 use schnorrkel::{PublicKey, SecretKey};
 use scrypt::{scrypt, Params as ScryptParams};
 use serde::Deserialize;
-use sodiumoxide::crypto::secretbox::{self, Key, Nonce};
 use sp_core::Pair as PairT;
 use zeroize::Zeroizing;
 
@@ -102,7 +102,7 @@ fn validate_scrypt_params(n: u32, r: u32, p: u32) -> Result<(), CoreError> {
 }
 
 pub fn create_from_encrypted_json(json_data: &str, passphrase: &str) -> Result<Keypair, CoreError> {
-    sodiumoxide::init().map_err(|_| value_err("failed to initialize libsodium"))?;
+    libsodium_rs::ensure_init().map_err(|_| value_err("failed to initialize libsodium"))?;
 
     let json_data: JsonStructure = serde_json::from_str(json_data)
         .map_err(|error| value_err(format!("invalid JSON: {error}")))?;
@@ -153,10 +153,13 @@ pub fn create_from_encrypted_json(json_data: &str, passphrase: &str) -> Result<K
     if encrypted.len() < 24 {
         return Err(value_err("encrypted JSON payload too short for nonce"));
     }
-    let nonce = Nonce::from_slice(&encrypted[0..24])
-        .ok_or_else(|| value_err("invalid nonce in encrypted JSON"))?;
+    let nonce = Nonce::from_bytes(
+        encrypted[0..24]
+            .try_into()
+            .map_err(|_| value_err("invalid nonce in encrypted JSON"))?,
+    );
     let message = &encrypted[24..];
-    let key = Key::from_slice(&password).ok_or_else(|| value_err("invalid derived key length"))?;
+    let key = Key::from_bytes(&password).map_err(|_| value_err("invalid derived key length"))?;
     let decrypted_data = Zeroizing::new(
         secretbox::open(message, &nonce, &key)
             .map_err(|_| value_err("failed to decrypt encrypted JSON (wrong passphrase?)"))?,
@@ -205,7 +208,7 @@ mod tests {
     }
 
     fn build_passphrase_ed25519_json(uri: &str, passphrase: &str) -> String {
-        sodiumoxide::init().unwrap();
+        libsodium_rs::ensure_init().unwrap();
         let pair = WipingEd25519Pair::from_string(uri, None).expect("valid uri");
         let raw = pair.to_raw_vec();
         let mut secret = [0u8; SEC_LENGTH];
@@ -215,10 +218,10 @@ mod tests {
         public.copy_from_slice(pair.public().as_ref());
         let plaintext = pkcs8_payload(&secret, &public);
         let password = pad_right(passphrase.as_bytes().to_vec(), 32, 0x00);
-        let key = Key::from_slice(&password).expect("derived key");
-        let nonce = secretbox::gen_nonce();
+        let key = Key::from_bytes(&password).expect("derived key");
+        let nonce = Nonce::generate();
         let ciphertext = secretbox::seal(&plaintext, &nonce, &key);
-        let mut encoded = nonce.as_ref().to_vec();
+        let mut encoded = nonce.as_bytes().to_vec();
         encoded.extend_from_slice(&ciphertext);
         format!(
             r#"{{"encoded":"{}","encoding":{{"content":["pkcs8","ed25519"],"type":["xsalsa20-poly1305"],"version":"3"}}}}"#,
