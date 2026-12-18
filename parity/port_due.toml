@@ -333,14 +333,6 @@ tag = "v498"
 symbols = ["bittensor.cli.commands.stake.stake_remove_command"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/subnet_emission.py"
-kind = "ported"
-from = "b70391fc716cf69b4bd7e56a5ed35111cede9079"
-to = "e249f174990c84dd9d3699b2198915deb08e2489"
-tag = "v508"
-symbols = ["bittensor.cli.commands.subnet_emission.app", "bittensor.cli.commands.subnet_emission.set_weights", "bittensor.cli.commands.subnet_emission.show"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/subnets.py"
 kind = "ported"
 from = "b875a85679360670e6425eac88ab830f9994fed8"
@@ -547,14 +539,6 @@ from = "42465794f5f27077b356427dac8c46a16187f590"
 to = "c5a992de0b1d285441f1f7fe8d28b9e025d31b7e"
 tag = "v508"
 symbols = ["bittensor.intents.batch.Batch", "bittensor.intents.batch.Batch.__post_init__", "bittensor.intents.batch.Batch._aggregate", "bittensor.intents.batch.Batch.affects_all_subnets", "bittensor.intents.batch.Batch.build", "bittensor.intents.batch.Batch.origin_spend", "bittensor.intents.batch.Batch.spend", "bittensor.intents.batch.Batch.touches_netuids", "bittensor.intents.batch._total", "bittensor.intents.batch.evaluate_policy"]
-
-[[file]]
-py = "sdk/python/bittensor/intents/emission_weights.py"
-kind = "ported"
-from = "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a"
-to = "ffffca745d2b6afaa2cfbc0a5e3f34c8e6f863b4"
-tag = "v498"
-symbols = ["bittensor.intents.emission_weights.RuntimeApiNotFound", "bittensor.intents.emission_weights.SetSubnetEmissionWeights", "bittensor.intents.emission_weights.SetSubnetEmissionWeights._current", "bittensor.intents.emission_weights.SetSubnetEmissionWeights._gamma_shares", "bittensor.intents.emission_weights.SetSubnetEmissionWeights._inputs", "bittensor.intents.emission_weights.SetSubnetEmissionWeights.affects_all_subnets", "bittensor.intents.emission_weights.SetSubnetEmissionWeights.build", "bittensor.intents.emission_weights.VALUES_HELP", "bittensor.intents.emission_weights.emission_weights_info_v1", "bittensor.intents.emission_weights.emission_weights_rate_limit_blocks", "bittensor.intents.emission_weights.emission_weights_rate_limit_key", "bittensor.intents.emission_weights.gamma_emission_shares", "bittensor.intents.emission_weights.gamma_emission_targets", "bittensor.intents.emission_weights.metadata", "bittensor.intents.emission_weights.root_preservation_inputs"]
 
 [[file]]
 py = "sdk/python/bittensor/intents/evm.py"

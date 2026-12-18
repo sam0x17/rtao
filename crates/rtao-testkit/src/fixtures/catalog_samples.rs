@@ -505,11 +505,15 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
         json!(10_000_000),
     )?;
     // py: sdk/python/tests/unit/test_intents_table.py:35-40
-    state.seed_runtime(
-        "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
-        emission_weights_info(SUBNET),
-    )?;
+    let api = "SubnetInfoRuntimeApi";
+    let v2 = "get_subnet_emission_weights_v2";
+    let mut info = emission_weights_info(SUBNET);
+    if rtao_core::ops::runtime_api::runtime_api_method(&state.runtime, api, v2).is_ok() {
+        info["gamma_shares"] = json!([]);
+        state.seed_runtime(api, v2, info)?;
+    } else {
+        state.seed_runtime(api, "get_subnet_emission_weights", info)?;
+    }
     seed_availability(&mut state)?;
     // The hotkey owns the spend and OTHER_HOT hosts its service (seed_gamma).
     if op.contains("gamma") {
@@ -672,7 +676,7 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
         ),
         (
             "SubnetInfoRuntimeApi",
-            "get_subnet_emission_weights",
+            "get_subnet_emission_weights_v2",
             Value::Null,
         ),
         ("SubnetInfoRuntimeApi", "get_subnet_state", Value::Null),

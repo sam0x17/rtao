@@ -7,7 +7,7 @@
 //! root sets the full split with `AdminUtils.sudo_set_subnet_emission_weights_v2`.
 //! The chain then checks:
 //!
-//! * `burn + recycle <= 0.33` (combined cap);
+//! * burn, recycle and miner can use any share on spec 505 and later;
 //! * `0 <= owner <= 0.33`; lease-created subnets may not drop below the
 //!   launch default (18% on mainnet);
 //! * `validator <= 0.50`, and it must stay above root's baseline share. Every
@@ -15,7 +15,6 @@
 //!   top of the validator slot, where `r` is what root would earn there with
 //!   the default validator share and the global `TaoWeight`. A set with
 //!   `V <= r` is rejected because validators would get nothing;
-//! * `miner >= 0.33`;
 //! * the five slots and gamma shares sum to exactly one.
 //!
 //! Burn destroys alpha but still counts toward issuance; recycle removes alpha
@@ -38,9 +37,9 @@ pub const ONE: u64 = u64::MAX;
 
 /// Slot order on chain; the index of a name is its `uid`.
 pub const SLOT_NAMES: [&str; 5] = ["burn", "recycle", "owner", "validator", "miner"];
-/// Burn slot index; burn and recycle share a combined cap.
+/// Burn slot index.
 pub const BURN: usize = 0;
-/// Recycle slot index; burn and recycle share a combined cap.
+/// Recycle slot index.
 pub const RECYCLE: usize = 1;
 /// Subnet owner slot index.
 pub const OWNER: usize = 2;
@@ -49,7 +48,7 @@ pub const VALIDATOR: usize = 3;
 /// Miner incentive slot index.
 pub const MINER: usize = 4;
 
-/// Slots an owner may change (all five; burn+recycle share a combined cap).
+/// Slots an owner may change.
 pub const ADJUSTABLE_SLOTS: [usize; 5] = [BURN, RECYCLE, OWNER, VALIDATOR, MINER];
 
 /// A complete emission weight vector in u64 parts of [`ONE`].
@@ -70,11 +69,11 @@ pub const fn fraction(numerator: u64, denominator: u64) -> u64 {
 
 /// Inclusive maximum owner share (33%).
 pub const MAX_OWNER: u64 = fraction(33, 100);
-/// Inclusive maximum combined burn and recycle share (33%).
+/// Historical inclusive maximum combined burn and recycle share (33%).
 pub const MAX_BURN_RECYCLE: u64 = fraction(33, 100);
 /// Inclusive maximum validator share (50%).
 pub const MAX_VALIDATOR: u64 = fraction(50, 100);
-/// Inclusive minimum miner share (33%).
+/// Historical inclusive minimum miner share (33%).
 pub const MIN_MINER: u64 = fraction(33, 100);
 /// Inclusive maximum for each individual gamma share (10%).
 pub const MAX_GAMMA: u64 = fraction(10, 100);
@@ -545,9 +544,9 @@ impl SlotLimit {
 /// Allowed range of every slot and an individual gamma share, in display order.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Limits {
-    /// Burn slot, up to the combined burn and recycle cap.
+    /// Burn slot.
     pub burn: SlotLimit,
-    /// Recycle slot, up to the combined burn and recycle cap.
+    /// Recycle slot.
     pub recycle: SlotLimit,
     /// Owner slot.
     pub owner: SlotLimit,
@@ -573,6 +572,27 @@ impl Limits {
     }
 }
 
+/// Runtime policy for burn, recycle and miner emission shares.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EmissionPolicy {
+    /// Earlier runtimes enforce a combined cap and a miner floor.
+    Legacy,
+    /// Current runtimes let the remaining share go to any of these slots.
+    #[default]
+    Current,
+}
+
+impl EmissionPolicy {
+    /// Select the policy from the pinned Bittensor runtime.
+    pub const fn for_spec(spec_version: u32) -> Self {
+        if spec_version < 505 {
+            Self::Legacy
+        } else {
+            Self::Current
+        }
+    }
+}
+
 // py: sdk/python/bittensor/emission_weights.py:166-244
 /// The per-subnet inputs the chain rules depend on.
 ///
@@ -586,6 +606,8 @@ impl Limits {
 /// a subnet whose gamma shares are currently prohibited.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rules {
+    /// Policy from the pinned runtime, or the current policy for offline validation.
+    pub policy: EmissionPolicy,
     /// Lowest accepted validator share in parts, when chain state is known.
     pub min_validator: Option<u64>,
     /// Owner floor for lease-created subnets.
@@ -610,9 +632,29 @@ impl Rules {
         } else {
             0
         };
+        let (burn, recycle, miner) = match self.policy {
+            EmissionPolicy::Legacy => (
+                SlotLimit::new(Some(0), MAX_BURN_RECYCLE, BURN_RECYCLE_WHY),
+                SlotLimit::new(Some(0), MAX_BURN_RECYCLE, BURN_RECYCLE_WHY),
+                SlotLimit::new(Some(MIN_MINER), ONE, "miner incentive floor"),
+            ),
+            EmissionPolicy::Current => (
+                SlotLimit::new(
+                    Some(0),
+                    ONE,
+                    "burn destroys alpha (still counts toward issuance); any share is allowed",
+                ),
+                SlotLimit::new(
+                    Some(0),
+                    ONE,
+                    "recycle removes alpha from issuance; any share is allowed",
+                ),
+                SlotLimit::new(Some(0), ONE, "miner incentive; may be zero when burning"),
+            ),
+        };
         Limits {
-            burn: SlotLimit::new(Some(0), MAX_BURN_RECYCLE, BURN_RECYCLE_WHY),
-            recycle: SlotLimit::new(Some(0), MAX_BURN_RECYCLE, BURN_RECYCLE_WHY),
+            burn,
+            recycle,
             owner: SlotLimit::new(
                 Some(owner_min),
                 MAX_OWNER,
@@ -631,7 +673,7 @@ impl Rules {
                     "must exceed root's baseline share (unknown without chain state)"
                 },
             ),
-            miner: SlotLimit::new(Some(MIN_MINER), ONE, "miner incentive floor"),
+            miner,
             gamma: SlotLimit::new(
                 Some(0),
                 MAX_GAMMA,
@@ -640,8 +682,8 @@ impl Rules {
         }
     }
 
-    /// `(slot, allowed range, why)` rows for human output, ending with the
-    /// combined burn and recycle cap and `sum`.
+    /// `(slot, allowed range, why)` rows for human output, including any
+    /// historical combined cap and the exact sum rule.
     pub fn table(&self) -> Vec<(&'static str, String, String)> {
         let limits = self.limits();
         let mut rows: Vec<_> = limits
@@ -653,7 +695,9 @@ impl Rules {
                 let rule = match low {
                     Some(low) if low == high => format!("= {}", format_share(high, 0)),
                     None => format!("<= {}", format_share(high, places)),
-                    Some(low) if high == ONE => format!(">= {}", format_share(low, places)),
+                    Some(low) if high == ONE && low != 0 => {
+                        format!(">= {}", format_share(low, places))
+                    }
                     Some(low) => format!(
                         "{} to {}",
                         format_share(low, places),
@@ -663,11 +707,13 @@ impl Rules {
                 (name, rule, limit.why.to_owned())
             })
             .collect();
-        rows.push((
-            "burn+recycle",
-            format!("<= {}", format_share(MAX_BURN_RECYCLE, 2)),
-            "combined cap on slots 0 and 1".into(),
-        ));
+        if self.policy == EmissionPolicy::Legacy {
+            rows.push((
+                "burn+recycle",
+                format!("<= {}", format_share(MAX_BURN_RECYCLE, 2)),
+                "combined cap on slots 0 and 1".into(),
+            ));
+        }
         rows.push((
             "sum",
             "= 100%".into(),
@@ -861,7 +907,7 @@ pub fn validate(weights: &Weights, rules: &Rules) -> Vec<Violation> {
     let mut found = Vec::new();
     let mut push = |error, message: String| found.push(Violation { error, message });
     let burn_recycle = u128::from(w[BURN]) + u128::from(w[RECYCLE]);
-    if burn_recycle > u128::from(MAX_BURN_RECYCLE) {
+    if rules.policy == EmissionPolicy::Legacy && burn_recycle > u128::from(MAX_BURN_RECYCLE) {
         push(
             "BurnRecycleEmissionAboveMaximum",
             format!(
@@ -915,7 +961,7 @@ pub fn validate(weights: &Weights, rules: &Rules) -> Vec<Violation> {
             ),
         );
     }
-    if w[MINER] < MIN_MINER {
+    if rules.policy == EmissionPolicy::Legacy && w[MINER] < MIN_MINER {
         push(
             "MinerEmissionBelowMinimum",
             format!(

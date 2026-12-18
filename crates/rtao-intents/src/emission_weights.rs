@@ -14,8 +14,8 @@ use rtao_client::{View, ViewExt};
 use rtao_primitives::{AccountId, NetUid, emission_weights as ew, pyfmt::fmt_grouped};
 use rtao_reads::reads::subnets::{
     RootPreservationInputs, SubnetEmissionWeightsInfo, emission_weights_rate_limit_blocks,
-    emission_weights_rate_limit_key, gamma_emission_shares, gamma_emission_targets,
-    root_preservation_inputs, subnet_emission_weights_info,
+    emission_weights_rate_limit_key, gamma_emission_targets, root_preservation_inputs,
+    subnet_emission_weights_info,
 };
 use rtao_runtime::storage::subtensor_module as st;
 use rtao_tx::{BuildCx, Built, Intent, IntentError, IntentPreflight, PreflightCx};
@@ -236,10 +236,10 @@ struct Inputs {
     rate_limit_blocks: u64,
     block: u64,
     owner: Option<AccountId>,
-    gamma_before: BTreeMap<u16, u64>,
     gamma_after: BTreeMap<u16, u64>,
     gamma_targets: Option<BTreeMap<u16, bool>>,
     leased: bool,
+    policy: ew::EmissionPolicy,
     /// Sum of the updated gamma shares.
     gamma_share: u64,
 }
@@ -263,10 +263,7 @@ async fn inputs<V: View + ?Sized>(
     let root = root_preservation_inputs(&snapshot, netuid)
         .await
         .map_err(read_error)?;
-    let gamma_before = gamma_emission_shares(&snapshot, netuid)
-        .await
-        .map_err(read_error)?;
-    let gamma_after = ew::merge_gamma(&gamma_before, gamma_edits);
+    let gamma_after = ew::merge_gamma(&current.gamma_shares, gamma_edits);
     let gamma_share = gamma_total(&gamma_after)?;
     let gamma_targets = gamma_emission_targets(&snapshot)
         .await
@@ -298,10 +295,10 @@ async fn inputs<V: View + ?Sized>(
         rate_limit_blocks,
         block: snapshot.block().number,
         owner: owner.get().copied(),
-        gamma_before,
         gamma_after,
         gamma_targets,
         leased,
+        policy: ew::EmissionPolicy::for_spec(snapshot.block().runtime.spec_version()),
         gamma_share,
     }))
 }
@@ -352,6 +349,7 @@ impl SetSubnetEmissionWeights {
             },
         );
         let rules = ew::Rules {
+            policy: inputs.policy,
             min_validator: Some(ew::min_validator_parts(baseline_parts)),
             min_owner: ew::DEFAULT_OWNER,
             created_via_lease: inputs.current.created_via_lease,
@@ -404,7 +402,8 @@ impl SetSubnetEmissionWeights {
         }
         preview.rate_limit = Some(rate);
         preview.limits = Some(rules.limits());
-        let effects = self.effect_lines(&preview, &inputs.gamma_before, &inputs.gamma_after);
+        let effects =
+            self.effect_lines(&preview, &inputs.current.gamma_shares, &inputs.gamma_after);
         let mut preview = match serde_json::to_value(&preview)? {
             Value::Object(preview) => preview,
             _ => serde_json::Map::new(),
@@ -412,7 +411,7 @@ impl SetSubnetEmissionWeights {
         preview.insert(
             "gamma".into(),
             serde_json::json!({
-                "before": inputs.gamma_before,
+                "before": inputs.current.gamma_shares,
                 "after": inputs.gamma_after,
             }),
         );
@@ -506,6 +505,10 @@ impl Intent for SetSubnetEmissionWeights {
         touched
     }
 
+    fn affects_all_subnets(&self) -> bool {
+        true
+    }
+
     // py: sdk/python/bittensor/intents/emission_weights.py:134-162
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
         let updates = updates(self)?;
@@ -517,10 +520,9 @@ impl Intent for SetSubnetEmissionWeights {
                 .await
                 .map_err(read_error)?
         };
-        let before = gamma_emission_shares(&snapshot, self.netuid)
-            .await
-            .map_err(read_error)?;
-        let gamma = ew::merge_gamma(&before, &gamma_updates(self)?);
+        let empty = BTreeMap::new();
+        let before = current.as_ref().map_or(&empty, |info| &info.gamma_shares);
+        let gamma = ew::merge_gamma(before, &gamma_updates(self)?);
         let weights =
             merged(self, &updates, current.as_ref(), gamma_total(&gamma)?).map_err(invalid)?;
         Ok(Built::new(compose_split(

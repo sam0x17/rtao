@@ -51,6 +51,9 @@
   block 9,750,434 with flow-based emissions disabled.
 - The generated `add_stake_and_lock` call uses `Option<PriceRao>` for
   `limit_price` on spec 509.
+- Emission weight reads use the pinned runtime's v2 split, including gamma
+  shares, with a v1 fallback for older blocks. The CLI and intent preflight
+  apply the burn, recycle and miner limits of the runtime at the pinned block.
 
 ### Finney runtime 509 adopted automatically
 

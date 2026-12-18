@@ -441,6 +441,7 @@ fn renormalize_splits_evenly_when_free_slots_are_zero() {
 #[test]
 fn validate_accepts_default_and_names_each_rule() {
     let rules = Rules {
+        policy: ew::EmissionPolicy::for_spec(502),
         min_validator: Some(share("2.2%")),
         ..Rules::default()
     };
@@ -472,6 +473,13 @@ fn validate_accepts_default_and_names_each_rule() {
         ONE - share("20%") - share("14%") - share("33%"),
     ];
     assert!(errors(split_over, &rules).contains(&"BurnRecycleEmissionAboveMaximum"));
+    let current = Rules {
+        policy: ew::EmissionPolicy::for_spec(505),
+        ..rules.clone()
+    };
+    assert!(errors(split_over, &current).is_empty());
+    assert!(errors([ONE - MAX_VALIDATOR, 0, 0, MAX_VALIDATOR, 0], &current).is_empty());
+    assert_eq!(current.policy, Rules::default().policy);
     let at_cap = [
         share("20%"),
         share("13%"),
@@ -652,6 +660,7 @@ fn rate_limit_status() {
 #[test]
 fn rules_limits_and_table_cover_every_slot() {
     let rules = Rules {
+        policy: ew::EmissionPolicy::Legacy,
         min_validator: Some(share("2.2%")),
         min_owner: DEFAULT_OWNER,
         created_via_lease: true,
@@ -687,6 +696,10 @@ fn rules_limits_and_table_cover_every_slot() {
     assert_eq!(table["sum"], "= 100%");
     assert_eq!(limits.burn.max_parts, MAX_BURN_RECYCLE);
     let table = rows(&Rules::default());
+    assert_eq!(table["burn"], "0.00% to 100.00%");
+    assert_eq!(table["recycle"], "0.00% to 100.00%");
+    assert_eq!(table["miner"], "0.00% to 100.00%");
+    assert!(!table.contains_key("burn+recycle"));
     assert_eq!(table["validator"], "<= 50.0000%");
     assert_eq!(table["owner"], "0.00% to 33.00%");
     assert_eq!(Rules::default().limits().validator.min, None);

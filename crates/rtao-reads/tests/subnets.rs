@@ -147,11 +147,13 @@ async fn subnet_emission_weights_decodes_the_runtime_payload_and_live_root_input
     };
     let netuid = NetUid(1);
     let mut state = FakeState::default();
+    let mut payload = emission_weights_info(netuid);
+    payload["gamma_shares"] = json!([]);
     state
         .seed_runtime(
             "SubnetInfoRuntimeApi",
-            "get_subnet_emission_weights",
-            emission_weights_info(netuid),
+            "get_subnet_emission_weights_v2",
+            payload,
         )
         .unwrap();
     state
@@ -226,6 +228,7 @@ async fn subnet_emission_weights_decodes_the_runtime_payload_and_live_root_input
     assert_eq!(info.min_validator, baseline_parts + 1);
     assert_eq!(info.rules().min_validator, Some(baseline_parts + 1));
     assert!(!info.rules().created_via_lease);
+    assert_eq!(info.rules().policy, ew::EmissionPolicy::Current);
     // No gamma shares are stored for the subnet.
     assert_eq!((info.gamma_share, info.rules().gamma_share), (0, 0));
     assert_eq!((info.block, info.last_change_block), (100, 0));
@@ -243,7 +246,7 @@ async fn subnet_emission_weights_decodes_the_runtime_payload_and_live_root_input
     assert_eq!(record["shares"]["validator"], json!(info.shares.validator));
     assert!(chain.requests().iter().any(|request| {
         request.method == "state_call"
-            && request.params[0] == json!("SubnetInfoRuntimeApi_get_subnet_emission_weights")
+            && request.params[0] == json!("SubnetInfoRuntimeApi_get_subnet_emission_weights_v2")
     }));
     // A recorded owner change moves the next allowed block.
     let key = subnets::emission_weights_rate_limit_key(netuid);
@@ -273,16 +276,85 @@ async fn subnet_emission_weights_decodes_the_runtime_payload_and_live_root_input
         state
             .seed_runtime(
                 "SubnetInfoRuntimeApi",
-                "get_subnet_emission_weights",
+                "get_subnet_emission_weights_v2",
                 json!(null),
             )
             .unwrap()
     });
+    let requests = chain.requests().len();
     assert_eq!(
         subnets::subnet_emission_weights(&client, NetUid(9))
             .await
             .unwrap(),
         None
+    );
+    assert!(
+        chain.requests()[requests..].iter().all(|request| {
+            request.method != "state_getStorage"
+                && request.params[0] != json!("SubnetInfoRuntimeApi_get_subnet_emission_weights")
+        }),
+        "a v2 null should end the read without storage or v1"
+    );
+    client.close().await;
+}
+
+#[tokio::test]
+async fn subnet_emission_weights_v2_uses_pinned_metadata_and_propagates_errors() {
+    use rtao_core::runtime::Runtime;
+    use rtao_testkit::{Reply, fixtures::catalog_samples::emission_weights_info};
+
+    let runtime = Runtime::parse(
+        include_bytes!("../../../vendor/metadata/finney/498.v15.scale"),
+        498,
+        2,
+        42,
+    )
+    .unwrap();
+    let api = "SubnetInfoRuntimeApi";
+    let method = "get_subnet_emission_weights_v2";
+    let netuid = NetUid(1);
+    let mut state = FakeState::try_finney(runtime).unwrap();
+    let mut info = emission_weights_info(netuid);
+    info["gamma_shares"] = json!([[2, 17]]);
+    state.seed_runtime(api, method, info).unwrap();
+    let chain = FakeChain::from_state(state);
+    let client = Client::from_rpc(RpcClient::new(chain.clone()), config())
+        .await
+        .unwrap();
+    let info = subnets::subnet_emission_weights(&client, netuid)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(info.gamma_share, 17);
+    assert_eq!(info.gamma_shares.get(&2), Some(&17));
+    assert_eq!(
+        info.rules().policy,
+        rtao_primitives::emission_weights::EmissionPolicy::Legacy
+    );
+
+    // V1 would succeed, so a fallback on an ordinary RPC failure would mask it.
+    chain.mutate_state(|state| {
+        state
+            .seed_runtime(
+                api,
+                "get_subnet_emission_weights",
+                emission_weights_info(netuid),
+            )
+            .unwrap();
+        state.set_handler("state_call", |state, request| {
+            if request.params[0] == "SubnetInfoRuntimeApi_get_subnet_emission_weights_v2" {
+                Reply::error(-32000, "emission runtime call failed", None)
+            } else {
+                state.dispatch(request)
+            }
+        });
+    });
+    assert!(
+        subnets::subnet_emission_weights(&client, netuid)
+            .await
+            .unwrap_err()
+            .to_string()
+            .contains("emission runtime call failed")
     );
     client.close().await;
 }
@@ -295,11 +367,8 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
     use rtao_testkit::fixtures::catalog_samples::emission_weights_info;
     let netuid = NetUid(1);
     let gamma = ew::parse_share("10%").unwrap();
-    let seeded = |runtime: Option<std::sync::Arc<rtao_core::runtime::Runtime>>| {
-        let mut state = match runtime {
-            Some(runtime) => FakeState::new(runtime),
-            None => FakeState::default(),
-        };
+    let seeded = |runtime| {
+        let mut state = FakeState::new(std::sync::Arc::new(runtime));
         state
             .seed_runtime(
                 "SubnetInfoRuntimeApi",
@@ -309,7 +378,22 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
             .unwrap();
         state
     };
-    let mut state = seeded(None);
+    let legacy = rtao_core::runtime::Runtime::parse(
+        include_bytes!("../../../vendor/metadata/finney/497.v15.scale"),
+        497,
+        2,
+        42,
+    )
+    .unwrap();
+    assert!(
+        rtao_core::ops::runtime_api::runtime_api_method(
+            &legacy,
+            "SubnetInfoRuntimeApi",
+            "get_subnet_emission_weights_v2"
+        )
+        .is_err()
+    );
+    let mut state = seeded(legacy);
     // Two subnets' gamma shares: 4% and 6%.
     state
         .seed(
@@ -350,6 +434,7 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
         .unwrap();
     assert_eq!(info.gamma_share, gamma);
     assert_eq!(info.rules().gamma_share, gamma);
+    assert_eq!(info.rules().policy, ew::EmissionPolicy::Legacy);
     assert_eq!(
         info.gamma_shares,
         std::collections::BTreeMap::from([
@@ -409,9 +494,7 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
     )
     .unwrap();
     let client = Client::from_rpc(
-        RpcClient::new(FakeChain::from_state(seeded(Some(std::sync::Arc::new(
-            historical,
-        ))))),
+        RpcClient::new(FakeChain::from_state(seeded(historical))),
         config(),
     )
     .await
@@ -426,6 +509,11 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
         subnets::gamma_emission_targets(&client).await.unwrap(),
         None
     );
+    let legacy = subnets::subnet_emission_weights_info(&client, netuid)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(legacy.gamma_shares.is_empty());
     client.close().await;
 }
 
