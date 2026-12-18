@@ -3121,7 +3121,8 @@
         "rtao": "active",
         "tests": [
           "rtao_intents::serving::tests::certificate_length_counts_decoded_bytes_at_the_chain_boundary",
-          "rtao_intents::serving::tests::tls_validation_orders_ip_then_hex_syntax_then_certificate_length"
+          "rtao_intents::serving::tests::tls_validation_checks_hex_syntax_then_ip_then_certificate_length",
+          "rtao_intents::serving::tests::validation_happens_at_build_and_requires_a_certificate"
         ]
       },
       {
@@ -11890,7 +11891,7 @@
           "rtao_intents::serving::{ServeAxon, ServeAxonTls, ServePrometheus, ResetAxon} (feature serving)",
           "rtao_intents::generated::interfaces"
         ],
-        "synced_blob": "df6efb9d7c7ae962370056e6a01f0450e601c61c"
+        "synced_blob": "bb7dbf94cadcc09b22fcee866da44f0341e207a2"
       },
       {
         "kind": "ported",
@@ -13388,7 +13389,7 @@
         "rust": [
           "crates/rtao-intents/src/limit_orders.rs"
         ],
-        "synced_blob": "9a3d299c1f5938a89bf37e27162279c8e9222329"
+        "synced_blob": "41c6cf004fb0353365b93b199593f7f503933867"
       },
       {
         "kind": "ported",

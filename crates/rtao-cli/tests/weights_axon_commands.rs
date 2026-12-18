@@ -729,7 +729,7 @@ async fn raw_null_gate_and_serving_validation_refuse_before_hotkey_unlock() -> T
                 "443",
                 "--tls",
                 "--certificate",
-                "zz",
+                "01",
             ],
             "'invalid' does not appear to be an IPv4 or IPv6 address",
         ),

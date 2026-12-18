@@ -4594,8 +4594,8 @@ The chain rules come from `pallets/subtensor/src/subnets/serving.rs` ([R] C1 §3
 3. If `now − prev.block < ServingRateLimit` (default 50), schedule for the first allowed block.
 4. Otherwise submit `ServeAxon`, or `ServeAxonTls` with a certificate, signed by the hotkey (`Pays::No`).
 
-Pool rejections 11, 12 and 13 map to `InvalidIpAddress`, `ServingRateLimitExceeded` and `InvalidPort`. A certificate
-over 65 bytes, which the chain would silently drop, is rejected client-side as an rtao strictness (D-017).
+Pool rejections 11, 12 and 13 map to `InvalidIpAddress`, `ServingRateLimitExceeded` and `InvalidPort`. The v508
+serving policy requires one algorithm byte and at most 64 key bytes in a TLS certificate (D-017).
 
 ### 9.6 Registration, immunity, PoW
 
@@ -6241,7 +6241,7 @@ divergences. Classes:
 | D-014 | `btcli query` | no block flag | `rtao query <read> --block <n>` | addition | `rtao_cli::generated_commands::block_query_pins_real_storage_and_does_not_read_the_current_head_value` | Active source; hosted validation pending; no new filing |
 | D-015 | RpcSession | no client-side rate limit | With the rate-limit feature enabled, public presets pace requests through a shared token bucket; accepted request and result bytes are unchanged. | addition | `rtao_testkit::rpc::ratelimit_paces_public_presets`; `rtao_testkit::rpc::rate_bucket_prioritizes_submissions_and_drops_cancelled_queue_entries` | Active source; hosted validation pending; no new filing |
 | D-016 | `WeightScheduler / SetWeights` | n/a (no framework) | When commit-reveal is enabled, the public preflight check refuses CommitRevealWeightsVersion other than 4; the low-level intents are unchanged. Since D-086 the scheduler follows a changed tag only under runtime code known to reveal the version 4 payload and otherwise pauses commits without failing. | addition | `rtao_neuron::weights::tests::preflight_distinguishes_null_refusal_yuma_warning_and_upgrade_gates` | Active source; hosted validation pending; no new filing |
-| D-017 | `ServeAxonTls` | a certificate over 65 bytes is silently dropped on chain | rejected client-side after hex syntax validation | stricter | `rtao_intents::serving::tests::{certificate_length_counts_decoded_bytes_at_the_chain_boundary,tls_validation_orders_ip_then_hex_syntax_then_certificate_length}` | Source fixtures authored; current hosted run pending; no new filing |
+| D-017 | `ServeAxonTls` | v508 validates the decoded certificate length | applies the same 1–65 byte limit | kept | `rtao_intents::serving::tests::{certificate_length_counts_decoded_bytes_at_the_chain_boundary,tls_validation_checks_hex_syntax_then_ip_then_certificate_length}` | v508 shared serving policy |
 | D-018 | `Python advanced documentation on hotkey shielding` | the docs claim a hotkey-shield refusal that the code lacks | follows the code (no refusal) | kept | `rtao_tx::executor::tests::dynamic_shield_acquires_only_the_instance_hotkey_after_review` | Active source; hosted validation pending; no new filing |
 | D-019 | Metagraph.total_stake | alpha-tagged `Balance` | `StakeWeight` type; JSON unchanged | typed-only | `rtao_runtime::generated::semantic_model_fields_and_native_fixed_fraction_are_typed`; `rtao_metagraph::decode::stake_weight_accessors_preserve_alpha_tagged_total_stake_json` | Active source and independent review; hosted validation pending; no new filing |
 | D-020 | `execute_proxy_announced` | builds the inner intent against the signing wallet ([R] A1 §10 item 6) | same | kept | oracle vector | — |
@@ -6310,7 +6310,7 @@ pinning test or evidence:
 2. Gather reads are unpinned (D-002; M4-07).
 3. `Snapshot.constant` reads the head codec (D-007; M1-14).
 4. `attach_signature` ignores `transaction_version` (D-008; M5-01).
-5. A `ServeAxonTls` certificate over 65 bytes is silently dropped on chain (D-017; M3-03).
+5. The v508 SDK checks `ServeAxonTls` certificate length before submission (D-017; M3-03).
 6. The docs claim a hotkey-shield refusal the code lacks (D-018; M4-03).
 7. `Metagraph.total_stake` is declared `TaoBalance` while carrying stake weight (D-019, a question, §15.2 Q14; M1-16).
 8. Limit-price call arguments are declared `TaoBalance` although they carry a price (D-022; M1-03).

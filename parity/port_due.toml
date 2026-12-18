@@ -613,14 +613,6 @@ tag = "v508"
 symbols = ["bittensor.intents.leasing.RegisterLeasedNetwork", "bittensor.intents.leasing.RegisterLeasedNetwork.build", "bittensor.intents.leasing.RegisterLeasedNetwork.spend", "bittensor.intents.leasing.Spend", "bittensor.intents.leasing.TerminateLease", "bittensor.intents.leasing.TerminateLease.build", "bittensor.intents.leasing.UNBOUNDED", "bittensor.intents.leasing.calls"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/limit_orders.py"
-kind = "ported"
-from = "9a3d299c1f5938a89bf37e27162279c8e9222329"
-to = "41c6cf004fb0353365b93b199593f7f503933867"
-tag = "v508"
-symbols = ["bittensor.intents.limit_orders.ExecuteBatchedOrders", "bittensor.intents.limit_orders.ExecuteBatchedOrders.__post_init__", "bittensor.intents.limit_orders.ExecuteOrders", "bittensor.intents.limit_orders.ExecuteOrders.__post_init__", "bittensor.intents.limit_orders.evaluate_policy"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/multisig.py"
 kind = "ported"
 from = "70dd6b22c6ee4788fa96e628eb33eff586dcc22a"
@@ -651,14 +643,6 @@ from = "e62eddabebc67c5a857c1052789d42eea0740a0d"
 to = "5c8942baf45974c04afe3b475fd665fcc8f35952"
 tag = "v508"
 symbols = ["bittensor.intents.registration.Any", "bittensor.intents.registration.BurnedRegister", "bittensor.intents.registration.BurnedRegister.__post_init__", "bittensor.intents.registration.BurnedRegister.build", "bittensor.intents.registration.BurnedRegister.max_burn_tao", "bittensor.intents.registration.BurnedRegister.pin_limit", "bittensor.intents.registration.BurnedRegister.rate_tolerance", "bittensor.intents.registration.BurnedRegister.spend", "bittensor.intents.registration.BurnedRegister.summary", "bittensor.intents.registration.BurnedRegister.wraps", "bittensor.intents.registration.DEFAULT_RATE_TOLERANCE", "bittensor.intents.registration.Decimal", "bittensor.intents.registration.Money", "bittensor.intents.registration.Optional", "bittensor.intents.registration.RegisterSubnet", "bittensor.intents.registration.RegisterSubnet.build", "bittensor.intents.registration.RegisterSubnet.spend", "bittensor.intents.registration.RootRegister", "bittensor.intents.registration.RootRegister.affects_all_subnets", "bittensor.intents.registration.RootRegister.build", "bittensor.intents.registration.RootRegister.spend", "bittensor.intents.registration.Spend", "bittensor.intents.registration.StartCall", "bittensor.intents.registration.StartCall.build", "bittensor.intents.registration.SwapHotkey", "bittensor.intents.registration.SwapHotkey.build", "bittensor.intents.registration.SwapHotkey.spend", "bittensor.intents.registration.UNBOUNDED", "bittensor.intents.registration._check_rate_tolerance", "bittensor.intents.registration._limit_at_price", "bittensor.intents.registration._registration_limit_rao", "bittensor.intents.registration.cast", "bittensor.intents.registration.compose_staking_call", "bittensor.intents.registration.dataclass", "bittensor.intents.registration.field", "bittensor.intents.registration.has_burned_registration", "bittensor.intents.registration.needs_explicit_burn_limit", "bittensor.intents.registration.partial", "bittensor.intents.registration.replace", "bittensor.intents.registration.tao_amount"]
-
-[[file]]
-py = "sdk/python/bittensor/intents/serving.py"
-kind = "ported"
-from = "df6efb9d7c7ae962370056e6a01f0450e601c61c"
-to = "bb7dbf94cadcc09b22fcee866da44f0341e207a2"
-tag = "v508"
-symbols = ["bittensor.intents.serving.ResetAxon", "bittensor.intents.serving.ResetAxon.build", "bittensor.intents.serving.ServeAxon", "bittensor.intents.serving.ServeAxon.build", "bittensor.intents.serving.ServeAxonTls", "bittensor.intents.serving.ServeAxonTls.build", "bittensor.intents.serving.ServePrometheus", "bittensor.intents.serving.ServePrometheus.build", "bittensor.intents.serving.SetService", "bittensor.intents.serving.SetService.__post_init__", "bittensor.intents.serving.evaluate_policy", "bittensor.intents.serving.ipaddress", "bittensor.intents.serving.urlsplit"]
 
 [[file]]
 py = "sdk/python/bittensor/intents/staking.py"

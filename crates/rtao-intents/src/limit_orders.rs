@@ -548,10 +548,17 @@ fn signed_orders(orders: &[Value]) -> Result<Vec<Value>, IntentError> {
                 validation("each signed order must include order, signature, and partial_fill")
             })?;
         let order = canonical_order(&fields["order"])?;
-        let partial_fill = &fields["partial_fill"];
-        if !partial_fill.is_null() {
-            u64_of(partial_fill, "partial fill")?;
-        }
+        let partial_fill = match &fields["partial_fill"] {
+            Value::Null => None,
+            Value::String(amount) => Some(
+                amount
+                    .parse::<i128>()
+                    .ok()
+                    .and_then(|amount| u64::try_from(amount).ok())
+                    .ok_or_else(|| validation("partial fill must be a u64 integer"))?,
+            ),
+            amount => Some(u64_of(amount, "partial fill")?),
+        };
         let authorized = order.get("Authorized").is_some();
         authorized_count += usize::from(authorized);
         let authorization = &fields["signature"];
@@ -857,6 +864,52 @@ mod tests {
         assert_eq!(prepared.authorize().order, prepared.order);
         client.close().await;
         Ok(())
+    }
+
+    #[test]
+    fn signed_orders_normalize_exact_partial_fills() {
+        let runtime = runtime();
+        let mut order = json!({
+            "order": authorized_order(1, &full_terms()).unwrap(),
+            "signature": "AccountApproved",
+            "partial_fill": null,
+        });
+        for (input, expected) in [
+            (Value::Null, Value::Null),
+            (json!("+1"), json!(1)),
+            (json!("-0"), json!(0)),
+            (json!("9007199254740993"), json!(9_007_199_254_740_993u64)),
+            (
+                json!(9_007_199_254_740_993u64),
+                json!(9_007_199_254_740_993u64),
+            ),
+            (json!("18446744073709551615"), json!(u64::MAX)),
+        ] {
+            order["partial_fill"] = input;
+            let checked = signed_orders(std::slice::from_ref(&order)).unwrap();
+            assert_eq!(checked[0]["partial_fill"], expected);
+            let call = calls::execute_orders(vec![dyn_value(&checked[0]).unwrap()], true)
+                .compose(&runtime)
+                .unwrap();
+            if let Some(amount) = expected.as_u64() {
+                // Option::Some, the little-endian u64, then should_fail.
+                let mut suffix = vec![1];
+                suffix.extend(amount.to_le_bytes());
+                suffix.push(1);
+                assert!(call.as_bytes().ends_with(&suffix));
+            }
+        }
+        for invalid in [
+            json!("-1"),
+            json!("18446744073709551616"),
+            json!("1.0"),
+            json!(" 1"),
+            json!(1.0),
+            json!(false),
+        ] {
+            order["partial_fill"] = invalid;
+            assert!(signed_orders(std::slice::from_ref(&order)).is_err());
+        }
     }
 
     #[test]

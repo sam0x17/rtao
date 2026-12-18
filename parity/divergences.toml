@@ -916,18 +916,19 @@ upstream_report = "Existing implementation and named regression bodies were sour
 [[divergences]]
 id = "D-017"
 upstream_symbol = "ServeAxonTls"
-python_behavior = "a certificate over 65 bytes is silently dropped on chain"
-rtao_behavior = "rejected client-side with an explanation"
-rationale = "The authenticated chain certificate permits one algorithm byte and at most 64 key bytes. Refusing oversized certificates prevents a successful serving call from silently losing its TLS material. Admission follows hex decoding so syntax diagnostics keep their original precedence."
+python_behavior = "Finney v508 requires a decoded certificate of 1 through 65 bytes"
+rtao_behavior = "applies the same certificate length and validation order"
+rationale = "Both clients require one algorithm byte and at most 64 key bytes before submitting the call. Hex syntax is checked first, followed by the IP address and certificate length."
 status = "active"
-class = "stricter"
+class = "kept"
 milestone = "M8"
 pinning_tests = [
   "rtao_intents::serving::tests::certificate_length_counts_decoded_bytes_at_the_chain_boundary",
-  "rtao_intents::serving::tests::tls_validation_orders_ip_then_hex_syntax_then_certificate_length",
+  "rtao_intents::serving::tests::tls_validation_checks_hex_syntax_then_ip_then_certificate_length",
+  "rtao_intents::serving::tests::validation_happens_at_build_and_requires_a_certificate",
 ]
-upstream_link = "https://github.com/RaoFoundation/subtensor/blob/850f2755bb05a3851f948489f0ab27b0645cebce/sdk/python/bittensor"
-upstream_report = "Existing approved client-side admission difference; exact source fixtures are authored and current hosted execution is pending. No new filing."
+upstream_link = "https://github.com/RaoFoundation/subtensor/blob/2ef149c0960e9e5495af2833b35574cb4e69ee8a/sdk/bittensor-core/src/policy/transaction.rs"
+upstream_report = "The v508 shared serving policy adopted client-side certificate admission."
 
 [[divergences]]
 id = "D-018"
