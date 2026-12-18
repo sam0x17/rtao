@@ -708,12 +708,12 @@ notes = "v482 source mapping 2026-10-22: Announcement sample sends cleartext V2 
 
 [[file]]
 py = "sdk/bittensor-core/tests/e2e_support/mod.rs"
-rs = ["guarded by `core-surface` and `staged --check` (§1.6, §1.9)"]
+rs = ["crates/rtao-testkit/src/localnet.rs", "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"]
 kind = "n/a"
-synced_blob = "e775b3164ecaeeb1d909bc190ad38d757b0bfc07"
-synced_tag = "v499"
+synced_blob = "f41da1c19766910ef31f9e26497c3bc75bc2ccee"
+synced_tag = "v508"
 milestone = "M0"
-notes = "v482 source mapping 2026-10-22: Announcement sample wraps announce_coldkey_swap_v2(new_coldkey); legacy hash announcement remains raw-only. Sample source mapping does not assert live e2e execution or upgrade the separately pinned core dependency. Consumers: xtask/src/core_surface.rs; xtask/src/staged.rs; parity/e2e_map.toml. Exact source/output identities are in parity/v482-sources.json; independent semantic review of the inherited production port remains OPEN. No runtime, oracle or milestone acceptance is established. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
+notes = "v482 source mapping 2026-10-22: Announcement sample wraps announce_coldkey_swap_v2(new_coldkey); legacy hash announcement remains raw-only. Sample source mapping does not assert live e2e execution or upgrade the separately pinned core dependency. Consumers: xtask/src/core_surface.rs; xtask/src/staged.rs; parity/e2e_map.toml. Exact source/output identities are in parity/v482-sources.json; independent semantic review of the inherited production port remains OPEN. No runtime, oracle or milestone acceptance is established. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v508 review: the SDK localnet client still requires a loopback WebSocket and now also verifies that localhost resolves exclusively to loopback addresses before connecting. Upstream coldkey swap fixture bookkeeping remains part of the pinned oracle harness. The SDK test covers endpoint validation without running the upstream localnet scenarios."
 
 [[file]]
 py = "sdk/python/bittensor/__init__.py"

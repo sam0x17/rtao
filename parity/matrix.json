@@ -9811,9 +9811,10 @@
         "python": "sdk/bittensor-core/tests/e2e_support/mod.rs",
         "rtao": "reconciled",
         "rust": [
+          "crates/rtao-testkit/src/localnet.rs",
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "e775b3164ecaeeb1d909bc190ad38d757b0bfc07"
+        "synced_blob": "f41da1c19766910ef31f9e26497c3bc75bc2ccee"
       },
       {
         "kind": "ported",

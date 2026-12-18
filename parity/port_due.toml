@@ -221,14 +221,6 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/tests/e2e_support/mod.rs"
-kind = "n/a"
-from = "e775b3164ecaeeb1d909bc190ad38d757b0bfc07"
-to = "f41da1c19766910ef31f9e26497c3bc75bc2ccee"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/python/bittensor/__init__.py"
 kind = "ported"
 from = "75159386404e4355b05f1499a1db0c52a65b3d58"
