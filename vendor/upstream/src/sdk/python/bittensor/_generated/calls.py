@@ -26,6 +26,7 @@ BoundedVec = Any
 CommitmentInfo = Any
 ConsensusMode = Any
 DerivedDescriptor = Any
+Descriptor = Any
 Determinism = Any
 EpochConsensus = Any
 EquivocationProof = Any
@@ -34,6 +35,9 @@ FixedU128 = Any
 GammaBalance = Any
 H160 = Any
 H256 = Any
+KeyCommitment = Any
+LendingParams = Any
+LongParams = Any
 MechId = Any
 MultiAddress = Any
 NetUid = Any
@@ -42,13 +46,21 @@ PerU16 = Any
 Percent = Any
 Permill = Any
 PositionId = Any
+PqAuthorityId = Any
+PqScheme = Any
 PrecompileEnum = Any
 ProxyType = Any
 PulsesPayload = Any
+RecoveryTarget = Any
 RecycleOrBurnEnum = Any
 RegistrationDescriptor = Any
 RuntimeCall = Any
+SeedStatement = Any
+ShortKind = Any
+ShortParams = Any
+Slot = Any
 TaoBalance = Any
+TaoRemovalMode = Any
 TickIndex = Any
 Timepoint = Any
 TransactionV3 = Any
@@ -226,18 +238,23 @@ class SubtensorModule:
 
     @staticmethod
     def announce_coldkey_swap(new_coldkey_hash: 'H256') -> Call:
-        'Announces a coldkey swap using the BlakeTwo256 hash of the new coldkey.  Legacy commitment path: keeps the destination secret until `swap_coldkey_announced` reveals it. Does **not** validate or reserve the destination (that requires cleartext — use [`Self::announce_coldkey_swap_v2`]). Prefer V2 for merges into already-used destinations and for pre-fee admission checks.  It can be reannounced after a delay of `ColdkeySwapReannouncementDelay` following the first valid execution block of the original announcement.  The dispatch origin of this call must be the original coldkey that made the announcement.  * `new_coldkey_hash`: BlakeTwo256 hash of the destination coldkey.  The `ColdkeySwapAnnounced` event is emitted on successful announcement.'
+        'Announced coldkey swaps are closed to new announcements.  # Note This function is deprecated; please migrate to `swap_coldkey`. Announcements made before it closed can still be executed, disputed or cleared.'
         return Call('SubtensorModule', 'announce_coldkey_swap', {'new_coldkey_hash': new_coldkey_hash})
 
     @staticmethod
     def announce_coldkey_swap_v2(new_coldkey: 'AccountId32') -> Call:
-        'Announces a coldkey swap with the cleartext destination account.  Validates the destination (and combined swap work) before charging the announcement fee, then exclusively reserves that account for the delay so a third party cannot register it as a hotkey. The on-chain announcement stores a BlakeTwo256 commitment to the destination and its policy-import eligibility at announcement time. Every call creates or renews that reservation, so every call pays the key-swap cost, including reannouncements.  Prefer this over [`Self::announce_coldkey_swap`] when merging into an already-used coldkey or when pre-fee refusal of bad destinations matters.  * `new_coldkey`: Destination coldkey (validated before any fee).'
+        'Announced coldkey swaps are closed to new announcements.  # Note This function is deprecated; please migrate to `swap_coldkey`. Announcements made before it closed can still be executed, disputed or cleared.'
         return Call('SubtensorModule', 'announce_coldkey_swap_v2', {'new_coldkey': new_coldkey})
 
     @staticmethod
     def associate_evm_key(netuid: 'NetUid', evm_key: 'H160', block_number: 'u64', signature: 'Any') -> Call:
         'Attempts to associate a hotkey with an EVM key.  The signature will be checked to see if the recovered public key matches the `evm_key` provided.  The EVM key is expected to sign the message according to this formula to produce the signature: ```text keccak_256(hotkey ++ keccak_256(block_number)) ```  # Arguments * `origin`: The origin of the transaction, which must be signed by the `hotkey`. * `netuid`: The netuid that the `hotkey` belongs to. * `evm_key`: The EVM key to associate with the `hotkey`. * `block_number`: The block number used in the `signature`. * `signature`: A signed message by the `evm_key` containing the `hotkey` and the hashed `block_number`.  # Errors * `BadOrigin`: The transaction is not signed. * `SubnetNotExists`: The subnet identified by `netuid` does not exist. * `NonAssociatedColdKey`: The hotkey is not associated with a coldkey. * `HotKeyNotRegisteredInSubNet`: The hotkey is not registered on the subnet identified by `netuid`. * `EvmKeyAssociateRateLimitExceeded`: The association rate limit has not elapsed since the last association. * `InvalidIdentity`: The public key cannot be recovered from the signature. * `UnableToRecoverPublicKey`: The recovered public key cannot be parsed. * `InvalidRecoveredPublicKey`: The EVM key recovered from the signature does not match the given `evm_key`. * `EvmKeyAssociationLimitExceeded`: The EVM key is already associated with the maximum number of UIDs.  # Events May emit a `EvmKeyAssociated` event on success'
         return Call('SubtensorModule', 'associate_evm_key', {'netuid': netuid, 'evm_key': evm_key, 'block_number': block_number, 'signature': signature})
+
+    @staticmethod
+    def associate_pq_evm_key(netuid: 'NetUid', hotkey: 'AccountId32', evm_key: 'H160') -> Call:
+        "Associate a migrated H160 with its registered validator hotkey. The hotkey and the H160's mapped account must approve a two-of-two multisig. A shared hotkey and mapped account may sign directly."
+        return Call('SubtensorModule', 'associate_pq_evm_key', {'netuid': netuid, 'hotkey': hotkey, 'evm_key': evm_key})
 
     @staticmethod
     def batch_commit_weights(netuids: 'Any', commit_hashes: 'Any') -> Call:
@@ -461,7 +478,7 @@ class SubtensorModule:
 
     @staticmethod
     def reset_coldkey_swap_keep_locked(coldkey: 'AccountId32') -> Call:
-        'Reset a coldkey swap while retaining its recovery lock.  Clears the announcement and active dispute. The coldkey may announce again, dispute, execute the new swap, or submit an encrypted transaction, but cannot clear the announcement to unlock itself or make unrelated calls. Uses the existing dispute entry with block zero.  The dispatch origin of this call must be root.  * `coldkey`: The coldkey to reset the swap for while keeping it locked.'
+        'Reset a coldkey swap while retaining its recovery lock.  Clears the announcement and active dispute. New announcements are closed, so the coldkey can only submit encrypted transactions and remove its own proxy announcements until a full reset. Uses the existing dispute entry with block zero.  The dispatch origin of this call must be root.  * `coldkey`: The coldkey to reset the swap for while keeping it locked.'
         return Call('SubtensorModule', 'reset_coldkey_swap_keep_locked', {'coldkey': coldkey})
 
     @staticmethod
@@ -491,7 +508,7 @@ class SubtensorModule:
 
     @staticmethod
     def schedule_swap_coldkey(new_coldkey: 'AccountId32') -> Call:
-        'Schedules a coldkey swap operation to be executed at a future block.  # Note This function is deprecated; please migrate to `announce_coldkey_swap` / `coldkey_swap`.'
+        'Schedules a coldkey swap operation to be executed at a future block.  # Note This function is deprecated; please migrate to `swap_coldkey`.'
         return Call('SubtensorModule', 'schedule_swap_coldkey', {'new_coldkey': new_coldkey})
 
     @staticmethod
@@ -566,7 +583,7 @@ class SubtensorModule:
 
     @staticmethod
     def set_pending_childkey_cooldown(cooldown: 'u64') -> Call:
-        'Sets the pending childkey cooldown (in blocks). Root only.'
+        'Sets the pending childkey cooldown ceiling (in blocks). Root only.  Scheduling delay is `min(cooldown, subnet tempo)`. Values at or above tempo (including the default 7_200) yield a one-tempo activation delay; smaller values shorten it (0 disables the delay, used in tests).'
         return Call('SubtensorModule', 'set_pending_childkey_cooldown', {'cooldown': cooldown})
 
     @staticmethod
@@ -655,9 +672,9 @@ class SubtensorModule:
         return Call('SubtensorModule', 'swap_basket_many', {'hotkey': hotkey, 'legs': legs})
 
     @staticmethod
-    def swap_coldkey(old_coldkey: 'AccountId32', new_coldkey: 'AccountId32', swap_cost: 'TaoBalance') -> Call:
-        "Performs an arbitrary coldkey swap for any coldkey.  Only callable by root as it doesn't require an announcement and can be used to swap any coldkey."
-        return Call('SubtensorModule', 'swap_coldkey', {'old_coldkey': old_coldkey, 'new_coldkey': new_coldkey, 'swap_cost': swap_cost})
+    def swap_coldkey(destination_coldkey: 'AccountId32') -> Call:
+        "Swaps the signing coldkey to `destination_coldkey` after charging the key swap cost.  The required field name differs from the former Root-only call so legacy named arguments fail to encode instead of changing which coldkey is swapped.  Moves the coldkey's balance, stake, locks, subnets and hotkeys in one call.  The `ColdkeySwapped` event is emitted on successful swap."
+        return Call('SubtensorModule', 'swap_coldkey', {'destination_coldkey': destination_coldkey})
 
     @staticmethod
     def swap_coldkey_announced(new_coldkey: 'AccountId32') -> Call:
@@ -1057,9 +1074,44 @@ class AdminUtils:
     """Call builders for the AdminUtils pallet."""
 
     @staticmethod
+    def activate_pq_consensus(aura_from_slot: 'Slot', grandpa_change_delay: 'u32', expected_authorities: 'BoundedVec') -> Call:
+        'Schedule the staged PQ authority set for delayed Aura and GRANDPA enactment, verifying an exact match against `expected_authorities` so neither a missing registration nor a leftover registration from an earlier rotation can slip in.'
+        return Call('AdminUtils', 'activate_pq_consensus', {'aura_from_slot': aura_from_slot, 'grandpa_change_delay': grandpa_change_delay, 'expected_authorities': expected_authorities})
+
+    @staticmethod
+    def cancel_pq_consensus_activation() -> Call:
+        'Cancel a pending non-forced PQ activation before Aura enacts or GRANDPA signals.'
+        return Call('AdminUtils', 'cancel_pq_consensus_activation', {})
+
+    @staticmethod
+    def clear_pq_authority_registrations() -> Call:
+        'Clear all staged PQ authority registrations without touching live authorities or accounts.'
+        return Call('AdminUtils', 'clear_pq_authority_registrations', {})
+
+    @staticmethod
+    def force_activate_pq_consensus(aura_from_slot: 'Slot', grandpa_change_delay: 'u32', median_last_finalized: 'u32', expected_authorities: 'BoundedVec') -> Call:
+        'Schedule a forced PQ GRANDPA recovery alongside a coordinated Aura authority update, verifying an exact match against `expected_authorities`.'
+        return Call('AdminUtils', 'force_activate_pq_consensus', {'aura_from_slot': aura_from_slot, 'grandpa_change_delay': grandpa_change_delay, 'median_last_finalized': median_last_finalized, 'expected_authorities': expected_authorities})
+
+    @staticmethod
+    def register_pq_authority(account: 'AccountId32', aura: 'PqAuthorityId', aura_pop: 'BoundedVec', grandpa: 'PqAuthorityId', grandpa_pop: 'BoundedVec') -> Call:
+        'Stage a PQ authority pair and its economic account after real PoP checks.'
+        return Call('AdminUtils', 'register_pq_authority', {'account': account, 'aura': aura, 'aura_pop': aura_pop, 'grandpa': grandpa, 'grandpa_pop': grandpa_pop})
+
+    @staticmethod
+    def remove_pq_authority(aura: 'PqAuthorityId') -> Call:
+        'Remove a single staged PQ authority registration by Aura key without touching live accounts.'
+        return Call('AdminUtils', 'remove_pq_authority', {'aura': aura})
+
+    @staticmethod
     def schedule_grandpa_change(next_authorities: 'Any', in_blocks: 'u32', forced: 'Any') -> Call:
         'A public interface for `pallet_grandpa::Pallet::schedule_grandpa_change`.  Schedule a change in the authorities.  The change is applied at the end of the current block, so `in_blocks` must be 0. This keeps the authority set and its set ID consistent in every persisted block state.  If the `forced` parameter is defined, this indicates that the current set has been synchronously determined to be offline. The given block number indicates the median last finalized block number and it should be used as the canon block when starting the new grandpa voter.  No change should be signaled while any change is pending. Returns an error if a change is already pending.'
         return Call('AdminUtils', 'schedule_grandpa_change', {'next_authorities': next_authorities, 'in_blocks': in_blocks, 'forced': forced})
+
+    @staticmethod
+    def schedule_legacy_grandpa_change(next_authorities: 'Any', in_blocks: 'u32', forced: 'Any') -> Call:
+        'Execute a GRANDPA rotation encoded with the original Ed25519 authority list.'
+        return Call('AdminUtils', 'schedule_legacy_grandpa_change', {'next_authorities': next_authorities, 'in_blocks': in_blocks, 'forced': forced})
 
     @staticmethod
     def sudo_set_activity_cutoff(netuid: 'NetUid', activity_cutoff: 'u16') -> Call:
@@ -1462,6 +1514,11 @@ class AdminUtils:
         return Call('AdminUtils', 'sudo_set_owner_immune_neuron_limit', {'netuid': netuid, 'immune_neurons': immune_neurons})
 
     @staticmethod
+    def sudo_set_pool_liquidity_tax_bps(bps: 'u16') -> Call:
+        "Sets the annual pool liquidity tax in basis points (default 0 = off). Applied each block to every non-root subnet's TAO and alpha reserves at a matched fraction so the pool price does not change. Root only. `bps` must be at most 5_000."
+        return Call('AdminUtils', 'sudo_set_pool_liquidity_tax_bps', {'bps': bps})
+
+    @staticmethod
     def sudo_set_rao_recycled(netuid: 'NetUid', rao_recycled: 'TaoBalance') -> Call:
         'The extrinsic sets the recycled RAO for a subnet. It is only callable by the root account. The extrinsic will call the Subtensor pallet to set the recycled RAO.'
         return Call('AdminUtils', 'sudo_set_rao_recycled', {'netuid': netuid, 'rao_recycled': rao_recycled})
@@ -1490,6 +1547,11 @@ class AdminUtils:
     def sudo_set_stake_threshold(min_stake: 'u64') -> Call:
         'The extrinsic sets the weights min stake. It is only callable by the root account. The extrinsic will call the Subtensor pallet to set the weights min stake.'
         return Call('AdminUtils', 'sudo_set_stake_threshold', {'min_stake': min_stake})
+
+    @staticmethod
+    def sudo_set_staker_yield_half_life_blocks(blocks: 'u64') -> Call:
+        'Sets the exact EMA half-life (blocks) of the measured alpha-staker yield used by lending shorts (`a = 1 − 2^(−tempo/H)`). Default 50_400 = 7 days. Must be at least 1.'
+        return Call('AdminUtils', 'sudo_set_staker_yield_half_life_blocks', {'blocks': blocks})
 
     @staticmethod
     def sudo_set_start_call_delay(delay: 'u64') -> Call:
@@ -1562,6 +1624,11 @@ class AdminUtils:
         return Call('AdminUtils', 'sudo_set_tao_flow_smoothing_factor', {'smoothing_factor': smoothing_factor})
 
     @staticmethod
+    def sudo_set_tao_removal_mode(mode: 'TaoRemovalMode') -> Call:
+        'Sets the global TAO removal mode for every recycle_or_burn site (fees, dust, swaps, lending custody, pool-tax TAO, root registration, leftover emission). - `Burn` (default): Balances issuance falls; Subtensor `TotalIssuance` does not. - `Recycle`: both fall (legacy re-mintable behaviour). Root only.'
+        return Call('AdminUtils', 'sudo_set_tao_removal_mode', {'mode': mode})
+
+    @staticmethod
     def sudo_set_tao_usd_price_oracle(oracle: 'Any') -> Call:
         'Sets the account that feeds the TAO/USD price; `None` removes it. The stored price is cleared, so the next feed is accepted as it is. Root-only.'
         return Call('AdminUtils', 'sudo_set_tao_usd_price_oracle', {'oracle': oracle})
@@ -1630,6 +1697,11 @@ class AdminUtils:
     def swap_authorities(new_authorities: 'BoundedVec') -> Call:
         'The extrinsic sets the new authorities for Aura consensus. It is only callable by the root account. The extrinsic will call the Aura pallet to change the authorities.'
         return Call('AdminUtils', 'swap_authorities', {'new_authorities': new_authorities})
+
+    @staticmethod
+    def swap_legacy_authorities(new_authorities: 'BoundedVec') -> Call:
+        'Execute an Aura rotation encoded before tagged consensus keys were introduced.'
+        return Call('AdminUtils', 'swap_legacy_authorities', {'new_authorities': new_authorities})
 
 
 class SafeMode:
@@ -1998,3 +2070,168 @@ class HashedAccounts:
     def register_derived_sponsored(descriptor: 'DerivedDescriptor', deposit_payer: 'AccountId32') -> Call:
         "Register through the derived account's own authority while an explicitly consenting outer signer pays the permanent deposit."
         return Call('HashedAccounts', 'register_derived_sponsored', {'descriptor': descriptor, 'deposit_payer': deposit_payer})
+
+
+class PqKeys:
+    """Call builders for the PqKeys pallet."""
+
+    @staticmethod
+    def bind_h160_with_commitment(address: 'H160', commitment: 'KeyCommitment', eth_signature: 'Any') -> Call:
+        return Call('PqKeys', 'bind_h160_with_commitment', {'address': address, 'commitment': commitment, 'eth_signature': eth_signature})
+
+    @staticmethod
+    def bind_h160_with_ec_signature(address: 'H160', scheme: 'PqScheme', pq_public: 'BoundedVec', eth_signature: 'Any', pq_signature: 'BoundedVec') -> Call:
+        'Authorize an H160 using its Ethereum ECDSA key and the new ML-DSA key. Both signatures are checked in unsigned validation and again in dispatch.'
+        return Call('PqKeys', 'bind_h160_with_ec_signature', {'address': address, 'scheme': scheme, 'pq_public': pq_public, 'eth_signature': eth_signature, 'pq_signature': pq_signature})
+
+    @staticmethod
+    def bind_sudo_pq_key(scheme: 'PqScheme', pq_public: 'BoundedVec', pq_signature: 'BoundedVec') -> Call:
+        'Root-only binding of a PQ key (`MlDsa44`, `MlDsa65`, or `SlhDsaShake128s`) to the active `Sudo::Key` account, requiring a PQ possession signature.'
+        return Call('PqKeys', 'bind_sudo_pq_key', {'scheme': scheme, 'pq_public': pq_public, 'pq_signature': pq_signature})
+
+    @staticmethod
+    def bind_with_commitment(commitment: 'KeyCommitment') -> Call:
+        'Bind to an algorithm-tagged commitment before the EC freeze. The signed origin authorizes this account; no separate key-possession proof is required.'
+        return Call('PqKeys', 'bind_with_commitment', {'commitment': commitment})
+
+    @staticmethod
+    def bind_with_ec_signature(scheme: 'PqScheme', pq_public: 'BoundedVec', pq_signature: 'BoundedVec') -> Call:
+        'Pre-freeze opt-in PQ key binding for custody and derived keys; unavailable after a freeze.'
+        return Call('PqKeys', 'bind_with_ec_signature', {'scheme': scheme, 'pq_public': pq_public, 'pq_signature': pq_signature})
+
+    @staticmethod
+    def evm_call(source: 'H160', target: 'H160', input: 'Any', value: 'U256', gas_limit: 'u64', max_fee_per_gas: 'U256', max_priority_fee_per_gas: 'Any', access_list: 'Any') -> Call:
+        'Execute as the bound H160. The outer PQ signature, nonce and ordinary transaction fees are checked by Executive; EVM gas is charged by the runner.'
+        return Call('PqKeys', 'evm_call', {'source': source, 'target': target, 'input': input, 'value': value, 'gas_limit': gas_limit, 'max_fee_per_gas': max_fee_per_gas, 'max_priority_fee_per_gas': max_priority_fee_per_gas, 'access_list': access_list})
+
+    @staticmethod
+    def evm_create(source: 'H160', init: 'Any', value: 'U256', gas_limit: 'u64', max_fee_per_gas: 'U256', max_priority_fee_per_gas: 'Any', access_list: 'Any') -> Call:
+        'Deploy a contract via CREATE as the bound H160. The outer PQ signature, nonce and ordinary transaction fees are checked by Executive; EVM gas is charged by the runner.'
+        return Call('PqKeys', 'evm_create', {'source': source, 'init': init, 'value': value, 'gas_limit': gas_limit, 'max_fee_per_gas': max_fee_per_gas, 'max_priority_fee_per_gas': max_priority_fee_per_gas, 'access_list': access_list})
+
+    @staticmethod
+    def evm_create2(source: 'H160', init: 'Any', salt: 'H256', value: 'U256', gas_limit: 'u64', max_fee_per_gas: 'U256', max_priority_fee_per_gas: 'Any', access_list: 'Any') -> Call:
+        'Deploy a contract via CREATE2 as the bound H160. The outer PQ signature, nonce and ordinary transaction fees are checked by Executive; EVM gas is charged by the runner.'
+        return Call('PqKeys', 'evm_create2', {'source': source, 'init': init, 'salt': salt, 'value': value, 'gas_limit': gas_limit, 'max_fee_per_gas': max_fee_per_gas, 'max_priority_fee_per_gas': max_priority_fee_per_gas, 'access_list': access_list})
+
+    @staticmethod
+    def governance_recover(target: 'RecoveryTarget', scheme: 'PqScheme', pq_public: 'BoundedVec') -> Call:
+        'Root-only emergency recovery that binds or replaces a PQ key without an owner proof.  Supports accounts that lost their seed after an EC freeze, Safes / EVM smart contracts (preserving non-EIP-7702 contract bytecode while clearing any EIP-7702 delegation), and `EvmAliases` / `HashedAccounts` accounts. Available regardless of `EcFrozen`.'
+        return Call('PqKeys', 'governance_recover', {'target': target, 'scheme': scheme, 'pq_public': pq_public})
+
+    @staticmethod
+    def migrate_h160_with_commitment(address: 'H160', commitment: 'KeyCommitment', proof: 'BoundedVec') -> Call:
+        return Call('PqKeys', 'migrate_h160_with_commitment', {'address': address, 'commitment': commitment, 'proof': proof})
+
+    @staticmethod
+    def migrate_h160_with_proof(address: 'H160', descriptor: 'Descriptor', proof: 'BoundedVec') -> Call:
+        'Self-authorizing EVM seed proof; active only during `EcFrozen`. Migrates the existing Ethereum H160 and its mapped account in place to a `HashedAccounts` V1 rotating Sr25519 or Ed25519 wallet.'
+        return Call('PqKeys', 'migrate_h160_with_proof', {'address': address, 'descriptor': descriptor, 'proof': proof})
+
+    @staticmethod
+    def migrate_with_commitment(address: 'AccountId32', commitment: 'KeyCommitment', proof: 'BoundedVec') -> Call:
+        'Commit to any supported target through the mini-secret proof. Legacy calls are retained.'
+        return Call('PqKeys', 'migrate_with_commitment', {'address': address, 'commitment': commitment, 'proof': proof})
+
+    @staticmethod
+    def migrate_with_proof(address: 'AccountId32', descriptor: 'Descriptor', proof: 'BoundedVec') -> Call:
+        'Self-authorizing mini-secret / SURI ownership proof; active only during `EcFrozen`. Migrates the existing permanent `AccountId` in place to a `HashedAccounts` V1 rotating Sr25519 or Ed25519 wallet. Pays no fee; `MaxMigrationsPerBlock` limits spam.'
+        return Call('PqKeys', 'migrate_with_proof', {'address': address, 'descriptor': descriptor, 'proof': proof})
+
+    @staticmethod
+    def migrate_with_seed_commitment(address: 'AccountId32', statement: 'SeedStatement', commitment: 'KeyCommitment', proof: 'BoundedVec') -> Call:
+        return Call('PqKeys', 'migrate_with_seed_commitment', {'address': address, 'statement': statement, 'commitment': commitment, 'proof': proof})
+
+    @staticmethod
+    def migrate_with_seed_proof(address: 'AccountId32', statement: 'SeedStatement', descriptor: 'Descriptor', proof: 'BoundedVec') -> Call:
+        'Self-authorizing Ledger seed proof; active only during `EcFrozen`. Migrates the existing permanent `AccountId` in place to a `HashedAccounts` V1 rotating Sr25519 or Ed25519 wallet.'
+        return Call('PqKeys', 'migrate_with_seed_proof', {'address': address, 'statement': statement, 'descriptor': descriptor, 'proof': proof})
+
+    @staticmethod
+    def set_ec_frozen(frozen: 'bool') -> Call:
+        'Enable or disable classical-key account authentication and EC-signed binding. Existing proof-based migrations remain available in either state.'
+        return Call('PqKeys', 'set_ec_frozen', {'frozen': frozen})
+
+
+class Lending:
+    """Call builders for the Lending pallet."""
+
+    @staticmethod
+    def close_buy_long(netuid: 'NetUid') -> Call:
+        "Closes the caller's buying long: sells locked alpha to put the lifted TAO back into the pool and returns the rest to the caller's stake. No TAO is taken from the caller's free balance."
+        return Call('Lending', 'close_buy_long', {'netuid': netuid})
+
+    @staticmethod
+    def close_long(netuid: 'NetUid') -> Call:
+        "Closes the caller's whole long on `netuid`: settles the accrued interest from the collateral, takes the lifted TAO from the caller, puts it and the lifted alpha back into the pool and returns what is left of the collateral to the caller's stake."
+        return Call('Lending', 'close_long', {'netuid': netuid})
+
+    @staticmethod
+    def close_short(netuid: 'NetUid', max_tao_in: 'u64') -> Call:
+        "Closes the caller's whole short on `netuid`: settles the accrued interest, buys the minted alpha back for at most `max_tao_in`, burns it and refunds the rest of the custody."
+        return Call('Lending', 'close_short', {'netuid': netuid, 'max_tao_in': max_tao_in})
+
+    @staticmethod
+    def open_buy_long(netuid: 'NetUid', lifted_tao: 'u64', collateral_alpha: 'u64', hotkey: 'AccountId32', min_alpha_out: 'u64') -> Call:
+        "Opens a buying long: locks `collateral_alpha` of the caller's stake, lifts `lifted_tao` out of the pool and spends it buying alpha. The bought alpha is locked with the collateral. The caller does not receive the TAO. Refused if the buy returns less than `min_alpha_out`."
+        return Call('Lending', 'open_buy_long', {'netuid': netuid, 'lifted_tao': lifted_tao, 'collateral_alpha': collateral_alpha, 'hotkey': hotkey, 'min_alpha_out': min_alpha_out})
+
+    @staticmethod
+    def open_long(netuid: 'NetUid', lifted_tao: 'u64', collateral_alpha: 'u64', hotkey: 'AccountId32') -> Call:
+        "Opens a long on `netuid`: locks `collateral_alpha` of the caller's stake on `hotkey`, lifts `lifted_tao` and the matching alpha out of the pool and pays the TAO to the caller. The collateral is fixed here: it is never topped up."
+        return Call('Lending', 'open_long', {'netuid': netuid, 'lifted_tao': lifted_tao, 'collateral_alpha': collateral_alpha, 'hotkey': hotkey})
+
+    @staticmethod
+    def open_short(netuid: 'NetUid', q: 'u64', collateral: 'u64', min_tao_out: 'u64') -> Call:
+        "Opens a short on `netuid`: mints `q` alpha, sells it into the pool for at least `min_tao_out` and locks the proceeds with `collateral` in the position's custody."
+        return Call('Lending', 'open_short', {'netuid': netuid, 'q': q, 'collateral': collateral, 'min_tao_out': min_tao_out})
+
+    @staticmethod
+    def open_short_with_root_stake(netuid: 'NetUid', q: 'u64', collateral: 'u64', min_tao_out: 'u64', hotkey: 'AccountId32') -> Call:
+        "Opens a short on `netuid` as `open_short` does, with `collateral` locked out of the caller's root stake on `hotkey` instead of paid from its free balance. The stake stays staked and keeps earning root dividends; only `collateral` of it is locked. Custody holds the proceeds (and a lift-funded short's lifted TAO) alone."
+        return Call('Lending', 'open_short_with_root_stake', {'netuid': netuid, 'q': q, 'collateral': collateral, 'min_tao_out': min_tao_out, 'hotkey': hotkey})
+
+    @staticmethod
+    def set_is_buy_longing_enabled(enabled: 'bool') -> Call:
+        'Turns buying longs on or off. Open buying longs keep closing, paying interest, defaulting, expiring and settling at dissolution while it is off.'
+        return Call('Lending', 'set_is_buy_longing_enabled', {'enabled': enabled})
+
+    @staticmethod
+    def set_is_longing_enabled(enabled: 'bool') -> Call:
+        'Turns longing on or off: the one switch of `open_long`. Open longs keep closing, paying interest, defaulting, expiring and settling at dissolution while it is off.'
+        return Call('Lending', 'set_is_longing_enabled', {'enabled': enabled})
+
+    @staticmethod
+    def set_is_shorting_enabled(enabled: 'bool') -> Call:
+        'Turns shorting on or off: the one switch of `open_short`. Open shorts keep closing, paying interest, defaulting, expiring and settling at dissolution while it is off.'
+        return Call('Lending', 'set_is_shorting_enabled', {'enabled': enabled})
+
+    @staticmethod
+    def set_lending_params(params: 'LendingParams') -> Call:
+        'Replaces `LendingParams` at once.'
+        return Call('Lending', 'set_lending_params', {'params': params})
+
+    @staticmethod
+    def set_long_params(params: 'LongParams') -> Call:
+        'Replaces `LongParams` at once.'
+        return Call('Lending', 'set_long_params', {'params': params})
+
+    @staticmethod
+    def set_long_yield_per_root_proportion(multiplier: 'u32') -> Call:
+        'Sets the long-side multiplier on root proportion for the long staker yield: `y_long = multiplier × root_proportion`. Default 2.'
+        return Call('Lending', 'set_long_yield_per_root_proportion', {'multiplier': multiplier})
+
+    @staticmethod
+    def set_short_funding(kind: 'ShortKind') -> Call:
+        'Sets how new shorts are funded: lifted out of the pool or minted. Open shorts keep the kind they opened with.'
+        return Call('Lending', 'set_short_funding', {'kind': kind})
+
+    @staticmethod
+    def set_short_params(params: 'ShortParams') -> Call:
+        'Replaces `ShortParams` at once.'
+        return Call('Lending', 'set_short_params', {'params': params})
+
+    @staticmethod
+    def set_short_yield_per_root_proportion(multiplier: 'u32') -> Call:
+        'Sets the short-side multiplier on root proportion for the short staker yield: `y_short = multiplier × root_proportion`. Default 2.'
+        return Call('Lending', 'set_short_yield_per_root_proportion', {'multiplier': multiplier})

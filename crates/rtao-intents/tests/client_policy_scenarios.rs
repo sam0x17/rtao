@@ -499,7 +499,7 @@ async fn client_spend_cap_refuses_all_three_unbounded_value_movers() -> Result<(
         ),
         (
             burned,
-            calls::burned_register(NetUid(1), HOT).compose(&runtime)?,
+            calls::register_limit(NetUid(1), HOT, 1_050_000_000).compose(&runtime)?,
             "burned_register",
         ),
     ] {

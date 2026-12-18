@@ -762,8 +762,16 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
                 "multisig_cancel" => "Some(&self.timepoint)",
                 _ => "self.timepoint.as_ref()",
             };
+            let call = if field_types
+                .get("call")
+                .is_some_and(|ty| ty.starts_with("Option<"))
+            {
+                "self.call.as_ref()"
+            } else {
+                "Some(&self.call)"
+            };
             format!(
-                "crate::multisig::intent_json({:?},self,&self.other_signatories,&self.call,{timepoint})",
+                "crate::multisig::intent_json({:?},self,&self.other_signatories,{call},{timepoint})",
                 spec.name
             )
         } else {

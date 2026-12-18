@@ -1,45 +1,53 @@
 {
+  "deposit_guard": {
+    "format": 1,
+    "provenance": {
+      "blob": "4a4787a3dfcbec988e0fbd1975b0e4054ad0dc1d",
+      "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+      "path": "runtime/src/hashed_extrinsic.rs",
+      "tag": "v508"
+    },
+    "values": {
+      "first": "HashedAccounts.check_registration_deposit",
+      "layers": 1,
+      "returned_call": 1,
+      "wrapper": "Utility.batch_all"
+    }
+  },
   "format": 1,
   "provenance": {
-    "blob": "ca9875b0ee1bbbd8d7bb4600f8a45625d7722f1b",
-    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+    "blob": "fbdc1e81f3c9764aa8eb1e2d535f776d23d3c31e",
+    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
     "path": "runtime/src/fee_filters.rs",
-    "tag": "v499"
+    "tag": "v508"
   },
   "python_mirror": {
     "provenance": {
-      "blob": "63ba35b88b039dfe547b29f30561c90dec09967d",
-      "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+      "blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9",
+      "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
       "path": "sdk/python/bittensor/fee_filters.py",
-      "tag": "v499"
+      "tag": "v508"
     },
     "source": {
-      "end_line": 32,
-      "line": 12,
+      "derived": {
+        "blob": "479c47b648769005140cbc9a5429f574071ff4fb",
+        "path": "sdk/bittensor-core/src/policy/financial/fees.rs"
+      },
+      "end_line": 16,
+      "expression": "owner call names from financial.fee.constants",
+      "line": 14,
       "value": {
         "frozenset": [
           {
             "tuple": [
-              "Commitments",
-              "set_commitment"
+              "SubtensorModule",
+              "set_weights"
             ]
           },
           {
             "tuple": [
               "SubtensorModule",
-              "associate_evm_key"
-            ]
-          },
-          {
-            "tuple": [
-              "SubtensorModule",
-              "batch_commit_weights"
-            ]
-          },
-          {
-            "tuple": [
-              "SubtensorModule",
-              "batch_reveal_weights"
+              "set_mechanism_weights"
             ]
           },
           {
@@ -51,7 +59,7 @@
           {
             "tuple": [
               "SubtensorModule",
-              "commit_crv3_mechanism_weights"
+              "commit_weights"
             ]
           },
           {
@@ -63,7 +71,13 @@
           {
             "tuple": [
               "SubtensorModule",
-              "commit_timelocked_mechanism_weights"
+              "batch_commit_weights"
+            ]
+          },
+          {
+            "tuple": [
+              "SubtensorModule",
+              "commit_crv3_mechanism_weights"
             ]
           },
           {
@@ -75,7 +89,13 @@
           {
             "tuple": [
               "SubtensorModule",
-              "commit_weights"
+              "commit_timelocked_mechanism_weights"
+            ]
+          },
+          {
+            "tuple": [
+              "SubtensorModule",
+              "reveal_weights"
             ]
           },
           {
@@ -87,7 +107,7 @@
           {
             "tuple": [
               "SubtensorModule",
-              "reveal_weights"
+              "batch_reveal_weights"
             ]
           },
           {
@@ -111,13 +131,13 @@
           {
             "tuple": [
               "SubtensorModule",
-              "set_mechanism_weights"
+              "associate_evm_key"
             ]
           },
           {
             "tuple": [
-              "SubtensorModule",
-              "set_weights"
+              "Commitments",
+              "set_commitment"
             ]
           }
         ]

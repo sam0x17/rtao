@@ -465,9 +465,9 @@ async fn transfer_proxy_and_sudo_survive_unsigned_json_roundtrip_and_attachment(
 async fn fuzz_unsigned_seed_reconstructs_signs_and_attaches_under_authenticated_context() {
     // The committed seed's trusted context is spec 478, as in its fuzz target.
     let mut state = FakeState::default();
-    state.runtime = std::sync::Arc::new(
-        rtao_core::runtime::Runtime::parse(&state.runtime.metadata_bytes, 478, 1, 42).unwrap(),
-    );
+    let metadata = include_bytes!("../../../vendor/metadata/finney/478.v15.scale");
+    state.runtime =
+        std::sync::Arc::new(rtao_core::runtime::Runtime::parse(metadata, 478, 1, 42).unwrap());
     let (client, fake, _) = fixture_with(CryptoType::Sr25519, state).await;
     let signer = KeypairSigner::from_uri("//Alice", CryptoType::Sr25519).unwrap();
     client.nonces().pin(&signer.account(), 80);

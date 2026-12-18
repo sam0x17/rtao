@@ -677,7 +677,11 @@ async fn commitment_read_raw_fields_differ_from_metagraph_hash_rendering() {
     let rows = reads::commitments(&client, NET).await.unwrap();
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0]["hotkey"], json!(OTHER));
-    assert_eq!(rows[0]["commitment"], "data");
+    assert_eq!(rows[0]["commitment"], "\u{10}data");
+    let legacy = reads::commitments_with_encoding(&client, NET, "scale".into())
+        .await
+        .unwrap();
+    assert_eq!(legacy[0]["commitment"], "data");
     assert_eq!(rows[0]["block"], 90);
     assert_eq!(rows[0]["uid"], Value::Null);
     assert_eq!(rows[0]["status"], "revealed");

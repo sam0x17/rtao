@@ -199,6 +199,7 @@ class SyncClient:
     hyperparameters: _SyncNamespace
     identity: _SyncNamespace
     leasing: _SyncNamespace
+    lending: _SyncNamespace
     locks: _SyncNamespace
     neurons: _SyncNamespace
     prices: _SyncNamespace
@@ -243,6 +244,7 @@ class SyncClient:
         self.hyperparameters = _SyncNamespace(self._client.hyperparameters, self._call)
         self.identity = _SyncNamespace(self._client.identity, self._call)
         self.leasing = _SyncNamespace(self._client.leasing, self._call)
+        self.lending = _SyncNamespace(self._client.lending, self._call)
         self.locks = _SyncNamespace(self._client.locks, self._call)
         self.neurons = _SyncNamespace(self._client.neurons, self._call)
         self.prices = _SyncNamespace(self._client.prices, self._call)
@@ -368,8 +370,15 @@ class SyncClient:
     def wait_for_epoch(self, netuid: int, *, timeout=None):
         return self._call(self._client.wait_for_epoch(netuid, timeout=timeout))
 
-    def query(self, item, params: Optional[list] = None, *, block: Optional[int] = None):
-        return self._call(self._client.query(item, params, block=block))
+    def query(
+        self,
+        item,
+        params: Optional[list] = None,
+        *,
+        block: Optional[int] = None,
+        block_hash: Optional[str] = None,
+    ):
+        return self._call(self._client.query(item, params, block=block, block_hash=block_hash))
 
     def query_map(self, item, params: Optional[list] = None, *, block: Optional[int] = None):
         return self._call(self._client.query_map(item, params, block=block))
@@ -513,6 +522,7 @@ class SyncClient:
         proxy_type=None,
         shielded=None,
         period=DEFAULT_ERA_PERIOD,
+        proxied_carrier=False,
     ):
         return self._call(
             self._client.preflight(
@@ -522,12 +532,27 @@ class SyncClient:
                 proxy_type=proxy_type,
                 shielded=shielded,
                 period=period,
+                proxied_carrier=proxied_carrier,
             )
         )
 
-    def estimate_shielded_carrier_fee(self, fee_payer, call, *, period=MEV_SHIELD_ERA_PERIOD):
+    def estimate_shielded_carrier_fee(
+        self,
+        fee_payer,
+        call,
+        *,
+        period=MEV_SHIELD_ERA_PERIOD,
+        carrier_real=None,
+        carrier_proxy_type=None,
+    ):
         return self._call(
-            self._client.estimate_shielded_carrier_fee(fee_payer, call, period=period)
+            self._client.estimate_shielded_carrier_fee(
+                fee_payer,
+                call,
+                period=period,
+                carrier_real=carrier_real,
+                carrier_proxy_type=carrier_proxy_type,
+            )
         )
 
     def plan(self, intent, wallet, **kwargs):

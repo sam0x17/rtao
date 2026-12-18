@@ -284,6 +284,7 @@ fn leaf_safety(
             Some("amount_staked")
         }
         ("SubtensorModule", "add_stake_burn") | ("Crowdloan", "contribute") => Some("amount"),
+        ("SubtensorModule", "register_limit") => Some("limit_price"),
         // v488 native EVM deposit: `None` deposits the whole transferable
         // balance (FundEvmKey's `all`).
         ("EVM", "deposit") => {
@@ -300,6 +301,7 @@ fn leaf_safety(
             "SubtensorModule",
             "register_network"
             | "register_leased_network"
+            | "swap_coldkey_announced"
             | "transfer_stake"
             | "transfer_stake_and_hotkey",
         ) => {
@@ -362,7 +364,6 @@ fn leaf_safety(
             | "start_call"
             | "swap_basket"
             | "swap_basket_many"
-            | "swap_coldkey_announced"
             | "swap_hotkey"
             | "swap_stake"
             | "swap_stake_limit"

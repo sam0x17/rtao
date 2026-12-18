@@ -1,5 +1,5 @@
 {
-  "upstream_commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+  "upstream_commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
   "packages": [
     {
       "name": "ark-bls12-377",
@@ -13,6 +13,21 @@
     },
     {
       "name": "ark-bls12-381",
+      "version": "0.5.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "ark-bn254",
+      "version": "0.5.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "ark-crypto-primitives",
+      "version": "0.5.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "ark-crypto-primitives-macros",
       "version": "0.5.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
@@ -62,6 +77,11 @@
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
+      "name": "ark-groth16",
+      "version": "0.5.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
       "name": "ark-poly",
       "version": "0.4.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
@@ -69,6 +89,16 @@
     {
       "name": "ark-poly",
       "version": "0.5.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "ark-r1cs-std",
+      "version": "0.5.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "ark-relations",
+      "version": "0.5.1",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -89,6 +119,11 @@
     {
       "name": "ark-serialize-derive",
       "version": "0.5.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "ark-snark",
+      "version": "0.5.1",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -168,7 +203,7 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.145",
+      "version": "1.0.157",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -182,8 +217,13 @@
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
+      "name": "sha2",
+      "version": "0.11.3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
       "name": "sha3",
-      "version": "0.10.8",
+      "version": "0.10.9",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {

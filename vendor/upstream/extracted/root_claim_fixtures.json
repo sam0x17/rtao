@@ -825,7 +825,7 @@
     }
   },
   "provenance": {
-    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
     "inputs": [
       {
         "blob": "d7a10cf714c0d807bc4450792c719d2fff1e4758",
@@ -838,7 +838,7 @@
         "sha256": "a900ac4146f1936f70dc9ba219c2e56088bcf76ea19e919b1efd5b3425013223"
       }
     ],
-    "tag": "v499"
+    "tag": "v508"
   },
   "seed_cases": {
     "test_carrier_hard_stop_survives_unavailable_payout_preview": {

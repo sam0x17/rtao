@@ -1,17 +1,17 @@
 {
   "catalog": {
-    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
+    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
     "path": "website/apps/bittensor-website/public/catalog/reads.json",
-    "sha256": "27bb5eb5e00c9914343028c96ebe0f640b49f5c67503ffc8e02fb7722c17cb83",
-    "tag": "v499"
+    "sha256": "9d5ba99c9f9298874cb54acd467256297e7f0cfd32f0a1f977bfdb8ab26930d5",
+    "tag": "v508"
   },
   "format": 1,
   "modules": {
     "imports": [
       {
-        "blob": "70894659bc957942e1a6f699380224e25acd06b7",
-        "end_byte": 1092,
-        "end_line": 33,
+        "blob": "1d3b02c2648f88ab6a97130c24121eb2fc633179",
+        "end_byte": 1105,
+        "end_line": 34,
         "line": 16,
         "path": "sdk/python/bittensor/reads/__init__.py",
         "start_byte": 806
@@ -19,8 +19,8 @@
     ]
   },
   "parity": {
-    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
-    "tag": "v499"
+    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+    "tag": "v508"
   },
   "reads": [
     {
@@ -36,32 +36,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 5059,
-            "end_line": 132,
-            "line": 132,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 5185,
+            "end_line": 137,
+            "line": 137,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 5042
+            "start_byte": 5168
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 5004,
-          "end_line": 131,
-          "line": 126,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 5130,
+          "end_line": 136,
+          "line": 131,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 4814
+          "start_byte": 4940
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 5440,
-          "end_line": 140,
-          "line": 132,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 5566,
+          "end_line": 145,
+          "line": 137,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 5005
+          "start_byte": 5131
         }
       }
     },
@@ -305,7 +305,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
             "end_byte": 543,
             "end_line": 21,
             "line": 21,
@@ -317,7 +317,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 501,
           "end_line": 20,
           "line": 15,
@@ -325,7 +325,7 @@
           "start_byte": 343
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 729,
           "end_line": 24,
           "line": 21,
@@ -347,7 +347,7 @@
           "name": "coldkey_ss58s",
           "own_key": false,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
             "end_byte": 945,
             "end_line": 33,
             "line": 33,
@@ -359,7 +359,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 895,
           "end_line": 32,
           "line": 27,
@@ -367,7 +367,7 @@
           "start_byte": 733
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 1299,
           "end_line": 39,
           "line": 33,
@@ -557,7 +557,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -569,15 +569,15 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 1930,
-          "end_line": 56,
-          "line": 50,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 1977,
+          "end_line": 57,
+          "line": 51,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 1731
+          "start_byte": 1778
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -585,7 +585,7 @@
           "start_byte": 6134
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -607,12 +607,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-            "end_byte": 2217,
-            "end_line": 68,
-            "line": 68,
+            "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+            "end_byte": 2335,
+            "end_line": 70,
+            "line": 70,
             "path": "sdk/python/bittensor/reads/epochs.py",
-            "start_byte": 2206
+            "start_byte": 2324
           },
           "required": true
         },
@@ -625,32 +625,51 @@
           "name": "uid",
           "own_key": false,
           "provenance": {
-            "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-            "end_byte": 2227,
-            "end_line": 68,
-            "line": 68,
+            "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+            "end_byte": 2345,
+            "end_line": 70,
+            "line": 70,
             "path": "sdk/python/bittensor/reads/epochs.py",
-            "start_byte": 2219
+            "start_byte": 2337
           },
           "required": true
+        },
+        {
+          "annotation": "int",
+          "default": {
+            "present": true,
+            "value": 0
+          },
+          "json_type": "integer",
+          "name": "mechid",
+          "own_key": false,
+          "provenance": {
+            "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+            "end_byte": 2362,
+            "end_line": 70,
+            "line": 70,
+            "path": "sdk/python/bittensor/reads/epochs.py",
+            "start_byte": 2347
+          },
+          "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 2164,
-          "end_line": 67,
-          "line": 59,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 2282,
+          "end_line": 69,
+          "line": 60,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 1934
+          "start_byte": 1981
         },
         "fetch": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 2814,
-          "end_line": 81,
-          "line": 68,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 2990,
+          "end_line": 84,
+          "line": 70,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 2165
+          "start_byte": 2283
         }
       }
     },
@@ -667,32 +686,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-            "end_byte": 1181,
-            "end_line": 37,
-            "line": 37,
+            "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+            "end_byte": 1228,
+            "end_line": 38,
+            "line": 38,
             "path": "sdk/python/bittensor/reads/epochs.py",
-            "start_byte": 1170
+            "start_byte": 1217
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 1129,
-          "end_line": 36,
-          "line": 31,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 1176,
+          "end_line": 37,
+          "line": 32,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 985
+          "start_byte": 1032
         },
         "fetch": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 1728,
-          "end_line": 47,
-          "line": 37,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 1775,
+          "end_line": 48,
+          "line": 38,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 1130
+          "start_byte": 1177
         }
       }
     },
@@ -800,6 +819,108 @@
       }
     },
     {
+      "category": "Lending",
+      "name": "buy_long_position",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 15228,
+            "end_line": 327,
+            "line": 327,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 15217
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 15247,
+            "end_line": 327,
+            "line": 327,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 15230
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 15182,
+          "end_line": 326,
+          "line": 318,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 14942
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 16330,
+          "end_line": 345,
+          "line": 327,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 15183
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "buy_long_positions",
+      "params": [
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 16545,
+            "end_line": 354,
+            "line": 354,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 16528
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 16492,
+          "end_line": 353,
+          "line": 348,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 16334
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 16815,
+          "end_line": 357,
+          "line": 354,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 16493
+        }
+      }
+    },
+    {
       "category": "Identity & commitments",
       "name": "channel_commitment",
       "params": [
@@ -812,12 +933,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 8965,
-            "end_line": 246,
-            "line": 246,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 9027,
+            "end_line": 248,
+            "line": 248,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 8954
+            "start_byte": 9016
           },
           "required": true
         },
@@ -831,12 +952,12 @@
           "name": "mechid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 8982,
-            "end_line": 246,
-            "line": 246,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 9044,
+            "end_line": 248,
+            "line": 248,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 8967
+            "start_byte": 9029
           },
           "required": false
         },
@@ -850,12 +971,12 @@
           "name": "channel",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 9000,
-            "end_line": 246,
-            "line": 246,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 9062,
+            "end_line": 248,
+            "line": 248,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 8984
+            "start_byte": 9046
           },
           "required": false
         },
@@ -869,32 +990,32 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 9035,
-            "end_line": 246,
-            "line": 246,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 9097,
+            "end_line": 248,
+            "line": 248,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 9002
+            "start_byte": 9064
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 8913,
-          "end_line": 244,
-          "line": 234,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 8975,
+          "end_line": 246,
+          "line": 236,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 8466
+          "start_byte": 8528
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 11369,
-          "end_line": 304,
-          "line": 245,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 11420,
+          "end_line": 308,
+          "line": 247,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 8914
+          "start_byte": 8976
         }
       }
     },
@@ -1013,12 +1134,12 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 2492,
-            "end_line": 69,
-            "line": 69,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 2618,
+            "end_line": 74,
+            "line": 74,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 2475
+            "start_byte": 2601
           },
           "required": false
         },
@@ -1031,32 +1152,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 2505,
-            "end_line": 69,
-            "line": 69,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 2631,
+            "end_line": 74,
+            "line": 74,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 2494
+            "start_byte": 2620
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 2445,
-          "end_line": 68,
-          "line": 60,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 2571,
+          "end_line": 73,
+          "line": 65,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 2213
+          "start_byte": 2339
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 3016,
-          "end_line": 79,
-          "line": 69,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 3142,
+          "end_line": 84,
+          "line": 74,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 2446
+          "start_byte": 2572
         }
       }
     },
@@ -1073,7 +1194,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
             "end_byte": 3413,
             "end_line": 104,
             "line": 104,
@@ -1085,7 +1206,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 3353,
           "end_line": 103,
           "line": 98,
@@ -1093,8 +1214,8 @@
           "start_byte": 3163
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
-          "end_byte": 5362,
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
+          "end_byte": 5332,
           "end_line": 142,
           "line": 104,
           "path": "sdk/python/bittensor/reads/accounts.py",
@@ -1115,32 +1236,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-            "end_byte": 5553,
+            "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+            "end_byte": 5543,
             "end_line": 138,
             "line": 138,
             "path": "sdk/python/bittensor/reads/collateral.py",
-            "start_byte": 5542
+            "start_byte": 5532
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-          "end_byte": 5507,
+          "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+          "end_byte": 5497,
           "end_line": 137,
           "line": 132,
           "path": "sdk/python/bittensor/reads/collateral.py",
-          "start_byte": 5365
+          "start_byte": 5355
         },
         "fetch": {
-          "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-          "end_byte": 6261,
+          "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+          "end_byte": 6251,
           "end_line": 156,
           "line": 138,
           "path": "sdk/python/bittensor/reads/collateral.py",
-          "start_byte": 5508
+          "start_byte": 5498
         }
       }
     },
@@ -1157,12 +1278,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 5703,
-            "end_line": 165,
-            "line": 165,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 5765,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 5692
+            "start_byte": 5754
           },
           "required": true
         },
@@ -1176,12 +1297,12 @@
           "name": "mechid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 5720,
-            "end_line": 165,
-            "line": 165,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 5782,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 5705
+            "start_byte": 5767
           },
           "required": false
         },
@@ -1195,32 +1316,32 @@
           "name": "channel",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 5738,
-            "end_line": 165,
-            "line": 165,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 5800,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 5722
+            "start_byte": 5784
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 5663,
-          "end_line": 164,
-          "line": 155,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 5725,
+          "end_line": 166,
+          "line": 157,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 5313
+          "start_byte": 5375
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 6832,
-          "end_line": 189,
-          "line": 165,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 6894,
+          "end_line": 191,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 5664
+          "start_byte": 5726
         }
       }
     },
@@ -1279,12 +1400,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 3294,
-            "end_line": 100,
-            "line": 100,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 3356,
+            "end_line": 102,
+            "line": 102,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 3283
+            "start_byte": 3345
           },
           "required": true
         },
@@ -1297,32 +1418,32 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 3312,
-            "end_line": 100,
-            "line": 100,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 3374,
+            "end_line": 102,
+            "line": 102,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 3296
+            "start_byte": 3358
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 3255,
-          "end_line": 99,
-          "line": 91,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 3317,
+          "end_line": 101,
+          "line": 93,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 2990
+          "start_byte": 3052
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 3805,
-          "end_line": 111,
-          "line": 100,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 3867,
+          "end_line": 113,
+          "line": 102,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 3256
+          "start_byte": 3318
         }
       }
     },
@@ -1339,32 +1460,51 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 12009,
-            "end_line": 328,
-            "line": 328,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 12316,
+            "end_line": 338,
+            "line": 338,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 11998
+            "start_byte": 12305
           },
           "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": true,
+            "value": "raw"
+          },
+          "json_type": "string",
+          "name": "revealed_encoding",
+          "own_key": false,
+          "provenance": {
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 12348,
+            "end_line": 338,
+            "line": 338,
+            "path": "sdk/python/bittensor/reads/identity.py",
+            "start_byte": 12318
+          },
+          "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 11969,
-          "end_line": 327,
-          "line": 322,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 12276,
+          "end_line": 337,
+          "line": 326,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 11813
+          "start_byte": 11864
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 13068,
-          "end_line": 351,
-          "line": 328,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 13458,
+          "end_line": 363,
+          "line": 338,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 11970
+          "start_byte": 12277
         }
       }
     },
@@ -1638,7 +1778,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -1658,7 +1798,7 @@
           "start_byte": 468
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -1674,7 +1814,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -1696,32 +1836,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-            "end_byte": 2992,
-            "end_line": 90,
-            "line": 90,
+            "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+            "end_byte": 3168,
+            "end_line": 93,
+            "line": 93,
             "path": "sdk/python/bittensor/reads/epochs.py",
-            "start_byte": 2981
+            "start_byte": 3157
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 2951,
-          "end_line": 89,
-          "line": 84,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 3127,
+          "end_line": 92,
+          "line": 87,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 2818
+          "start_byte": 2994
         },
         "fetch": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 4674,
-          "end_line": 128,
-          "line": 90,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 4850,
+          "end_line": 131,
+          "line": 93,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 2952
+          "start_byte": 3128
         }
       }
     },
@@ -1731,7 +1871,7 @@
       "params": [],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 1362,
           "end_line": 42,
           "line": 42,
@@ -1739,7 +1879,7 @@
           "start_byte": 1303
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 1583,
           "end_line": 46,
           "line": 43,
@@ -1761,32 +1901,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 2936,
-            "end_line": 83,
-            "line": 83,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 2974,
+            "end_line": 84,
+            "line": 84,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 2919
+            "start_byte": 2957
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 2887,
-          "end_line": 82,
-          "line": 77,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 2925,
+          "end_line": 83,
+          "line": 78,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 2738
+          "start_byte": 2776
         },
         "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 3549,
-          "end_line": 97,
-          "line": 83,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 3587,
+          "end_line": 98,
+          "line": 84,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 2888
+          "start_byte": 2926
         }
       }
     },
@@ -1803,12 +1943,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 1682,
-            "end_line": 52,
-            "line": 52,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 1720,
+            "end_line": 53,
+            "line": 53,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 1671
+            "start_byte": 1709
           },
           "required": true
         },
@@ -1821,32 +1961,32 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 1700,
-            "end_line": 52,
-            "line": 52,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 1738,
+            "end_line": 53,
+            "line": 53,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 1684
+            "start_byte": 1722
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 1640,
-          "end_line": 51,
-          "line": 46,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 1678,
+          "end_line": 52,
+          "line": 47,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 1444
+          "start_byte": 1482
         },
         "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 2298,
-          "end_line": 62,
-          "line": 52,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 2336,
+          "end_line": 63,
+          "line": 53,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 1641
+          "start_byte": 1679
         }
       }
     },
@@ -1863,32 +2003,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 2499,
-            "end_line": 71,
-            "line": 71,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 2537,
+            "end_line": 72,
+            "line": 72,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 2482
+            "start_byte": 2520
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 2450,
-          "end_line": 70,
-          "line": 65,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 2488,
+          "end_line": 71,
+          "line": 66,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 2302
+          "start_byte": 2340
         },
         "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 2734,
-          "end_line": 74,
-          "line": 71,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 2772,
+          "end_line": 75,
+          "line": 72,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 2451
+          "start_byte": 2489
         }
       }
     },
@@ -1905,12 +2045,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 3896,
-            "end_line": 110,
-            "line": 110,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 3934,
+            "end_line": 111,
+            "line": 111,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 3885
+            "start_byte": 3923
           },
           "required": true
         },
@@ -1923,12 +2063,12 @@
           "name": "service_hotkey_ss58",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 3922,
-            "end_line": 110,
-            "line": 110,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 3960,
+            "end_line": 111,
+            "line": 111,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 3898
+            "start_byte": 3936
           },
           "required": true
         },
@@ -1941,32 +2081,32 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 3940,
-            "end_line": 110,
-            "line": 110,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 3978,
+            "end_line": 111,
+            "line": 111,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 3924
+            "start_byte": 3962
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 3856,
-          "end_line": 109,
-          "line": 100,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 3894,
+          "end_line": 110,
+          "line": 101,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 3553
+          "start_byte": 3591
         },
         "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 4410,
-          "end_line": 120,
-          "line": 110,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 4448,
+          "end_line": 121,
+          "line": 111,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 3857
+          "start_byte": 3895
         }
       }
     },
@@ -1983,12 +2123,12 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 5735,
-            "end_line": 152,
-            "line": 152,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 5861,
+            "end_line": 157,
+            "line": 157,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 5719
+            "start_byte": 5845
           },
           "required": false
         },
@@ -2001,32 +2141,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 5748,
-            "end_line": 152,
-            "line": 152,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 5874,
+            "end_line": 157,
+            "line": 157,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 5737
+            "start_byte": 5863
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 5684,
-          "end_line": 151,
-          "line": 143,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 5810,
+          "end_line": 156,
+          "line": 148,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 5444
+          "start_byte": 5570
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 6308,
-          "end_line": 162,
-          "line": 152,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 6434,
+          "end_line": 167,
+          "line": 157,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 5685
+          "start_byte": 5811
         }
       }
     },
@@ -2043,7 +2183,7 @@
           "name": "hotkey_ss58s",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
             "end_byte": 1597,
             "end_line": 53,
             "line": 53,
@@ -2055,7 +2195,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
           "end_byte": 1539,
           "end_line": 52,
           "line": 47,
@@ -2063,7 +2203,7 @@
           "start_byte": 1366
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
           "end_byte": 2485,
           "end_line": 75,
           "line": 53,
@@ -2127,7 +2267,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
             "end_byte": 1108,
             "end_line": 41,
             "line": 41,
@@ -2139,7 +2279,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
           "end_byte": 1065,
           "end_line": 40,
           "line": 35,
@@ -2147,7 +2287,7 @@
           "start_byte": 903
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
           "end_byte": 1362,
           "end_line": 44,
           "line": 41,
@@ -2170,7 +2310,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -2190,7 +2330,7 @@
           "start_byte": 1190
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -2206,7 +2346,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -2346,6 +2486,71 @@
       }
     },
     {
+      "category": "Lending",
+      "name": "lending_market",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 7925,
+            "end_line": 186,
+            "line": 186,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 7914
+          },
+          "required": true
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 7882,
+          "end_line": 185,
+          "line": 180,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 7756
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 10926,
+          "end_line": 237,
+          "line": 186,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 7883
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "lending_params",
+      "params": [],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 4890,
+          "end_line": 127,
+          "line": 127,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 4845
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 7752,
+          "end_line": 177,
+          "line": 128,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 4891
+        }
+      }
+    },
+    {
       "category": "Locks & conviction",
       "name": "locks_for_coldkey",
       "params": [
@@ -2358,32 +2563,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 3236,
-            "end_line": 88,
-            "line": 88,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 3362,
+            "end_line": 93,
+            "line": 93,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 3219
+            "start_byte": 3345
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 3184,
-          "end_line": 87,
-          "line": 82,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 3310,
+          "end_line": 92,
+          "line": 87,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3020
+          "start_byte": 3146
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 3621,
-          "end_line": 95,
-          "line": 88,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 3747,
+          "end_line": 100,
+          "line": 93,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3185
+          "start_byte": 3311
         }
       }
     },
@@ -2400,12 +2605,12 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 3906,
-            "end_line": 107,
-            "line": 107,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 4032,
+            "end_line": 112,
+            "line": 112,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 3890
+            "start_byte": 4016
           },
           "required": false
         },
@@ -2418,32 +2623,134 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 3919,
-            "end_line": 107,
-            "line": 107,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 4045,
+            "end_line": 112,
+            "line": 112,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 3908
+            "start_byte": 4034
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 3856,
-          "end_line": 106,
-          "line": 98,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 3982,
+          "end_line": 111,
+          "line": 103,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3625
+          "start_byte": 3751
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 4810,
-          "end_line": 123,
-          "line": 107,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 4936,
+          "end_line": 128,
+          "line": 112,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3857
+          "start_byte": 3983
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "long_position",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 13437,
+            "end_line": 288,
+            "line": 288,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 13426
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 13456,
+            "end_line": 288,
+            "line": 288,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 13439
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 13395,
+          "end_line": 287,
+          "line": 282,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 13196
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 14466,
+          "end_line": 303,
+          "line": 288,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 13396
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "long_positions",
+      "params": [
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 14666,
+            "end_line": 312,
+            "line": 312,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 14649
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 14617,
+          "end_line": 311,
+          "line": 306,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 14470
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 14938,
+          "end_line": 315,
+          "line": 312,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 14618
         }
       }
     },
@@ -2461,7 +2768,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -2481,7 +2788,7 @@
           "start_byte": 903
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -2497,7 +2804,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -2519,12 +2826,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 7243,
-            "end_line": 203,
-            "line": 203,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 7305,
+            "end_line": 205,
+            "line": 205,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 7232
+            "start_byte": 7294
           },
           "required": true
         },
@@ -2538,12 +2845,12 @@
           "name": "mechid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 7260,
-            "end_line": 203,
-            "line": 203,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 7322,
+            "end_line": 205,
+            "line": 205,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 7245
+            "start_byte": 7307
           },
           "required": false
         },
@@ -2557,32 +2864,32 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 7295,
-            "end_line": 203,
-            "line": 203,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 7357,
+            "end_line": 205,
+            "line": 205,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 7262
+            "start_byte": 7324
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 7189,
-          "end_line": 201,
-          "line": 192,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 7251,
+          "end_line": 203,
+          "line": 194,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 6836
+          "start_byte": 6898
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 7695,
-          "end_line": 212,
-          "line": 202,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 7757,
+          "end_line": 214,
+          "line": 204,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 7190
+          "start_byte": 7252
         }
       }
     },
@@ -2749,7 +3056,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -2769,7 +3076,7 @@
           "start_byte": 593
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -2785,7 +3092,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -2807,12 +3114,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-            "end_byte": 2565,
+            "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+            "end_byte": 2555,
             "end_line": 68,
             "line": 68,
             "path": "sdk/python/bittensor/reads/collateral.py",
-            "start_byte": 2554
+            "start_byte": 2544
           },
           "required": true
         },
@@ -2825,12 +3132,12 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-            "end_byte": 2583,
+            "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+            "end_byte": 2573,
             "end_line": 68,
             "line": 68,
             "path": "sdk/python/bittensor/reads/collateral.py",
-            "start_byte": 2567
+            "start_byte": 2557
           },
           "required": false
         },
@@ -2844,32 +3151,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-            "end_byte": 2616,
+            "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+            "end_byte": 2606,
             "end_line": 68,
             "line": 68,
             "path": "sdk/python/bittensor/reads/collateral.py",
-            "start_byte": 2585
+            "start_byte": 2575
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-          "end_byte": 2515,
+          "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+          "end_byte": 2505,
           "end_line": 66,
           "line": 57,
           "path": "sdk/python/bittensor/reads/collateral.py",
-          "start_byte": 2144
+          "start_byte": 2134
         },
         "fetch": {
-          "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-          "end_byte": 3924,
+          "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+          "end_byte": 3914,
           "end_line": 93,
           "line": 67,
           "path": "sdk/python/bittensor/reads/collateral.py",
-          "start_byte": 2516
+          "start_byte": 2506
         }
       }
     },
@@ -2886,32 +3193,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 6507,
-            "end_line": 171,
-            "line": 171,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 6633,
+            "end_line": 176,
+            "line": 176,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 6496
+            "start_byte": 6622
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 6457,
-          "end_line": 170,
-          "line": 165,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 6583,
+          "end_line": 175,
+          "line": 170,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 6312
+          "start_byte": 6438
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 6749,
-          "end_line": 176,
-          "line": 171,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 6875,
+          "end_line": 181,
+          "line": 176,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 6458
+          "start_byte": 6584
         }
       }
     },
@@ -2928,12 +3235,12 @@
           "name": "account_ss58",
           "own_key": false,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
-            "end_byte": 5700,
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
+            "end_byte": 5670,
             "end_line": 154,
             "line": 154,
             "path": "sdk/python/bittensor/reads/accounts.py",
-            "start_byte": 5683
+            "start_byte": 5653
           },
           "required": true
         },
@@ -2946,32 +3253,32 @@
           "name": "call_hash",
           "own_key": false,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
-            "end_byte": 5716,
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
+            "end_byte": 5686,
             "end_line": 154,
             "line": 154,
             "path": "sdk/python/bittensor/reads/accounts.py",
-            "start_byte": 5702
+            "start_byte": 5672
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
-          "end_byte": 5657,
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
+          "end_byte": 5627,
           "end_line": 153,
           "line": 145,
           "path": "sdk/python/bittensor/reads/accounts.py",
-          "start_byte": 5366
+          "start_byte": 5336
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
-          "end_byte": 6347,
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
+          "end_byte": 6317,
           "end_line": 166,
           "line": 154,
           "path": "sdk/python/bittensor/reads/accounts.py",
-          "start_byte": 5658
+          "start_byte": 5628
         }
       }
     },
@@ -3091,32 +3398,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-            "end_byte": 428,
-            "end_line": 19,
-            "line": 19,
+            "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+            "end_byte": 475,
+            "end_line": 20,
+            "line": 20,
             "path": "sdk/python/bittensor/reads/epochs.py",
-            "start_byte": 417
+            "start_byte": 464
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 377,
-          "end_line": 18,
-          "line": 13,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 424,
+          "end_line": 19,
+          "line": 14,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 234
+          "start_byte": 281
         },
         "fetch": {
-          "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
-          "end_byte": 981,
-          "end_line": 28,
-          "line": 19,
+          "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
+          "end_byte": 1028,
+          "end_line": 29,
+          "line": 20,
           "path": "sdk/python/bittensor/reads/epochs.py",
-          "start_byte": 378
+          "start_byte": 425
         }
       }
     },
@@ -3295,7 +3602,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
             "end_byte": 1792,
             "end_line": 55,
             "line": 55,
@@ -3307,7 +3614,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 1750,
           "end_line": 54,
           "line": 49,
@@ -3315,7 +3622,7 @@
           "start_byte": 1587
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 2311,
           "end_line": 69,
           "line": 55,
@@ -3337,7 +3644,7 @@
           "name": "delegate_ss58",
           "own_key": false,
           "provenance": {
-            "blob": "665adc2de520915afb8c48b6236116313c31b944",
+            "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
             "end_byte": 2639,
             "end_line": 81,
             "line": 81,
@@ -3349,7 +3656,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 2584,
           "end_line": 80,
           "line": 72,
@@ -3357,12 +3664,192 @@
           "start_byte": 2315
         },
         "fetch": {
-          "blob": "665adc2de520915afb8c48b6236116313c31b944",
+          "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
           "end_byte": 3159,
           "end_line": 95,
           "line": 81,
           "path": "sdk/python/bittensor/reads/accounts.py",
           "start_byte": 2585
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "quote_close_buy_long",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 25358,
+            "end_line": 559,
+            "line": 559,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 25347
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 25377,
+            "end_line": 559,
+            "line": 559,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 25360
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 25309,
+          "end_line": 558,
+          "line": 550,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 25066
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 26744,
+          "end_line": 586,
+          "line": 559,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 25310
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "quote_close_long",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 21686,
+            "end_line": 475,
+            "line": 475,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 21675
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 21705,
+            "end_line": 475,
+            "line": 475,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 21688
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 21641,
+          "end_line": 474,
+          "line": 469,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 21439
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 22837,
+          "end_line": 497,
+          "line": 475,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 21642
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "quote_close_short",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 18495,
+            "end_line": 398,
+            "line": 398,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 18484
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 18514,
+            "end_line": 398,
+            "line": 398,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 18497
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 18449,
+          "end_line": 397,
+          "line": 392,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 18244
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 19385,
+          "end_line": 418,
+          "line": 398,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 18450
         }
       }
     },
@@ -3379,12 +3866,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 4653,
-            "end_line": 129,
-            "line": 129,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 4691,
+            "end_line": 130,
+            "line": 130,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 4642
+            "start_byte": 4680
           },
           "required": true
         },
@@ -3397,32 +3884,32 @@
           "name": "amount_tao",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 4672,
-            "end_line": 129,
-            "line": 129,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 4710,
+            "end_line": 130,
+            "line": 130,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 4655
+            "start_byte": 4693
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 4608,
-          "end_line": 128,
-          "line": 123,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 4646,
+          "end_line": 129,
+          "line": 124,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 4414
+          "start_byte": 4452
         },
         "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 5107,
-          "end_line": 137,
-          "line": 129,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 5145,
+          "end_line": 138,
+          "line": 130,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 4609
+          "start_byte": 4647
         }
       }
     },
@@ -3439,12 +3926,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 5375,
-            "end_line": 146,
-            "line": 146,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 5413,
+            "end_line": 147,
+            "line": 147,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 5364
+            "start_byte": 5402
           },
           "required": true
         },
@@ -3457,32 +3944,250 @@
           "name": "amount_alpha",
           "own_key": false,
           "provenance": {
-            "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-            "end_byte": 5396,
-            "end_line": 146,
-            "line": 146,
+            "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+            "end_byte": 5434,
+            "end_line": 147,
+            "line": 147,
             "path": "sdk/python/bittensor/reads/gamma.py",
-            "start_byte": 5377
+            "start_byte": 5415
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 5319,
-          "end_line": 145,
-          "line": 140,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 5357,
+          "end_line": 146,
+          "line": 141,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 5111
+          "start_byte": 5149
         },
         "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 5866,
-          "end_line": 154,
-          "line": 146,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 5904,
+          "end_line": 155,
+          "line": 147,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 5320
+          "start_byte": 5358
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "quote_open_buy_long",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 23282,
+            "end_line": 511,
+            "line": 511,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 23271
+          },
+          "required": true
+        },
+        {
+          "annotation": "float",
+          "default": {
+            "present": false
+          },
+          "json_type": "number",
+          "name": "amount_tao",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 23301,
+            "end_line": 511,
+            "line": 511,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 23284
+          },
+          "required": true
+        },
+        {
+          "annotation": "float",
+          "default": {
+            "present": true,
+            "value": 0.0
+          },
+          "json_type": "number",
+          "name": "collateral_alpha",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 23332,
+            "end_line": 511,
+            "line": 511,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 23303
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 23229,
+          "end_line": 509,
+          "line": 500,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 22841
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 25062,
+          "end_line": 547,
+          "line": 510,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 23230
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "quote_open_long",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 19802,
+            "end_line": 432,
+            "line": 432,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 19791
+          },
+          "required": true
+        },
+        {
+          "annotation": "float",
+          "default": {
+            "present": false
+          },
+          "json_type": "number",
+          "name": "amount_tao",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 19821,
+            "end_line": 432,
+            "line": 432,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 19804
+          },
+          "required": true
+        },
+        {
+          "annotation": "float",
+          "default": {
+            "present": true,
+            "value": 0.0
+          },
+          "json_type": "number",
+          "name": "collateral_alpha",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 19852,
+            "end_line": 432,
+            "line": 432,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 19823
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 19753,
+          "end_line": 430,
+          "line": 421,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 19389
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 21435,
+          "end_line": 466,
+          "line": 431,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 19754
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "quote_open_short",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 17072,
+            "end_line": 366,
+            "line": 366,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 17061
+          },
+          "required": true
+        },
+        {
+          "annotation": "float",
+          "default": {
+            "present": false
+          },
+          "json_type": "number",
+          "name": "amount_alpha",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 17093,
+            "end_line": 366,
+            "line": 366,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 17074
+          },
+          "required": true
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 17027,
+          "end_line": 365,
+          "line": 360,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 16819
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 18240,
+          "end_line": 389,
+          "line": 366,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 17028
         }
       }
     },
@@ -3620,7 +4325,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -3640,7 +4345,7 @@
           "start_byte": 1338
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -3656,7 +4361,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -3678,12 +4383,12 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 4131,
-            "end_line": 123,
-            "line": 123,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 4193,
+            "end_line": 125,
+            "line": 125,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 4120
+            "start_byte": 4182
           },
           "required": true
         },
@@ -3696,32 +4401,32 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-            "end_byte": 4149,
-            "end_line": 123,
-            "line": 123,
+            "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+            "end_byte": 4211,
+            "end_line": 125,
+            "line": 125,
             "path": "sdk/python/bittensor/reads/identity.py",
-            "start_byte": 4133
+            "start_byte": 4195
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 4083,
-          "end_line": 122,
-          "line": 114,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 4145,
+          "end_line": 124,
+          "line": 116,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 3809
+          "start_byte": 3871
         },
         "fetch": {
-          "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
-          "end_byte": 4335,
-          "end_line": 125,
-          "line": 123,
+          "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
+          "end_byte": 4397,
+          "end_line": 127,
+          "line": 125,
           "path": "sdk/python/bittensor/reads/identity.py",
-          "start_byte": 4084
+          "start_byte": 4146
         }
       }
     },
@@ -3959,6 +4664,108 @@
           "line": 631,
           "path": "sdk/python/bittensor/reads/subnets.py",
           "start_byte": 24281
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "short_position",
+      "params": [
+        {
+          "annotation": "int",
+          "default": {
+            "present": false
+          },
+          "json_type": "integer",
+          "name": "netuid",
+          "own_key": false,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 11175,
+            "end_line": 246,
+            "line": 246,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 11164
+          },
+          "required": true
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 11194,
+            "end_line": 246,
+            "line": 246,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 11177
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 11132,
+          "end_line": 245,
+          "line": 240,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 10930
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 12710,
+          "end_line": 267,
+          "line": 246,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 11133
+        }
+      }
+    },
+    {
+      "category": "Lending",
+      "name": "short_positions",
+      "params": [
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+            "end_byte": 12913,
+            "end_line": 276,
+            "line": 276,
+            "path": "sdk/python/bittensor/reads/lending.py",
+            "start_byte": 12896
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 12863,
+          "end_line": 275,
+          "line": 270,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 12714
+        },
+        "fetch": {
+          "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+          "end_byte": 13192,
+          "end_line": 279,
+          "line": 276,
+          "path": "sdk/python/bittensor/reads/lending.py",
+          "start_byte": 12864
         }
       }
     },
@@ -4425,32 +5232,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-            "end_byte": 4116,
+            "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+            "end_byte": 4106,
             "end_line": 102,
             "line": 102,
             "path": "sdk/python/bittensor/reads/collateral.py",
-            "start_byte": 4105
+            "start_byte": 4095
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-          "end_byte": 4070,
+          "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+          "end_byte": 4060,
           "end_line": 101,
           "line": 96,
           "path": "sdk/python/bittensor/reads/collateral.py",
-          "start_byte": 3928
+          "start_byte": 3918
         },
         "fetch": {
-          "blob": "f7a5449605500afba96822a45704397d06f90d5e",
-          "end_byte": 5361,
+          "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
+          "end_byte": 5351,
           "end_line": 129,
           "line": 102,
           "path": "sdk/python/bittensor/reads/collateral.py",
-          "start_byte": 4071
+          "start_byte": 4061
         }
       }
     },
@@ -4467,32 +5274,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-            "end_byte": 11599,
-            "end_line": 320,
-            "line": 320,
+            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+            "end_byte": 10038,
+            "end_line": 287,
+            "line": 287,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 11588
+            "start_byte": 10027
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 11552,
-          "end_line": 319,
-          "line": 314,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 9991,
+          "end_line": 286,
+          "line": 281,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 11410
+          "start_byte": 9849
         },
         "fetch": {
-          "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
-          "end_byte": 17190,
-          "end_line": 439,
-          "line": 320,
+          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+          "end_byte": 15629,
+          "end_line": 406,
+          "line": 287,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 11553
+          "start_byte": 9992
         }
       }
     },
@@ -4510,7 +5317,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -4530,7 +5337,7 @@
           "start_byte": 1478
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -4546,7 +5353,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -4611,7 +5418,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -4631,7 +5438,7 @@
           "start_byte": 1855
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -4647,7 +5454,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -4945,20 +5752,20 @@
       "params": [],
       "provenance": {
         "declaration": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 5913,
-          "end_line": 157,
-          "line": 157,
-          "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 5870
-        },
-        "fetch": {
-          "blob": "f0dbbbd83cbd6b16434a330ad60d9d8782c5bb30",
-          "end_byte": 6854,
-          "end_line": 176,
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 5951,
+          "end_line": 158,
           "line": 158,
           "path": "sdk/python/bittensor/reads/gamma.py",
-          "start_byte": 5914
+          "start_byte": 5908
+        },
+        "fetch": {
+          "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+          "end_byte": 6892,
+          "end_line": 177,
+          "line": 159,
+          "path": "sdk/python/bittensor/reads/gamma.py",
+          "start_byte": 5952
         }
       }
     },
@@ -5125,7 +5932,7 @@
           "start_byte": 2282
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -5133,7 +5940,7 @@
           "start_byte": 6134
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -5403,7 +6210,7 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
             "end_byte": 6184,
             "end_line": 166,
             "line": 166,
@@ -5423,7 +6230,7 @@
           "start_byte": 317
         },
         "fetch": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6290,
           "end_line": 168,
           "line": 166,
@@ -5439,7 +6246,7 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
           "end_byte": 6387,
           "end_line": 171,
           "line": 161,
@@ -5451,7 +6258,7 @@
   ],
   "registration": {
     "decorate": {
-      "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+      "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
       "end_byte": 3911,
       "end_line": 103,
       "line": 92,
@@ -5459,7 +6266,7 @@
       "start_byte": 3294
     },
     "read": {
-      "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+      "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
       "end_byte": 3932,
       "end_line": 105,
       "line": 75,
@@ -5467,7 +6274,7 @@
       "start_byte": 2705
     },
     "signature_wrapper": {
-      "blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9",
+      "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
       "end_byte": 5007,
       "end_line": 131,
       "line": 119,

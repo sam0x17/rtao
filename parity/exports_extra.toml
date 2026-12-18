@@ -726,16 +726,6 @@ pinning_tests = [
 ]
 
 [[export]]
-python = "bittensor.intents.AnnounceColdkeySwap"
-home = "rtao_intents::AnnounceColdkeySwap"
-reason = "Public typed intent reexport, enabled by its documented Cargo feature. The generated interface preserves the pinned schema and signer/origin metadata; the complete 86-operation sample fixture constructs and plans this operation against FakeChain. This records the reviewed API home, not an executed oracle comparison."
-source = "sdk/python/bittensor/intents/__init__.py"
-pinning_tests = [
-  "rtao_intents::intent_plans::all_86_catalog_operations_plan_with_fake_chain",
-  "rtao_cli::generated_commands::catalog_interface_metadata_covers_every_operation_and_pending_body",
-]
-
-[[export]]
 python = "bittensor.intents.AssociateEvmKey"
 home = "rtao_intents::AssociateEvmKey"
 reason = "Public typed intent reexport, enabled by its documented Cargo feature. The generated interface preserves the pinned schema and signer/origin metadata; the complete 86-operation sample fixture constructs and plans this operation against FakeChain. This records the reviewed API home, not an executed oracle comparison."
@@ -2230,3 +2220,108 @@ home = "pending: new public export at v499"
 reason = "Added by the v499 runtime adoption (D-128); no Rust counterpart is reviewed yet."
 source = "sdk/python/bittensor/intents/__init__.py"
 pending = "v499 adoption"
+
+[[export]]
+python = "bittensor.intents.CloseBuyLong"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.CloseLong"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.CloseShort"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.OpenBuyLong"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.OpenLong"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.OpenShort"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.Remark"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetBuyLongingEnabled"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetLendingParams"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetLongParams"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetLongingEnabled"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetShortFunding"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetShortParams"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SetShortingEnabled"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"
+
+[[export]]
+python = "bittensor.intents.SwapColdkey"
+home = "pending: new public export at v508"
+reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v508 adoption"

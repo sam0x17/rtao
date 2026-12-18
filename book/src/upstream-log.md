@@ -481,6 +481,25 @@ built CLI read the existential deposit, timestamp and subnet
 hyperparameters on Finney. The CLI reported that the compiled
 compatibility record has no validated runtime range.
 
+## 2026-12-18: Finney runtime 508
+
+The parity pin moves from v499 (`3efc1d78cd9f64f8e27a40cada82669295782f5f`)
+to v508 (`2ef149c0960e9e5495af2833b35574cb4e69ee8a`). The release Wasm
+matches Finney's finalized runtime code hash
+`0xfff89d91c8b0ad16124429cdfff864269a27cf135a4b5bd572f0890cd73ae9e9`.
+The V15 and V16 metadata are pinned to the authenticated runtime. Core stays
+at v490.
+
+The signing envelope uses transaction version 3 and the empty-encoded
+`CheckPqBinding` extension. A read-only Finney probe verified the compiled
+metadata digest. The authenticated Wasm also validated a funded classical
+transfer in an isolated fixture. It returned `BadSigner` for a migrated
+account using its classical key and `Call` for a transfer under the freeze
+flag. All three used the runtime's transaction validation API.
+
+The local porting report found 314 changed watched files and re-derived 29.
+The 153 remaining hand ports are recorded in `parity/port_due.toml`.
+
 ## Recording the next change
 
 The `runtime-adopt` workflow appends an entry itself when it adopts a Finney

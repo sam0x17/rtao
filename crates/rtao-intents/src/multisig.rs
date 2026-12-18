@@ -1,6 +1,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/multisig.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
 //! Explicit multisig dispatch, approval and cancellation calls.
 
+use futures::TryStreamExt;
 use rtao_client::{View, ViewExt};
 use rtao_core::DynValue;
 use rtao_primitives::{AccountId, AccountMode, CryptoType, NetUid, Spend};
@@ -26,10 +27,10 @@ pub(crate) fn intent_json(
     op: &str,
     intent: &impl serde::Serialize,
     others: &[Value],
-    call: &Value,
+    call: Option<&Value>,
     timepoint: Option<&Value>,
 ) -> Value {
-    if check_inputs(others, call, timepoint).is_err() {
+    if check_inputs(others, call.unwrap_or(&Value::Null), timepoint).is_err() {
         // There is no Python constructor value for a rejected local-budget
         // input. Preserve bounded diagnostics; validate() carries the refusal.
         return json!({"op":op,"invalid_nested_input":true});
@@ -279,6 +280,10 @@ fn inner_extras(inner: &CallBytes) -> Map<String, Value> {
             "multisig_call_data".into(),
             json!(format!("0x{}", hex::encode(inner.as_bytes()))),
         ),
+        (
+            "multisig_call_spec_version".into(),
+            json!(inner.spec_version()),
+        ),
     ])
 }
 
@@ -298,6 +303,12 @@ enum Dispatch {
     Approve,
 }
 
+struct ApprovalCommitment<'a> {
+    data: Option<&'a str>,
+    hash: Option<&'a str>,
+    spec_version: Option<u64>,
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn build_approval<V: View + ?Sized>(
     cx: &BuildCx<'_, V>,
@@ -307,6 +318,7 @@ async fn build_approval<V: View + ?Sized>(
     call: &Value,
     when: Option<&Value>,
     mode: &str,
+    commitment: ApprovalCommitment<'_>,
 ) -> Result<Built, IntentError> {
     check_inputs(others, call, when)?;
     let signer = cx.coldkey_address()?;
@@ -317,19 +329,72 @@ async fn build_approval<V: View + ?Sized>(
     }
     let account = group_account(cx.runtime, signer, threshold, others, mode)?;
     let mode = account_mode(mode)?;
+    if commitment
+        .spec_version
+        .is_some_and(|spec| spec != u64::from(cx.runtime.spec_version()))
+    {
+        return Err(IntentError::validation(
+            "runtime changed since multisig approval; verify the original call",
+        ));
+    }
+    let expected_hash = commitment.hash.map(committed_call_hash).transpose()?;
+    let build_inner = compose_inner(cx, account, call);
+    let built = if let Some(saved) = commitment.data {
+        let digits = saved.strip_prefix("0x").unwrap_or(saved);
+        if digits.len() > crate::nested_json::MAX_CALL_JSON_BYTES {
+            return Err(IntentError::validation(
+                "saved multisig call_data exceeds the input size limit",
+            ));
+        }
+        let bytes = hex::decode(digits)
+            .map_err(|_| IntentError::validation("saved multisig call_data must be byte hex"))?;
+        let saved = CallBytes::decode(&bytes, cx.runtime)?;
+        let inputs = rtao_tx::pinned::PinnedInputs::decode(&saved, cx.runtime)?;
+        let rebuilt = rtao_tx::pinned::scope(inputs, build_inner).await?;
+        if rebuilt.call.as_bytes() != saved.as_bytes() {
+            return Err(IntentError::validation(
+                "saved multisig call_data differs from the verified intent and recipient guards",
+            ));
+        }
+        rebuilt
+    } else {
+        build_inner.await?
+    };
     let Built {
         call: inner,
         extras: nested,
-    } = compose_inner(cx, account, call).await?;
+    } = built;
+    if expected_hash.is_some_and(|hash| hash != inner.hash()) {
+        return Err(IntentError::validation(
+            "multisig call differs from the committed hash",
+        ));
+    }
     if matches!(dispatch, Dispatch::Execute) {
         validate_multisig(threshold, others, signer)?;
     }
     let snapshot = cx.view.pin().await?;
+    let when = timepoint(when)?;
+    if let Some(expected) = &when
+        && (commitment.data.is_some()
+            || expected_hash.is_some()
+            || commitment.spec_version.is_some())
+    {
+        let pending = snapshot
+            .storage(
+                &rtao_runtime::storage::multisig::MULTISIGS,
+                (account, inner.hash()),
+            )
+            .await?;
+        if pending.is_none_or(|operation| &operation.when != expected) {
+            return Err(IntentError::validation(
+                "no pending multisig operation matches the committed hash and timepoint",
+            ));
+        }
+    }
     let estimate = snapshot
         .client()
         .estimate_weight(inner.clone(), signer, CryptoType::Sr25519)
         .await?;
-    let when = timepoint(when)?;
     let weight = DynValue::new(estimate.weight);
     let others = sorted_others(others)?;
     let outer = match (
@@ -537,6 +602,11 @@ impl Intent for MultisigExecute {
             &self.call,
             self.timepoint.as_ref(),
             &self.account_mode,
+            ApprovalCommitment {
+                data: self.call_data.as_deref(),
+                hash: self.call_hash.as_deref(),
+                spec_version: self.call_spec_version,
+            },
         )
         .await
     }
@@ -623,6 +693,11 @@ impl Intent for MultisigApprove {
             &self.call,
             self.timepoint.as_ref(),
             &self.account_mode,
+            ApprovalCommitment {
+                data: self.call_data.as_deref(),
+                hash: self.call_hash.as_deref(),
+                spec_version: self.call_spec_version,
+            },
         )
         .await
     }
@@ -761,15 +836,26 @@ impl Intent for MultisigThreshold1 {
     }
 }
 
+fn committed_call_hash(text: &str) -> Result<[u8; 32], IntentError> {
+    let mut hash = [0; 32];
+    hex::decode_to_slice(text.strip_prefix("0x").unwrap_or(text), &mut hash)
+        .map_err(|_| IntentError::validation("multisig call hash must be 32 hexadecimal bytes"))?;
+    Ok(hash)
+}
+
 impl Intent for MultisigCancel {
     fn summary(&self) -> String {
-        format!("cancel multisig operation for {}", op_label(&self.call))
+        self.call.as_ref().map_or_else(
+            || "cancel multisig operation".into(),
+            |call| format!("cancel multisig operation for {}", op_label(call)),
+        )
     }
 
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
-        account_mode(&self.account_mode)?;
-        check_inputs(&self.other_signatories, &self.call, Some(&self.timepoint))?;
+        self.validate()?;
         let signer = cx.coldkey_address()?;
+        validate_multisig(self.threshold, &self.other_signatories, signer)?;
+        let mode = account_mode(&self.account_mode)?;
         let account = group_account(
             cx.runtime,
             signer,
@@ -777,17 +863,46 @@ impl Intent for MultisigCancel {
             &self.other_signatories,
             &self.account_mode,
         )?;
-        let inner = compose_inner(cx, account, &self.call).await?.call;
         let when = timepoint(Some(&self.timepoint))?
             .ok_or_else(|| IntentError::validation("multisig cancellation requires a timepoint"))?;
+        // Cancellation must use the committed call hash. The displayed intent may
+        // rebuild differently once the runtime or chain state has moved.
+        let hash = if let Some(hash) = &self.call_hash {
+            committed_call_hash(hash)?
+        } else {
+            let snapshot = cx.view.pin().await?;
+            let pending =
+                snapshot.storage_iter(&rtao_runtime::storage::multisig::MULTISIGS, (account,));
+            futures::pin_mut!(pending);
+            let mut committed = None;
+            while let Some((keys, entry)) = pending.try_next().await? {
+                if entry.when != when {
+                    continue;
+                }
+                if committed.is_some() {
+                    return Err(IntentError::validation(
+                        "multiple pending operations share this timepoint; pass the committed call_hash",
+                    ));
+                }
+                let encoded = match keys.as_slice() {
+                    [hash] => hash.as_str(),
+                    _ => None,
+                }
+                .ok_or_else(|| {
+                    IntentError::validation("pending multisig storage key is missing its call hash")
+                })?;
+                committed = Some(committed_call_hash(encoded)?);
+            }
+            committed.ok_or_else(|| IntentError::validation("no pending multisig operation at this timepoint; pass the original committed call_hash"))?
+        };
         let others = sorted_others(&self.other_signatories)?;
         Ok(Built::new(
-            match account_mode(&self.account_mode)? {
+            match mode {
                 AccountMode::Legacy => {
-                    multisig::cancel_as_multi(self.threshold, others, when, inner.hash())
+                    multisig::cancel_as_multi(self.threshold, others, when, hash)
                 }
                 AccountMode::Safe => {
-                    multisig::cancel_as_multi_safe(self.threshold, others, when, inner.hash())
+                    multisig::cancel_as_multi_safe(self.threshold, others, when, hash)
                 }
             }
             .compose(cx.runtime)?,
@@ -796,7 +911,15 @@ impl Intent for MultisigCancel {
 
     fn validate(&self) -> Result<(), IntentError> {
         account_mode(&self.account_mode)?;
-        check_inputs(&self.other_signatories, &self.call, Some(&self.timepoint))
+        check_inputs(
+            &self.other_signatories,
+            self.call.as_ref().unwrap_or(&Value::Null),
+            Some(&self.timepoint),
+        )?;
+        if let Some(hash) = &self.call_hash {
+            committed_call_hash(hash)?;
+        }
+        Ok(())
     }
 }
 
@@ -883,6 +1006,9 @@ mod tests {
         let inner_bytes = transfer_bytes();
         let inner = CallBytes::decode(&inner_bytes, runtime)?;
         let execute = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -890,6 +1016,9 @@ mod tests {
             timepoint: None,
         };
         let approve = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -908,7 +1037,11 @@ mod tests {
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
-            call: transfer(),
+            call: Some(transfer()),
+            call_hash: Some(format!(
+                "0x{}",
+                hex::encode(CallBytes::decode(&transfer_bytes(), runtime)?.hash())
+            )),
             timepoint: json!({"height":12,"index":3}),
         };
         let immediate = MultisigThreshold1 {
@@ -1009,6 +1142,139 @@ mod tests {
 
     #[cfg(feature = "transfer")]
     #[tokio::test]
+    async fn approval_verifies_saved_bytes_hash_version_and_timepoint() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture(1_000).await?;
+        let runtime = &snapshot.block().runtime;
+        let others = vec![json!(OTHER)];
+        let account = group_account(runtime, MEMBER, 2, &others, "safe")?;
+        let inner = CallBytes::decode(&transfer_bytes(), runtime)?;
+        let hash = format!("0x{}", hex::encode(inner.hash()));
+        let timepoint = json!({"height":12,"index":3});
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Multisig",
+                "Multisigs",
+                &[json!(account), json!(hash)],
+                json!({"when":timepoint,"deposit":100,"depositor":OTHER,"approvals":[OTHER]}),
+            )
+        })?;
+        let intent = MultisigApprove {
+            account_mode: "safe".to_owned(),
+            threshold: 2,
+            other_signatories: others,
+            call: transfer(),
+            call_data: Some(format!("0x{}", hex::encode(inner.as_bytes()))),
+            call_hash: Some(hash.clone()),
+            call_spec_version: Some(u64::from(runtime.spec_version())),
+            timepoint: Some(timepoint),
+        };
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Account(MEMBER),
+            runtime,
+            clock: &SystemClock,
+            spec: MultisigApprove::SPEC,
+        };
+        let built = intent.build(&cx).await?;
+        assert_eq!(
+            arg(&decode(&built.call, runtime)?, "call_hash")?,
+            &json!(hash)
+        );
+        let mut mismatch = intent.clone();
+        mismatch.call["amount_tao"] = json!("0.000000002");
+        assert!(
+            mismatch
+                .build(&cx)
+                .await
+                .expect_err("changed intent")
+                .to_string()
+                .contains("differs from the verified intent")
+        );
+        let mut mismatch = intent.clone();
+        mismatch.call_hash = Some(hex::encode([42; 32]));
+        assert!(
+            mismatch
+                .build(&cx)
+                .await
+                .expect_err("changed hash")
+                .to_string()
+                .contains("committed hash")
+        );
+        let mut mismatch = intent.clone();
+        mismatch.call_spec_version = Some(u64::from(runtime.spec_version()) + 1);
+        assert!(
+            mismatch
+                .build(&cx)
+                .await
+                .expect_err("changed runtime")
+                .to_string()
+                .contains("runtime changed")
+        );
+        let mut mismatch = intent;
+        mismatch.timepoint = Some(json!({"height":12,"index":4}));
+        assert!(
+            mismatch
+                .build(&cx)
+                .await
+                .expect_err("changed timepoint")
+                .to_string()
+                .contains("hash and timepoint")
+        );
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "transfer")]
+    #[tokio::test]
+    async fn cancellation_resolves_the_committed_hash_by_timepoint() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture(1_000).await?;
+        let runtime = &snapshot.block().runtime;
+        let others = vec![json!(OTHER)];
+        let account = group_account(runtime, MEMBER, 2, &others, "safe")?;
+        let hash = format!("0x{}", hex::encode([42; 32]));
+        let timepoint = json!({"height":12,"index":3});
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Multisig",
+                "Multisigs",
+                &[json!(account), json!(hash)],
+                json!({"when":timepoint,"deposit":100,"depositor":MEMBER,"approvals":[MEMBER]}),
+            )
+        })?;
+        let intent = MultisigCancel {
+            account_mode: "safe".to_owned(),
+            threshold: 2,
+            other_signatories: others,
+            call: Some(transfer()),
+            call_hash: None,
+            timepoint,
+        };
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Account(MEMBER),
+            runtime,
+            clock: &SystemClock,
+            spec: MultisigCancel::SPEC,
+        };
+        let looked_up = intent.build(&cx).await?;
+        let decoded = decode(&looked_up.call, runtime)?;
+        assert_eq!(arg(&decoded, "call_hash")?, &json!(hash));
+        let explicit = MultisigCancel {
+            call_hash: Some(hash),
+            ..intent
+        };
+        assert_eq!(
+            looked_up.call.as_bytes(),
+            explicit.build(&cx).await?.call.as_bytes()
+        );
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "transfer")]
+    #[tokio::test]
     async fn safe_groups_compose_the_safe_calls_from_their_safe_account() -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
@@ -1023,6 +1289,9 @@ mod tests {
         )?;
         assert_eq!(safe, expected);
         let execute = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "safe".to_owned(),
             threshold: 2,
             other_signatories: others.clone(),
@@ -1030,6 +1299,9 @@ mod tests {
             timepoint: None,
         };
         let approve_later = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "safe".to_owned(),
             threshold: 2,
             other_signatories: others.clone(),
@@ -1040,7 +1312,11 @@ mod tests {
             account_mode: "safe".to_owned(),
             threshold: 2,
             other_signatories: others.clone(),
-            call: transfer(),
+            call: Some(transfer()),
+            call_hash: Some(format!(
+                "0x{}",
+                hex::encode(CallBytes::decode(&transfer_bytes(), runtime)?.hash())
+            )),
             timepoint: json!({"height":12,"index":3}),
         };
         let immediate = MultisigThreshold1 {
@@ -1072,6 +1348,9 @@ mod tests {
         }
         // An unknown mode is refused before anything is composed.
         let unknown = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "Safe".to_owned(),
             ..execute
         };
@@ -1095,6 +1374,9 @@ mod tests {
         chain.mutate_state(|state|state.seed_python("Multisig","Multisigs",&[json!(account),json!(format!("0x{}",hex::encode(inner.hash())))],json!({"when":{"height":12,"index":3},"deposit":120,"depositor":MEMBER,"approvals":[MEMBER]})))?;
         let recorded = RecordingView::new(snapshot.clone());
         let intent = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -1169,6 +1451,9 @@ mod tests {
         ] {
             let (chain, client, snapshot) = fixture(free).await?;
             let intent = MultisigApprove {
+                call_data: None,
+                call_hash: None,
+                call_spec_version: None,
                 account_mode: "legacy".to_owned(),
                 threshold: 2,
                 other_signatories: vec![json!(OTHER)],
@@ -1227,6 +1512,9 @@ mod tests {
         let runtime = &snapshot.block().runtime;
         let call = rtao_runtime::calls::system::remark(vec![]).compose(runtime)?;
         let open = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -1234,6 +1522,9 @@ mod tests {
             timepoint: None,
         };
         let later = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             timepoint: Some(json!({"height":12,"index":3})),
             ..open.clone()
         };
@@ -1285,6 +1576,9 @@ mod tests {
             let (chain, client, snapshot) = fixture(1_000).await?;
             let runtime = &snapshot.block().runtime;
             let intent = MultisigApprove {
+                call_data: None,
+                call_hash: None,
+                call_spec_version: None,
                 account_mode: "legacy".to_owned(),
                 threshold: 3,
                 other_signatories: vec![json!(OTHER), json!(third)],
@@ -1346,6 +1640,9 @@ mod tests {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
         let intent = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -1441,6 +1738,9 @@ mod tests {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
         let ordinary = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -1448,6 +1748,9 @@ mod tests {
             timepoint: None,
         };
         let null = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             timepoint: Some(Value::Null),
             ..ordinary.clone()
         };
@@ -1493,6 +1796,9 @@ mod tests {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
         let intent = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -1545,6 +1851,9 @@ mod tests {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
         let intent = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],
@@ -1604,7 +1913,7 @@ mod tests {
             (3,vec![json!(OTHER)],"multisig threshold 3 exceeds the signatory count 2 (signer plus other_signatories)".into()),
             (2,vec![json!(MEMBER)],format!("other_signatories must not include the signer's own account ({MEMBER}); list only the other members")),
         ] {
-            let intent=MultisigApprove{ account_mode: "legacy".to_owned(),threshold,other_signatories:others,call:json!({}),timepoint:None};
+            let intent=MultisigApprove{ account_mode: "legacy".to_owned(),threshold,other_signatories:others,call:json!({}),timepoint:None,call_data:None,call_hash:None,call_spec_version:None};
             intent.validate()?;
             let error=intent.build(&BuildCx{view:&snapshot,origin:OriginView::Account(MEMBER),runtime,clock:&SystemClock,spec:MultisigApprove::SPEC}).await.expect_err("invalid group");
             assert_eq!(error.to_string(),message);
@@ -1625,6 +1934,9 @@ mod tests {
         // The signer listed again is still a duplicate member.
         assert!(group_account(runtime, MEMBER, 1, &[json!(MEMBER)], "legacy").is_err());
         let intent = MultisigExecute {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 1,
             other_signatories: vec![json!(OTHER)],
@@ -1861,6 +2173,9 @@ mod tests {
             );
         });
         let intent = MultisigApprove {
+            call_data: None,
+            call_hash: None,
+            call_spec_version: None,
             account_mode: "legacy".to_owned(),
             threshold: 2,
             other_signatories: vec![json!(OTHER)],

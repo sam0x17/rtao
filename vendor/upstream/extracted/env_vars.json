@@ -26,13 +26,13 @@
       25
     ],
     "BTCLI_PROTECTED_PATH": [
-      34
+      35
     ],
     "BTCLI_PROXIES_PATH": [
       22
     ],
     "BTCLI_PROXY_ANNOUNCEMENTS_PATH": [
-      35
+      36
     ],
     "BTCLI_SUBNET_NAMES_CACHE": [
       26
@@ -44,7 +44,7 @@
       10
     ],
     "BT_CHAIN_ENDPOINT": [
-      36
+      37
     ],
     "BT_EVM_ENDPOINT": [
       29
@@ -65,10 +65,13 @@
       1,
       8
     ],
+    "BT_PQ_ROLLING_SCAN_LIMIT": [
+      34
+    ],
     "BT_PW_*": [
       33,
-      37,
-      40
+      38,
+      41
     ],
     "BT_RETRY_FOREVER": [
       11
@@ -85,11 +88,11 @@
     ],
     "BT_WALLET_PASSWORD": [
       28,
-      38
+      39
     ],
     "BT_WALLET_PASSWORD_FILE": [
       3,
-      39
+      40
     ],
     "BT_WALLET_PATH": [
       2,
@@ -259,12 +262,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-          "end_byte": 8615,
-          "end_line": 280,
-          "line": 280,
+          "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+          "end_byte": 9015,
+          "end_line": 292,
+          "line": 292,
           "path": "sdk/python/bittensor/cli/globals.py",
-          "start_byte": 8611
+          "start_byte": 9011
         },
         "value": null
       },
@@ -272,12 +275,12 @@
       "missing_value": "uses_parameter_default",
       "name": "BT_WALLET_PASSWORD_FILE",
       "source": {
-        "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-        "end_byte": 8821,
-        "end_line": 285,
-        "line": 279,
+        "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+        "end_byte": 9221,
+        "end_line": 297,
+        "line": 291,
         "path": "sdk/python/bittensor/cli/globals.py",
-        "start_byte": 8585
+        "start_byte": 8985
       },
       "truthy_fallback": null
     },
@@ -286,12 +289,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-          "end_byte": 10759,
-          "end_line": 357,
-          "line": 357,
+          "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+          "end_byte": 11159,
+          "end_line": 369,
+          "line": 369,
           "path": "sdk/python/bittensor/cli/globals.py",
-          "start_byte": 10755
+          "start_byte": 11155
         },
         "value": null
       },
@@ -299,12 +302,12 @@
       "missing_value": "uses_parameter_default",
       "name": "BT_SIGNER_ADDRESS",
       "source": {
-        "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-        "end_byte": 11173,
-        "end_line": 365,
-        "line": 356,
+        "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+        "end_byte": 11573,
+        "end_line": 377,
+        "line": 368,
         "path": "sdk/python/bittensor/cli/globals.py",
-        "start_byte": 10729
+        "start_byte": 11129
       },
       "truthy_fallback": null
     },
@@ -313,12 +316,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-          "end_byte": 11652,
-          "end_line": 385,
-          "line": 385,
+          "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+          "end_byte": 12052,
+          "end_line": 397,
+          "line": 397,
           "path": "sdk/python/bittensor/cli/globals.py",
-          "start_byte": 11648
+          "start_byte": 12048
         },
         "value": null
       },
@@ -326,12 +329,12 @@
       "missing_value": "uses_parameter_default",
       "name": "BT_EXTENSION_BROWSER",
       "source": {
-        "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-        "end_byte": 11868,
-        "end_line": 390,
-        "line": 384,
+        "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+        "end_byte": 12268,
+        "end_line": 402,
+        "line": 396,
         "path": "sdk/python/bittensor/cli/globals.py",
-        "start_byte": 11622
+        "start_byte": 12022
       },
       "truthy_fallback": null
     },
@@ -340,12 +343,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-          "end_byte": 11976,
-          "end_line": 396,
-          "line": 396,
+          "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+          "end_byte": 12376,
+          "end_line": 408,
+          "line": 408,
           "path": "sdk/python/bittensor/cli/globals.py",
-          "start_byte": 11972
+          "start_byte": 12372
         },
         "value": null
       },
@@ -353,12 +356,12 @@
       "missing_value": "uses_parameter_default",
       "name": "BT_EXTENSION_BRIDGE",
       "source": {
-        "blob": "621f04a9bbff4a8bdfcb7f4f2eb9c18d9182867f",
-        "end_byte": 12160,
-        "end_line": 401,
-        "line": 395,
+        "blob": "0934b668336240a42569ce76fe917d759a027dfc",
+        "end_byte": 12560,
+        "end_line": 413,
+        "line": 407,
         "path": "sdk/python/bittensor/cli/globals.py",
-        "start_byte": 11946
+        "start_byte": 12346
       },
       "truthy_fallback": null
     },
@@ -367,12 +370,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "c9bdc15896815352daeeffc8248571f3bb0d1322",
-          "end_byte": 1775,
-          "end_line": 51,
-          "line": 51,
+          "blob": "fa6c97404886c89bfad5b43027b707baae6c7166",
+          "end_byte": 3865,
+          "end_line": 108,
+          "line": 108,
           "path": "sdk/python/bittensor/cli/logs.py",
-          "start_byte": 1773
+          "start_byte": 3863
         },
         "value": ""
       },
@@ -380,12 +383,12 @@
       "missing_value": "returns_default_or_none",
       "name": "BITTENSOR_LOG",
       "source": {
-        "blob": "c9bdc15896815352daeeffc8248571f3bb0d1322",
-        "end_byte": 1776,
-        "end_line": 51,
-        "line": 51,
+        "blob": "fa6c97404886c89bfad5b43027b707baae6c7166",
+        "end_byte": 3866,
+        "end_line": 108,
+        "line": 108,
         "path": "sdk/python/bittensor/cli/logs.py",
-        "start_byte": 1749
+        "start_byte": 3839
       },
       "truthy_fallback": null
     },
@@ -395,12 +398,12 @@
         "fallback": {
           "kind": "literal",
           "source": {
-            "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-            "end_byte": 5904,
-            "end_line": 166,
-            "line": 166,
+            "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+            "end_byte": 6038,
+            "end_line": 169,
+            "line": 169,
             "path": "sdk/python/bittensor/cli/main.py",
-            "start_byte": 5889
+            "start_byte": 6023
           },
           "value": "finney"
         },
@@ -415,24 +418,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 5905,
-          "end_line": 166,
-          "line": 166,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 6039,
+          "end_line": 169,
+          "line": 169,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 5863
+          "start_byte": 5997
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_NETWORK",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 6094,
-        "end_line": 172,
-        "line": 165,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 6228,
+        "end_line": 175,
+        "line": 168,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 5841
+        "start_byte": 5975
       },
       "truthy_fallback": null
     },
@@ -454,24 +457,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 6194,
-          "end_line": 174,
-          "line": 174,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 6328,
+          "end_line": 177,
+          "line": 177,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 6158
+          "start_byte": 6292
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_FALLBACK_ENDPOINTS",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 6475,
-        "end_line": 180,
-        "line": 173,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 6609,
+        "end_line": 183,
+        "line": 176,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 6136
+        "start_byte": 6270
       },
       "truthy_fallback": null
     },
@@ -493,24 +496,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 6573,
-          "end_line": 182,
-          "line": 182,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 6707,
+          "end_line": 185,
+          "line": 185,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 6538
+          "start_byte": 6672
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_ARCHIVE_ENDPOINTS",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 6868,
-        "end_line": 188,
-        "line": 181,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 7002,
+        "end_line": 191,
+        "line": 184,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 6516
+        "start_byte": 6650
       },
       "truthy_fallback": null
     },
@@ -520,12 +523,12 @@
         "fallback": {
           "kind": "literal",
           "source": {
-            "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-            "end_byte": 6955,
-            "end_line": 190,
-            "line": 190,
+            "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+            "end_byte": 7089,
+            "end_line": 193,
+            "line": 193,
             "path": "sdk/python/bittensor/cli/main.py",
-            "start_byte": 6950
+            "start_byte": 7084
           },
           "value": false
         },
@@ -540,24 +543,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 6956,
-          "end_line": 190,
-          "line": 190,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 7090,
+          "end_line": 193,
+          "line": 193,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 6918
+          "start_byte": 7052
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_RETRY_FOREVER",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 7159,
-        "end_line": 195,
-        "line": 189,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 7293,
+        "end_line": 198,
+        "line": 192,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 6896
+        "start_byte": 7030
       },
       "truthy_fallback": null
     },
@@ -567,12 +570,12 @@
         "fallback": {
           "kind": "literal",
           "source": {
-            "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-            "end_byte": 7240,
-            "end_line": 197,
-            "line": 197,
+            "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+            "end_byte": 7374,
+            "end_line": 200,
+            "line": 200,
             "path": "sdk/python/bittensor/cli/main.py",
-            "start_byte": 7231
+            "start_byte": 7365
           },
           "value": "default"
         },
@@ -587,24 +590,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 7241,
-          "end_line": 197,
-          "line": 197,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 7375,
+          "end_line": 200,
+          "line": 200,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 7206
+          "start_byte": 7340
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_WALLET",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 7395,
-        "end_line": 203,
-        "line": 196,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 7579,
+        "end_line": 208,
+        "line": 199,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 7184
+        "start_byte": 7318
       },
       "truthy_fallback": null
     },
@@ -614,12 +617,12 @@
         "fallback": {
           "kind": "literal",
           "source": {
-            "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-            "end_byte": 7483,
-            "end_line": 205,
-            "line": 205,
+            "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+            "end_byte": 7667,
+            "end_line": 210,
+            "line": 210,
             "path": "sdk/python/bittensor/cli/main.py",
-            "start_byte": 7474
+            "start_byte": 7658
           },
           "value": "default"
         },
@@ -634,24 +637,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 7484,
-          "end_line": 205,
-          "line": 205,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 7668,
+          "end_line": 210,
+          "line": 210,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 7442
+          "start_byte": 7626
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_WALLET_HOTKEY",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 7662,
-        "end_line": 211,
-        "line": 204,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 7846,
+        "end_line": 216,
+        "line": 209,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 7420
+        "start_byte": 7604
       },
       "truthy_fallback": null
     },
@@ -661,12 +664,12 @@
         "fallback": {
           "kind": "resolved",
           "source": {
-            "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-            "end_byte": 7766,
-            "end_line": 213,
-            "line": 213,
+            "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+            "end_byte": 7950,
+            "end_line": 218,
+            "line": 218,
             "path": "sdk/python/bittensor/cli/main.py",
-            "start_byte": 7739
+            "start_byte": 7923
           },
           "value": {
             "home_relative": [
@@ -687,24 +690,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 7767,
-          "end_line": 213,
-          "line": 213,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 7951,
+          "end_line": 218,
+          "line": 218,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 7709
+          "start_byte": 7893
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_WALLET_PATH",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 7914,
-        "end_line": 218,
-        "line": 212,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 8098,
+        "end_line": 223,
+        "line": 217,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 7687
+        "start_byte": 7871
       },
       "truthy_fallback": null
     },
@@ -713,12 +716,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 10530,
-          "end_line": 290,
-          "line": 290,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 10714,
+          "end_line": 295,
+          "line": 295,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 10526
+          "start_byte": 10710
         },
         "value": null
       },
@@ -726,12 +729,12 @@
       "missing_value": "uses_parameter_default",
       "name": "BT_SIGNER_ADDRESS",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 10926,
-        "end_line": 298,
-        "line": 289,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 11110,
+        "end_line": 303,
+        "line": 294,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 10504
+        "start_byte": 10688
       },
       "truthy_fallback": null
     },
@@ -753,24 +756,24 @@
           "start_byte": 4694
         },
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 11252,
-          "end_line": 306,
-          "line": 306,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 11436,
+          "end_line": 311,
+          "line": 311,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 11217
+          "start_byte": 11401
         }
       },
       "empty_value": "treated_as_unset_by_click",
       "missing_value": "uses_parameter_default",
       "name": "BT_EXTENSION_BROWSER",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 11450,
-        "end_line": 311,
-        "line": 305,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 11634,
+        "end_line": 316,
+        "line": 310,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 11195
+        "start_byte": 11379
       },
       "truthy_fallback": null
     },
@@ -779,12 +782,12 @@
       "default": {
         "kind": "literal",
         "source": {
-          "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-          "end_byte": 11520,
-          "end_line": 313,
-          "line": 313,
+          "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+          "end_byte": 11704,
+          "end_line": 318,
+          "line": 318,
           "path": "sdk/python/bittensor/cli/main.py",
-          "start_byte": 11516
+          "start_byte": 11700
         },
         "value": null
       },
@@ -792,12 +795,12 @@
       "missing_value": "uses_parameter_default",
       "name": "BT_EXTENSION_BRIDGE",
       "source": {
-        "blob": "2127d82bad3ffc860bcc8bd5f0de2fe206045b93",
-        "end_byte": 11686,
-        "end_line": 318,
-        "line": 312,
+        "blob": "20c6e16ab571a19176e1bf0c430541a66095dfd8",
+        "end_byte": 11870,
+        "end_line": 323,
+        "line": 317,
         "path": "sdk/python/bittensor/cli/main.py",
-        "start_byte": 11494
+        "start_byte": 11678
       },
       "truthy_fallback": null
     },
@@ -810,12 +813,12 @@
       "missing_value": "returns_default_or_none",
       "name": "TERM_PROGRAM",
       "source": {
-        "blob": "dfe7cb6d1492e4f8123b3721f15284ef3a9552cc",
-        "end_byte": 14154,
-        "end_line": 352,
-        "line": 352,
+        "blob": "7332f309175ec6abe2bfb0792b494dce4a1fa7f3",
+        "end_byte": 14301,
+        "end_line": 359,
+        "line": 359,
         "path": "sdk/python/bittensor/cli/output.py",
-        "start_byte": 14124
+        "start_byte": 14271
       },
       "truthy_fallback": null
     },
@@ -828,33 +831,33 @@
       "missing_value": "returns_default_or_none",
       "name": "GH_TOKEN",
       "source": {
-        "blob": "961958a7b3f1a6da8450a78a9f6b298b7fb0be5d",
-        "end_byte": 4125,
-        "end_line": 107,
-        "line": 107,
+        "blob": "6dea5cb64c88174d7248775abcfa1f4d1372389d",
+        "end_byte": 4163,
+        "end_line": 108,
+        "line": 108,
         "path": "sdk/python/bittensor/cli/upgrade_helpers.py",
-        "start_byte": 4099
+        "start_byte": 4137
       },
       "truthy_fallback": {
         "condition": "missing_or_empty",
         "source": {
-          "blob": "961958a7b3f1a6da8450a78a9f6b298b7fb0be5d",
-          "end_byte": 4159,
-          "end_line": 107,
-          "line": 107,
+          "blob": "6dea5cb64c88174d7248775abcfa1f4d1372389d",
+          "end_byte": 4197,
+          "end_line": 108,
+          "line": 108,
           "path": "sdk/python/bittensor/cli/upgrade_helpers.py",
-          "start_byte": 4099
+          "start_byte": 4137
         },
         "values": [
           {
             "kind": "resolved",
             "source": {
-              "blob": "961958a7b3f1a6da8450a78a9f6b298b7fb0be5d",
-              "end_byte": 4159,
-              "end_line": 107,
-              "line": 107,
+              "blob": "6dea5cb64c88174d7248775abcfa1f4d1372389d",
+              "end_byte": 4197,
+              "end_line": 108,
+              "line": 108,
               "path": "sdk/python/bittensor/cli/upgrade_helpers.py",
-              "start_byte": 4129
+              "start_byte": 4167
             },
             "value": {
               "default": null,
@@ -874,12 +877,12 @@
       "missing_value": "returns_default_or_none",
       "name": "GITHUB_TOKEN",
       "source": {
-        "blob": "961958a7b3f1a6da8450a78a9f6b298b7fb0be5d",
-        "end_byte": 4159,
-        "end_line": 107,
-        "line": 107,
+        "blob": "6dea5cb64c88174d7248775abcfa1f4d1372389d",
+        "end_byte": 4197,
+        "end_line": 108,
+        "line": 108,
         "path": "sdk/python/bittensor/cli/upgrade_helpers.py",
-        "start_byte": 4129
+        "start_byte": 4167
       },
       "truthy_fallback": null
     },
@@ -1221,12 +1224,12 @@
       "missing_value": "returns_default_or_none",
       "name": "BT_WALLET_PASSWORD",
       "source": {
-        "blob": "bfc0bf3a1d96e3678e61f52c6ebc8099faa80578",
-        "end_byte": 4201,
-        "end_line": 122,
-        "line": 122,
+        "blob": "13ca6fa73e48812194dabcf075e4cd6dd185e4e5",
+        "end_byte": 4488,
+        "end_line": 125,
+        "line": 125,
         "path": "sdk/python/bittensor/evm/keys.py",
-        "start_byte": 4170
+        "start_byte": 4457
       },
       "truthy_fallback": null
     },
@@ -1434,6 +1437,24 @@
       "truthy_fallback": null
     },
     {
+      "api": "os.environ.get",
+      "default": {
+        "kind": "missing"
+      },
+      "empty_value": "returned_unchanged",
+      "missing_value": "returns_default_or_none",
+      "name": "BT_PQ_ROLLING_SCAN_LIMIT",
+      "source": {
+        "blob": "0d48573618edac3ef0c0eeea901a4435bc2a9ad2",
+        "end_byte": 13869,
+        "end_line": 355,
+        "line": 355,
+        "path": "sdk/python/bittensor/pq_migration.py",
+        "start_byte": 13827
+      },
+      "truthy_fallback": null
+    },
+    {
       "api": "os.getenv",
       "default": {
         "kind": "missing"
@@ -1442,33 +1463,33 @@
       "missing_value": "returns_default_or_none",
       "name": "BTCLI_PROTECTED_PATH",
       "source": {
-        "blob": "8923f0a8a59d3226fd900292a8b3c948b6df552f",
-        "end_byte": 4987,
-        "end_line": 129,
-        "line": 129,
+        "blob": "3a284a5f4ccafb6228ab499b102f90b93f759d03",
+        "end_byte": 3259,
+        "end_line": 76,
+        "line": 76,
         "path": "sdk/python/bittensor/protected_account.py",
-        "start_byte": 4954
+        "start_byte": 3226
       },
       "truthy_fallback": {
         "condition": "missing_or_empty",
         "source": {
-          "blob": "8923f0a8a59d3226fd900292a8b3c948b6df552f",
-          "end_byte": 5013,
-          "end_line": 129,
-          "line": 129,
+          "blob": "3a284a5f4ccafb6228ab499b102f90b93f759d03",
+          "end_byte": 3285,
+          "end_line": 76,
+          "line": 76,
           "path": "sdk/python/bittensor/protected_account.py",
-          "start_byte": 4954
+          "start_byte": 3226
         },
         "values": [
           {
             "kind": "resolved",
             "source": {
-              "blob": "8923f0a8a59d3226fd900292a8b3c948b6df552f",
-              "end_byte": 5013,
-              "end_line": 129,
-              "line": 129,
+              "blob": "3a284a5f4ccafb6228ab499b102f90b93f759d03",
+              "end_byte": 3285,
+              "end_line": 76,
+              "line": 76,
               "path": "sdk/python/bittensor/protected_account.py",
-              "start_byte": 4991
+              "start_byte": 3263
             },
             "value": {
               "home_relative": [
@@ -1489,33 +1510,33 @@
       "missing_value": "returns_default_or_none",
       "name": "BTCLI_PROXY_ANNOUNCEMENTS_PATH",
       "source": {
-        "blob": "4f7f2395d3d99705e810ab595b0de6be7b69f537",
-        "end_byte": 1352,
-        "end_line": 39,
-        "line": 39,
+        "blob": "9e720a74e00a684795dbce5de6a590cbd26e4d29",
+        "end_byte": 1389,
+        "end_line": 40,
+        "line": 40,
         "path": "sdk/python/bittensor/proxy_announcements.py",
-        "start_byte": 1309
+        "start_byte": 1346
       },
       "truthy_fallback": {
         "condition": "missing_or_empty",
         "source": {
-          "blob": "4f7f2395d3d99705e810ab595b0de6be7b69f537",
-          "end_byte": 1382,
-          "end_line": 39,
-          "line": 39,
+          "blob": "9e720a74e00a684795dbce5de6a590cbd26e4d29",
+          "end_byte": 1419,
+          "end_line": 40,
+          "line": 40,
           "path": "sdk/python/bittensor/proxy_announcements.py",
-          "start_byte": 1309
+          "start_byte": 1346
         },
         "values": [
           {
             "kind": "resolved",
             "source": {
-              "blob": "4f7f2395d3d99705e810ab595b0de6be7b69f537",
-              "end_byte": 1382,
-              "end_line": 39,
-              "line": 39,
+              "blob": "9e720a74e00a684795dbce5de6a590cbd26e4d29",
+              "end_byte": 1419,
+              "end_line": 40,
+              "line": 40,
               "path": "sdk/python/bittensor/proxy_announcements.py",
-              "start_byte": 1356
+              "start_byte": 1393
             },
             "value": {
               "home_relative": [
@@ -1609,12 +1630,12 @@
       "missing_value": "returns_default_or_none",
       "name": "BT_PW_*",
       "source": {
-        "blob": "0cbaa72e41976d784655d5bfa9509169351eb241",
-        "end_byte": 10461,
-        "end_line": 295,
-        "line": 295,
+        "blob": "dd31ce49375db7c3b799a37841555f8782232cd9",
+        "end_byte": 10833,
+        "end_line": 302,
+        "line": 302,
         "path": "sdk/python/bittensor/wallet.py",
-        "start_byte": 10437
+        "start_byte": 10809
       },
       "truthy_fallback": null
     },
@@ -1627,12 +1648,12 @@
       "missing_value": "returns_default_or_none",
       "name": "BT_WALLET_PASSWORD",
       "source": {
-        "blob": "b072b760e537ae36aa364826c667ba51d77f594a",
-        "end_byte": 5056,
-        "end_line": 148,
-        "line": 148,
+        "blob": "607ef122b278501959c4acb26d80ac42a7c47df8",
+        "end_byte": 5154,
+        "end_line": 150,
+        "line": 150,
         "path": "sdk/python/bittensor/wallets.py",
-        "start_byte": 5025
+        "start_byte": 5123
       },
       "truthy_fallback": null
     },
@@ -1645,12 +1666,12 @@
       "missing_value": "returns_default_or_none",
       "name": "BT_WALLET_PASSWORD_FILE",
       "source": {
-        "blob": "b072b760e537ae36aa364826c667ba51d77f594a",
-        "end_byte": 5347,
-        "end_line": 158,
-        "line": 158,
+        "blob": "607ef122b278501959c4acb26d80ac42a7c47df8",
+        "end_byte": 5669,
+        "end_line": 166,
+        "line": 166,
         "path": "sdk/python/bittensor/wallets.py",
-        "start_byte": 5311
+        "start_byte": 5633
       },
       "truthy_fallback": null
     },
@@ -1694,29 +1715,29 @@
       "missing_value": "returns_default_or_none",
       "name": "BT_PW_*",
       "source": {
-        "blob": "b072b760e537ae36aa364826c667ba51d77f594a",
-        "end_byte": 14425,
-        "end_line": 395,
-        "line": 395,
+        "blob": "607ef122b278501959c4acb26d80ac42a7c47df8",
+        "end_byte": 15168,
+        "end_line": 414,
+        "line": 414,
         "path": "sdk/python/bittensor/wallets.py",
-        "start_byte": 14396
+        "start_byte": 15139
       },
       "truthy_fallback": null
     }
   ],
   "parity": {
     "consumers": 28,
-    "divergences": 3,
+    "divergences": 4,
     "path": "parity/env.toml",
-    "pending": 2,
+    "pending": 3,
     "status": "matches"
   },
   "provenance": {
-    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
-    "tag": "v499"
+    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+    "tag": "v508"
   },
   "scope": {
-    "authenticated_modules": 223,
+    "authenticated_modules": 239,
     "root": "sdk/python/bittensor/"
   }
 }

@@ -10,9 +10,9 @@ from .base import Intent
 from .batch import Batch
 from .children import DecreaseTake, IncreaseTake, SetChildkeyTake, SetChildren, SetTake
 from .coldkey import (
-    AnnounceColdkeySwap,
     ClearColdkeySwapAnnouncement,
     DisputeColdkeySwap,
+    SwapColdkey,
     SwapColdkeyAnnounced,
 )
 from .collateral import AddCollateral, SetMinCollateral
@@ -52,6 +52,16 @@ from .governance import (
 from .hyperparameters import OWNER_HYPERPARAMETERS, SetHyperparameter
 from .identity import SetIdentity, SetSubnetIdentity
 from .leasing import RegisterLeasedNetwork, TerminateLease
+from .lending import CloseBuyLong, CloseLong, CloseShort, OpenBuyLong, OpenLong, OpenShort
+from .lending_admin import (
+    SetBuyLongingEnabled,
+    SetLendingParams,
+    SetLongingEnabled,
+    SetLongParams,
+    SetShortFunding,
+    SetShortingEnabled,
+    SetShortParams,
+)
 from .limit_orders import (
     AuthorizeOrder,
     CancelOrder,
@@ -89,6 +99,7 @@ from .registration import (
     SwapHotkey,
 )
 from .registry import REGISTRY, build, list_tools, register
+from .remark import Remark
 from .root import SetRootClaimThreshold, SetSubnetEmissionEnabled, SetSubnetGammaEmissionWhitelisted
 from .serving import ResetAxon, ServeAxon, ServeAxonTls, ServePrometheus, SetService
 from .staking import (
@@ -128,7 +139,6 @@ __all__ = [
     "AddProxy",
     "AddStake",
     "AddStakeLimit",
-    "AnnounceColdkeySwap",
     "AnnounceProxyCall",
     "AssociateEvmKey",
     "AssociateHotkey",
@@ -139,7 +149,10 @@ __all__ = [
     "ClaimRoot",
     "ClaimRootWithHotkey",
     "ClearColdkeySwapAnnouncement",
+    "CloseBuyLong",
     "CloseGammaDeposit",
+    "CloseLong",
+    "CloseShort",
     "CommitWeightHash",
     "CommitWeights",
     "ContributeCrowdloan",
@@ -173,6 +186,9 @@ __all__ = [
     "MultisigCancel",
     "MultisigExecute",
     "MultisigThreshold1",
+    "OpenBuyLong",
+    "OpenLong",
+    "OpenShort",
     "Plan",
     "Policy",
     "PowRegister",
@@ -180,6 +196,7 @@ __all__ = [
     "RegisterLeasedNetwork",
     "RegisterSubnet",
     "RejectProxyAnnouncement",
+    "Remark",
     "RemoveProxies",
     "RemoveProxy",
     "RemoveProxyAnnouncement",
@@ -192,6 +209,7 @@ __all__ = [
     "ServeAxonTls",
     "ServePrometheus",
     "SetAutoStake",
+    "SetBuyLongingEnabled",
     "SetChannelCommitment",
     "SetChildkeyTake",
     "SetChildren",
@@ -200,6 +218,9 @@ __all__ = [
     "SetGammaDepositDailySpendCap",
     "SetHyperparameter",
     "SetIdentity",
+    "SetLendingParams",
+    "SetLongParams",
+    "SetLongingEnabled",
     "SetMechWeightDelegate",
     "SetMechanismCount",
     "SetMinCollateral",
@@ -208,6 +229,9 @@ __all__ = [
     "SetRejectStakingHotkeyGrowth",
     "SetRootClaimThreshold",
     "SetService",
+    "SetShortFunding",
+    "SetShortParams",
+    "SetShortingEnabled",
     "SetSubnetEmissionEnabled",
     "SetSubnetEmissionWeights",
     "SetSubnetGammaEmissionWhitelisted",
@@ -221,6 +245,7 @@ __all__ = [
     "StartCall",
     "SwapBasket",
     "SwapBasketMany",
+    "SwapColdkey",
     "SwapColdkeyAnnounced",
     "SwapHotkey",
     "SwapStake",

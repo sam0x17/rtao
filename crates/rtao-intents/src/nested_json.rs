@@ -6,7 +6,7 @@ use std::io::{self, Write};
 
 pub(crate) const MAX_CALL_DEPTH: usize = 128;
 const MAX_CALL_NODES: usize = 1 << 20;
-const MAX_CALL_JSON_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MAX_CALL_JSON_BYTES: usize = 64 * 1024 * 1024;
 
 /// Check the owned JSON tree before recursive serde cloning or nested builds.
 ///

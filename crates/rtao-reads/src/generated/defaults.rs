@@ -32,7 +32,12 @@ pub mod blocks_since_last_step {
     }
 }
 /// Extracted defaults for `blocks_since_last_update`.
-pub mod blocks_since_last_update {}
+pub mod blocks_since_last_update {
+    /// Authenticated default for `mechid`.
+    pub fn mechid() -> rtao_primitives::MechId {
+        rtao_primitives::MechId(0)
+    }
+}
 /// Extracted defaults for `blocks_until_next_epoch`.
 pub mod blocks_until_next_epoch {}
 /// Extracted defaults for `bonds`.
@@ -44,6 +49,10 @@ pub mod bonds {
 }
 /// Extracted defaults for `burn`.
 pub mod burn {}
+/// Extracted defaults for `buy_long_position`.
+pub mod buy_long_position {}
+/// Extracted defaults for `buy_long_positions`.
+pub mod buy_long_positions {}
 /// Extracted defaults for `channel_commitment`.
 pub mod channel_commitment {
     /// Authenticated default for `mechid`.
@@ -85,7 +94,12 @@ pub mod commit_reveal_enabled {}
 /// Extracted defaults for `commitment`.
 pub mod commitment {}
 /// Extracted defaults for `commitments`.
-pub mod commitments {}
+pub mod commitments {
+    /// Authenticated default for `revealed_encoding`.
+    pub fn revealed_encoding() -> String {
+        "raw".to_owned()
+    }
+}
 /// Extracted defaults for `crowdloan`.
 pub mod crowdloan {}
 /// Extracted defaults for `crowdloan_contributors`.
@@ -142,10 +156,18 @@ pub mod is_fast_blocks {}
 pub mod lease {}
 /// Extracted defaults for `leases`.
 pub mod leases {}
+/// Extracted defaults for `lending_market`.
+pub mod lending_market {}
+/// Extracted defaults for `lending_params`.
+pub mod lending_params {}
 /// Extracted defaults for `locks_for_coldkey`.
 pub mod locks_for_coldkey {}
 /// Extracted defaults for `locks_for_hotkey`.
 pub mod locks_for_hotkey {}
+/// Extracted defaults for `long_position`.
+pub mod long_position {}
+/// Extracted defaults for `long_positions`.
+pub mod long_positions {}
 /// Extracted defaults for `max_weight_limit`.
 pub mod max_weight_limit {
     /// Authenticated default for `netuid`.
@@ -211,10 +233,32 @@ pub mod pending_children {}
 pub mod proxies {}
 /// Extracted defaults for `proxy_announcements`.
 pub mod proxy_announcements {}
+/// Extracted defaults for `quote_close_buy_long`.
+pub mod quote_close_buy_long {}
+/// Extracted defaults for `quote_close_long`.
+pub mod quote_close_long {}
+/// Extracted defaults for `quote_close_short`.
+pub mod quote_close_short {}
 /// Extracted defaults for `quote_mint_gamma`.
 pub mod quote_mint_gamma {}
 /// Extracted defaults for `quote_mint_gamma_with_stake`.
 pub mod quote_mint_gamma_with_stake {}
+/// Extracted defaults for `quote_open_buy_long`.
+pub mod quote_open_buy_long {
+    /// Authenticated default for `collateral_alpha`.
+    pub fn collateral_alpha() -> f64 {
+        0.0
+    }
+}
+/// Extracted defaults for `quote_open_long`.
+pub mod quote_open_long {
+    /// Authenticated default for `collateral_alpha`.
+    pub fn collateral_alpha() -> f64 {
+        0.0
+    }
+}
+/// Extracted defaults for `quote_open_short`.
+pub mod quote_open_short {}
 /// Extracted defaults for `quote_stake`.
 pub mod quote_stake {}
 /// Extracted defaults for `quote_unstake`.
@@ -242,6 +286,10 @@ pub mod root_baskets {}
 pub mod root_claim_threshold {}
 /// Extracted defaults for `services`.
 pub mod services {}
+/// Extracted defaults for `short_position`.
+pub mod short_position {}
+/// Extracted defaults for `short_positions`.
+pub mod short_positions {}
 /// Extracted defaults for `stake`.
 pub mod stake {}
 /// Extracted defaults for `stake_availability`.

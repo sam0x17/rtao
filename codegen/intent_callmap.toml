@@ -5,17 +5,9 @@
 pallet = "Proxy"
 call = "add_proxy"
 
-[passthrough.announce_coldkey_swap]
-pallet = "SubtensorModule"
-call = "announce_coldkey_swap_v2"
-
 [passthrough.associate_hotkey]
 pallet = "SubtensorModule"
 call = "try_associate_hotkey"
-
-[passthrough.burned_register]
-pallet = "SubtensorModule"
-call = "burned_register"
 
 [passthrough.claim_root]
 pallet = "SubtensorModule"

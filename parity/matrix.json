@@ -2,9 +2,9 @@
   "e2e_evidence_classes": {
     "client-contract": 11,
     "hosted-scenario-source": 7,
-    "intent-plan": 72,
-    "not-required": 20,
-    "pending": 60,
+    "intent-plan": 71,
+    "not-required": 19,
+    "pending": 66,
     "read-fixture": 6
   },
   "families": {
@@ -32,6 +32,11 @@
       },
       {
         "name": "AccountRejectsStakingHotkeyGrowth",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "AccountStateRequired",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -81,7 +86,17 @@
         "rtao": "generated"
       },
       {
+        "name": "AlphaSupplyCap",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "AlreadyApproved",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "AlreadyBound",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -191,6 +206,11 @@
         "rtao": "generated"
       },
       {
+        "name": "BasketSellAllowanceExceeded",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "BasketSwapBatchEmpty",
         "oracle": "unverified",
         "rtao": "generated"
@@ -211,12 +231,27 @@
         "rtao": "generated"
       },
       {
+        "name": "BelowMinNotional",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "BeneficiaryDoesNotOwnHotkey",
         "oracle": "unverified",
         "rtao": "generated"
       },
       {
         "name": "BetaBasketSeedInProgress",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "BindingIndexRepairPending",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "BindingNotAllowed",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -251,6 +286,16 @@
         "rtao": "generated"
       },
       {
+        "name": "BuyBackUnderfilled",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "BuyLongingDisabled",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "CallDisabled",
         "oracle": "unverified",
         "rtao": "generated"
@@ -262,6 +307,11 @@
       },
       {
         "name": "CallUnavailable",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "CallWeightExceeded",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -336,6 +386,11 @@
         "rtao": "generated"
       },
       {
+        "name": "CloseInsolvent",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "CodeInUse",
         "oracle": "unverified",
         "rtao": "generated"
@@ -392,6 +447,11 @@
       },
       {
         "name": "ColdkeySwapClearTooEarly",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "ColdkeySwapDestinationHasLendingPositions",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -456,6 +516,11 @@
         "rtao": "generated"
       },
       {
+        "name": "CommitmentMismatch",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "CommittingWeightsTooFast",
         "oracle": "unverified",
         "rtao": "generated"
@@ -487,6 +552,11 @@
       },
       {
         "name": "ContributionTooLow",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "CoverageNotMet",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -576,6 +646,11 @@
         "rtao": "generated"
       },
       {
+        "name": "DissolutionInProgress",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "DrandConnectionFailure",
         "oracle": "unverified",
         "rtao": "generated"
@@ -606,12 +681,22 @@
         "rtao": "generated"
       },
       {
+        "name": "DuplicatePqAuthority",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "DuplicateUids",
         "oracle": "unverified",
         "rtao": "generated"
       },
       {
         "name": "DynamicTempoBlockedByCommitReveal",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "EcFrozen",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -717,6 +802,11 @@
       },
       {
         "name": "FeeRateTooHigh",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "FinalizationCallNotAllowed",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -851,6 +941,16 @@
         "rtao": "generated"
       },
       {
+        "name": "IncompatibleEvmMapping",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "IncompletePqAuthoritySet",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "IncorrectCommitRevealVersion",
         "oracle": "unverified",
         "rtao": "generated"
@@ -906,12 +1006,22 @@
         "rtao": "generated"
       },
       {
+        "name": "InsufficientStake",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "InsufficientStakeForLock",
         "oracle": "unverified",
         "rtao": "generated"
       },
       {
         "name": "InsufficientTaoBalance",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidAmount",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -976,6 +1086,11 @@
         "rtao": "generated"
       },
       {
+        "name": "InvalidEthereumSignature",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "InvalidFinalizationConfig",
         "oracle": "unverified",
         "rtao": "generated"
@@ -996,6 +1111,11 @@
         "rtao": "generated"
       },
       {
+        "name": "InvalidKeyCommitment",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "InvalidKeyOwnershipProof",
         "oracle": "unverified",
         "rtao": "generated"
@@ -1007,6 +1127,11 @@
       },
       {
         "name": "InvalidLiquidityValue",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidMigrationProof",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1026,7 +1151,32 @@
         "rtao": "generated"
       },
       {
+        "name": "InvalidParams",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidPoolLiquidityTaxBps",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "InvalidPort",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidPqProofOfPossession",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidPqSignature",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidPublicKey",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1047,6 +1197,11 @@
       },
       {
         "name": "InvalidRootClaimThreshold",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidRotatingDescriptor",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1077,6 +1232,11 @@
       },
       {
         "name": "InvalidSpecName",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "InvalidStakerYieldHalfLife",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1141,6 +1301,11 @@
         "rtao": "generated"
       },
       {
+        "name": "LendingSwapNotFilled",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "LimitOrdersDisabled",
         "oracle": "unverified",
         "rtao": "generated"
@@ -1187,6 +1352,16 @@
       },
       {
         "name": "LockIdOverFlow",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "LongInterestCapExceeded",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "LongingDisabled",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1252,6 +1427,16 @@
       },
       {
         "name": "MigrationInProgress",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "MigrationLimitReached",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "MigrationNotActive",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1326,6 +1511,11 @@
         "rtao": "generated"
       },
       {
+        "name": "NewColdKeyIsSameWithOld",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "NewHotKeyIsSameWithOld",
         "oracle": "unverified",
         "rtao": "generated"
@@ -1377,6 +1567,11 @@
       },
       {
         "name": "NoPermission",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "NoPosition",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1646,6 +1841,41 @@
         "rtao": "generated"
       },
       {
+        "name": "PositionExists",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "PqAuraSlotNotInFuture",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "PqConsensusAlreadyActivated",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "PqConsensusAuthorityChangeForbidden",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "PqConsensusChangeAlreadySignaled",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "PqGrandpaSetIdOverflow",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "PqGrandpaSignalNotInFuture",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "PreLogExists",
         "oracle": "unverified",
         "rtao": "generated"
@@ -1716,6 +1946,11 @@
         "rtao": "generated"
       },
       {
+        "name": "RepeatedRollingCommitment",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "Requested",
         "oracle": "unverified",
         "rtao": "generated"
@@ -1746,6 +1981,11 @@
         "rtao": "generated"
       },
       {
+        "name": "RevealAlreadyBound",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "RevealPeriodTooLarge",
         "oracle": "unverified",
         "rtao": "generated"
@@ -1757,6 +1997,11 @@
       },
       {
         "name": "RevealTooEarly",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "RollingSignatureNotPrepared",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1826,7 +2071,22 @@
         "rtao": "generated"
       },
       {
+        "name": "ShortInterestCapExceeded",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "ShortingDisabled",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "SignatoriesOutOfOrder",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "SlippageExceeded",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1842,6 +2102,11 @@
       },
       {
         "name": "SpecVersionNeedsToIncrease",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "StableSubnetNotAllowed",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -1911,7 +2176,22 @@
         "rtao": "generated"
       },
       {
+        "name": "SubnetNotInEmission",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "SubtokenDisabled",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "SudoKeyUnset",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "SudoNotPqProtected",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -2036,6 +2316,11 @@
         "rtao": "generated"
       },
       {
+        "name": "TooManyPositions",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "TooManyRegistrationsThisBlock",
         "oracle": "unverified",
         "rtao": "generated"
@@ -2151,6 +2436,11 @@
         "rtao": "generated"
       },
       {
+        "name": "UnboundH160",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "Undefined",
         "oracle": "unverified",
         "rtao": "generated"
@@ -2187,6 +2477,11 @@
       },
       {
         "name": "UnsupportedDescriptor",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "UnsupportedKeyAlgorithm",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -3243,19 +3538,6 @@
           ],
           "scope": "intent-plan"
         },
-        "name": "intent_announce_coldkey_swap",
-        "oracle": "unverified",
-        "rtao": "mapped",
-        "test": "rtao_intents::intent_plans::all_86_catalog_operations_plan_with_fake_chain"
-      },
-      {
-        "evidence": {
-          "runtime": "unverified",
-          "runtime_limits": [
-            "runtime-dispatch-unverified"
-          ],
-          "scope": "intent-plan"
-        },
         "name": "intent_associate_evm_key",
         "oracle": "unverified",
         "rtao": "mapped",
@@ -4282,17 +4564,6 @@
         "oracle": "unverified",
         "rtao": "mapped",
         "test": "e2e::test_block_subscription_streams_increasing_headers"
-      },
-      {
-        "evidence": {
-          "runtime": "not-applicable",
-          "runtime_limits": [],
-          "scope": "not-required"
-        },
-        "name": "test_coldkey_swap_announcement_flow",
-        "oracle": "unverified",
-        "rtao": "not_required",
-        "test": null
       },
       {
         "evidence": {
@@ -5340,6 +5611,72 @@
         "oracle": "unverified",
         "rtao": "pending",
         "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "intent_swap_coldkey",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "pyt:e2e/test_pq_evm_cli.py::test_pq_evm_bind_transfer_call_and_pq_sudo_freeze",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "pyt:e2e/test_pq_migration_cli.py::test_pq_migration_cli_ec_freeze_and_unfreeze",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "pyt:e2e/test_pq_migration_cli.py::test_pq_migration_cli_mnemonic_transfer_and_refusals",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "pyt:e2e/test_validator_late_upgrade.py::test_binary_upgrade_finalizes_post_rotation_head_without_resync",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "test_coldkey_swap",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
       }
     ],
     "environment": [
@@ -5557,6 +5894,13 @@
         "consumer": null,
         "divergence": "ENV-ADOPTION-PENDING-BTCLI_PROXY_ANNOUNCEMENTS_PATH",
         "name": "BTCLI_PROXY_ANNOUNCEMENTS_PATH",
+        "oracle": "unverified",
+        "rtao": "pending"
+      },
+      {
+        "consumer": null,
+        "divergence": "ENV-ADOPTION-PENDING-BT_PQ_ROLLING_SCAN_LIMIT",
+        "name": "BT_PQ_ROLLING_SCAN_LIMIT",
         "oracle": "unverified",
         "rtao": "pending"
       }
@@ -6098,12 +6442,6 @@
       },
       {
         "oracle": "unverified",
-        "python": "bittensor.AnnounceColdkeySwap",
-        "rtao": "module_map",
-        "source": "sdk/python/bittensor/__init__.py"
-      },
-      {
-        "oracle": "unverified",
         "python": "bittensor.AnnounceProxyCall",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -6164,7 +6502,25 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.CloseBuyLong",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.CloseGammaDeposit",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.CloseLong",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.CloseShort",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
       },
@@ -6344,6 +6700,30 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.OpenBuyLong",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.OpenLong",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.OpenShort",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.OpenShortWithRootStake",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.PowRegister",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -6375,6 +6755,12 @@
       {
         "oracle": "unverified",
         "python": "bittensor.ReleaseOwnColdkeySwapDestinationReservation",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.Remark",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
       },
@@ -6452,6 +6838,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.SetBuyLongingEnabled",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.SetChannelCommitment",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -6500,6 +6892,30 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.SetLendingParams",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetLongParams",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetLongYieldPerRootProportion",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetLongingEnabled",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.SetMechWeightDelegate",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -6543,6 +6959,30 @@
       {
         "oracle": "unverified",
         "python": "bittensor.SetService",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetShortFunding",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetShortParams",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetShortYieldPerRootProportion",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SetShortingEnabled",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
       },
@@ -6615,6 +7055,12 @@
       {
         "oracle": "unverified",
         "python": "bittensor.SwapBasketMany",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.SwapColdkey",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
       },
@@ -7334,12 +7780,6 @@
       },
       {
         "oracle": "unverified",
-        "python": "bittensor.intents.AnnounceColdkeySwap",
-        "rtao": "decision",
-        "source": "sdk/python/bittensor/intents/__init__.py"
-      },
-      {
-        "oracle": "unverified",
         "python": "bittensor.intents.AnnounceProxyCall",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -7400,8 +7840,26 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.CloseBuyLong",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.CloseGammaDeposit",
         "rtao": "decision",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.CloseLong",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.CloseShort",
+        "rtao": "pending",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -7592,6 +8050,24 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.OpenBuyLong",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.OpenLong",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.OpenShort",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.Plan",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -7630,6 +8106,12 @@
         "oracle": "unverified",
         "python": "bittensor.intents.RejectProxyAnnouncement",
         "rtao": "decision",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.Remark",
+        "rtao": "pending",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -7706,6 +8188,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.SetBuyLongingEnabled",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.SetChannelCommitment",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -7754,6 +8242,24 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.SetLendingParams",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.SetLongParams",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.SetLongingEnabled",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.SetMechWeightDelegate",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -7798,6 +8304,24 @@
         "oracle": "unverified",
         "python": "bittensor.intents.SetService",
         "rtao": "decision",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.SetShortFunding",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.SetShortParams",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.SetShortingEnabled",
+        "rtao": "pending",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -7876,6 +8400,12 @@
         "oracle": "unverified",
         "python": "bittensor.intents.SwapBasketMany",
         "rtao": "decision",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
+        "python": "bittensor.intents.SwapColdkey",
+        "rtao": "pending",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -8393,7 +8923,7 @@
         "rust": [
           "vendor/upstream/extracted/chain_rules.json (proxy_contract source/metadata/Python codec reconciliation)"
         ],
-        "synced_blob": "ce35043235674087ad344109893d8e615d8ced1d"
+        "synced_blob": "4cd3a42653da334145d23c71f1f1f9c7646b9a2e"
       },
       {
         "kind": "extracted",
@@ -8527,7 +9057,7 @@
         "rust": [
           "vendor/upstream/extracted/owner_map.json (framework_rules.blocks_until_next_auto_epoch client projection)"
         ],
-        "synced_blob": "7c9a2f5ddb41980a61fcb9bd90b520f9561fbac0"
+        "synced_blob": "041a8e698f3ad119f67cb778b0f357bf0ab03ce0"
       },
       {
         "kind": "extracted",
@@ -8550,7 +9080,7 @@
           "codegen/frozen_models.toml",
           "rtao_runtime::models (metadata projections and authenticated basket_info freeze_struct layout tripwires)"
         ],
-        "synced_blob": "97c37a52497b6dd67e3b80a3555771b478cd93f3"
+        "synced_blob": "31c3106112bd3593a96aeb7e88d7fb4967a791d3"
       },
       {
         "kind": "extracted",
@@ -8718,7 +9248,7 @@
         "rust": [
           "rtao_catalog::rt::MAX_SHIELD_ERA_PERIOD"
         ],
-        "synced_blob": "535ff1c7eb0d68d15e37ad5bd17687f97401eb2e"
+        "synced_blob": "a45553611d5d4467aa815044aecc53f12fca3e66"
       },
       {
         "kind": "extracted",
@@ -8729,7 +9259,7 @@
         "rust": [
           "rtao_catalog::rt::COLDKEY_PAYS_FEE_CALLS"
         ],
-        "synced_blob": "ca9875b0ee1bbbd8d7bb4600f8a45625d7722f1b"
+        "synced_blob": "fbdc1e81f3c9764aa8eb1e2d535f776d23d3c31e"
       },
       {
         "kind": "extracted",
@@ -8741,7 +9271,7 @@
           "xtask/src/extract_fee_contract.rs",
           "vendor/upstream/extracted/chain_rules.json"
         ],
-        "synced_blob": "8e346aa779ece7d4d9cd4b15906e4a2b263bab23"
+        "synced_blob": "6df5ed4f413dfa14ff0630b7848b68aae358f889"
       },
       {
         "kind": "oracle-only",
@@ -9316,7 +9846,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "b67333d8a779977376d86c454cc3657bd11a58e4"
+        "synced_blob": "b4ac21292f59027fc8f9963306d8a34b1cc907b3"
       },
       {
         "kind": "generated",
@@ -9327,7 +9857,7 @@
         "rust": [
           "`rtao_runtime::generated::constants`"
         ],
-        "synced_blob": "41b803b6a5c10f6164d5d9cadfa8b1e2175ac902"
+        "synced_blob": "45a9be56760e3ee089689b8f2031f270fba5d8cd"
       },
       {
         "kind": "generated",
@@ -9338,7 +9868,7 @@
         "rust": [
           "`rtao_runtime::generated::errors::MODULE_ERRORS`"
         ],
-        "synced_blob": "4c24e6da827950dd8d67c4e633f530f847e828ca"
+        "synced_blob": "d9f5b4764817570ff34f1669b0be25f1d244c4a2"
       },
       {
         "kind": "generated",
@@ -9349,7 +9879,7 @@
         "rust": [
           "`rtao_runtime::generated::runtime_apis`"
         ],
-        "synced_blob": "04cba1d33915706897e34a60f8dbbfba5707e760"
+        "synced_blob": "2c91958e20e6def647865ca304f76899cc6f1b1d"
       },
       {
         "kind": "generated",
@@ -9360,7 +9890,7 @@
         "rust": [
           "`rtao_runtime::generated::storage`"
         ],
-        "synced_blob": "891f772251af2222f61e2a7b58e04c8b564b3f35"
+        "synced_blob": "08ddab74e2d41aad5af2bd916113f668b0e4fa81"
       },
       {
         "kind": "n/a",
@@ -10324,7 +10854,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "18a23b884c58a5b002a73376cde6a12438d98590"
+        "synced_blob": "38a5660dd0a614cc1db26702e2b48a7b6c1cb551"
       },
       {
         "kind": "generated",
@@ -10335,7 +10865,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "41b10e1ebb661ffb47b2872c9320bef18843aead"
+        "synced_blob": "7ea09a110e2fb2a75869705a2ceac5927cab99e4"
       },
       {
         "kind": "generated",
@@ -10346,7 +10876,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "a3a4736e499c382d43657fb95d5e00b1cc982700"
+        "synced_blob": "1df7267014926ac188d3d6c7404faaf2e55b1fbc"
       },
       {
         "kind": "generated",
@@ -10379,7 +10909,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "7a9f9c61e9d81e67c76d6a7b5f6a079ccd60d745"
+        "synced_blob": "01108d3e699c7f26aaa3fa5b7e6241e6e06d3711"
       },
       {
         "kind": "generated",
@@ -10511,7 +11041,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "5ab943ea755ee7ec548292b3ff40d52f07a5979b"
+        "synced_blob": "55d2da8bedcd073e213b5c18aef3fa7f9a3c8ae4"
       },
       {
         "kind": "generated",
@@ -10566,7 +11096,7 @@
         "rust": [
           "rtao_catalog::errors::{ErrorCode, CHAIN_ERRORS}; rtao_catalog::py"
         ],
-        "synced_blob": "3742334f01350f5566193fdce55b73a79f921d49"
+        "synced_blob": "661c03f751d976f3804f68aae490a83cf1b5f789"
       },
       {
         "kind": "n/a",
@@ -10697,7 +11227,7 @@
           "vendor/upstream/evm/abi/neuron.json",
           "rtao_evm::precompiles::PRECOMPILES embeds this exact ABI with include_str!"
         ],
-        "synced_blob": "aab0898d06dfc4e0fe49c8713854004fac9bd333"
+        "synced_blob": "c014dd0d0ded5a3e5ac5953cd5bb59dfd6f75ba6"
       },
       {
         "kind": "vendored",
@@ -11029,7 +11559,7 @@
           "vendor/upstream/extension/static/bridge.html",
           "rtao_signer::extension::server embeds and serves this exact HTML"
         ],
-        "synced_blob": "b1af87599b12f966f8e9724f462bc02a04dfea5f"
+        "synced_blob": "fa3d114a20b9040abe13973b83c201d4d1db9931"
       },
       {
         "kind": "ported",
@@ -11052,7 +11582,7 @@
         "rust": [
           "rtao_catalog::py::PYTHON_TABLES"
         ],
-        "synced_blob": "63ba35b88b039dfe547b29f30561c90dec09967d"
+        "synced_blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9"
       },
       {
         "kind": "ported",
@@ -11075,7 +11605,7 @@
         "rust": [
           "rtao_catalog::hyperparams::TABLE; rtao_primitives::{hyperparams,hyperparam_table,ratio}"
         ],
-        "synced_blob": "c9636176716f6b994c8f3127aebdb75928879d81"
+        "synced_blob": "697fa98fe95e32ab3846067c53b806b948981954"
       },
       {
         "kind": "n/a",
@@ -11904,7 +12434,7 @@
           "vendor/upstream/vault/static/vault.html",
           "rtao_signer::vault::server embeds and serves this exact asset"
         ],
-        "synced_blob": "08132b815803882188ca0f0817582a9c0f4a1613"
+        "synced_blob": "c03e8c461a7f8145064af887b7b8427c6d45bdc6"
       },
       {
         "kind": "ported",
@@ -11975,7 +12505,7 @@
           "rtao_catalog::py::PYTHON_TABLES",
           "xtask/src/parity_catalog.rs"
         ],
-        "synced_blob": "39dd20bcf8f0aeb65b47ed4fb4f29be9f67b9b59"
+        "synced_blob": "d2aadabb4ed97715ceb76751f38596d1530511f1"
       },
       {
         "kind": "n/a",
@@ -12052,7 +12582,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "c2b546530a717a820d58c70caf52aa6dd5fc38a8"
+        "synced_blob": "967b6c27aa11a339838d832cddc5ebf08d453629"
       },
       {
         "kind": "oracle-only",
@@ -12187,7 +12717,7 @@
         "rust": [
           "rtao_testkit::fakes::FakeState"
         ],
-        "synced_blob": "099c4eabc85f95d6277f65d7c6457d71d316847a"
+        "synced_blob": "2ffd7fd0e42a70a3284cc1fd2b9662e2afd5fe73"
       },
       {
         "kind": "extracted",
@@ -12201,7 +12731,7 @@
           "crates/rtao-intents/tests/intent_plans.rs",
           "crates/rtao-reads/tests/catalog_samples.rs"
         ],
-        "synced_blob": "4a38b80365d2394714a3ee5c9bc954f6785b2f3b"
+        "synced_blob": "a7a5f1ab51de7db3ad0463bf31d67338912bc805"
       },
       {
         "kind": "n/a",
@@ -12671,7 +13201,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "9e64e007e5c9d3afecf0cd640b7b1a06204e50b2"
+        "synced_blob": "a6152923f7139af5739ca4ea0bbf7f18f3227f4d"
       },
       {
         "kind": "vendored",
@@ -12683,7 +13213,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "467277b395b5fbb20f94e7890fa344406242c097"
+        "synced_blob": "37059fe9e550d18264623a6faa1d1bf063542c62"
       },
       {
         "kind": "vendored",
@@ -12695,7 +13225,7 @@
           "vendor/upstream/catalog/reads.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "85aba08f2995d1c5ebeddb4c67eb19e35fd7c7d1"
+        "synced_blob": "a868d51ad2482c758a9d54594c7ce956264001f2"
       },
       {
         "kind": "extracted",
@@ -14274,6 +14804,1172 @@
           "pending: new upstream file at v499, not yet classified or ported"
         ],
         "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core-py/src/pq_evm.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core-py/src/pq_migration.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/guests/pq-evm-guest-r0.elf",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/guests/pq-guest-r0.elf",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/guests/pq-ledger-guest-r0.elf",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/guests/pq-mnemonic-guest-r0.elf",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/bin/pq_seed_bench.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/client_detached_tests.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/client_endpoint_tests.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/client_external_signature_tests.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/client_metadata_hash_tests.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/client_rpc_control_tests.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/keys/p384_rolling.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/keys/pq_consensus.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/keys/pq_evm.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/keys/pq_migration.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/keys/seed_migration.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/basket.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/fees.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/gamma.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/locks.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/orders.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/registration.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/shield.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/financial/staking.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/mod.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/numeric.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/protected.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/saved_call.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/shielding.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/transaction.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/upgrade.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/policy/validation.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/pq_guest.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/pq_prover.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/signers/pq_migration.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/src/transaction/operations.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/account_spend_policy.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/commitment_decode.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/fixtures/policy-financial.json",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/fixtures/sdk-policy.json",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/gamma_allowlist.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/keyfile_pair_identity.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/policy_portable.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/pq_authority_codec.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/bittensor-core/tests/protected_replay_retirement.rs",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/_policy.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/_policy_catalog.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/_saved_call.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/cli/commands/evm/migration.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/cli/commands/evm/pq.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/cli/commands/lending.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/error_descriptions/lending.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/error_descriptions/pq_keys.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/intents/_shared.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/intents/lending.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/intents/lending_admin.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/intents/remark.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/pq_evm.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/pq_migration.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/reads/lending.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/bittensor/seed_migration.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/e2e/test_pq_evm_cli.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/e2e/test_pq_migration_cli.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/e2e/test_validator_late_upgrade.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_account_spend_policy.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_add_collateral_all.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_announced_registration_consent.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_audit_2853_fixes.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_burned_registration.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_children_address_objects.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_cli_logging_lifecycle.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_coldkey_swap_preflight.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_commitment_plaintext.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_core_policy_compatibility.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_gamma_address_objects.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_gamma_allowlist.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_lending_commands.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_lending_errors.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_lending_market_compat.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_multisig_committed_cancel.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_multisig_saved_lifecycle.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_authority_tooling.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_evm_cli.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_governance_recovery.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_migration_core.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_migration_parity.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_migration_wallet.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_pq_wallet_recovery.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_protected_core_policy.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_protected_crowdloan_management.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_protected_recovery_preview.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_protected_replay_retirement.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_proxied_shield_carrier.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_remark.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_rolling_commitment_wallet.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_saved_call_semantic_binding.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_seed_migration.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_shared_financial_policy.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_shared_policy.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_shield_key_window.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_slh_pq_migration.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_transaction_core_policy.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_unfunded_off_curve_sudo.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_vault_strict_extrinsic_signature.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v508, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
       }
     ],
     "intents": [
@@ -14299,12 +15995,6 @@
         "name": "add_stake_limit",
         "oracle": "missing",
         "python_class": "AddStakeLimit",
-        "rtao": "implemented"
-      },
-      {
-        "name": "announce_coldkey_swap",
-        "oracle": "missing",
-        "python_class": "AnnounceColdkeySwap",
         "rtao": "implemented"
       },
       {
@@ -14368,10 +16058,28 @@
         "rtao": "implemented"
       },
       {
+        "name": "close_buy_long",
+        "oracle": "missing",
+        "python_class": "CloseBuyLong",
+        "rtao": "pending"
+      },
+      {
         "name": "close_gamma_deposit",
         "oracle": "missing",
         "python_class": "CloseGammaDeposit",
         "rtao": "implemented"
+      },
+      {
+        "name": "close_long",
+        "oracle": "missing",
+        "python_class": "CloseLong",
+        "rtao": "pending"
+      },
+      {
+        "name": "close_short",
+        "oracle": "missing",
+        "python_class": "CloseShort",
+        "rtao": "pending"
       },
       {
         "name": "commit_weight_hash",
@@ -14548,6 +16256,30 @@
         "rtao": "implemented"
       },
       {
+        "name": "open_buy_long",
+        "oracle": "missing",
+        "python_class": "OpenBuyLong",
+        "rtao": "pending"
+      },
+      {
+        "name": "open_long",
+        "oracle": "missing",
+        "python_class": "OpenLong",
+        "rtao": "pending"
+      },
+      {
+        "name": "open_short",
+        "oracle": "missing",
+        "python_class": "OpenShort",
+        "rtao": "pending"
+      },
+      {
+        "name": "open_short_with_root_stake",
+        "oracle": "missing",
+        "python_class": "OpenShortWithRootStake",
+        "rtao": "pending"
+      },
+      {
         "name": "pow_register",
         "oracle": "missing",
         "python_class": "PowRegister",
@@ -14582,6 +16314,12 @@
         "oracle": "missing",
         "python_class": "ReleaseOwnColdkeySwapDestinationReservation",
         "rtao": "implemented"
+      },
+      {
+        "name": "remark",
+        "oracle": "missing",
+        "python_class": "Remark",
+        "rtao": "pending"
       },
       {
         "name": "remove_proxies",
@@ -14656,6 +16394,12 @@
         "rtao": "implemented"
       },
       {
+        "name": "set_buy_longing_enabled",
+        "oracle": "missing",
+        "python_class": "SetBuyLongingEnabled",
+        "rtao": "pending"
+      },
+      {
         "name": "set_channel_commitment",
         "oracle": "missing",
         "python_class": "SetChannelCommitment",
@@ -14704,6 +16448,30 @@
         "rtao": "implemented"
       },
       {
+        "name": "set_lending_params",
+        "oracle": "missing",
+        "python_class": "SetLendingParams",
+        "rtao": "pending"
+      },
+      {
+        "name": "set_long_params",
+        "oracle": "missing",
+        "python_class": "SetLongParams",
+        "rtao": "pending"
+      },
+      {
+        "name": "set_long_yield_per_root_proportion",
+        "oracle": "missing",
+        "python_class": "SetLongYieldPerRootProportion",
+        "rtao": "pending"
+      },
+      {
+        "name": "set_longing_enabled",
+        "oracle": "missing",
+        "python_class": "SetLongingEnabled",
+        "rtao": "pending"
+      },
+      {
         "name": "set_mech_weight_delegate",
         "oracle": "missing",
         "python_class": "SetMechWeightDelegate",
@@ -14750,6 +16518,30 @@
         "oracle": "missing",
         "python_class": "SetService",
         "rtao": "implemented"
+      },
+      {
+        "name": "set_short_funding",
+        "oracle": "missing",
+        "python_class": "SetShortFunding",
+        "rtao": "pending"
+      },
+      {
+        "name": "set_short_params",
+        "oracle": "missing",
+        "python_class": "SetShortParams",
+        "rtao": "pending"
+      },
+      {
+        "name": "set_short_yield_per_root_proportion",
+        "oracle": "missing",
+        "python_class": "SetShortYieldPerRootProportion",
+        "rtao": "pending"
+      },
+      {
+        "name": "set_shorting_enabled",
+        "oracle": "missing",
+        "python_class": "SetShortingEnabled",
+        "rtao": "pending"
       },
       {
         "name": "set_subnet_emission_enabled",
@@ -14822,6 +16614,12 @@
         "oracle": "missing",
         "python_class": "SwapBasketMany",
         "rtao": "implemented"
+      },
+      {
+        "name": "swap_coldkey",
+        "oracle": "missing",
+        "python_class": "SwapColdkey",
+        "rtao": "pending"
       },
       {
         "name": "swap_coldkey_announced",
@@ -15019,6 +16817,16 @@
         "rtao": "implemented"
       },
       {
+        "name": "buy_long_position",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "buy_long_positions",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
         "name": "channel_commitment",
         "oracle": "missing",
         "rtao": "implemented"
@@ -15184,6 +16992,16 @@
         "rtao": "implemented"
       },
       {
+        "name": "lending_market",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "lending_params",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
         "name": "locks_for_coldkey",
         "oracle": "missing",
         "rtao": "implemented"
@@ -15192,6 +17010,16 @@
         "name": "locks_for_hotkey",
         "oracle": "missing",
         "rtao": "implemented"
+      },
+      {
+        "name": "long_position",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "long_positions",
+        "oracle": "missing",
+        "rtao": "pending"
       },
       {
         "name": "max_weight_limit",
@@ -15284,6 +17112,21 @@
         "rtao": "implemented"
       },
       {
+        "name": "quote_close_buy_long",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "quote_close_long",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "quote_close_short",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
         "name": "quote_mint_gamma",
         "oracle": "missing",
         "rtao": "implemented"
@@ -15292,6 +17135,21 @@
         "name": "quote_mint_gamma_with_stake",
         "oracle": "missing",
         "rtao": "implemented"
+      },
+      {
+        "name": "quote_open_buy_long",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "quote_open_long",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "quote_open_short",
+        "oracle": "missing",
+        "rtao": "pending"
       },
       {
         "name": "quote_stake",
@@ -15347,6 +17205,16 @@
         "name": "services",
         "oracle": "missing",
         "rtao": "implemented"
+      },
+      {
+        "name": "short_position",
+        "oracle": "missing",
+        "rtao": "pending"
+      },
+      {
+        "name": "short_positions",
+        "oracle": "missing",
+        "rtao": "pending"
       },
       {
         "name": "stake",
@@ -15618,8 +17486,8 @@
     ]
   },
   "pin": {
-    "commit": "3efc1d78cd9f64f8e27a40cada82669295782f5f",
-    "tag": "v499"
+    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+    "tag": "v508"
   },
   "schema": 1,
   "status_semantics": {

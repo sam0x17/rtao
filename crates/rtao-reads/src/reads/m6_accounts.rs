@@ -512,7 +512,26 @@ pub async fn commitments<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
 ) -> Result<Vec<JsonValue>, ReadError> {
-    commitments::fetch_commitments(view, netuid)
+    commitments_with_encoding(view, netuid, "raw".into()).await
+}
+
+/// List commitments with raw plaintext or strict legacy SCALE payload decoding.
+pub async fn commitments_with_encoding<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    revealed_encoding: String,
+) -> Result<Vec<JsonValue>, ReadError> {
+    let encoding = match revealed_encoding.as_str() {
+        "raw" => commitments::RevealEncoding::Raw,
+        "scale" => commitments::RevealEncoding::Scale,
+        _ => {
+            return Err(ReadError::InvalidParam {
+                name: "revealed_encoding".into(),
+                reason: "commitment encoding must be raw or scale".into(),
+            });
+        }
+    };
+    commitments::fetch_commitments_with_encoding(view, netuid, Some(encoding))
         .await?
         .values()
         .map(|record| record.to_read_json().map_err(ReadError::from))

@@ -569,6 +569,7 @@ async fn stored_wire_safety_matches_registered_semantic_amount_scope_and_alias_h
 async fn deferred_required_shield_callbacks_refuse_even_explicit_shield_submission() -> Result<()> {
     for child in [
         json!({"op":"burned_register","netuid":3,"hotkey_ss58":DEST}),
+        json!({"op":"burned_register","netuid":3,"hotkey_ss58":DEST,"max_burn_tao":"0.000000002"}),
         json!({"op":"add_collateral","netuid":3,"hotkey_ss58":DEST,"amount_alpha":"1"}),
     ] {
         let (executor, chain, keys) = fixture().await?;

@@ -915,7 +915,7 @@ const CLIENT_E2E_FIXTURES: &[ClientE2eFixture] = &[
         identifiers: &[
             "transfer_stake",
             "register_network",
-            "burned_register",
+            "register_limit",
             "Spend",
             "plan_dyn",
             "execute_dyn",
@@ -1135,13 +1135,12 @@ fn e2e_target(name: &str, value: &str, index: &Index) -> Result<String> {
             );
             divergence_test(index, value)?;
             let body = &index.feature_test_bodies[value];
-            ensure!(
-                fixture
-                    .identifiers
-                    .iter()
-                    .all(|name| identifier(body, name)),
-                "client e2e fixture lacks reviewed operations or assertions"
-            );
+            for identifier_name in fixture.identifiers {
+                ensure!(
+                    identifier(body, identifier_name),
+                    "client e2e fixture {name} lacks reviewed identifier {identifier_name}"
+                );
+            }
         } else {
             let (_, fixture, identifiers) = READ_E2E_FIXTURES
                 .iter()

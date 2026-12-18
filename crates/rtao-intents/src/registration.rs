@@ -2,8 +2,8 @@
 //! Registration calls and their current burn and collateral previews.
 
 use rtao_client::{View, ViewExt};
-use rtao_primitives::{Balance, DynBalance, NetUid, Spend, Tao};
-use rtao_runtime::storage::subtensor_module as st;
+use rtao_primitives::{Amount, Balance, DynBalance, NetUid, Ratio, Spend, Tao, UnitError};
+use rtao_runtime::{calls::subtensor_module, storage::subtensor_module as st};
 use rtao_tx::{BuildCx, Built, Intent, IntentError, PreflightCx};
 use smallvec::SmallVec;
 
@@ -38,20 +38,92 @@ pub async fn neuron_registration_split<V: View + ?Sized>(
     Ok((cost.checked_sub(lock)?, lock))
 }
 
+fn registration_limit(price: u64, tolerance: Ratio) -> Result<u64, IntentError> {
+    if tolerance.get() == 0.0 {
+        return Ok(price);
+    }
+    // The upstream cap uses Decimal(str(tolerance)), not a binary float product.
+    let repr = tolerance.to_string();
+    let (mantissa, exponent) = match repr.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (
+            mantissa,
+            exponent.parse::<i32>().map_err(|_| UnitError::Overflow)?,
+        ),
+        None => (repr.as_str(), 0),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}")
+        .parse::<u64>()
+        .map_err(|_| UnitError::Overflow)?;
+    let scale = u32::try_from(fraction.len() as i32 - exponent).map_err(|_| UnitError::Overflow)?;
+    // At this scale even the product of two u64 values rounds below one rao.
+    let increase = 10_u128.checked_pow(scale).map_or(0, |denominator| {
+        u128::from(price) * u128::from(digits) / denominator
+    });
+    let increase = u64::try_from(increase).map_err(|_| UnitError::Overflow)?;
+    Ok(price.checked_add(increase).ok_or(UnitError::Overflow)?)
+}
+
+impl BurnedRegister {
+    fn explicit_limit(&self) -> Result<Option<Balance<Tao>>, IntentError> {
+        match &self.max_burn_tao {
+            Some(Amount::Exact(amount)) => Ok(Some(amount.resolve(NetUid::ROOT)?.tao()?)),
+            Some(Amount::All) => Err(UnitError::AllNotAllowed.into()),
+            None => Ok(None),
+        }
+    }
+}
+
 impl Intent for BurnedRegister {
     fn summary(&self) -> String {
         let target = self
             .hotkey_ss58
             .as_ref()
             .map_or("wallet hotkey", rtao_primitives::Ss58Address::as_str);
+        let note = match self.explicit_limit() {
+            Ok(Some(limit)) => format!("fails above {}", DynBalance::from(limit)),
+            _ => format!(
+                "fails if cost rises >{:.2}%",
+                self.rate_tolerance.get() * 100.0
+            ),
+        };
         format!(
-            "register {target} on netuid {} (burned/collateral)",
+            "register {target} on netuid {} (burned/collateral; {note})",
             self.netuid
         )
     }
 
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
-        crate::generated::passthrough::burned_register(self, cx).await
+        self.validate()?;
+        let hotkey = cx.hotkey_address(self.hotkey_ss58.as_ref().map(|key| key.account()))?;
+        let explicit = self.explicit_limit()?;
+        let call = rtao_tx::pinned::compose_staking_call("register_limit", |approved| async move {
+            let limit = match explicit {
+                Some(limit) => limit.rao(),
+                None => {
+                    rtao_tx::pinned::derived_u64(approved.as_ref(), "limit_price", || async {
+                        let price = cx.view.storage(&st::BURN, (self.netuid,)).await?;
+                        registration_limit(price.0, self.rate_tolerance)
+                    })
+                    .await?
+                }
+            };
+            Ok(subtensor_module::register_limit(self.netuid, hotkey, limit).compose(cx.runtime)?)
+        })
+        .await?;
+        Ok(Built::new(call))
+    }
+
+    fn validate(&self) -> Result<(), IntentError> {
+        self.explicit_limit()?;
+        let tolerance = self.rate_tolerance.get();
+        if !(0.0..1.0).contains(&tolerance) {
+            return Err(IntentError::validation(format!(
+                "rate_tolerance must be a fraction in [0, 1), got {} (0.05 = 5%).",
+                rtao_primitives::pyfmt::float_repr(tolerance),
+            )));
+        }
+        Ok(())
     }
 
     async fn effects<V: View + ?Sized>(
@@ -72,7 +144,10 @@ impl Intent for BurnedRegister {
     }
 
     fn spend(&self) -> Spend {
-        Spend::Unbounded
+        self.explicit_limit()
+            .ok()
+            .flatten()
+            .map_or(Spend::Unbounded, Spend::Bounded)
     }
 }
 
@@ -260,11 +335,13 @@ mod tests {
         let burned = BurnedRegister {
             netuid: NETUID,
             hotkey_ss58: None,
+            max_burn_tao: None,
+            rate_tolerance: Ratio::new(0.05)?,
         };
         assert_eq!(
             preview(&burned, &snapshot, &client).await?.effects,
             [
-                "register wallet hotkey on netuid 3 (burned/collateral)",
+                "register wallet hotkey on netuid 3 (burned/collateral; fails if cost rises >5.00%)",
                 "burn τ0.000065534 (destroyed)",
                 "lock τ0.000000001 as miner collateral",
             ]
@@ -305,6 +382,8 @@ mod tests {
         let burned = BurnedRegister {
             netuid: NETUID,
             hotkey_ss58: None,
+            max_burn_tao: None,
+            rate_tolerance: Ratio::new(0.05)?,
         };
         assert_eq!(
             preview(&burned, &snapshot, &client).await?.effects[2],
@@ -326,10 +405,23 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn derived_registration_limits_round_down_and_check_overflow() -> anyhow::Result<()> {
+        assert_eq!(registration_limit(99, Ratio::new(0.05)?)?, 103);
+        assert_eq!(registration_limit(u64::MAX, Ratio::new(-0.0)?)?, u64::MAX);
+        assert_eq!(registration_limit(u64::MAX, Ratio::new(1e-30)?)?, u64::MAX);
+        assert!(registration_limit(u64::MAX, Ratio::new(0.05)?).is_err());
+        Ok(())
+    }
+
     #[tokio::test]
     async fn generated_registration_builds_use_only_public_hotkey_identities() -> anyhow::Result<()>
     {
-        let (chain, client, snapshot) = fixture(|_| Ok(())).await?;
+        let (chain, client, snapshot) = fixture(|state| {
+            state.seed(&st::BURN, (NETUID,), TaoBalance(100_000))?;
+            Ok(())
+        })
+        .await?;
         let runtime = &snapshot.block().runtime;
         for op in ["burned_register", "register_subnet", "root_register"] {
             for explicit in [false, true] {
@@ -363,7 +455,7 @@ mod tests {
                 };
                 let built = intent.as_dyn().build_dyn(&context).await?;
                 let expected = match op {
-                    "burned_register" => calls::burned_register(NETUID, HOTKEY),
+                    "burned_register" => calls::register_limit(NETUID, HOTKEY, 105_000),
                     "register_subnet" => calls::register_network(HOTKEY),
                     "root_register" => calls::root_register(HOTKEY),
                     _ => anyhow::bail!("unexpected registration operation: {op}"),

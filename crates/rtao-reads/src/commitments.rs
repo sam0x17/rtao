@@ -258,13 +258,26 @@ pub fn decode_commitments(
     revealed: &[(String, JsonValue)],
     queried_block: u64,
 ) -> Result<CommitmentMap, CommitmentError> {
+    decode_commitments_with(
+        netuid,
+        committed,
+        revealed,
+        queried_block,
+        decode_revealed_entry,
+    )
+}
+
+fn decode_commitments_with(
+    netuid: NetUid,
+    committed: &[(String, JsonValue)],
+    revealed: &[(String, JsonValue)],
+    queried_block: u64,
+    decode: impl Fn(&JsonValue) -> Result<(u64, String), CommitmentError>,
+) -> Result<CommitmentMap, CommitmentError> {
     let mut history: Vec<(String, Vec<(u64, String)>)> = Vec::new();
     for (hotkey, entries) in revealed {
         let entries = sequence_or_empty(entries, "revealed")?;
-        let decoded = entries
-            .iter()
-            .map(decode_revealed_entry)
-            .collect::<Result<Vec<_>, _>>()?;
+        let decoded = entries.iter().map(&decode).collect::<Result<Vec<_>, _>>()?;
         if let Some((_, old)) = history.iter_mut().find(|(key, _)| key == hotkey) {
             *old = decoded;
         } else {
@@ -462,6 +475,55 @@ pub fn decode_revealed_entry(entry: &JsonValue) -> Result<(u64, String), Commitm
     ))
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum RevealEncoding {
+    Raw,
+    Scale,
+}
+
+fn decode_revealed_with(
+    entry: &JsonValue,
+    encoding: RevealEncoding,
+) -> Result<(u64, String), CommitmentError> {
+    let pair = entry
+        .as_array()
+        .filter(|pair| pair.len() == 2)
+        .ok_or_else(|| invalid("revealed", "expected (data, reveal_block) pair"))?;
+    let text = pair[0]
+        .as_str()
+        .ok_or_else(|| invalid("revealed.data", "expected core corpus bytes or text"))?;
+    let value = match encoding {
+        RevealEncoding::Raw => text
+            .strip_prefix("0x")
+            .and_then(|text| hex::decode(text).ok())
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .filter(|decoded| decoded.starts_with("0x"))
+            .unwrap_or_else(|| text.to_owned()),
+        RevealEncoding::Scale => {
+            let payload = |bytes: &[u8]| {
+                let mut cursor = rtao_core::codec::decode::Cursor::new(bytes);
+                cursor.strict = true;
+                let length = rtao_core::codec::decode::compact_len(&mut cursor).ok()?;
+                let payload = bytes.get(cursor.offset..)?;
+                (payload.len() == length).then(|| utf8_or_hex(payload.to_vec()))
+            };
+            payload(text.as_bytes())
+                .or_else(|| {
+                    text.strip_prefix("0x")
+                        .and_then(|text| hex::decode(text).ok())
+                        .and_then(|bytes| payload(&bytes))
+                })
+                .ok_or_else(|| {
+                    invalid(
+                        "revealed.data",
+                        "invalid or non-canonical SCALE commitment length",
+                    )
+                })?
+        }
+    };
+    Ok((native_integer(&pair[1], "reveal_block")?, value))
+}
+
 fn utf8_or_hex(raw: Vec<u8>) -> String {
     String::from_utf8(raw).unwrap_or_else(|error| format!("0x{}", hex::encode(error.into_bytes())))
 }
@@ -542,6 +604,15 @@ pub async fn fetch_commitment_map<V: View + ?Sized>(
     netuid: NetUid,
     with_uids: bool,
 ) -> Result<CommitmentMap, ReadError> {
+    fetch_commitment_map_with_encoding(view, netuid, with_uids, None).await
+}
+
+async fn fetch_commitment_map_with_encoding<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    with_uids: bool,
+    encoding: Option<RevealEncoding>,
+) -> Result<CommitmentMap, ReadError> {
     let snapshot = view.pin().await?;
     let uid_scan = async {
         if with_uids {
@@ -564,7 +635,13 @@ pub async fn fetch_commitment_map<V: View + ?Sized>(
             > 64 * 1024;
     let queried_block = snapshot.block().number;
     let project = move || {
-        let mut commitments = decode_commitments(netuid, &committed, &revealed, queried_block)?;
+        let mut commitments =
+            decode_commitments_with(netuid, &committed, &revealed, queried_block, |entry| {
+                match encoding {
+                    Some(encoding) => decode_revealed_with(entry, encoding),
+                    None => decode_revealed_entry(entry),
+                }
+            })?;
         for (hotkey, uid) in uid_rows {
             let uid = integer_or_zero(Some(&uid), "uid")?;
             let uid = u16::try_from(uid).map_err(|_| invalid("uid", "UID exceeds native u16"))?;
@@ -615,7 +692,15 @@ pub async fn fetch_commitments<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
 ) -> Result<CommitmentMap, ReadError> {
-    let mut commitments = fetch_commitment_map(view, netuid, true).await?;
+    fetch_commitments_with_encoding(view, netuid, None).await
+}
+
+pub(crate) async fn fetch_commitments_with_encoding<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    encoding: Option<RevealEncoding>,
+) -> Result<CommitmentMap, ReadError> {
+    let mut commitments = fetch_commitment_map_with_encoding(view, netuid, true, encoding).await?;
     commitments.newest_first();
     Ok(commitments)
 }
@@ -627,6 +712,30 @@ mod tests {
 
     fn record(block: u64, fields: JsonValue) -> JsonValue {
         json!({"block": block, "deposit": 7, "info": {"fields": fields}})
+    }
+
+    #[test]
+    fn revealed_commitments_do_not_infer_scale_from_raw_bytes() {
+        let framed = json!(["0x1064617461", 42]);
+        assert_eq!(
+            decode_revealed_with(&framed, RevealEncoding::Raw)
+                .unwrap()
+                .1,
+            "0x1064617461"
+        );
+        assert_eq!(
+            decode_revealed_with(&framed, RevealEncoding::Scale)
+                .unwrap()
+                .1,
+            "data"
+        );
+        assert!(decode_revealed_with(&json!(["0x1064", 42]), RevealEncoding::Scale).is_err());
+        assert_eq!(
+            decode_revealed_with(&json!(["0x30786666", 42]), RevealEncoding::Raw)
+                .unwrap()
+                .1,
+            "0xff"
+        );
     }
 
     // pyt: sdk/python/tests/unit/test_v446_accounting_and_commitments.py::test_failed_timelock_commitment_is_terminal_and_not_revealed

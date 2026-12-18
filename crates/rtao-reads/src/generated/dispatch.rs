@@ -238,8 +238,13 @@ pub async fn dispatch(
                     }
                 })?;
             let _ = &args;
-            let value =
-                super::interfaces::blocks_since_last_update(view, args.netuid, args.uid).await?;
+            let value = super::interfaces::blocks_since_last_update(
+                view,
+                args.netuid,
+                args.uid,
+                args.mechid,
+            )
+            .await?;
             serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
                 descriptor: "read result",
                 detail: error.to_string(),
@@ -283,6 +288,37 @@ pub async fn dispatch(
                 })?;
             let _ = &args;
             let value = super::interfaces::burn(view, args.netuid).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::BuyLongPosition => {
+            let args: super::interfaces::BuyLongPositionParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::buy_long_position(view, args.netuid, args.coldkey_ss58).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::BuyLongPositions => {
+            let args: super::interfaces::BuyLongPositionsParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::buy_long_positions(view, args.coldkey_ss58).await?;
             serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
                 descriptor: "read result",
                 detail: error.to_string(),
@@ -444,7 +480,8 @@ pub async fn dispatch(
                     }
                 })?;
             let _ = &args;
-            let value = super::interfaces::commitments(view, args.netuid).await?;
+            let value =
+                super::interfaces::commitments(view, args.netuid, args.revealed_encoding).await?;
             serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
                 descriptor: "read result",
                 detail: error.to_string(),
@@ -803,6 +840,36 @@ pub async fn dispatch(
                 detail: error.to_string(),
             })
         }
+        ReadName::LendingMarket => {
+            let args: super::interfaces::LendingMarketParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::lending_market(view, args.netuid).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::LendingParams => {
+            let args: super::interfaces::LendingParamsParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::lending_params(view).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
         ReadName::LocksForColdkey => {
             let args: super::interfaces::LocksForColdkeyParams =
                 serde_json::from_value(Value::Object(params)).map_err(|error| {
@@ -829,6 +896,37 @@ pub async fn dispatch(
             let _ = &args;
             let value =
                 super::interfaces::locks_for_hotkey(view, args.hotkey_ss58, args.netuid).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::LongPosition => {
+            let args: super::interfaces::LongPositionParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::long_position(view, args.netuid, args.coldkey_ss58).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::LongPositions => {
+            let args: super::interfaces::LongPositionsParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::long_positions(view, args.coldkey_ss58).await?;
             serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
                 descriptor: "read result",
                 detail: error.to_string(),
@@ -1118,6 +1216,55 @@ pub async fn dispatch(
                 detail: error.to_string(),
             })
         }
+        ReadName::QuoteCloseBuyLong => {
+            let args: super::interfaces::QuoteCloseBuyLongParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::quote_close_buy_long(view, args.netuid, args.coldkey_ss58)
+                    .await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::QuoteCloseLong => {
+            let args: super::interfaces::QuoteCloseLongParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::quote_close_long(view, args.netuid, args.coldkey_ss58).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::QuoteCloseShort => {
+            let args: super::interfaces::QuoteCloseShortParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::quote_close_short(view, args.netuid, args.coldkey_ss58).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
         ReadName::QuoteMintGamma => {
             let args: super::interfaces::QuoteMintGammaParams =
                 serde_json::from_value(Value::Object(params)).map_err(|error| {
@@ -1149,6 +1296,64 @@ pub async fn dispatch(
                 args.amount_alpha,
             )
             .await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::QuoteOpenBuyLong => {
+            let args: super::interfaces::QuoteOpenBuyLongParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::quote_open_buy_long(
+                view,
+                args.netuid,
+                args.amount_tao,
+                args.collateral_alpha,
+            )
+            .await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::QuoteOpenLong => {
+            let args: super::interfaces::QuoteOpenLongParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::quote_open_long(
+                view,
+                args.netuid,
+                args.amount_tao,
+                args.collateral_alpha,
+            )
+            .await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::QuoteOpenShort => {
+            let args: super::interfaces::QuoteOpenShortParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::quote_open_short(view, args.netuid, args.amount_alpha).await?;
             serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
                 descriptor: "read result",
                 detail: error.to_string(),
@@ -1317,6 +1522,37 @@ pub async fn dispatch(
                 })?;
             let _ = &args;
             let value = super::interfaces::services(view, args.netuid).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::ShortPosition => {
+            let args: super::interfaces::ShortPositionParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value =
+                super::interfaces::short_position(view, args.netuid, args.coldkey_ss58).await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
+        ReadName::ShortPositions => {
+            let args: super::interfaces::ShortPositionsParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::short_positions(view, args.coldkey_ss58).await?;
             serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
                 descriptor: "read result",
                 detail: error.to_string(),
