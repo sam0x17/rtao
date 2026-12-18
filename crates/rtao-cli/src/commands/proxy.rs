@@ -24,6 +24,8 @@ use rtao_tx::ExtrinsicResult;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
+mod journal;
+
 fn failure(error: impl std::fmt::Display) -> CliError {
     CliError::failure(error.to_string())
 }
@@ -50,7 +52,7 @@ fn proxy_choices(command: Command, field: &str) -> Command {
     })
 }
 
-/// Build create/add/remove/kill/list/execute with the pinned Python defaults.
+/// Build proxy lifecycle, execution and local inspection commands.
 pub fn command() -> Result<Command, CliError> {
     let create = proxy_choices(
         generated::intent_command("create_pure_proxy")?,
@@ -97,11 +99,32 @@ pub fn command() -> Result<Command, CliError> {
     .mut_arg("real_ss58", |arg| arg.required(true))
     .mut_arg("inner_op", |arg| arg.required(true))
     .mut_arg("inner_args", |arg| arg.default_value("{}"));
+    let journal = with_globals(
+        Command::new("journal")
+            .about("Inspect saved delayed proxy announcements for the selected wallet and chain.")
+            .arg(
+                Arg::new("journal_index")
+                    .long("index")
+                    .value_name("NUMBER")
+                    .value_parser(clap::value_parser!(u64).range(1..))
+                    .help("Inspect one saved announcement and check its call bytes."),
+            ),
+        Tier::Read,
+    );
     Ok(Command::new("proxy")
         .about("On-chain proxy management and the local proxy book.")
         .subcommand_required(true)
         .arg_required_else_help(true)
-        .subcommands([create, add, remove, kill, list, execute, book_command()]))
+        .subcommands([
+            create,
+            add,
+            remove,
+            kill,
+            list,
+            execute,
+            journal,
+            book_command(),
+        ]))
 }
 
 /// Reserve command fields so execute's inner force type stays an intent input.
@@ -128,6 +151,7 @@ pub fn reserved(matches: &ArgMatches) -> Result<Vec<&'static str>, CliError> {
         }
         "list" => Ok(vec!["coldkey_ss58"]),
         "execute" => generated::intent_reserved("execute_proxy_announced"),
+        "journal" => Ok(vec!["journal_index"]),
         "book" => Ok(Vec::new()),
         _ => Err(CliError::input(format!("unknown proxy command {name:?}"))),
     }
@@ -147,6 +171,7 @@ enum RequestKind {
         proxy_override: Option<String>,
     },
     List(AccountId),
+    Journal(Option<u64>),
 }
 
 /// Prepared command, including the pure-account lifecycle metadata.
@@ -164,6 +189,11 @@ impl Request {
         let (name, leaf) = matches
             .subcommand()
             .ok_or_else(|| CliError::input("missing proxy command"))?;
+        if name == "journal" {
+            return Ok(Self {
+                kind: RequestKind::Journal(leaf.get_one::<u64>("journal_index").copied()),
+            });
+        }
         if name == "list" {
             return Ok(Self {
                 kind: RequestKind::List(
@@ -483,6 +513,14 @@ pub async fn execute(
     history: &mut PromptHistory,
 ) -> Result<Option<ExtrinsicResult>, CliError> {
     match &request.kind {
+        RequestKind::Journal(index) => {
+            let paths = match &ctx.config_store {
+                Some(store) => store.paths().clone(),
+                None => Paths::from_process().map_err(failure)?,
+            };
+            journal::show(ctx, paths.proxy_announcements(), client.genesis(), *index).await?;
+            Ok(None)
+        }
         RequestKind::List(owner) => {
             list(ctx, client, *owner).await?;
             Ok(None)
@@ -754,7 +792,7 @@ pub async fn book_execute(
                 }
             }
             let stored = book.add(entry).await.map_err(failure)?;
-            book_detail(
+            show_detail(
                 ctx,
                 "added proxy",
                 json!({"entry":stored,"path":book.path()}),
@@ -780,7 +818,7 @@ pub async fn book_execute(
         "remove" => {
             let name = name_arg()?;
             let existed = book.remove(name).await.map_err(failure)?;
-            book_detail(ctx, "removed proxy", json!({"name":name,"existed":existed}))
+            show_detail(ctx, "removed proxy", json!({"name":name,"existed":existed}))
         }
         "update" => {
             let name = name_arg()?;
@@ -793,11 +831,11 @@ pub async fn book_execute(
                 .await
                 .map_err(failure)?
                 .ok_or_else(|| failure(format!("proxy {} not found", pyfmt::string_repr(name))))?;
-            book_detail(ctx, "updated proxy", entry)
+            show_detail(ctx, "updated proxy", entry)
         }
         "clear" => {
             let count = book.clear().await.map_err(failure)?;
-            book_detail(
+            show_detail(
                 ctx,
                 "cleared proxies",
                 json!({"removed":count,"path":book.path()}),
@@ -809,7 +847,7 @@ pub async fn book_execute(
     }
 }
 
-fn book_detail(ctx: &AppContext, title: &str, payload: Value) -> Result<(), CliError> {
+fn show_detail(ctx: &AppContext, title: &str, payload: Value) -> Result<(), CliError> {
     let fields = payload
         .as_object()
         .map(|object| {
@@ -1404,6 +1442,83 @@ mod tests {
             }
             assert_eq!(reads.load(Ordering::SeqCst), 0);
         }
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn journal_uses_override_and_checks_exact_scoped_call_bytes() -> TestResult {
+        let chain = FakeChain::from_state(FakeState::try_default()?);
+        let client = client(chain.clone()).await?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let fixture = Files::new()?;
+        let path = fixture.root.join("selected-journal.json");
+        let paths = Paths::new(&fixture.root, |name| {
+            (name == "BTCLI_PROXY_ANNOUNCEMENTS_PATH").then(|| path.clone().into_os_string())
+        });
+        let expected_hash = "0x01cf79da4945c370c68b265ef70641aaa65eaa8f5953e3900d97724c2c5aa095";
+        let document = json!({"version":1,"announcements":[
+            {"index":9, "controller_wallet":"owner", "genesis_hash":genesis,
+             "call_data":"0x0002", "call_hash":expected_hash},
+            {"index":"7", "controller_wallet":"owner", "genesis_hash":genesis.to_uppercase(),
+             "call_data":"0x0001", "call_hash":expected_hash, "status":"pending"},
+            {"index":7, "controller_wallet":"other", "genesis_hash":genesis},
+            {"index":7, "controller_wallet":"owner", "genesis_hash":format!("0x{}", "24".repeat(32))},
+            {"index":7, "controller_wallet":"owner"},
+            null
+        ]});
+        let original = serde_json::to_vec(&document)?;
+        std::fs::write(&path, &original)?;
+        for index in [None, Some("7"), Some("9"), Some("8")] {
+            let mut args = vec!["rtao", "proxy", "journal", "--wallet", "owner", "--json"];
+            if let Some(index) = index {
+                args.extend(["--index", index]);
+            }
+            let parsed = parse(&args)?;
+            let (mut ctx, sink, reads) = context(&parsed, Books::default(), false, &[])?;
+            ctx.config_store = Some(rtao_client::config::Store::new(paths.clone()));
+            let mut history = PromptHistory::default();
+            let request = Request::from_matches(
+                &mut ctx,
+                parsed.subcommand().ok_or("proxy")?.1,
+                &mut history,
+            )?;
+            let result = execute(
+                &mut ctx,
+                &client,
+                &request,
+                SubmissionOptions::default(),
+                None,
+                &mut history,
+            )
+            .await;
+            if index == Some("8") {
+                assert!(
+                    result
+                        .err()
+                        .ok_or("expected an absent row")?
+                        .message
+                        .contains("#8")
+                );
+                continue;
+            }
+            assert!(result?.is_none());
+            let output: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            match index {
+                None => {
+                    assert_eq!(output[0]["index"], 7);
+                    assert_eq!(output[1]["index"], 9);
+                    assert_eq!(output.as_array().ok_or("rows")?.len(), 2);
+                    assert!(output[0].get("call_data").is_none());
+                }
+                Some("7") => assert_eq!(output["hash_match"], true),
+                Some("9") => assert_eq!(output["hash_match"], false),
+                _ => unreachable!(),
+            }
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+        }
+        assert_eq!(std::fs::read(path)?, original);
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;
         Ok(())

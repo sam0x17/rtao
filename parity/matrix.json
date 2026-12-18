@@ -5892,11 +5892,11 @@
         "rtao": "pending"
       },
       {
-        "consumer": null,
-        "divergence": "ENV-ADOPTION-PENDING-BTCLI_PROXY_ANNOUNCEMENTS_PATH",
+        "consumer": "rtao_cli::commands::proxy::execute",
+        "divergence": null,
         "name": "BTCLI_PROXY_ANNOUNCEMENTS_PATH",
         "oracle": "unverified",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "consumer": null,

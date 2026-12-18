@@ -194,6 +194,7 @@ impl ConfigFile {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Paths {
     paths: [PathBuf; 7],
+    proxy_announcements: PathBuf,
 }
 
 impl Paths {
@@ -203,17 +204,25 @@ impl Paths {
         home: impl AsRef<Path>,
         mut environment: impl FnMut(&str) -> Option<OsString>,
     ) -> Self {
-        let paths = ConfigFile::ALL.map(|file| {
-            environment(file.environment())
+        let mut resolve = |name: &str, parts: &[&str]| {
+            environment(name)
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from)
                 .unwrap_or_else(|| {
-                    file.default_parts()
+                    parts
                         .iter()
                         .fold(home.as_ref().to_owned(), |path, part| path.join(part))
                 })
-        });
-        Self { paths }
+        };
+        let paths = ConfigFile::ALL.map(|file| resolve(file.environment(), file.default_parts()));
+        let proxy_announcements = resolve(
+            "BTCLI_PROXY_ANNOUNCEMENTS_PATH",
+            &[".bittensor", "btcli_proxy_announcements.json"],
+        );
+        Self {
+            paths,
+            proxy_announcements,
+        }
     }
 
     /// Resolve the current process's environment. A missing home is an error;
@@ -229,6 +238,11 @@ impl Paths {
     /// The path for a shared file.
     pub fn path(&self, file: ConfigFile) -> &Path {
         &self.paths[file.index()]
+    }
+
+    /// The btcli delayed proxy announcement journal.
+    pub fn proxy_announcements(&self) -> &Path {
+        &self.proxy_announcements
     }
 }
 
@@ -931,6 +945,23 @@ mod tests {
                     path.join(part)
                 });
             assert_eq!(paths.path(file), expected);
+        }
+    }
+
+    #[test]
+    fn announcement_path_preserves_nonempty_overrides() {
+        let default = Path::new("/isolated/home/.bittensor/btcli_proxy_announcements.json");
+        for (value, expected) in [
+            (None, default),
+            (Some(""), default),
+            (Some("~/relative.json"), Path::new("~/relative.json")),
+            (Some(" "), Path::new(" ")),
+        ] {
+            let paths = Paths::new("/isolated/home", |name| match name {
+                "BTCLI_PROXY_ANNOUNCEMENTS_PATH" => value.map(OsString::from),
+                _ => None,
+            });
+            assert_eq!(paths.proxy_announcements(), expected);
         }
     }
 
