@@ -25,6 +25,7 @@ pub(crate) use crate::staking_baskets::legs as basket_legs;
 #[cfg(any(
     feature = "crowdloan",
     feature = "gamma",
+    feature = "lending",
     feature = "root",
     feature = "staking"
 ))]

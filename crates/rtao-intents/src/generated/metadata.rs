@@ -213,21 +213,21 @@ InterfaceMetadata{name:"multisig_threshold_1",feature:"multisig",compiled:true,i
 #[cfg(not(feature="multisig"))]
 InterfaceMetadata{name:"multisig_threshold_1",feature:"multisig",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"open_buy_long",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::OpenBuyLong>()),role:Some(std::any::type_name::<<super::interfaces::OpenBuyLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenBuyLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"open_buy_long",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::OpenBuyLong>()),role:Some(std::any::type_name::<<super::interfaces::OpenBuyLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenBuyLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"open_buy_long",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"open_buy_long",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"open_long",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::OpenLong>()),role:Some(std::any::type_name::<<super::interfaces::OpenLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"open_long",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::OpenLong>()),role:Some(std::any::type_name::<<super::interfaces::OpenLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"open_long",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"open_long",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"open_short",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::OpenShort>()),role:Some(std::any::type_name::<<super::interfaces::OpenShort as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenShort as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"open_short",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::OpenShort>()),role:Some(std::any::type_name::<<super::interfaces::OpenShort as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenShort as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"open_short",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"open_short",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"open_short_with_root_stake",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::OpenShortWithRootStake>()),role:Some(std::any::type_name::<<super::interfaces::OpenShortWithRootStake as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenShortWithRootStake as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"open_short_with_root_stake",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::OpenShortWithRootStake>()),role:Some(std::any::type_name::<<super::interfaces::OpenShortWithRootStake as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::OpenShortWithRootStake as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"open_short_with_root_stake",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"open_short_with_root_stake",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "registration")]
 InterfaceMetadata{name:"pow_register",feature:"registration",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::PowRegister>()),role:Some(std::any::type_name::<<super::interfaces::PowRegister as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::PowRegister as rtao_tx::IntentInterface>::Output>()),json_number_fields:&["mining_timeout"]},
 #[cfg(not(feature="registration"))]

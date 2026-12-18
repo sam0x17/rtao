@@ -105,21 +105,57 @@ pub async fn lending_params<V: View + ?Sized>(view: &V) -> Result<Value, ReadErr
 
 const API: &str = "LendingRuntimeApi";
 
+async fn market_at(snapshot: &Snapshot, netuid: NetUid) -> Result<Option<Value>, ReadError> {
+    match snapshot.call(&api::MARKET_V2, (netuid,)).await {
+        Ok(market) => Ok(market.map(|value| value.to_json())),
+        Err(ClientError::RuntimeApiUnavailable { .. } | ClientError::ApiVersion { .. }) => {
+            let legacy = snapshot
+                .call_dyn(API, "market", &[netuid.into_core_value()])
+                .await?
+                .to_json();
+            Ok((!legacy.is_null()).then_some(legacy))
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Exact runtime market inputs for sizing a new position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketSizing {
+    /// Maximum additional TAO rao a position can borrow.
+    pub long_cap_room: u64,
+    /// Base yearly short rate, in basis points.
+    pub short_base_rate_bps: u64,
+    /// Base yearly long rate, in basis points.
+    pub long_base_rate_bps: u64,
+}
+
+/// Read market sizing at the pinned block, or `None` for a missing subnet.
+pub async fn market_sizing<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+) -> Result<Option<MarketSizing>, ReadError> {
+    let snapshot = view.pin().await?;
+    let market = market_at(&snapshot, netuid).await?;
+    market
+        .map(|market| {
+            let fields = Fields::new("LendingRuntimeApi.market", &market);
+            Ok(MarketSizing {
+                long_cap_room: fields.uint("long_cap_room")?,
+                short_base_rate_bps: fields.uint("base_rate_bps")?,
+                long_base_rate_bps: fields.uint("long_base_rate_bps")?,
+            })
+        })
+        .transpose()
+}
+
 /// One subnet's pool, open interest, remaining room and lending rates.
 pub async fn lending_market<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
 ) -> Result<Option<Value>, ReadError> {
     let snapshot = view.pin().await?;
-    let args = [netuid.into_core_value()];
-    let market = match snapshot.call(&api::MARKET_V2, (netuid,)).await {
-        Ok(market) => market.map(|value| value.to_json()),
-        Err(ClientError::RuntimeApiUnavailable { .. } | ClientError::ApiVersion { .. }) => {
-            let legacy = snapshot.call_dyn(API, "market", &args).await?.to_json();
-            (!legacy.is_null()).then_some(legacy)
-        }
-        Err(error) => return Err(error.into()),
-    };
+    let market = market_at(&snapshot, netuid).await?;
     let Some(market) = market else {
         return Ok(None);
     };
@@ -317,6 +353,42 @@ fn long_record(info: &Fields<'_>, balances: &Balances) -> Result<Value, ReadErro
     }))
 }
 
+/// A short opening quote in native TAO rao.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpenShortAmounts {
+    /// Proceeds from selling the borrowed alpha.
+    pub proceeds: u64,
+    /// Value of the borrowed alpha at the pre-sale price.
+    pub notional: u64,
+    /// TAO required from the sale and collateral combined.
+    pub cover: u64,
+    /// Minimum TAO collateral at the current pool price.
+    pub min_collateral: u64,
+}
+
+/// Simulate opening a short of an exact chain-unit alpha amount.
+pub async fn simulate_open_short<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    amount_alpha: u64,
+) -> Result<OpenShortAmounts, ReadError> {
+    let snapshot = view.pin().await?;
+    let method = "quote_open_short";
+    let quote = quote_at(
+        &snapshot,
+        method,
+        &[netuid.into_core_value(), amount_alpha.into_core_value()],
+    )
+    .await?;
+    let fields = Fields::new(method, &quote);
+    Ok(OpenShortAmounts {
+        proceeds: fields.uint("proceeds")?,
+        notional: fields.uint("notional")?,
+        cover: fields.uint("cover")?,
+        min_collateral: fields.uint("min_collateral")?,
+    })
+}
+
 /// Quote a new short and its minimum TAO collateral.
 pub async fn quote_open_short<V: View + ?Sized>(
     view: &V,
@@ -325,22 +397,15 @@ pub async fn quote_open_short<V: View + ?Sized>(
 ) -> Result<Value, ReadError> {
     let amount = quote_rao(amount_alpha, "amount_alpha")?;
     let snapshot = view.pin().await?;
-    let method = "quote_open_short";
-    let quote = quote_at(
-        &snapshot,
-        method,
-        &[netuid.into_core_value(), amount.into_core_value()],
-    )
-    .await?;
-    let fields = Fields::new(method, &quote);
+    let quote = simulate_open_short(&snapshot, netuid, amount).await?;
     let balances = Balances::new(&snapshot, netuid).await;
     Ok(json!({
         "netuid": netuid,
         "amount_alpha": balances.alpha(amount),
-        "proceeds_tao": balances.tao(fields.uint("proceeds")?),
-        "debt_value_tao": balances.tao(fields.uint("notional")?),
-        "cover_tao": balances.tao(fields.uint("cover")?),
-        "min_collateral_tao": balances.tao(fields.uint("min_collateral")?),
+        "proceeds_tao": balances.tao(quote.proceeds),
+        "debt_value_tao": balances.tao(quote.notional),
+        "cover_tao": balances.tao(quote.cover),
+        "min_collateral_tao": balances.tao(quote.min_collateral),
     }))
 }
 
@@ -407,15 +472,34 @@ pub async fn quote_open_buy_long<V: View + ?Sized>(
     open_long_quote(view, netuid, amount_tao, collateral_alpha, true).await
 }
 
-async fn open_long_quote<V: View + ?Sized>(
+/// A borrow or buying-long opening quote in chain units.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpenLongAmounts {
+    /// Alpha taken out of the pool with the borrowed TAO.
+    pub lifted_alpha: u64,
+    /// Required combined alpha cover. `u64::MAX` means no cover can suffice.
+    pub required_alpha: u64,
+    /// Alpha bought with the borrowed TAO, for buying longs.
+    pub bought_alpha: Option<u64>,
+}
+
+impl OpenLongAmounts {
+    /// Whether the supplied collateral and lifted alpha meet the cover.
+    pub fn covered(&self, collateral: u64) -> bool {
+        self.required_alpha != u64::MAX
+            && u128::from(collateral) + u128::from(self.lifted_alpha)
+                >= u128::from(self.required_alpha)
+    }
+}
+
+/// Simulate opening a borrow or buying long using exact chain-unit amounts.
+pub async fn simulate_open_long<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
-    amount_tao: f64,
-    collateral_alpha: f64,
+    amount_tao: u64,
+    collateral_alpha: u64,
     buying: bool,
-) -> Result<Value, ReadError> {
-    let amount = quote_rao(amount_tao, "amount_tao")?;
-    let collateral = quote_rao(collateral_alpha, "collateral_alpha")?;
+) -> Result<OpenLongAmounts, ReadError> {
     let snapshot = view.pin().await?;
     let method = if buying {
         "quote_open_buy_long"
@@ -427,26 +511,42 @@ async fn open_long_quote<V: View + ?Sized>(
         method,
         &[
             netuid.into_core_value(),
-            amount.into_core_value(),
-            collateral.into_core_value(),
+            amount_tao.into_core_value(),
+            collateral_alpha.into_core_value(),
         ],
     )
     .await?;
     let fields = Fields::new(method, &quote);
+    Ok(OpenLongAmounts {
+        lifted_alpha: fields.uint("lifted_alpha")?,
+        required_alpha: fields.uint("required_alpha")?,
+        bought_alpha: buying.then(|| fields.uint("alpha_bought")).transpose()?,
+    })
+}
+
+async fn open_long_quote<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    amount_tao: f64,
+    collateral_alpha: f64,
+    buying: bool,
+) -> Result<Value, ReadError> {
+    let amount = quote_rao(amount_tao, "amount_tao")?;
+    let collateral = quote_rao(collateral_alpha, "collateral_alpha")?;
+    let snapshot = view.pin().await?;
+    let quote = simulate_open_long(&snapshot, netuid, amount, collateral, buying).await?;
     let balances = Balances::new(&snapshot, netuid).await;
-    let lifted = fields.uint("lifted_alpha")?;
-    let required = fields.uint("required_alpha")?;
-    let coverable = required != u64::MAX;
+    let coverable = quote.required_alpha != u64::MAX;
     let mut result = json!({
         "netuid": netuid,
         "amount_tao": balances.tao(amount),
-        "lifted_alpha": balances.alpha(lifted),
-        "required_alpha": coverable.then(|| balances.alpha(required)),
-        "min_collateral_alpha": coverable.then(|| balances.alpha(required.saturating_sub(lifted))),
-        "covered": coverable && u128::from(collateral) + u128::from(lifted) >= u128::from(required),
+        "lifted_alpha": balances.alpha(quote.lifted_alpha),
+        "required_alpha": coverable.then(|| balances.alpha(quote.required_alpha)),
+        "min_collateral_alpha": coverable.then(|| balances.alpha(quote.required_alpha.saturating_sub(quote.lifted_alpha))),
+        "covered": quote.covered(collateral),
     });
-    if buying {
-        result["bought_alpha"] = json!(balances.alpha(fields.uint("alpha_bought")?));
+    if let Some(bought) = quote.bought_alpha {
+        result["bought_alpha"] = json!(balances.alpha(bought));
     }
     Ok(result)
 }

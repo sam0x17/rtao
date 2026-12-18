@@ -15424,14 +15424,17 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "v508",
         "oracle": "unverified",
         "python": "sdk/python/bittensor/intents/lending.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v508, not yet classified or ported"
+          "crates/rtao-intents/src/lending_trades.rs",
+          "crates/rtao-intents/src/lending_open.rs",
+          "crates/rtao-intents/src/lending_open_short.rs",
+          "crates/rtao-intents/src/lending_open_long.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "55135e1d5abb0f999e0ddaf63b564ab9fce55a66"
       },
       {
         "kind": "ported",
@@ -16260,25 +16263,25 @@
         "name": "open_buy_long",
         "oracle": "missing",
         "python_class": "OpenBuyLong",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "open_long",
         "oracle": "missing",
         "python_class": "OpenLong",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "open_short",
         "oracle": "missing",
         "python_class": "OpenShort",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "open_short_with_root_stake",
         "oracle": "missing",
         "python_class": "OpenShortWithRootStake",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "pow_register",

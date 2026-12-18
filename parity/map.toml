@@ -5007,12 +5007,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/intents/lending.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-intents/src/lending_trades.rs", "crates/rtao-intents/src/lending_open.rs", "crates/rtao-intents/src/lending_open_short.rs", "crates/rtao-intents/src/lending_open_long.rs"]
 kind = "ported"
-synced_blob = "pending"
+synced_blob = "55135e1d5abb0f999e0ddaf63b564ab9fce55a66"
 synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+milestone = "v508"
+notes = "The native intents use pinned quotes, exact decimal collateral cushions, effective dispatch accounts, and approved state-derived call inputs during multisig replay."
 
 [[file]]
 py = "sdk/python/bittensor/intents/lending_admin.py"

@@ -597,6 +597,30 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
         state.seed(&st::MAX_REGISTRATIONS_PER_BLOCK, (SUBNET,), 1u16)?;
         state.seed(&st::REGISTRATIONS_THIS_BLOCK, (SUBNET,), 0u16)?;
     }
+    let open_quote = match op {
+        "open_short" | "open_short_with_root_stake" => Some((
+            "quote_open_short",
+            json!({"proceeds": 1_000_000_000u64, "notional": 1_100_000_000u64,
+                   "cover": 2_000_000_000u64, "min_collateral": 1_000_000_000u64}),
+        )),
+        "open_long" => Some((
+            "quote_open_long",
+            json!({"lifted_alpha": 1_000_000_000u64, "required_alpha": 2_000_000_000u64}),
+        )),
+        "open_buy_long" => Some((
+            "quote_open_buy_long",
+            json!({"lifted_alpha": 1_000_000_000u64, "required_alpha": 2_000_000_000u64,
+                   "alpha_bought": 1_500_000_000u64}),
+        )),
+        _ => None,
+    };
+    if let Some((method, quote)) = open_quote {
+        let market = json!({"netuid": SUBNET, "base_rate_bps": 600, "long_base_rate_bps": 700,
+                           "long_cap_room": 2_000_000_000u64});
+        state.seed_runtime("LendingRuntimeApi", "market", market.clone())?;
+        state.seed_runtime("LendingRuntimeApi", "market_v2", market)?;
+        state.seed_runtime("LendingRuntimeApi", method, json!({"Ok": quote}))?;
+    }
     let close_quote = match op {
         "close_short" => Some(json!({"interest": 1, "cost": 1_000_000_000u64, "refund": 2})),
         "close_long" => Some(json!({

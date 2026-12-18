@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{CloseBuyLong, CloseLong, CloseShort, intent_read_error};
 
-fn quote_facts(preview: &mut IntentPreflight, facts: Vec<(&str, String)>) {
+pub(crate) fn quote_facts(preview: &mut IntentPreflight, facts: Vec<(&str, String)>) {
     preview.effects.extend(
         facts
             .iter()
@@ -26,7 +26,7 @@ fn quote_facts(preview: &mut IntentPreflight, facts: Vec<(&str, String)>) {
     preview.facts_title = FactsTitle::Quote;
 }
 
-fn quote_fields<const N: usize>(fields: [(&str, u64); N]) -> Map<String, Value> {
+pub(crate) fn quote_fields<const N: usize>(fields: [(&str, u64); N]) -> Map<String, Value> {
     fields
         .into_iter()
         .map(|(name, rao)| {
