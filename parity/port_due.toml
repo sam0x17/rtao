@@ -581,14 +581,6 @@ tag = "v508"
 symbols = ["bittensor.intents.batch.Batch", "bittensor.intents.batch.Batch.__post_init__", "bittensor.intents.batch.Batch._aggregate", "bittensor.intents.batch.Batch.affects_all_subnets", "bittensor.intents.batch.Batch.build", "bittensor.intents.batch.Batch.origin_spend", "bittensor.intents.batch.Batch.spend", "bittensor.intents.batch.Batch.touches_netuids", "bittensor.intents.batch._total", "bittensor.intents.batch.evaluate_policy"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/collateral.py"
-kind = "ported"
-from = "08fb440799bf16dbfb3552133512a7dfaa54db4c"
-to = "d986e80b830e46d1c4e6bd95e261849cba98c32e"
-tag = "v508"
-symbols = ["bittensor.intents.collateral.ALL", "bittensor.intents.collateral.AddCollateral", "bittensor.intents.collateral.AddCollateral.amount_alpha", "bittensor.intents.collateral.AddCollateral.build", "bittensor.intents.collateral.AddCollateral.spend", "bittensor.intents.collateral.AddCollateral.warnings", "bittensor.intents.collateral.Call", "bittensor.intents.collateral.DEFAULT_RATE_TOLERANCE", "bittensor.intents.collateral.Money", "bittensor.intents.collateral.RATE_TOLERANCE_HELP", "bittensor.intents.collateral.SetMinCollateral", "bittensor.intents.collateral.SetMinCollateral.build", "bittensor.intents.collateral.Spend", "bittensor.intents.collateral.UNBOUNDED", "bittensor.intents.collateral._availability_rao", "bittensor.intents.collateral._check_rate_tolerance", "bittensor.intents.collateral._compose_policy_staking", "bittensor.intents.collateral._free_collateral_rao", "bittensor.intents.collateral._stake_limit_price_rao", "bittensor.intents.collateral._stake_price_limit_rao", "bittensor.intents.collateral.alpha_amount", "bittensor.intents.collateral.approved_staking_amount", "bittensor.intents.collateral.compose_staking_call", "bittensor.intents.collateral.policy_arguments"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/emission_weights.py"
 kind = "ported"
 from = "a6a21afb11be4c77ce4686c5b90e06e085b3dd2a"
@@ -627,14 +619,6 @@ from = "9a3d299c1f5938a89bf37e27162279c8e9222329"
 to = "41c6cf004fb0353365b93b199593f7f503933867"
 tag = "v508"
 symbols = ["bittensor.intents.limit_orders.ExecuteBatchedOrders", "bittensor.intents.limit_orders.ExecuteBatchedOrders.__post_init__", "bittensor.intents.limit_orders.ExecuteOrders", "bittensor.intents.limit_orders.ExecuteOrders.__post_init__", "bittensor.intents.limit_orders.evaluate_policy"]
-
-[[file]]
-py = "sdk/python/bittensor/intents/lock.py"
-kind = "ported"
-from = "05c03b46d80f556a6bbc08b963f15248e69c19d2"
-to = "acccd4b45beaab45f037c06891b38091af74da10"
-tag = "v508"
-symbols = ["bittensor.intents.lock.LockStake", "bittensor.intents.lock.LockStake.build", "bittensor.intents.lock.MoveLock", "bittensor.intents.lock.MoveLock.build", "bittensor.intents.lock.SetPerpetualLock", "bittensor.intents.lock.SetPerpetualLock.build", "bittensor.intents.lock.SetRejectLockedAlpha", "bittensor.intents.lock.SetRejectLockedAlpha.build", "bittensor.intents.lock._compose_policy_staking", "bittensor.intents.lock._lockable_rao", "bittensor.intents.lock.approved_staking_amount", "bittensor.intents.lock.calls", "bittensor.intents.lock.compose_staking_call", "bittensor.intents.lock.policy_arguments"]
 
 [[file]]
 py = "sdk/python/bittensor/intents/multisig.py"

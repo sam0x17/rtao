@@ -69,6 +69,10 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - D-334 normalizes child shares with exact flooring. Two 50% shares now
   fit within the parent's raw share total. A crowdloan callback that creates
   a pure proxy keeps the creator's public scheme when choosing the call.
+- D-335 caps collateral `all` at the lesser of free hotkey stake and
+  coldkey-wide available stake. The amount and decimal buy limit use a
+  single pinned block, and an approved rebuild keeps the amount and limit
+  from the original call.
 
 ## Journal compatibility
 

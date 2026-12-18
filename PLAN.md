@@ -1299,6 +1299,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-332 | Port direct gamma balance transactions and spending guards | Compose deposits, withdrawals and transfers from exact units. Check balances and deposit ownership at the pinned block. Keep spend caps on transactions that hand gamma use to a hotkey or a recipient, or consume it at a service. A move refuses a destination with a looser cap. | Finney 508 parity |
 | D-333 | Apply v508 gamma input and Quicknet time rules | Accept exact gamma inputs through the chain's inclusive `u64` limit. Choose the first Quicknet round at or after the requested timestamp and require a positive round to produce a reveal date. | Finney 508 parity |
 | D-334 | Match v508 child shares and deferred crowdloan origins | Interpret percentages and decimal child shares with exact flooring. Compose a stored callback against the creator account with the public descriptor needed for derivation selection. | Finney 508 parity |
+| D-335 | Match v508 collateral sizing and price limits | Cap collateral `all` at both the free hotkey stake and the coldkey-wide availability. Price it at the same pinned state with exact decimal limits and preserve approved call bytes on rebuild. | Finney 508 parity |
 
 ## 9. Testing strategy
 

@@ -20,6 +20,9 @@
 - Child shares accept percentages and round decimal fractions down to raw
   parts. Deferred crowdloan callbacks retain the creator's public key
   descriptor for call selection (D-334).
+- Collateral top-ups using `all` respect both the hotkey position and
+  coldkey-wide available stake. Buy limits use exact decimal arithmetic
+  at the pinned block (D-335).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and

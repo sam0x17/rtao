@@ -11709,7 +11709,7 @@
         "rust": [
           "`rtao_intents::collateral` (feature `collateral`)"
         ],
-        "synced_blob": "08fb440799bf16dbfb3552133512a7dfaa54db4c"
+        "synced_blob": "d986e80b830e46d1c4e6bd95e261849cba98c32e"
       },
       {
         "kind": "ported",
@@ -11806,7 +11806,7 @@
           "rtao_intents::lock::{LockStake, MoveLock, SetPerpetualLock, SetRejectLockedAlpha}",
           "rtao_intents::generated::{interfaces, passthrough}"
         ],
-        "synced_blob": "05c03b46d80f556a6bbc08b963f15248e69c19d2"
+        "synced_blob": "acccd4b45beaab45f037c06891b38091af74da10"
       },
       {
         "kind": "ported",

@@ -15,6 +15,8 @@ mod arguments;
 ))]
 mod nested_json;
 mod registry;
+#[cfg(any(feature = "collateral", feature = "lock", feature = "staking"))]
+mod stake_availability;
 /// Python's mapping-or-list weight input carrier.
 pub use arguments::WeightsArg;
 pub use registry::executor;

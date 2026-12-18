@@ -3,12 +3,12 @@
 //! Stake locks and conviction, including unlocked-alpha resolution.
 
 use rtao_client::{View, ViewExt};
-use rtao_core::{codec::Value, value_ext::ValueExt};
-use rtao_primitives::{AlphaBalance, Amount, NetUid, ResolvedAmount, Ss58Address, UnitError};
+use rtao_primitives::{AlphaBalance, Amount, ResolvedAmount, Ss58Address};
 use rtao_runtime::runtime_apis::stake_info_runtime_api;
 use rtao_tx::{BuildCx, Built, Intent, IntentError, PreflightCx};
 
 pub use crate::generated::{LockStake, MoveLock, SetPerpetualLock, SetRejectLockedAlpha};
+use crate::stake_availability::available_rao;
 
 /// Resolve a lock top-up from the runtime's coldkey-wide unlocked stake.
 pub(crate) async fn lockable_amount<V: View + ?Sized>(
@@ -40,33 +40,6 @@ pub(crate) async fn lockable_amount<V: View + ?Sized>(
             }
             Ok(AlphaBalance(available))
         }
-    }
-}
-
-// Match _availability_rao: an absent coldkey/subnet is zero; prefer the native
-// integer subnet key, then the string-key fallback used by Python transports.
-fn available_rao(raw: &Value, coldkey: &str, netuid: NetUid) -> Result<u64, IntentError> {
-    let row = raw.field(coldkey).and_then(|rows| {
-        let Value::Dict(entries) = rows else {
-            return None;
-        };
-        entries
-            .iter()
-            .find(|(key, _)| key.as_u128() == Some(u128::from(netuid.0)))
-            .map(|(_, value)| value)
-            .filter(|value| {
-                !matches!(value, Value::Null)
-                    && !matches!(value, Value::Dict(entries) if entries.is_empty())
-            })
-            .or_else(|| rows.field(&netuid.to_string()))
-    });
-    let available = row.and_then(|row| row.field("available"));
-    match available {
-        None | Some(Value::Null) => Ok(0),
-        Some(available) => available
-            .as_u128()
-            .and_then(|value| u64::try_from(value).ok())
-            .ok_or_else(|| UnitError::Overflow.into()),
     }
 }
 
@@ -168,7 +141,8 @@ impl Intent for SetRejectLockedAlpha {
 mod tests {
     use super::*;
     use rtao_client::{BlockRef, Client, ClientConfig, DynView, Network, Snapshot};
-    use rtao_primitives::{AccountId, DynBalance, Money, Spend};
+    use rtao_core::codec::Value;
+    use rtao_primitives::{AccountId, DynBalance, Money, NetUid, Spend, UnitError};
     use rtao_runtime::{CallBytes, RuntimeHandle};
     use rtao_signer::{KeyView, SignerError};
     use rtao_testkit::{FakeChain, FakeState, rpc::RpcClient};
