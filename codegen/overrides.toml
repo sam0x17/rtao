@@ -6,6 +6,12 @@ argument = "limit_price"
 kind = "price"
 [[arguments]]
 pallet = "SubtensorModule"
+call = "add_stake_and_lock"
+argument = "limit_price"
+kind = "price"
+since_spec = 509
+[[arguments]]
+pallet = "SubtensorModule"
 call = "remove_stake_limit"
 argument = "limit_price"
 kind = "price"

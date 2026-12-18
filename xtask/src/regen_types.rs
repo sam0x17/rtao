@@ -12,12 +12,17 @@ use toml_edit::DocumentMut;
 pub(crate) struct TypeMapper<'a> {
     pub runtime: &'a Runtime,
     pub mappings: BTreeMap<String, String>,
-    pub arguments: BTreeMap<(String, String, String), String>,
+    pub arguments: BTreeMap<(String, String, String), ArgumentOverride>,
     pub fields: BTreeMap<String, String>,
     pub models: BTreeMap<String, String>,
     pub projections: BTreeMap<String, Vec<String>>,
     pub enums: BTreeMap<String, EnumContract>,
 }
+pub(crate) struct ArgumentOverride {
+    kind: String,
+    since_spec: Option<u32>,
+}
+
 #[derive(Debug)]
 pub(crate) struct EnumContract {
     pub rust_type: String,
@@ -187,8 +192,21 @@ impl<'a> TypeMapper<'a> {
                 matches!(kind, "price" | "amount"),
                 "unknown argument override kind {kind}"
             );
+            let since_spec = row
+                .get("since_spec")
+                .map(|item| {
+                    item.as_integer()
+                        .and_then(|value| u32::try_from(value).ok())
+                        .filter(|value| *value > 0)
+                        .context("since_spec must be a positive runtime spec")
+                })
+                .transpose()?;
+            let semantics = ArgumentOverride {
+                kind: kind.to_owned(),
+                since_spec,
+            };
             ensure!(
-                arguments.insert(key, kind.to_owned()).is_none(),
+                arguments.insert(key, semantics).is_none(),
                 "duplicate argument override"
             );
         }
@@ -228,7 +246,14 @@ impl<'a> TypeMapper<'a> {
                         argument.name.clone(),
                     );
                     let balance = self.balance_argument(argument.type_id)?;
-                    if let Some(kind) = self.arguments.get(&key) {
+                    if let Some(semantics) = self.arguments.get(&key) {
+                        let kind = &semantics.kind;
+                        ensure!(
+                            semantics
+                                .since_spec
+                                .is_none_or(|first| ir.spec_version >= first),
+                            "semantic argument override {key:?} appears before its declared spec"
+                        );
                         ensure!(
                             balance
                                 || (kind == "amount" && self.amount_argument(argument.type_id)?),
@@ -257,9 +282,12 @@ impl<'a> TypeMapper<'a> {
                 }
             }
         }
-        for key in self.arguments.keys() {
+        for (key, semantics) in &self.arguments {
             ensure!(
-                seen.contains(key),
+                seen.contains(key)
+                    || semantics
+                        .since_spec
+                        .is_some_and(|first| ir.spec_version < first),
                 "stale semantic argument override {key:?}"
             );
         }
@@ -305,7 +333,7 @@ impl<'a> TypeMapper<'a> {
         if self
             .arguments
             .get(&(pallet.to_owned(), call.to_owned(), field.name.clone()))
-            .is_some_and(|kind| kind == "price")
+            .is_some_and(|semantics| semantics.kind == "price")
         {
             let ty = self.runtime.resolve(field.type_id)?;
             return Ok(if ty.path.segments.last().is_some_and(|p| p == "Option") {
