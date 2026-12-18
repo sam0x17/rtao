@@ -24,7 +24,7 @@ symbols = []
 py = "eco-tests/src/mock.rs"
 kind = "n/a"
 from = "d344a44ab4e2cd5df56622b2f81cfdd93a155d37"
-to = "9214ce942cf6aeea5aae73c87afc0f5b8b0bcf09"
+to = "7a4a9884fd6386c5b0345e8ddfd10a4a6f6c9418"
 tag = "v508"
 symbols = []
 
@@ -32,8 +32,16 @@ symbols = []
 py = "pallets/admin-utils/src/lib.rs"
 kind = "ported"
 from = "a81c0740bd8d8555c095ccc5cea744a635eb451d"
-to = "da8aacc14c7891beff157eb83e11b79597c6ff3b"
+to = "f26f96e5688a1c2d7ced8fdc7112f9dc7889bf6f"
 tag = "v494"
+symbols = []
+
+[[file]]
+py = "pallets/subtensor/src/rpc_info/mod.rs"
+kind = "n/a"
+from = "2991a5e44bab8473817deddc218801ba7511b0cc"
+to = "bbe85e72669e100a1daabe6be076d557d86c593d"
+tag = "v509"
 symbols = []
 
 [[file]]
@@ -48,7 +56,7 @@ symbols = []
 py = "pallets/subtensor/src/subnets/subnet.rs"
 kind = "ported"
 from = "326756fd5a792b4c17dce75e3266db822d1a16e7"
-to = "d8ed46b6377b40214f03370e616a3cf2550835b0"
+to = "8c57b4dfb94cfad930c9ce1cd0bb6bebdbcfd48e"
 tag = "v508"
 symbols = []
 
@@ -88,7 +96,7 @@ symbols = []
 py = "sdk/bittensor-core-py/pyproject.toml"
 kind = "oracle-only"
 from = "13a6d055724b1e35b9e1638d01b5cf3c55809e57"
-to = "6ecdd0cee0c8467a0436e8cfbd96b343acf9d702"
+to = "091640b9e6c663dab0f2755a11407c4d72fa28e5"
 tag = "v499"
 symbols = []
 

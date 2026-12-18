@@ -2,9 +2,9 @@
   "format": 1,
   "provenance": {
     "blob": "03985d7d18209648c7f754a192235144b301b2ac",
-    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+    "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
     "path": "sdk/python/bittensor/_transport/rpc.py",
-    "tag": "v508"
+    "tag": "v509"
   },
   "values": {
     "POLICY_BODY_LIMIT": {

@@ -2,9 +2,9 @@
   "format": 1,
   "provenance": {
     "blob": "76101e5247da8356118e4bb179aadf77b2f14c34",
-    "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+    "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
     "path": "sdk/python/bittensor/_transport/runtime.py",
-    "tag": "v508"
+    "tag": "v509"
   },
   "values": {
     "_DISK_CACHE_MAX_FILES": {

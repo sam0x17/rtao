@@ -5,9 +5,9 @@
       "format": 1,
       "provenance": {
         "blob": "d9f5b4764817570ff34f1669b0be25f1d244c4a2",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/_generated/errors.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "ERRORS": {
@@ -8568,9 +8568,9 @@
       "format": 1,
       "provenance": {
         "blob": "a8fd41d916cf370a9fff3a3391e59a3c60e0acd5",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/_transport/extrinsics.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "MAX_SHIELDED_CIPHERTEXT_BYTES": {
@@ -8591,9 +8591,9 @@
       "format": 1,
       "provenance": {
         "blob": "76101e5247da8356118e4bb179aadf77b2f14c34",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/_transport/runtime.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "_DISK_CACHE_MAX_FILES": {
@@ -8629,9 +8629,9 @@
       "format": 1,
       "provenance": {
         "blob": "985f1cc67ae4b80efbb7e5e9029160da5d2f3f76",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/_transport/utils/receipt.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "_NESTED_RESULT_EVENTS": {
@@ -8707,9 +8707,9 @@
       "format": 1,
       "provenance": {
         "blob": "cf591495eef97141ca0ffc53155898b8e8f2cb4b",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/basket_index_data.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "BASELINES": {
@@ -11007,9 +11007,9 @@
       "format": 1,
       "provenance": {
         "blob": "4c4a26ae8ca1be99c9ee834c7fb6184c89d888b8",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/config.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "DEFAULT_ADDRESSES_PATH": {
@@ -11184,9 +11184,9 @@
       "format": 1,
       "provenance": {
         "blob": "661c03f751d976f3804f68aae490a83cf1b5f789",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/error_map.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "CUSTOM_TRANSACTION_ERRORS": {
@@ -13985,9 +13985,9 @@
       "format": 1,
       "provenance": {
         "blob": "e9ee94d16ddb1b89bf94dd94ec63f1484b5d06d7",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/evm/networks.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "EVM_NETWORKS": {
@@ -14071,9 +14071,9 @@
       "format": 1,
       "provenance": {
         "blob": "41c32b23d8771e65d4c37aef258c93d2ecf45742",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/evm/precompiles.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "CALLER_ROLES": {
@@ -14686,9 +14686,9 @@
       "format": 1,
       "provenance": {
         "blob": "b43a90304013b75f433c480ead60d54ac580f8cf",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/executor.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "_SHIELDED_FINALITY_RPC_RETRIES": {
@@ -14719,9 +14719,9 @@
       "format": 1,
       "provenance": {
         "blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/fee_filters.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "COLDKEY_FEE_WARNING": {
@@ -14850,9 +14850,9 @@
       "format": 1,
       "provenance": {
         "blob": "697fa98fe95e32ab3846067c53b806b948981954",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/hyperparams.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "FIXED128_ONE": {
@@ -16404,9 +16404,9 @@
       "format": 1,
       "provenance": {
         "blob": "d5c301a68738e5386afc2131b3961129465f4288",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/_money.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "_FALLBACK_AMOUNT_UNITS": {
@@ -16609,9 +16609,9 @@
       "format": 1,
       "provenance": {
         "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/association.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "AssociateEvmKey.block_number": {
@@ -16730,9 +16730,9 @@
       "format": 1,
       "provenance": {
         "blob": "99c4d1862f7fe3ed5ce92eec11d138c672a07d01",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/base.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "Intent.all_amount_fields": {
@@ -16780,9 +16780,9 @@
       "format": 1,
       "provenance": {
         "blob": "c5a992de0b1d285441f1f7fe8d28b9e025d31b7e",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/batch.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "Batch.intents": {
@@ -16817,9 +16817,9 @@
       "format": 1,
       "provenance": {
         "blob": "c9b33df7e797709ea84e57df90b3edc6be85d5d7",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/children.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "DecreaseTake.hotkey_ss58": {
@@ -17028,9 +17028,9 @@
       "format": 1,
       "provenance": {
         "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "ClearColdkeySwapAnnouncement.op": {
@@ -17178,9 +17178,9 @@
       "format": 1,
       "provenance": {
         "blob": "d986e80b830e46d1c4e6bd95e261849cba98c32e",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/collateral.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "AddCollateral.all_amount_fields": {
@@ -17299,9 +17299,9 @@
       "format": 1,
       "provenance": {
         "blob": "3de38f2c6c0b5fe7221891370905e51035d24289",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/commitments.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "SetChannelCommitment.channel": {
@@ -17480,9 +17480,9 @@
       "format": 1,
       "provenance": {
         "blob": "74723d948eac230d471eb929cb6d3656aa051fa2",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/crowdloan.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "ContributeCrowdloan.all_amount_fields": {
@@ -17853,9 +17853,9 @@
       "format": 1,
       "provenance": {
         "blob": "ffffca745d2b6afaa2cfbc0a5e3f34c8e6f863b4",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/emission_weights.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "SetSubnetEmissionWeights.gamma": {
@@ -17931,9 +17931,9 @@
       "format": 1,
       "provenance": {
         "blob": "67b270bf45a5c12cba4e4ab2d80af5dbc1851b2e",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/evm.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "EvmWithdraw.all_amount_fields": {
@@ -18035,9 +18035,9 @@
       "format": 1,
       "provenance": {
         "blob": "5542612bc1e8e71a3b67a0888aa505dff06db89e",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "CloseGammaDeposit.hotkey_ss58": {
@@ -18537,9 +18537,9 @@
       "format": 1,
       "provenance": {
         "blob": "0dac8a912ca9ca715744d8a27ec196aa516aa016",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/governance.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "SetMechanismCount.mechanism_count": {
@@ -18778,9 +18778,9 @@
       "format": 1,
       "provenance": {
         "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/hyperparameters.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "OWNER_HYPERPARAMETERS": {
@@ -19371,9 +19371,9 @@
       "format": 1,
       "provenance": {
         "blob": "a4a2167fcbb2db93d649935c32705e5d6612b1e9",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/identity.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "SetIdentity.additional": {
@@ -19521,9 +19521,9 @@
       "format": 1,
       "provenance": {
         "blob": "2f54c5fec51f6e4c4f62d81de73f1996157375c7",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/leasing.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "RegisterLeasedNetwork.emissions_share": {
@@ -19604,9 +19604,9 @@
       "format": 1,
       "provenance": {
         "blob": "55135e1d5abb0f999e0ddaf63b564ab9fce55a66",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/lending.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "CloseBuyLong.cli_example": {
@@ -20002,9 +20002,9 @@
       "format": 1,
       "provenance": {
         "blob": "82a5f02ff2e17e6efce208755c400a09ee3f6ef1",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/lending_admin.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "SetBuyLongingEnabled.cli_example": {
@@ -20636,9 +20636,9 @@
       "format": 1,
       "provenance": {
         "blob": "41c6cf004fb0353365b93b199593f7f503933867",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/limit_orders.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "AuthorizeOrder.op": {
@@ -20769,9 +20769,9 @@
       "format": 1,
       "provenance": {
         "blob": "acccd4b45beaab45f037c06891b38091af74da10",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/lock.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "LockStake.all_amount_fields": {
@@ -20939,9 +20939,9 @@
       "format": 1,
       "provenance": {
         "blob": "6cb7de13afc8ea97c63f5788a1e7f2d6aba2b1bf",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/multisig.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "MultisigApprove.account_mode": {
@@ -21263,9 +21263,9 @@
       "format": 1,
       "provenance": {
         "blob": "85a4e152c55dc5ad95220db8d164ca7c884b22c8",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/proxy.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "AddProxy.delay": {
@@ -21549,7 +21549,7 @@
         },
         "PROXY_TYPES": {
           "derived": {
-            "blob": "8bc30746c966c9d655185b31bd731eb6a2e074b4",
+            "blob": "2d19f261845c39465598f3afe1e8bb612d96210c",
             "path": "sdk/python/bittensor/_policy_catalog.py"
           },
           "end_line": 24,
@@ -21736,9 +21736,9 @@
       "format": 1,
       "provenance": {
         "blob": "5c8942baf45974c04afe3b475fd665fcc8f35952",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/registration.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "BurnedRegister.hotkey_ss58": {
@@ -22087,9 +22087,9 @@
       "format": 1,
       "provenance": {
         "blob": "59fb2a169a1fc676999e03bed4a5e582874ca015",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/remark.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "Remark.op": {
@@ -22129,9 +22129,9 @@
       "format": 1,
       "provenance": {
         "blob": "8fa81fefc90b56ab5aad3d176bd4ce9b71be8555",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/root.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "SetRootClaimThreshold.op": {
@@ -22295,9 +22295,9 @@
       "format": 1,
       "provenance": {
         "blob": "bb7dbf94cadcc09b22fcee866da44f0341e207a2",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/serving.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "ResetAxon.netuid": {
@@ -22547,9 +22547,9 @@
       "format": 1,
       "provenance": {
         "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/staking.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "AddStake.all_amount_fields": {
@@ -23585,9 +23585,9 @@
       "format": 1,
       "provenance": {
         "blob": "75c8494de0b4192d30630cdbeb17e7a8143c08e2",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/transfer.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "Transfer.all_amount_fields": {
@@ -23706,9 +23706,9 @@
       "format": 1,
       "provenance": {
         "blob": "9ba54a8a1829b32a83deae27a6a2f56c527b0a41",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/intents/weights.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "CommitWeightHash.commit_hash": {
@@ -24047,9 +24047,9 @@
       "format": 1,
       "provenance": {
         "blob": "a92d2c64f013621f82c8dbe4d22b2c3402e1cb51",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/multisig.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "_FEE_ALLOWANCE_RAO": {
@@ -24063,9 +24063,9 @@
       "format": 1,
       "provenance": {
         "blob": "3d37ae310a756151cc0f067fe4f86db68a95bab6",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/bittensor/result.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "EXPLANATIONS": {
@@ -24607,10 +24607,10 @@
     "sdk/python/codegen/check.py": {
       "format": 1,
       "provenance": {
-        "blob": "d2aadabb4ed97715ceb76751f38596d1530511f1",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "blob": "302b407fc3b00abb19c081fa431715c5853a02e1",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/codegen/check.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "COVERED_PALLETS": {
@@ -24637,7 +24637,7 @@
           }
         },
         "RAW_ONLY": {
-          "end_line": 347,
+          "end_line": 359,
           "line": 76,
           "value": {
             "dict": [
@@ -24658,6 +24658,7 @@
                 "SubtensorModule",
                 {
                   "set": [
+                    "add_stake_and_lock",
                     "announce_coldkey_swap",
                     "announce_coldkey_swap_v2",
                     "associate_pq_evm_key",
@@ -24812,6 +24813,7 @@
                     "remove_pq_authority",
                     "schedule_grandpa_change",
                     "schedule_legacy_grandpa_change",
+                    "sudo_enable_flow_gate",
                     "sudo_set_activity_cutoff",
                     "sudo_set_adjustment_interval",
                     "sudo_set_admin_freeze_window",
@@ -24837,6 +24839,15 @@
                     "sudo_set_emission_bar_rank",
                     "sudo_set_emission_gate_exponent",
                     "sudo_set_evm_chain_id",
+                    "sudo_set_flow_burn_bonus_bps",
+                    "sudo_set_flow_cover_cap_bps",
+                    "sudo_set_flow_decay_rate",
+                    "sudo_set_flow_gate_temperature",
+                    "sudo_set_flow_lock_bonus_bps",
+                    "sudo_set_flow_maturity_rate",
+                    "sudo_set_flow_pending_cover_bps",
+                    "sudo_set_flow_price_maturity_lambda",
+                    "sudo_set_flow_short_min_hold",
                     "sudo_set_gamma_enabled",
                     "sudo_set_hashed_account_registration_deposit",
                     "sudo_set_hashed_accounts_enabled",
@@ -24861,6 +24872,7 @@
                     "sudo_set_owner_cut_enabled",
                     "sudo_set_owner_hparam_rate_limit",
                     "sudo_set_pool_liquidity_tax_bps",
+                    "sudo_set_price_gate_enabled",
                     "sudo_set_rao_recycled",
                     "sudo_set_recycle_or_burn",
                     "sudo_set_sn_owner_hotkey",
@@ -24915,9 +24927,9 @@
       "format": 1,
       "provenance": {
         "blob": "2ffd7fd0e42a70a3284cc1fd2b9662e2afd5fe73",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/tests/harness/fake_substrate.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "DEFAULT_CONSTANTS": {
@@ -25803,9 +25815,9 @@
       "format": 1,
       "provenance": {
         "blob": "a7a5f1ab51de7db3ad0463bf31d67338912bc805",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/tests/harness/samples.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "ALICE": {
@@ -29780,9 +29792,9 @@
       "format": 1,
       "provenance": {
         "blob": "0705e3c90e593202712a08d9ec9ed21a82d622a3",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/tests/unit/test_cli_null_pruning.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "test_invalid_requests_never_submit.parametrize": {
@@ -30057,9 +30069,9 @@
       "format": 1,
       "provenance": {
         "blob": "e3f3f8e9a436324b6dff1389b291448890de9d46",
-        "commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+        "commit": "30a3d5cd5ab804e570d2e0c22b278cb426687f67",
         "path": "sdk/python/tests/unit/test_rpc.py",
-        "tag": "v508"
+        "tag": "v509"
       },
       "values": {
         "test_provider_defined_code_without_policy_contract_is_not_terminal.parametrize": {
