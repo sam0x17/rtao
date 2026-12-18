@@ -80,19 +80,19 @@ rev = "cc0433f1f4247192484821aec21479880543c528"
 path = "sdk/bittensor-core"
 
 [parity]
-tag = "v509"
-commit = "30a3d5cd5ab804e570d2e0c22b278cb426687f67"
-spec_version = 509
+tag = "v600"
+commit = "e51a5410a594c9e9db91ea3cac66c093e0c832ce"
+spec_version = 600
 python_package_version = "11.3.15.dev0"
 core_fingerprint = "b3:2938bbfdda09ee846cfca874e434b659e78635b8669ff8a547e116201845abf1"
 
 [localnet]
 image = "ghcr.io/raofoundation/subtensor-localnet"
-pinned = { tag = "sha-30a3d5cd5ab804e570d2e0c22b278cb426687f67", digest = "sha256:9ab2fb2c6f644ae5bfc919bb1b4c2b0d16c5685175bf7b3f44cf7cf36b148eca" }
-mainnet = { tag = "mainnet", digest = "sha256:2b177855465b322d734f0ab6299c482bc81f0f2b2f715a516247fb0df92ac91e" }
-testnet = { tag = "testnet", digest = "sha256:40d47788b6089a6b71f9b7458c8a84bf35bbcc4c292775572096edd3de8a4a7f" }
-devnet = { tag = "devnet", digest = "sha256:6ec3e06d1b663585b5dae667a3c0b384fe1e532ee7cb05f6f3e90a34e7d932c4" }
-main = { tag = "main", digest = "sha256:9ab2fb2c6f644ae5bfc919bb1b4c2b0d16c5685175bf7b3f44cf7cf36b148eca" }
+pinned = { tag = "sha-e51a5410a594c9e9db91ea3cac66c093e0c832ce", digest = "sha256:8f5122aab0e16b5a108b92b1af70c0f09c6db3fc847c5d6e43a290d4f88d22ee" }
+mainnet = { tag = "mainnet", digest = "sha256:2e9d962773a3f444c81179c2a23a6212a2ff6380ef1abffd640be725f6d219d7" }
+testnet = { tag = "testnet", digest = "sha256:8f5122aab0e16b5a108b92b1af70c0f09c6db3fc847c5d6e43a290d4f88d22ee" }
+devnet = { tag = "devnet", digest = "sha256:0e10978c9909febc17ecb4d82b23d643204e017101c202f7fc6e4c2e9ebf4957" }
+main = { tag = "main", digest = "sha256:25a92f19d6c3ce6e2a656de59ada93461597287a16411e1f238e45006dcefe2a" }
 
 [networks]
 
@@ -101,13 +101,13 @@ genesis = "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
 genesis_endpoint = "https://entrypoint-finney.opentensor.ai:443"
 
 [networks.finney.metadata]
-spec = 509
-code_hash = "0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98"
-finalized_head = "0xd8e26811d3112272e1a328bc1dceebb63326f0aa73d473e0a84597605377a57e"
-v15 = "vendor/metadata/finney/509.v15.scale"
-v15_sha256 = "5bdadfd33fabe2c8899c779caa067921efbac7b5c5c201e8d8f9c2b89a2e72ef"
-v16 = "vendor/metadata/finney/509.v16.scale"
-v16_sha256 = "6ea975bbb59b557c28c590c0be6e187553d7f60dd3c68e2a52532007c8bd1175"
+spec = 600
+code_hash = "0x334855c0480954ea8f29ec080bf073fc6df55448b8a37c581de2983472f18a27"
+finalized_head = "0x46f394b474be5a68c6e06ddc2a2ed4c5813582af9d6635d28183f37139598775"
+v15 = "vendor/metadata/finney/600.v15.scale"
+v15_sha256 = "ef4a4d4722109875ef4d28af22b0338bcb03610aa0faed0d698a1493fd0c6fd5"
+v16 = "vendor/metadata/finney/600.v16.scale"
+v16_sha256 = "bc3bccb80889cbd455a492f92af03274cbbd5b128b58e8d428702dfd71dd0bac"
 
 [networks.testnet]
 genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
