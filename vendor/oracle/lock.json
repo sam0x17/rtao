@@ -1,5 +1,5 @@
 {
-  "upstream_commit": "2ef149c0960e9e5495af2833b35574cb4e69ee8a",
+  "upstream_commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
   "packages": [
     {
       "name": "ark-bls12-377",

@@ -237,6 +237,32 @@ token_symbol = "TAO"
 rfc0078_digest = "0x4c2711eb2cb75151a308600fa7169c430838aff91704ce316c17b4aeb72a57ff"
 
 [[runtimes]]
+network = "finney"
+spec = 509
+genesis = "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
+code_hash = "0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98"
+commit = "30a3d5cd5ab804e570d2e0c22b278cb426687f67"
+v15_sha256 = "5bdadfd33fabe2c8899c779caa067921efbac7b5c5c201e8d8f9c2b89a2e72ef"
+spec_name = "node-subtensor"
+base58_prefix = 42
+decimals = 9
+token_symbol = "TAO"
+rfc0078_digest = "0x46dd83baca6cb15f2ccf83eb71bd6542956a77298d4c262b983f0c7376401f00"
+
+[[runtimes]]
+network = "finney"
+spec = 600
+genesis = "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
+code_hash = "0x334855c0480954ea8f29ec080bf073fc6df55448b8a37c581de2983472f18a27"
+commit = "e51a5410a594c9e9db91ea3cac66c093e0c832ce"
+v15_sha256 = "ef4a4d4722109875ef4d28af22b0338bcb03610aa0faed0d698a1493fd0c6fd5"
+spec_name = "node-subtensor"
+base58_prefix = 42
+decimals = 9
+token_symbol = "TAO"
+rfc0078_digest = "0x2da94a8cf036f9f182a38e6f340c8054912580e7462ca3072ce629a2e53b0cd7"
+
+[[runtimes]]
 network = "testnet"
 spec = 478
 genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
@@ -500,6 +526,31 @@ base58_prefix = 42
 decimals = 9
 token_symbol = "TAO"
 rfc0078_digest = "0x4c2711eb2cb75151a308600fa7169c430838aff91704ce316c17b4aeb72a57ff"
+
+[[runtimes]]
+network = "testnet"
+spec = 509
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+code_hash = "0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98"
+v15_sha256 = "5bdadfd33fabe2c8899c779caa067921efbac7b5c5c201e8d8f9c2b89a2e72ef"
+spec_name = "node-subtensor"
+base58_prefix = 42
+decimals = 9
+token_symbol = "TAO"
+rfc0078_digest = "0x46dd83baca6cb15f2ccf83eb71bd6542956a77298d4c262b983f0c7376401f00"
+
+[[runtimes]]
+network = "testnet"
+spec = 600
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+code_hash = "0x334855c0480954ea8f29ec080bf073fc6df55448b8a37c581de2983472f18a27"
+commit = "e51a5410a594c9e9db91ea3cac66c093e0c832ce"
+v15_sha256 = "ef4a4d4722109875ef4d28af22b0338bcb03610aa0faed0d698a1493fd0c6fd5"
+spec_name = "node-subtensor"
+base58_prefix = 42
+decimals = 9
+token_symbol = "TAO"
+rfc0078_digest = "0x2da94a8cf036f9f182a38e6f340c8054912580e7462ca3072ce629a2e53b0cd7"
 
 [[runtimes]]
 network = "devnet"

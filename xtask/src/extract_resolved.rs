@@ -877,15 +877,19 @@ const SAMPLE_CORE: &str = "sdk/python/bittensor/sp_core.py";
 // that a native function exists without calling it on import.
 const V508_SAMPLE_CORE_SHA256: &str =
     "bb88ae14f29d532438b0c4b148b7cf3300801c61ab4e9f02ed6850c28f453fef";
-const V508_SAMPLE_POLICY_IMPORTS: &[(&str, &str)] = &[
-    (
-        "sdk/python/bittensor/_policy.py",
+const SAMPLE_POLICY_ADAPTER: &str = "sdk/python/bittensor/_policy.py";
+const SAMPLE_POLICY_CATALOG: &str = "sdk/python/bittensor/_policy_catalog.py";
+// Reviewed (adapter, catalog) pairs. v509 changes the adapter's minimum-core
+// diagnostic and the catalog's literal lending policy data.
+const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 2] = [
+    [
         "fc8c6c60e0b42b45ba977fe1492614bdd742c6d0337989d780ab12ca154ffc36",
-    ),
-    (
-        "sdk/python/bittensor/_policy_catalog.py",
         "2149780e6b5c9d6b7d2a0d0950f971e0a5beb0c0facdc2b2c5e9b24c47f78c96",
-    ),
+    ],
+    [
+        "49376f154d08c281c4677d1620ecdce883f8de87d7452f6c77e1ca7c88aee85a",
+        "2d349adb63a69b5268eb67c0ad09264606b598561bd9629581dc258587b813db",
+    ],
 ];
 
 fn decimal_with_grouping(decimal: &str) -> String {
@@ -2983,13 +2987,14 @@ impl<'a> Resolver<'a> {
             for producer in [path, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
                 let source = self.source(producer)?;
                 if reviewed_v508_sample_core(producer, &source) {
-                    for (module, digest) in V508_SAMPLE_POLICY_IMPORTS {
-                        let imported = self.source(module)?;
-                        ensure!(
-                            format!("{:x}", Sha256::digest(imported.as_bytes())) == *digest,
-                            "{module}: sample producer policy import changed"
-                        );
-                    }
+                    let adapter = self.source(SAMPLE_POLICY_ADAPTER)?;
+                    let catalog = self.source(SAMPLE_POLICY_CATALOG)?;
+                    let adapter = format!("{:x}", Sha256::digest(adapter.as_bytes()));
+                    let catalog = format!("{:x}", Sha256::digest(catalog.as_bytes()));
+                    ensure!(
+                        SAMPLE_POLICY_IMPORT_SHA256.contains(&[adapter.as_str(), catalog.as_str()]),
+                        "sample producer policy import changed (adapter {adapter}, catalog {catalog})"
+                    );
                     continue;
                 }
                 let suite = ast::Suite::parse(&source, producer)
@@ -4519,11 +4524,11 @@ HELP = _range_help("Rate.", LIMITS["rate"])
             "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
         );
         if reviewed_v508_sample_core(SAMPLE_CORE, &resolver.source(SAMPLE_CORE)?) {
-            for (module, _) in V508_SAMPLE_POLICY_IMPORTS {
+            for module in [SAMPLE_POLICY_ADAPTER, SAMPLE_POLICY_CATALOG] {
                 let mut changed = Resolver::new(&root)?;
                 let source = changed.source(module)?;
                 changed.sources.insert(
-                    (*module).to_owned(),
+                    module.to_owned(),
                     format!("{source}\nraise RuntimeError('unexpected import action')\n"),
                 );
                 let error = changed.values(SAMPLES, &["ALICE"]).unwrap_err();
