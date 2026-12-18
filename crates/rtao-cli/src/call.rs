@@ -20,6 +20,7 @@ use rtao_signer::{BoxFuture, DynKeySource, SignerRole};
 use rtao_tx::{
     ApproveOptions, ExecuteOptions, ExtrinsicResult, Multisig,
     multisig::{FundsRequest, check_multisig_funds},
+    pinned::PinnedInputs,
 };
 use rtao_wallet::Wallet;
 use serde_json::{Map, Value as Json, json};
@@ -705,6 +706,53 @@ pub fn shield_policy_for_target(target: &str) -> (bool, bool) {
     (default, false)
 }
 
+fn review_raw_policy(
+    ctx: &AppContext,
+    runtime: &RuntimeHandle,
+    call: &CallBytes,
+    target: &str,
+) -> Result<RawShield, CliError> {
+    let calls = PinnedInputs::decode(call, runtime).map_err(public_input)?;
+    let registration = |name| calls.matching("SubtensorModule", name).next().is_some();
+    let supports_cap = runtime
+        .call_index("SubtensorModule", "register_limit")
+        .is_some();
+    let supports_pow = runtime
+        .call_index("SubtensorModule", "pow_register")
+        .is_some();
+
+    for callback in calls
+        .matching("Crowdloan", "create")
+        .filter_map(|args| args.get("call"))
+    {
+        let deferred = PinnedInputs::from_decoded(callback);
+        let dispatches = |name| deferred.matching("SubtensorModule", name).next().is_some();
+        if dispatches("register_limit")
+            || (supports_cap && dispatches("burned_register"))
+            || (supports_pow && dispatches("register"))
+        {
+            return Err(CliError::input(
+                "Crowdloan finalization cannot include burned registration",
+            ));
+        }
+    }
+    if supports_cap && registration("burned_register") {
+        return Err(CliError::input(
+            "use SubtensorModule.register_limit with limit_price in RAO for burned registration",
+        ));
+    }
+    if supports_pow && registration("register") {
+        return Err(CliError::input(
+            "use SubtensorModule.pow_register for proof-of-work registration",
+        ));
+    }
+    let (default, required) = shield_policy_for_target(target);
+    let required = required || registration("register_limit");
+    let choice = ctx.resolve_mev_shield(default || required, required, target)?;
+    ctx.confirm_coldkey_swaps(&calls)?;
+    Ok(RawShield { choice, required })
+}
+
 /// Compose exactly once, with Sudo inside Proxy and both runtime stamps checked.
 pub fn compose(runtime: &RuntimeHandle, request: &RawCallRequest) -> Result<CallBytes, CliError> {
     let mut call = compose_target(runtime, &request.target, &request.params, 0)?;
@@ -985,7 +1033,10 @@ pub async fn execute_with(
     validate_rounds(request)?;
     let runtime = View::runtime(client).await.map_err(CliError::from)?;
     let call = compose(&runtime, request)?;
-    ctx.confirm_coldkey_swaps(&call, &runtime)?;
+    let RawShield {
+        choice: shield,
+        required,
+    } = review_raw_policy(ctx, &runtime, &call, &request.target)?;
     // The review decides the Shield route (D-159); execution follows it.
     let executor = rtao_intents::executor(client.clone()).with_auto_shield(false);
     let multisig = request
@@ -1001,8 +1052,6 @@ pub async fn execute_with(
             .map_err(public_input)
         })
         .transpose()?;
-    let (default, required) = shield_policy_for_target(&request.target);
-    let shield = ctx.resolve_mev_shield(default, required, &request.target)?;
     if ctx.globals.dry_run {
         show_dry_run(ctx, request, &multisig, shield.enabled, replay)?;
         return Ok(None);
@@ -1061,7 +1110,10 @@ pub async fn execute_rounds_with(
     validate_rounds(request)?;
     let runtime = View::runtime(client).await.map_err(CliError::from)?;
     let call = compose(&runtime, request)?;
-    ctx.confirm_coldkey_swaps(&call, &runtime)?;
+    let RawShield {
+        choice: shield,
+        required,
+    } = review_raw_policy(ctx, &runtime, &call, &request.target)?;
     // The review decides the Shield route (D-159); execution follows it.
     let executor = rtao_intents::executor(client.clone()).with_auto_shield(false);
     let multisig = request
@@ -1077,8 +1129,6 @@ pub async fn execute_rounds_with(
             .map_err(public_input)
         })
         .transpose()?;
-    let (default, required) = shield_policy_for_target(&request.target);
-    let shield = ctx.resolve_mev_shield(default, required, &request.target)?;
     if ctx.globals.dry_run {
         show_dry_run(ctx, request, &multisig, shield.enabled, replay)?;
         return Ok(None);

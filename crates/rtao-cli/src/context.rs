@@ -393,17 +393,12 @@ impl AppContext {
     /// Require an independently confirmed address for each immediate swap in the call.
     pub(crate) fn confirm_coldkey_swaps(
         &self,
-        call: &rtao_runtime::CallBytes,
-        runtime: &rtao_runtime::RuntimeHandle,
+        calls: &rtao_tx::pinned::PinnedInputs,
     ) -> Result<bool, CliError> {
         if self.globals.dry_run {
             return Ok(false);
         }
-        call.ensure_runtime(runtime)
-            .map_err(|error| CliError::input(error.to_string()))?;
-        let decoded = rtao_tx::pinned::PinnedInputs::decode(call, runtime)
-            .map_err(|error| CliError::input(error.to_string()))?;
-        let destinations = decoded
+        let destinations = calls
             .matching("SubtensorModule", "swap_coldkey")
             .map(|args| {
                 args.get("destination_coldkey")
@@ -1108,7 +1103,9 @@ impl AppContext {
             return Ok(None);
         }
         let runtime = rtao_client::View::runtime(client).await?;
-        let confirmed_swap = self.confirm_coldkey_swaps(plan.call(), &runtime)?;
+        let calls = rtao_tx::pinned::PinnedInputs::decode(plan.call(), &runtime)
+            .map_err(|error| CliError::input(error.to_string()))?;
+        let confirmed_swap = self.confirm_coldkey_swaps(&calls)?;
         for warning in &plan.warnings {
             self.output
                 .message(&self.output.prose(warning))

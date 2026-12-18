@@ -36,6 +36,7 @@ pub struct PinnedInputs {
 impl PinnedInputs {
     /// Decode exact pinned call bytes against the signing runtime.
     pub fn decode(call: &CallBytes, runtime: &RuntimeHandle) -> Result<Self, IntentError> {
+        call.ensure_runtime(runtime)?;
         let decoded = runtime
             .core()
             .decode_spec(&rtao_core::runtime::TypeSpec::Call, call.as_bytes(), true)

@@ -14,7 +14,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
 
 - D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
   508 uses transaction version 3 and the `CheckPqBinding` signed extension.
-  Burned registration uses `register_limit` with a price cap. Multisig
+  Burned registration uses `register_limit` with a price cap. D-327 applies
+  that policy to composed raw calls and requires MEV Shield for nested
+  capped registrations. Multisig
   approvals check the saved call bytes, hash, runtime version and opening
   timepoint. Cancellation uses the original hash or resolves it from the
   opening timepoint.

@@ -30,7 +30,9 @@
 - Pin the SDK to the authenticated upstream v508 release. Finney uses
   transaction version 3 and adds `CheckPqBinding` to its signed extensions.
   The SDK still builds against core v490.
-- Burned registration now uses `register_limit` with a price cap. Multisig
+- Burned registration now uses `register_limit` with a price cap. Raw calls
+  require MEV Shield for capped registration inside batches and wrappers
+  too. Crowdloan callbacks cannot defer burned registration (D-327). Multisig
   approvals verify saved call bytes, hashes, runtime versions and opening
   timepoints. Cancellation uses the original hash or resolves it from the
   opening timepoint.

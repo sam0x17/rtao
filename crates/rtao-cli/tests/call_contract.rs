@@ -313,3 +313,111 @@ async fn coldkey_swap_checks_the_composed_destination_before_signing() -> TestRe
     client.close().await;
     checked
 }
+
+#[tokio::test]
+async fn raw_registration_enforces_the_cap_and_shield_through_nested_calls() -> TestResult {
+    let keys = Keys {
+        signer: KeypairSigner::from_seed(&[7; 32], CryptoType::Ed25519)?,
+        unlocks: AtomicUsize::new(0),
+    };
+    let mut state = FakeState::try_default()?;
+    let next_key = state
+        .runtime
+        .storage_entry("MevShield", "NextKey")
+        .ok_or("NextKey metadata")?;
+    let next_key = state.runtime.storage_key(next_key, &[])?;
+    state.seed_encoded(next_key, None::<Vec<u8>>);
+    let fake = FakeChain::from_state(state);
+    let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
+    config.track_heads = false;
+    config.runtime_cache_dir = None;
+    config.config_store = None;
+    let client = Client::from_rpc(RpcClient::new(fake.clone()), config).await?;
+
+    let checked: TestResult = async {
+        let hotkey = keys.signer.account();
+        let uncapped = json!({"netuid": 1, "hotkey": hotkey});
+        let legacy_pow = json!({
+            "netuid": 1,
+            "block_number": 1,
+            "nonce": 0,
+            "work": "0x",
+            "hotkey": hotkey,
+            "coldkey": hotkey
+        });
+        let nested_uncapped = json!({"calls": [{
+            "module": "SubtensorModule",
+            "function": "burned_register",
+            "params": uncapped
+        }]});
+        let nested_capped = json!({"calls": [{
+            "module": "SubtensorModule",
+            "function": "register_limit",
+            "params": {"netuid": 1, "hotkey": hotkey, "limit_price": 10}
+        }]});
+        let deferred = json!({
+            "deposit": 1,
+            "min_contribution": 1,
+            "cap": 10,
+            "end": 1000,
+            "call": {"module": "Utility", "function": "batch_all", "params": nested_capped},
+            "target_address": null
+        });
+        for (target, params, extra, expected) in [
+            (
+                "SubtensorModule.burned_register",
+                uncapped,
+                &[][..],
+                "use SubtensorModule.register_limit",
+            ),
+            (
+                "SubtensorModule.register",
+                legacy_pow,
+                &[][..],
+                "use SubtensorModule.pow_register",
+            ),
+            (
+                "Utility.batch_all",
+                nested_uncapped,
+                &[][..],
+                "use SubtensorModule.register_limit",
+            ),
+            (
+                "Utility.batch_all",
+                nested_capped.clone(),
+                &[][..],
+                "MEV shield is not active",
+            ),
+            (
+                "Utility.batch_all",
+                nested_capped,
+                &["--no-mev-shield"][..],
+                "must be submitted MEV-shielded",
+            ),
+            (
+                "Crowdloan.create",
+                deferred,
+                &[][..],
+                "Crowdloan finalization cannot include burned registration",
+            ),
+        ] {
+            let (ctx, raw, _) = request(target, &params.to_string(), false, extra)?;
+            let error = call::execute_with(&ctx, &client, &keys, &raw, "rtao call")
+                .await
+                .err()
+                .ok_or("registration must refuse before signing")?;
+            assert_eq!(error.code, 2, "{target}");
+            assert!(
+                error.message.contains(expected),
+                "{target}: {}",
+                error.message
+            );
+        }
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+        Ok(())
+    }
+    .await;
+    client.close().await;
+    checked
+}
