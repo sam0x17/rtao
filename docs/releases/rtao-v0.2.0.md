@@ -20,8 +20,10 @@ Python behaviors still need ports in `parity/port_due.toml`.
   opening timepoint.
 - D-295 and D-322 update Gamma calls and reads for the service payment
   surface. Epoch reads accept a mechanism ID. Commitment reads support raw
-  plaintext and legacy SCALE encoding. Announced coldkey swaps use the
-  runtime's `swap_coldkey_announced` call.
+  plaintext and legacy SCALE encoding.
+- D-326 adds immediate coldkey swaps. Wallet, generated and raw commands
+  require the full destination address before signing, including in nested
+  calls. Use `wallet swap-coldkey-announced` to finish an existing announcement.
 - D-297 and D-306 distinguish the runtime that executed an upgrade block
   from the state runtime read at that block. The snapshot accessors use the
   pinned block hash for the state runtime and spec version.

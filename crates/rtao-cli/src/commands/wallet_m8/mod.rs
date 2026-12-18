@@ -151,7 +151,13 @@ pub(super) fn commands() -> Vec<Command> {
             Tier::Tx,
         ),
         with_globals(
-            period(Command::new("swap-coldkey").about("Execute an announced coldkey migration after its waiting period.")
+            period(Command::new("swap-coldkey").about("Immediately migrate coldkey ownership to a confirmed destination.")
+                .arg(option("new_coldkey_ss58", "new-coldkey", "Replacement coldkey.").alias("new-coldkey-ss58").required(true))
+                .arg(option("hashed_descriptor", "hashed-descriptor", "Public descriptor for a hashed destination."))),
+            Tier::Tx,
+        ),
+        with_globals(
+            period(Command::new("swap-coldkey-announced").about("Execute a previously announced coldkey migration.")
                 .arg(option("new_coldkey_ss58", "new-coldkey", "Previously announced replacement coldkey.").alias("new-coldkey-ss58").required(true))),
             Tier::Tx,
         ),
@@ -180,7 +186,8 @@ pub(super) fn transaction_op(name: &str) -> Option<&'static str> {
         "set-identity" => "set_identity",
         "associate-hotkey" => "associate_hotkey",
         "swap-hotkey" => "swap_hotkey",
-        "swap-coldkey" => "swap_coldkey_announced",
+        "swap-coldkey" => "swap_coldkey",
+        "swap-coldkey-announced" => "swap_coldkey_announced",
         "announce-coldkey-swap" => "announce_coldkey_swap",
         _ => return None,
     })

@@ -78,11 +78,13 @@ fn request(
     target: &str,
     args: &str,
     forced: bool,
+    extra: &[&str],
 ) -> Result<(AppContext, RawCallRequest, MemorySink), Box<dyn std::error::Error>> {
     let mut argv = vec!["rtao", "call", target, "--args", args, "--yes"];
     if forced {
         argv.push("--mev-shield");
     }
+    argv.extend_from_slice(extra);
     let parsed = command_tree([call::command()]).try_get_matches_from(argv)?;
     let leaf = parsed.subcommand().ok_or("call command")?.1;
     let config = Map::new();
@@ -111,7 +113,7 @@ async fn absent_raw_shield_key_allows_only_the_unforced_default_to_submit() -> T
     for (target, forced, required) in [
         ("SubtensorModule.add_stake", false, false),
         ("SubtensorModule.add_stake", true, false),
-        ("SubtensorModule.burned_register", false, true),
+        ("SubtensorModule.register_limit", false, true),
     ] {
         // Public deterministic fixture seed, never a wallet or private file.
         let keys = Keys {
@@ -119,10 +121,12 @@ async fn absent_raw_shield_key_allows_only_the_unforced_default_to_submit() -> T
             unlocks: AtomicUsize::new(0),
         };
         let mut params = json!({"netuid":1,"hotkey":keys.signer.account()});
-        if !required {
+        if required {
+            params["limit_price"] = json!(1);
+        } else {
             params["amount_staked"] = json!(1);
         }
-        let (ctx, request, sink) = request(target, &params.to_string(), forced)?;
+        let (ctx, request, sink) = request(target, &params.to_string(), forced, &[])?;
         assert_eq!(call::shield_policy_for_target(target), (true, required));
         let mut state = FakeState::try_default()?;
         let next_key = state
@@ -199,4 +203,113 @@ async fn absent_raw_shield_key_allows_only_the_unforced_default_to_submit() -> T
         checked?;
     }
     Ok(())
+}
+
+#[tokio::test]
+async fn coldkey_swap_checks_the_composed_destination_before_signing() -> TestResult {
+    let keys = Keys {
+        signer: KeypairSigner::from_seed(&[7; 32], CryptoType::Ed25519)?,
+        unlocks: AtomicUsize::new(0),
+    };
+    let destination = AccountId([11; 32]);
+    let other = AccountId([12; 32]);
+    let alternate_prefix = destination.to_ss58(2);
+    let wrong_address = other.to_string();
+    let direct = json!({"destination_coldkey": destination}).to_string();
+    let nested = json!({"calls": [{
+        "module": "SubtensorModule",
+        "function": "swap_coldkey",
+        "params": {"destination_coldkey": destination}
+    }]})
+    .to_string();
+    let intent = rtao_intents::SwapColdkey {
+        new_coldkey_ss58: destination.to_string().parse()?,
+        hashed_descriptor: None,
+    };
+    let mut state = FakeState::try_default()?;
+    state.seed_python(
+        "System",
+        "Account",
+        &[json!(keys.signer.account())],
+        json!({"data":{"free":10_000_000_000_u64}}),
+    )?;
+    let fake = FakeChain::from_state(state);
+    let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
+    config.track_heads = false;
+    config.runtime_cache_dir = None;
+    config.config_store = None;
+    let client = Client::from_rpc(RpcClient::new(fake.clone()), config).await?;
+
+    let checked: TestResult = async {
+        for (target, params) in [
+            ("SubtensorModule.swap_coldkey", direct.as_str()),
+            ("Utility.batch_all", nested.as_str()),
+        ] {
+            for extra in [
+                &["--no-mev-shield"][..],
+                &["--no-mev-shield", "--confirm-destination", &wrong_address][..],
+            ] {
+                let (ctx, request, _) = request(target, params, false, extra)?;
+                let error = call::execute_with(&ctx, &client, &keys, &request, "rtao call")
+                    .await
+                    .err()
+                    .ok_or("unconfirmed swap must refuse")?;
+                assert_eq!(error.code, 2);
+                assert!(error.message.contains("--confirm-destination"));
+                if target == "SubtensorModule.swap_coldkey" {
+                    let error = ctx
+                        .submit_with(&client, &intent, &keys, false, None)
+                        .await
+                        .err()
+                        .ok_or("unconfirmed intent must refuse")?;
+                    assert!(error.message.contains("--confirm-destination"));
+                }
+            }
+            let (ctx, request, _) =
+                request(target, params, false, &["--no-mev-shield", "--dry-run"])?;
+            assert!(
+                call::execute_with(&ctx, &client, &keys, &request, "rtao call")
+                    .await?
+                    .is_none()
+            );
+            if target == "SubtensorModule.swap_coldkey" {
+                assert!(
+                    ctx.submit_with(&client, &intent, &keys, false, None)
+                        .await?
+                        .is_none()
+                );
+            }
+        }
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+
+        let (ctx, request, _) = request(
+            "Utility.batch_all",
+            &nested,
+            false,
+            &[
+                "--no-mev-shield",
+                "--confirm-destination",
+                &alternate_prefix,
+            ],
+        )?;
+        assert!(
+            call::execute_with(&ctx, &client, &keys, &request, "rtao call")
+                .await?
+                .ok_or("confirmed raw receipt")?
+                .success
+        );
+        assert!(
+            ctx.submit_with(&client, &intent, &keys, false, None)
+                .await?
+                .ok_or("confirmed intent receipt")?
+                .success
+        );
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 2);
+        assert_eq!(fake.mutate_state(|state| state.submissions.len()), 2);
+        Ok(())
+    }
+    .await;
+    client.close().await;
+    checked
 }

@@ -35,9 +35,10 @@
   timepoints. Cancellation uses the original hash or resolves it from the
   opening timepoint.
 - Epoch reads support a mechanism ID. Commitment reads handle raw plaintext
-  and the legacy SCALE-encoded form. Existing announced coldkey swaps use
-  `swap_coldkey_announced`. The new immediate swap and lending behavior are
-  tracked in the parity ledger.
+  and the legacy SCALE-encoded form. `wallet swap-coldkey` uses the immediate
+  swap and requires confirmation of its destination address. Use
+  `wallet swap-coldkey-announced` to finish a previously announced swap
+  (D-326). Lending behavior remains in the parity ledger.
 
 ### Testnet runtime 508 recorded automatically
 

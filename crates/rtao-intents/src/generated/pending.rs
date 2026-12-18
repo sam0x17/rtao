@@ -279,21 +279,6 @@ impl rtao_tx::Intent for super::interfaces::SetShortingEnabled {
         self
     }
 }
-#[cfg(feature = "coldkey")]
-impl rtao_tx::Intent for super::interfaces::SwapColdkey {
-    fn summary(&self) -> String {
-        <Self as rtao_tx::IntentInterface>::SPEC.summary.to_owned()
-    }
-    async fn build<V: rtao_client::View + ?Sized>(
-        &self,
-        _cx: &rtao_tx::BuildCx<'_, V>,
-    ) -> Result<rtao_tx::Built, rtao_tx::IntentError> {
-        Err(rtao_tx::IntentError::NotYetPorted("swap_coldkey"))
-    }
-    fn semantic_intent(&self) -> &dyn rtao_tx::DynIntent {
-        self
-    }
-}
 #[cfg(feature = "gamma")]
 impl rtao_tx::Intent for super::interfaces::TransferGamma {
     fn summary(&self) -> String {

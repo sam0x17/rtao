@@ -42,6 +42,7 @@ const REGISTRATION_TARGETS: &[(&str, &str)] = &[
     ("transfer", "dest_ss58"),
     ("transfer_all", "dest_ss58"),
     ("announce_coldkey_swap", "new_coldkey_ss58"),
+    ("swap_coldkey", "new_coldkey_ss58"),
     ("swap_coldkey_announced", "new_coldkey_ss58"),
     ("swap_hotkey", "new_hotkey_ss58"),
     ("burned_register", "hotkey_ss58"),

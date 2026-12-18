@@ -11698,7 +11698,7 @@
         "rust": [
           "`rtao_intents::coldkey` (feature `coldkey`)"
         ],
-        "synced_blob": "3b54511c6ff5e6ac7e9155cb676968007c901110"
+        "synced_blob": "d2090bd460954b4ed4029b42fbaccb540627482a"
       },
       {
         "kind": "ported",
@@ -16620,7 +16620,7 @@
         "name": "swap_coldkey",
         "oracle": "missing",
         "python_class": "SwapColdkey",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "swap_coldkey_announced",

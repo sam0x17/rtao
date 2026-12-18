@@ -725,7 +725,10 @@ fn required_address_fields(path: &[String]) -> &'static [(&'static str, bool)] {
             &[("ss58", false)]
         }
         ["wallet", "swap-hotkey"] => &[("new_hotkey_ss58", true)],
-        ["wallet", "swap-coldkey" | "announce-coldkey-swap"] => &[("new_coldkey_ss58", false)],
+        [
+            "wallet",
+            "swap-coldkey" | "swap-coldkey-announced" | "announce-coldkey-swap",
+        ] => &[("new_coldkey_ss58", false)],
         ["proxy", "add"] => &[("delegate_ss58", false)],
         ["proxy", "execute"] => &[("delegate_ss58", false), ("real_ss58", false)],
         ["proxy", "book", "add"] => &[("address", false)],
@@ -756,7 +759,7 @@ fn required_wallet_tier(path: &[String]) -> Option<&'static str> {
         ["wallet", "sign" | "decrypt"] => Some("unlock"),
         [
             "wallet",
-            "swap-hotkey" | "swap-coldkey" | "announce-coldkey-swap",
+            "swap-hotkey" | "swap-coldkey" | "swap-coldkey-announced" | "announce-coldkey-swap",
         ]
         | ["proxy", "add" | "execute"]
         | ["call"]

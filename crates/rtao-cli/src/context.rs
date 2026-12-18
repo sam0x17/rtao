@@ -390,6 +390,68 @@ impl AppContext {
             }
         }
     }
+    /// Require an independently confirmed address for each immediate swap in the call.
+    pub(crate) fn confirm_coldkey_swaps(
+        &self,
+        call: &rtao_runtime::CallBytes,
+        runtime: &rtao_runtime::RuntimeHandle,
+    ) -> Result<bool, CliError> {
+        if self.globals.dry_run {
+            return Ok(false);
+        }
+        call.ensure_runtime(runtime)
+            .map_err(|error| CliError::input(error.to_string()))?;
+        let decoded = rtao_tx::pinned::PinnedInputs::decode(call, runtime)
+            .map_err(|error| CliError::input(error.to_string()))?;
+        let destinations = decoded
+            .matching("SubtensorModule", "swap_coldkey")
+            .map(|args| {
+                args.get("destination_coldkey")
+                    .and_then(Value::as_str)
+                    .and_then(|address| crate::books::account_of(address).ok())
+                    .ok_or_else(|| {
+                        CliError::input("could not read the composed coldkey swap destination")
+                    })
+            })
+            .collect::<Result<std::collections::BTreeSet<_>, _>>()?;
+        for destination in &destinations {
+            let confirmed = match &self.globals.confirm_destination {
+                Some(address) => crate::books::account_of(address.trim()).ok(),
+                None if !self.globals.json && !self.globals.quiet => {
+                    let mut terminal = self
+                        .terminal
+                        .lock()
+                        .map_err(|_| CliError::failure("terminal lock poisoned"))?;
+                    if terminal.stdin_is_tty() && terminal.stderr_is_tty() {
+                        terminal
+                            .message(&format!(
+                                "This irreversible swap moves ownership to {destination}."
+                            ))
+                            .map_err(|_| {
+                                CliError::failure("could not write confirmation prompt")
+                            })?;
+                        let reply = terminal
+                            .read_line("Retype the destination address: ")
+                            .map_err(|error| match error {
+                                crate::prompt::PromptError::Aborted => CliError::aborted(),
+                                _ => CliError::failure("could not read confirmation"),
+                            })?;
+                        crate::books::account_of(reply.trim()).ok()
+                    } else {
+                        None
+                    }
+                }
+                None => None,
+            };
+            if confirmed.as_ref() != Some(destination) {
+                return Err(CliError::input(
+                    "pass the full matching coldkey swap address with --confirm-destination",
+                ));
+            }
+        }
+        Ok(!destinations.is_empty())
+    }
+
     /// Apply endpoint pool overrides without touching host settings.
     pub fn client_config(&self) -> Result<ClientConfig, CliError> {
         let mut config = ClientConfig::for_network(&self.globals.network)
@@ -1045,6 +1107,8 @@ impl AppContext {
             }
             return Ok(None);
         }
+        let runtime = rtao_client::View::runtime(client).await?;
+        let confirmed_swap = self.confirm_coldkey_swaps(plan.call(), &runtime)?;
         for warning in &plan.warnings {
             self.output
                 .message(&self.output.prose(warning))
@@ -1408,7 +1472,8 @@ impl AppContext {
                     !rtao_primitives::receiving::is_stateless_pq_descriptor(&descriptor)
                 });
         let opts = ExecuteOptions {
-            expected_call: control.bind_reviewed_call.then(|| plan.call().clone()),
+            expected_call: (control.bind_reviewed_call || confirmed_swap)
+                .then(|| plan.call().clone()),
             period: control.period.or(ExecuteOptions::default().period),
             proxy_for,
             force_proxy_type,

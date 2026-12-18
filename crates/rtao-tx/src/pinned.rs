@@ -90,6 +90,18 @@ impl PinnedInputs {
         }
     }
 
+    /// Arguments of every matching call, including nested calls, in visit order.
+    pub fn matching<'a>(
+        &'a self,
+        module: &'a str,
+        function: &'a str,
+    ) -> impl Iterator<Item = &'a Map<String, Value>> {
+        self.calls
+            .iter()
+            .filter(move |(m, f, _)| m == module && f == function)
+            .map(|(_, _, args)| args)
+    }
+
     fn index(&self, module: &str, function: &str) -> usize {
         self.indices
             .lock()

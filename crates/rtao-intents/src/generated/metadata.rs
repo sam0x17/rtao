@@ -453,9 +453,9 @@ InterfaceMetadata{name:"swap_basket_many",feature:"staking",compiled:true,implem
 #[cfg(not(feature="staking"))]
 InterfaceMetadata{name:"swap_basket_many",feature:"staking",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "coldkey")]
-InterfaceMetadata{name:"swap_coldkey",feature:"coldkey",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::SwapColdkey>()),role:Some(std::any::type_name::<<super::interfaces::SwapColdkey as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SwapColdkey as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"swap_coldkey",feature:"coldkey",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SwapColdkey>()),role:Some(std::any::type_name::<<super::interfaces::SwapColdkey as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SwapColdkey as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="coldkey"))]
-InterfaceMetadata{name:"swap_coldkey",feature:"coldkey",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"swap_coldkey",feature:"coldkey",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "coldkey")]
 InterfaceMetadata{name:"swap_coldkey_announced",feature:"coldkey",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::SwapColdkeyAnnounced>()),role:Some(std::any::type_name::<<super::interfaces::SwapColdkeyAnnounced as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::SwapColdkeyAnnounced as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="coldkey"))]

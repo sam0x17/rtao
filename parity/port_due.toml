@@ -637,14 +637,6 @@ tag = "v508"
 symbols = ["bittensor.intents.children.DecreaseTake", "bittensor.intents.children.DecreaseTake.build", "bittensor.intents.children.IncreaseTake", "bittensor.intents.children.IncreaseTake.build", "bittensor.intents.children.SetChildkeyTake", "bittensor.intents.children.SetChildkeyTake.build", "bittensor.intents.children.SetChildren", "bittensor.intents.children.SetChildren.__post_init__", "bittensor.intents.children.SetTake", "bittensor.intents.children.SetTake.build", "bittensor.intents.children.U64_MAX", "bittensor.intents.children.evaluate_policy", "bittensor.intents.children.proportion_to_raw"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/coldkey.py"
-kind = "ported"
-from = "3b54511c6ff5e6ac7e9155cb676968007c901110"
-to = "d2090bd460954b4ed4029b42fbaccb540627482a"
-tag = "v508"
-symbols = ["bittensor.intents.coldkey.AnnounceColdkeySwap", "bittensor.intents.coldkey.AnnounceColdkeySwap.build", "bittensor.intents.coldkey.AnnounceColdkeySwap.hashed_descriptor", "bittensor.intents.coldkey.AnnounceColdkeySwap.new_coldkey_ss58", "bittensor.intents.coldkey.AnnounceColdkeySwap.op", "bittensor.intents.coldkey.AnnounceColdkeySwap.signer", "bittensor.intents.coldkey.AnnounceColdkeySwap.summary", "bittensor.intents.coldkey.AnnounceColdkeySwap.warnings", "bittensor.intents.coldkey.AnnounceColdkeySwap.wraps", "bittensor.intents.coldkey.Balance", "bittensor.intents.coldkey.ClearColdkeySwapAnnouncement", "bittensor.intents.coldkey.ClearColdkeySwapAnnouncement.build", "bittensor.intents.coldkey.DisputeColdkeySwap", "bittensor.intents.coldkey.DisputeColdkeySwap.build", "bittensor.intents.coldkey.Intent", "bittensor.intents.coldkey.IntentPreflight", "bittensor.intents.coldkey.ReleaseOwnColdkeySwapDestinationReservation", "bittensor.intents.coldkey.ReleaseOwnColdkeySwapDestinationReservation.build", "bittensor.intents.coldkey.Spend", "bittensor.intents.coldkey.SwapColdkey", "bittensor.intents.coldkey.SwapColdkey.affects_all_subnets", "bittensor.intents.coldkey.SwapColdkey.build", "bittensor.intents.coldkey.SwapColdkey.hashed_descriptor", "bittensor.intents.coldkey.SwapColdkey.new_coldkey_ss58", "bittensor.intents.coldkey.SwapColdkey.op", "bittensor.intents.coldkey.SwapColdkey.preflight", "bittensor.intents.coldkey.SwapColdkey.signer", "bittensor.intents.coldkey.SwapColdkey.spend", "bittensor.intents.coldkey.SwapColdkey.summary", "bittensor.intents.coldkey.SwapColdkey.warnings", "bittensor.intents.coldkey.SwapColdkey.wraps", "bittensor.intents.coldkey.SwapColdkeyAnnounced", "bittensor.intents.coldkey.SwapColdkeyAnnounced.affects_all_subnets", "bittensor.intents.coldkey.SwapColdkeyAnnounced.build", "bittensor.intents.coldkey.SwapColdkeyAnnounced.spend", "bittensor.intents.coldkey.UNBOUNDED", "bittensor.intents.coldkey.asyncio", "bittensor.intents.coldkey.ss58_decode"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/collateral.py"
 kind = "ported"
 from = "08fb440799bf16dbfb3552133512a7dfaa54db4c"
