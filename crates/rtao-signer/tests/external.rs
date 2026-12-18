@@ -105,13 +105,13 @@ fn unrecognized_shapes_are_refused_not_reinterpreted() {
 }
 
 fn ecdsa_account(key: &SigningKey) -> AccountId {
-    let compressed = key.verifying_key().to_encoded_point(true);
+    let compressed = key.verifying_key().to_sec1_point(true);
     AccountId(Blake2b::<U32>::digest(compressed.as_bytes()).into())
 }
 
 fn ecdsa_sign(key: &SigningKey, payload: &[u8]) -> [u8; 65] {
     let digest: [u8; 32] = Blake2b::<U32>::digest(payload).into();
-    let (signature, id) = key.sign_prehash_recoverable(&digest).unwrap();
+    let (signature, id) = key.sign_prehash_recoverable(&digest);
     let mut raw = [0; 65];
     raw[..64].copy_from_slice(&signature.to_bytes());
     raw[64] = id.to_byte();

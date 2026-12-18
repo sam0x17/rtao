@@ -15,13 +15,8 @@ use crate::{
 };
 use aes::cipher::{KeyIvInit, StreamCipher};
 use alloy_primitives::keccak256;
-use alloy_signer_local::{
-    MnemonicBuilder, PrivateKeySigner,
-    coins_bip39::{
-        ChineseSimplified, ChineseTraditional, Czech, English, French, Italian, Japanese, Korean,
-        Portuguese, Spanish, Wordlist,
-    },
-};
+use bip39::{Language, Mnemonic};
+use coins_bip32::{path::DerivationPath, xkeys::XPriv};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::Sha256;
@@ -37,8 +32,7 @@ use subtle::ConstantTimeEq;
 use unicode_normalization::UnicodeNormalization;
 use zeroize::Zeroizing;
 
-/// A local secp256k1 signing account. Its upstream `Debug` omits the private key.
-pub type EvmAccount = PrivateKeySigner;
+pub use crate::EvmAccount;
 
 /// BIP-44 path used by Python's Ethereum mnemonic imports.
 pub const ETH_DERIVATION_PATH: &str = "m/44'/60'/0'/0/0";
@@ -199,7 +193,7 @@ pub fn create_evm_key(
     options: &EvmKeyOptions,
     resolver: Option<&dyn PasswordResolver>,
 ) -> Result<EvmKeyInfo> {
-    store(&EvmAccount::random(), options, resolver)
+    store(&EvmAccount::random()?, options, resolver)
 }
 
 /// Import a raw key, mnemonic or encrypted keystore, reencrypting for storage.
@@ -505,7 +499,7 @@ fn apply_aes_ctr(key: &[u8], iv: [u8; 16], bytes: &mut [u8; 32]) -> Result<()> {
         .map_err(|_| Error::Crypto("AES counter exhausted".into()))
 }
 
-fn account_from_private_key(value: &str) -> Result<EvmAccount> {
+pub(crate) fn account_from_private_key(value: &str) -> Result<EvmAccount> {
     let value = crate::precompiles::python_strip(value);
     let value = value.strip_prefix("0x").unwrap_or(value);
     let mut bytes = Zeroizing::new([0u8; 32]);
@@ -537,30 +531,20 @@ fn account_from_mnemonic(phrase: &str, path: &str) -> Result<EvmAccount> {
     if ![12, 15, 18, 21, 24].contains(&normalized.split(' ').count()) {
         return Err(validation("invalid Ethereum recovery phrase word count"));
     }
-    // Check the canonical public path against the upstream parser as well.
-    let _ = MnemonicBuilder::<English>::default()
-        .derivation_path(&path)
+    let mnemonic = Language::ALL
+        .iter()
+        .find_map(|&language| Mnemonic::parse_in_normalized(language, &normalized).ok())
+        .ok_or_else(|| validation("invalid Ethereum recovery phrase or checksum"))?;
+    let seed = Zeroizing::new(mnemonic.to_seed_normalized(""));
+    let path: DerivationPath = path
+        .parse()
         .map_err(|_| validation("invalid Ethereum derivation path"))?;
-    macro_rules! try_languages {
-        ($($language:ty),+ $(,)?) => {$(
-            if let Some(Ok(account)) = try_mnemonic::<$language>(&normalized, &path) {
-                return Ok(account);
-            }
-        )+};
-    }
-    try_languages!(
-        English,
-        ChineseSimplified,
-        ChineseTraditional,
-        Czech,
-        French,
-        Italian,
-        Japanese,
-        Korean,
-        Portuguese,
-        Spanish
-    );
-    Err(validation("invalid Ethereum recovery phrase or checksum"))
+    // Keep dependency diagnostics out of recovery-phrase errors.
+    let key = XPriv::root_from_seed(seed.as_ref(), None)
+        .and_then(|root| root.derive_path(path))
+        .map_err(|_| validation("could not derive the Ethereum account"))?;
+    let signing_key: &k256::ecdsa::SigningKey = key.as_ref();
+    Ok(EvmAccount::from_signing_key(signing_key.clone()))
 }
 
 fn normalized_derivation_path(path: &str) -> Result<String> {
@@ -591,21 +575,7 @@ fn normalized_derivation_path(path: &str) -> Result<String> {
     }
     Ok(normalized)
 }
-fn try_mnemonic<W: Wordlist>(phrase: &str, path: &str) -> Option<Result<EvmAccount>> {
-    if !phrase.split(' ').all(|word| W::get_all().contains(&word)) {
-        return None;
-    }
-    // Alloy's enabled mnemonic feature erases the builder's owned phrase and
-    // password on drop. Coins' entropy/seed internals remain an upstream
-    // boundary. Never format upstream errors: some contain recovery words.
-    Some(
-        MnemonicBuilder::<W>::default()
-            .phrase(phrase)
-            .derivation_path(path)
-            .and_then(|builder| builder.build())
-            .map_err(|_| validation("invalid Ethereum recovery phrase or checksum")),
-    )
-}
+
 fn account_address(account: &EvmAccount) -> String {
     format!("0x{}", hex::encode(account.address().as_slice()))
 }

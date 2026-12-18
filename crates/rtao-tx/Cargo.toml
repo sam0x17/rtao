@@ -33,7 +33,6 @@ tokio.workspace = true
 futures.workspace = true
 hex.workspace = true
 smallvec = "1"
-chrono.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
 rustls-native-certs.workspace = true

@@ -1091,7 +1091,7 @@ mod tests {
         let table = &tables["tables"]["sdk/python/bittensor/evm/precompiles.py"];
         assert_eq!(
             table["provenance"]["blob"],
-            "ce5b43be2cb6c1477b970858bb9992bff348855e"
+            "41c32b23d8771e65d4c37aef258c93d2ecf45742"
         );
         let values = &table["values"];
         let records = values["PRECOMPILES"]["value"]["dict"].as_array().unwrap();
@@ -1212,6 +1212,7 @@ mod tests {
             ("timestamp", 2065),
             ("runtime-configuration", 2066),
             ("precompile-registry", 2067),
+            ("gamma", 2068),
             ("ed25519-verify", 1026),
             ("sr25519-verify", 1027),
         ];

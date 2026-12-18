@@ -343,7 +343,7 @@ async fn encrypt_json_has_python_fields_and_native_reveal_selection() -> TestRes
     let expected = sealed(20, 1)?;
     assert_eq!(
         result,
-        json!({"ciphertext":expected.hex(),"reveal_round":1,"reveal_at":expected.reveal_at()?.to_rfc3339(),"reveal_in_seconds":0,"bytes":20})
+        json!({"ciphertext":expected.hex(),"reveal_round":1,"reveal_at":"2023-08-23T15:09:27+00:00","reveal_in_seconds":0,"bytes":20})
     );
     assert_eq!(
         backend.state.lock().map_err(|_| "fixture lock")?.seals,
@@ -371,7 +371,7 @@ async fn empty_output_paths_print_the_same_payload_as_omitted_paths() -> TestRes
             fixture.run(&backend).await?;
             if json_mode {
                 let expected = if name == "encrypt" {
-                    json!({"ciphertext":encoded,"reveal_round":1,"reveal_at":sealed.reveal_at()?.to_rfc3339(),"reveal_in_seconds":0,"bytes":20})
+                    json!({"ciphertext":encoded,"reveal_round":1,"reveal_at":"2023-08-23T15:09:27+00:00","reveal_in_seconds":0,"bytes":20})
                 } else {
                     json!({"plaintext":"fixture plaintext","plaintext_hex":hex::encode("fixture plaintext"),"reveal_round":1})
                 };
@@ -387,10 +387,7 @@ async fn empty_output_paths_print_the_same_payload_as_omitted_paths() -> TestRes
                 if name == "encrypt" {
                     assert_eq!(
                         fixture.sink.text(Stream::Stderr)?,
-                        format!(
-                            "revealed since {} (round 1)\n",
-                            sealed.reveal_at()?.to_rfc3339()
-                        )
+                        format!("revealed since {} (round 1)\n", "2023-08-23T15:09:27+00:00")
                     );
                 } else {
                     assert!(fixture.sink.bytes(Stream::Stderr)?.is_empty());
@@ -410,7 +407,7 @@ async fn show_is_offline_and_preserves_json_and_human_field_difference() -> Test
     fixture.run(&backend).await?;
     assert_eq!(
         fixture.payload()?,
-        json!({"reveal_round":1,"reveal_at":expected.reveal_at()?.to_rfc3339(),"revealed":true,"remaining_seconds":0,"bytes":20})
+        json!({"reveal_round":1,"reveal_at":"2023-08-23T15:09:27+00:00","revealed":true,"remaining_seconds":0,"bytes":20})
     );
     {
         let state = backend.state.lock().map_err(|_| "fixture lock")?;

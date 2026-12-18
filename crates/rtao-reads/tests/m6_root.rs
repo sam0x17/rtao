@@ -688,10 +688,10 @@ async fn pending_weight_commits_keep_empty_epochs_order_ciphertext_and_round_zer
     assert_eq!(commits[&9][0].hotkey, HOT);
     assert_eq!(commits[&9][0].commit_block, u64::MAX);
     assert_eq!(commits[&9][0].ciphertext, "0xff0001");
-    assert_eq!(commits[&9][0].reveals_at.timestamp(), 1692803364);
+    assert_eq!(commits[&9][0].reveals_at.unix_timestamp(), 1692803364);
     assert_eq!(commits[&9][1].hotkey, OTHER);
     assert_eq!(commits[&9][1].ciphertext, "0x");
-    assert_eq!(commits[&9][1].reveals_at.timestamp(), 1692803367);
+    assert_eq!(commits[&9][1].reveals_at.unix_timestamp(), 1692803367);
     assert_eq!(
         serde_json::to_value(&commits[&9][1]).unwrap()["reveals_at"],
         json!("2023-08-23T15:09:27+00:00")

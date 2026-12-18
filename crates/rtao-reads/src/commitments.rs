@@ -5,10 +5,10 @@
 
 use std::{collections::HashMap, fmt, time::Duration};
 
-use chrono::{DateTime, SecondsFormat, Utc};
 use futures::TryStreamExt;
 use rtao_client::{View, view::ViewExt};
 use rtao_core::{DynValue, codec::Value};
+use rtao_primitives::datetime::{OffsetDateTime, isoformat_utc};
 use rtao_primitives::{Balance, NetUid, Tao, Uid, drand};
 use serde::{Serialize, ser::SerializeMap};
 use serde_json::{Value as JsonValue, json};
@@ -153,7 +153,7 @@ impl NeuronCommitment {
     }
 
     /// UTC drand publication time, absent after decryption or when no round is pending.
-    pub fn reveals_at(&self) -> Result<Option<DateTime<Utc>>, drand::TimelockError> {
+    pub fn reveals_at(&self) -> Result<Option<OffsetDateTime>, drand::TimelockError> {
         if self.decrypted() {
             Ok(None)
         } else {
@@ -169,7 +169,7 @@ impl NeuronCommitment {
         Ok(json!({
             "hotkey": self.hotkey, "uid": self.uid, "commitment": self.value(), "block": self.block,
             "duration": age_text(self.duration()?.as_secs()), "is_revealed": self.is_revealed(),
-            "status": self.status(), "reveals_at": moment.map(|moment| moment.to_rfc3339_opts(SecondsFormat::Secs, false)),
+            "status": self.status(), "reveals_at": moment.map(isoformat_utc),
         }))
     }
 }
@@ -965,11 +965,7 @@ mod tests {
         )?;
         let commitment = map.get("alice").unwrap();
         let mut expected = json!({"hotkey": "alice", "uid": null, "commitment": null, "block": 10, "duration": "1m", "is_revealed": false, "status": "sealed", "reveals_at": null});
-        expected["reveals_at"] = json!(
-            drand::reveal_time(1)
-                .unwrap()
-                .to_rfc3339_opts(SecondsFormat::Secs, false)
-        );
+        expected["reveals_at"] = json!("2023-08-23T15:09:27+00:00");
         assert_eq!(commitment.to_read_json()?, expected);
         let json = serde_json::to_value(commitment).unwrap();
         assert_eq!(

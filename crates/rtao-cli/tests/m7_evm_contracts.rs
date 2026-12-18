@@ -137,7 +137,13 @@ async fn catalog_keeps_native_index_order_and_explicit_machine_deprecation() -> 
     fixture.run(&backend).await?;
     let value = fixture.json()?;
     let records = value.as_array().ok_or("catalog not an array")?;
-    assert_eq!(records.len(), 21);
+    assert_eq!(records.len(), 22);
+    let gamma = records.last().ok_or("missing Gamma precompile")?;
+    assert_eq!(gamma["name"], "gamma");
+    assert_eq!(
+        gamma["address"],
+        "0x0000000000000000000000000000000000000814"
+    );
     assert_eq!(records[0]["name"], "ed25519-verify");
     assert_eq!(
         records[0]["address"],

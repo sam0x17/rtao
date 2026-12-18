@@ -39,13 +39,13 @@ impl EcdsaSignature {
         let digest: [u8; 32] = Blake2b::<U32>::digest(payload).into();
         let v = self.0[64];
         let mut id = RecoveryId::from_byte(if v > 26 { v - 27 } else { v })?;
-        let mut signature = Signature::from_slice(&self.0[..64]).ok()?;
-        if let Some(normalized) = signature.normalize_s() {
-            signature = normalized;
+        let signature = Signature::from_slice(&self.0[..64]).ok()?;
+        let normalized = signature.normalize_s();
+        if normalized != signature {
             id = RecoveryId::new(!id.is_y_odd(), id.is_x_reduced());
         }
-        let key = VerifyingKey::recover_from_prehash(&digest, &signature, id).ok()?;
-        rtao_core::keys::account_id_from_ecdsa_public(key.to_encoded_point(true).as_bytes())
+        let key = VerifyingKey::recover_from_prehash(&digest, &normalized, id).ok()?;
+        rtao_core::keys::account_id_from_ecdsa_public(key.to_sec1_point(true).as_bytes())
             .ok()
             .map(AccountId)
     }

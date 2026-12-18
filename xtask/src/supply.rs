@@ -26,6 +26,9 @@ const PROC_MACRO_ADVISORY: &str = "RUSTSEC-2026-0173";
 const PROC_MACRO_CHECKSUM: &str =
     "11ec05c52be0a07b08061f7dd003e7d7092e0472bc731b4af7bb1ef876109802";
 const SUBXT_CHECKSUM: &str = "c5a67bfdccc607684ec2db8dbff6dbfcb72fa0ba10608698d9cc0b3cc452ebe5";
+const REPUBLISHED_SUBXT: &str = "rtao-upstream-subxt";
+const REPUBLISHED_SUBXT_CHECKSUM: &str =
+    "dff784680ed5840bf32aa425ec6d703b0654a96bf14b2dc74062931be2ba7766";
 const SUBXT_MACRO_CHECKSUM: &str =
     "77d22d8350ef5f6b455f09b211be9468c47499778e8d18615a00c12143f7f400";
 const PROC_MACRO_DESCRIPTION: &str =
@@ -191,9 +194,7 @@ fn lock_identities(text: &str) -> Result<BTreeSet<Identity>> {
     let packages = lock["package"]
         .as_array_of_tables()
         .context("lockfile missing packages")?;
-    proc_macro_maintenance_chain(packages)?;
-    smallstr_maintenance_chain(packages)?;
-    unsafe_libyaml_maintenance_chain(packages)?;
+    subxt_maintenance_chains(packages)?;
     let mut identities = BTreeSet::new();
     for package in packages {
         let identity = Identity {
@@ -227,29 +228,39 @@ fn lock_identities(text: &str) -> Result<BTreeSet<Identity>> {
     Ok(identities)
 }
 
-// Unlike the dormant exceptions, this is an active build dependency of the
-// optional Subxt adapter. Its reviewed parent chain is pinned until upstream
-// replaces the abandoned diagnostic helper. See supply-proc-macro-error2.md.
-fn proc_macro_maintenance_chain(packages: &toml_edit::ArrayOfTables) -> Result<()> {
+fn subxt_maintenance_chains(packages: &toml_edit::ArrayOfTables) -> Result<()> {
+    let has_package = |name| {
+        packages
+            .iter()
+            .any(|package| package["name"].as_str() == Some(name))
+    };
+    // The reviewed republication preserves Subxt's source files and these
+    // maintenance edges. Its manifest remaps the Substrate and transport
+    // dependencies. Match the exact archive identity and reject mixed graphs.
+    let subxt = if has_package(REPUBLISHED_SUBXT) {
+        ensure!(!has_package("subxt"), "mixed reviewed Subxt identities");
+        (REPUBLISHED_SUBXT, "0.51.1", REPUBLISHED_SUBXT_CHECKSUM)
+    } else {
+        ("subxt", "0.51.1", SUBXT_CHECKSUM)
+    };
+    let (subxt_name, _, _) = subxt;
+    // The optional adapter uses the diagnostic helper as a build dependency.
+    // See supply-proc-macro-error2.md.
     reviewed_maintenance_chain(
         packages,
         "proc-macro-error2",
         &[
             ("proc-macro-error2", "2.0.1", PROC_MACRO_CHECKSUM),
             ("subxt-macro", "0.51.1", SUBXT_MACRO_CHECKSUM),
-            ("subxt", "0.51.1", SUBXT_CHECKSUM),
+            subxt,
         ],
         &[
             ("proc-macro-error2", "2.0.1", &["subxt-macro"]),
-            ("subxt-macro", "0.51.1", &["subxt"]),
+            ("subxt-macro", "0.51.1", &[subxt_name]),
         ],
-    )
-}
-
-// This dependency is active in the Subxt adapter; it is not a dormant exception.
-// A compatible upstream release must migrate scale-info-legacy's string type.
-// See supply-smallstr.md for the retained raw warning and dependency evidence.
-fn smallstr_maintenance_chain(packages: &toml_edit::ArrayOfTables) -> Result<()> {
+    )?;
+    // The adapter activates scale-info-legacy's string dependency.
+    // See supply-smallstr.md.
     reviewed_maintenance_chain(
         packages,
         "smallstr",
@@ -257,7 +268,7 @@ fn smallstr_maintenance_chain(packages: &toml_edit::ArrayOfTables) -> Result<()>
             ("smallstr", "0.3.1", SMALLSTR_CHECKSUM),
             ("scale-info-legacy", "0.4.2", SCALE_INFO_LEGACY_CHECKSUM),
             ("frame-decode", "0.18.1", FRAME_DECODE_CHECKSUM),
-            ("subxt", "0.51.1", SUBXT_CHECKSUM),
+            subxt,
             ("subxt-metadata", "0.51.1", SUBXT_METADATA_CHECKSUM),
         ],
         &[
@@ -265,16 +276,12 @@ fn smallstr_maintenance_chain(packages: &toml_edit::ArrayOfTables) -> Result<()>
             (
                 "scale-info-legacy",
                 "0.4.2",
-                &["frame-decode", "subxt", "subxt-metadata"],
+                &["frame-decode", subxt_name, "subxt-metadata"],
             ),
         ],
-    )
-}
-
-// Subxt 0.51.1 unconditionally enables frame-decode's legacy-types feature,
-// keeping serde_yaml/unsafe-libyaml active even without Subxt defaults. See
-// supply-unsafe-libyaml.md; the raw informational finding remains unfiltered.
-fn unsafe_libyaml_maintenance_chain(packages: &toml_edit::ArrayOfTables) -> Result<()> {
+    )?;
+    // Subxt enables frame-decode's legacy-types feature even without default
+    // features. See supply-unsafe-libyaml.md.
     reviewed_maintenance_chain(
         packages,
         "unsafe-libyaml",
@@ -282,13 +289,13 @@ fn unsafe_libyaml_maintenance_chain(packages: &toml_edit::ArrayOfTables) -> Resu
             ("unsafe-libyaml", "0.2.11", UNSAFE_LIBYAML_CHECKSUM),
             ("serde_yaml", "0.9.34+deprecated", SERDE_YAML_CHECKSUM),
             ("frame-decode", "0.18.1", FRAME_DECODE_CHECKSUM),
-            ("subxt", "0.51.1", SUBXT_CHECKSUM),
+            subxt,
             ("subxt-metadata", "0.51.1", SUBXT_METADATA_CHECKSUM),
         ],
         &[
             ("unsafe-libyaml", "0.2.11", &["serde_yaml"]),
             ("serde_yaml", "0.9.34+deprecated", &["frame-decode"]),
-            ("frame-decode", "0.18.1", &["subxt", "subxt-metadata"]),
+            ("frame-decode", "0.18.1", &[subxt_name, "subxt-metadata"]),
         ],
     )
 }
@@ -1645,6 +1652,46 @@ mod tests {
             ),
         ] {
             ensure!(lock_identities(&changed).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn republished_subxt_requires_reviewed_archive_and_edges() -> Result<()> {
+        let alias_name = format!("'{REPUBLISHED_SUBXT}'");
+        for (original, parent_edge) in [
+            (proc_macro_lock(), "dependencies = ['subxt-macro']"),
+            (
+                smallstr_lock(),
+                "dependencies = ['scale-info-legacy', 'subxt-metadata']",
+            ),
+            (
+                unsafe_libyaml_lock(),
+                "dependencies = ['frame-decode', 'subxt-metadata']",
+            ),
+        ] {
+            let republished = original
+                .replace("'subxt'", &alias_name)
+                .replace(SUBXT_CHECKSUM, REPUBLISHED_SUBXT_CHECKSUM);
+            lock_identities(&republished)?;
+            let mixed = format!(
+                "{republished}\n[[package]]\nname = 'subxt'\nversion = '0.51.1'\nsource = '{SOURCE}'\nchecksum = '{SUBXT_CHECKSUM}'\n"
+            );
+            let alias_header =
+                format!("name = {alias_name}\nversion = '0.51.1'\nsource = '{SOURCE}'");
+            for changed in [
+                republished.replace(REPUBLISHED_SUBXT_CHECKSUM, SUBXT_CHECKSUM),
+                republished.replace(REPUBLISHED_SUBXT, "unreviewed-subxt"),
+                republished.replace(&alias_header, &alias_header.replace("0.51.1", "0.51.2")),
+                republished.replace(
+                    &alias_header,
+                    &alias_header.replace(SOURCE, "git+https://example.test/changed#1234"),
+                ),
+                republished.replace(parent_edge, "dependencies = []"),
+                mixed,
+            ] {
+                ensure!(lock_identities(&changed).is_err());
+            }
         }
         Ok(())
     }

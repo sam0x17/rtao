@@ -59,11 +59,10 @@ checksum = "da7fc645110016dfacb00acb8db5c9a92fe36e4afa1f98ddb34e722e02dc8d52"
 
 [publish.hashed]
 package = "rtao-upstream-hashed"
-version = "0.490.0"
+version = "0.490.1"
 repo = "https://github.com/RaoFoundation/subtensor.git"
 rev = "d967d13588834f4f5aaa8ef4c8fc1a865d581462"
 path = "primitives/hashed"
-checksum = "3b1208977c861959f4a15795735692df380671dd50a0c52f12011b3374355255"
 
 [publish.tle]
 package = "rtao-upstream-tle"
@@ -74,7 +73,7 @@ path = "tle"
 
 [publish.core]
 package = "rtao-upstream-core"
-version = "0.490.2"
+version = "0.490.4"
 repo = "https://github.com/sam0x17/subtensor.git"
 rev = "cc0433f1f4247192484821aec21479880543c528"
 path = "sdk/bittensor-core"
@@ -747,3 +746,11 @@ LICENSE = { to = "vendor/upstream/src/LICENSE", sha256 = "ce46a3c2599448e6989685
 "website/apps/bittensor-website/public/catalog/errors.json" = { to = "vendor/upstream/catalog/errors.json", sha256 = "138f1f96dd7e34dcea1439341ba3ade3df4c80fd1a6d2041361e044e572e2435" }
 "website/apps/bittensor-website/public/catalog/intents.json" = { to = "vendor/upstream/catalog/intents.json", sha256 = "70f3ec1c0cab019f70c10c15efa378d8816c6f80f0e1e450325097c06e5b1e4f" }
 "website/apps/bittensor-website/public/catalog/reads.json" = { to = "vendor/upstream/catalog/reads.json", sha256 = "9d5ba99c9f9298874cb54acd467256297e7f0cfd32f0a1f977bfdb8ab26930d5" }
+
+[publish.core.registry_replacements]
+schnorrkel = { from = "0.11.5", version = "0.11.6" }
+sp-core = { from = "37.0.0", version = "37.0.0" }
+
+[publish.hashed.registry_replacements]
+sp-core = { from = "37.0.0", version = "37.0.0" }
+sp-io = { from = "41.0.1", version = "41.0.1" }

@@ -22,6 +22,8 @@ mod text;
 mod value;
 mod wire;
 
+/// UTC date-time types and Python-compatible timestamp formatting.
+pub mod datetime;
 /// Metadata-directed visitors shared by primitive newtypes.
 #[doc(hidden)]
 pub mod decoding;
