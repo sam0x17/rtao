@@ -709,22 +709,6 @@ tag = "v508"
 symbols = ["bittensor.pow_registration.CHALLENGE_REFRESH_SECONDS", "bittensor.pow_registration.MAX_WORK_AGE_BLOCKS", "bittensor.pow_registration._POLICY_CONSTANTS", "bittensor.pow_registration._mine_chunk", "bittensor.pow_registration.effective_difficulty", "bittensor.pow_registration.evaluate_policy", "bittensor.pow_registration.hashlib", "bittensor.pow_registration.keccak", "bittensor.pow_registration.mine_registration", "bittensor.pow_registration.registration_prefix", "bittensor.pow_registration.registration_seal"]
 
 [[file]]
-py = "sdk/python/bittensor/reads/collateral.py"
-kind = "ported"
-from = "f7a5449605500afba96822a45704397d06f90d5e"
-to = "65013f2e9cf2d416792ff22112a072b07440f303"
-tag = "v508"
-symbols = ["bittensor.reads.collateral._collateral_record", "bittensor.reads.collateral.evaluate_policy"]
-
-[[file]]
-py = "sdk/python/bittensor/reads/locks.py"
-kind = "ported"
-from = "7a1a26c5777153d8004baa46c1b361dc85fda4db"
-to = "ecbc1a87ef73f742ddce4ac632adba3a0570e855"
-tag = "v508"
-symbols = ["bittensor.reads.locks._blocks_until_conviction", "bittensor.reads.locks._clears_ownership_gate", "bittensor.reads.locks._conviction_at", "bittensor.reads.locks._eligible_alpha", "bittensor.reads.locks._exp_decay", "bittensor.reads.locks._project_lock", "bittensor.reads.locks.evaluate_policy", "bittensor.reads.locks.math"]
-
-[[file]]
 py = "sdk/python/bittensor/reads/subnets.py"
 kind = "ported"
 from = "49dd2c9b9b34dc2555ce67740ed3320ba426117d"

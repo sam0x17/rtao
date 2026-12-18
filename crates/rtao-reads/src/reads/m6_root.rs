@@ -778,7 +778,7 @@ pub struct TimelockedWeightCommit {
     pub commit_block: u64,
     /// Native drand reveal round.
     pub reveal_round: u64,
-    /// UTC time of that round; round zero is one period before genesis.
+    /// UTC publication time of the positive reveal round.
     #[serde(serialize_with = "serialize_reveal_time")]
     pub reveals_at: OffsetDateTime,
     /// Python-compatible `0x` ciphertext string.

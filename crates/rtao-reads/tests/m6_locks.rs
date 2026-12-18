@@ -843,6 +843,72 @@ async fn bucket_sums_compensate_globally_and_per_hotkey_without_reusing_rounded_
 }
 
 #[tokio::test]
+async fn finney_508_uses_the_shared_projection_at_the_pinned_block() {
+    let large = 1u64 << 53;
+    let mut state = recorded(
+        include_bytes!("../../../vendor/metadata/finney/508.v15.scale"),
+        508,
+    );
+    for (item, keys, value) in [
+        ("SubnetOwnerHotkey", vec![json!(1)], json!(HOT)),
+        (
+            "SubnetAlphaOut",
+            vec![json!(1)],
+            json!(50_000_000_000_000_000_u64),
+        ),
+        ("SubnetProtocolAlpha", vec![json!(1)], json!(0)),
+        (
+            "HotkeyLock",
+            vec![json!(1), json!(HOT)],
+            lock(large + 1, 0, 100),
+        ),
+    ] {
+        state
+            .seed_python("SubtensorModule", item, &keys, value)
+            .unwrap();
+    }
+    state
+        .seed_python("AlphaAssets", "AlphaBurned", &[json!(1)], json!(0))
+        .unwrap();
+    let (client, chain) = client(state).await;
+    let snapshot = client.at(BlockRef::Best).await.unwrap();
+    let result = locks::subnet_convictions(&snapshot, NetUid(1))
+        .await
+        .unwrap();
+    assert_eq!(result.hotkeys[0].locked_alpha.rao, large);
+    assert_eq!(result.hotkeys[0].conviction_alpha.rao, large);
+    assert_eq!(result.leader_blocks_to_threshold, Some(0));
+
+    chain.advance(1).unwrap();
+    chain.mutate_state(|state| {
+        state
+            .seed_python(
+                "SubtensorModule",
+                "SubnetAlphaOut",
+                &[json!(1)],
+                json!(u64::MAX),
+            )
+            .unwrap();
+        state
+            .seed_python("SubtensorModule", "UnlockRate", &[], json!(u64::MAX))
+            .unwrap();
+    });
+    let error = locks::subnet_convictions(&client, NetUid(1))
+        .await
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("horizon exceeds safe integer range")
+    );
+    let historical = locks::subnet_convictions(&snapshot, NetUid(1))
+        .await
+        .unwrap();
+    assert_eq!(historical, result);
+    client.close().await;
+}
+
+#[tokio::test]
 async fn elapsed_buckets_roll_mass_and_conviction_forward_and_future_updates_clamp_to_now() {
     let mut state = finney_490();
     for (item, keys, value) in [

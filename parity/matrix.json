@@ -12112,7 +12112,7 @@
           "rtao_reads::reads::m6_locks::{miner_collateral, subnet_collateral, collateral_policy}",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "f7a5449605500afba96822a45704397d06f90d5e"
+        "synced_blob": "65013f2e9cf2d416792ff22112a072b07440f303"
       },
       {
         "kind": "ported",
@@ -12191,7 +12191,7 @@
           "rtao_reads::reads::owner::most_convicted_hotkey",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db"
+        "synced_blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855"
       },
       {
         "kind": "ported",
