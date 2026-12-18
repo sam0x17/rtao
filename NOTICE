@@ -131,7 +131,7 @@ use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 
 BEGIN cargo xtask import-upstream attribution
-Copied byte for byte from RaoFoundation/subtensor @ 30a3d5cd5ab804e570d2e0c22b278cb426687f67
+Copied byte for byte from RaoFoundation/subtensor @ e51a5410a594c9e9db91ea3cac66c093e0c832ce
 https://github.com/RaoFoundation/subtensor
 License: Apache-2.0 (upstream LICENSE preserved in vendor/upstream/src/LICENSE).
 All watched files are retained for offline checks and Rust-native extraction;
