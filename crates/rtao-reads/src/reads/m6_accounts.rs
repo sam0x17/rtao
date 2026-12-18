@@ -200,11 +200,6 @@ pub async fn block_info<V: View + ?Sized>(
 }
 
 fn block_summary(info: rtao_client::BlockInfo) -> BlockSummary {
-    let precision = if info.timestamp.timestamp_subsec_micros() == 0 {
-        chrono::SecondsFormat::Secs
-    } else {
-        chrono::SecondsFormat::Micros
-    };
     let extrinsics = info
         .extrinsics
         .iter()
@@ -217,7 +212,7 @@ fn block_summary(info: rtao_client::BlockInfo) -> BlockSummary {
     BlockSummary {
         number: info.number,
         hash: info.hash,
-        timestamp: info.timestamp.to_rfc3339_opts(precision, false),
+        timestamp: rtao_primitives::datetime::isoformat_utc(info.timestamp),
         extrinsics,
         explorer_url: info.explorer_url,
     }
@@ -761,7 +756,7 @@ mod tests {
 
     #[test]
     fn block_summary_keeps_python_call_and_missing_value_projection() {
-        let timestamp = chrono::DateTime::from_timestamp(1700000000, 123000000).unwrap();
+        let timestamp = rtao_primitives::datetime::from_python_seconds(1_700_000_000.123).unwrap();
         let summary = block_summary(rtao_client::BlockInfo {
             number: 100,
             hash: Some("0xabc".into()),

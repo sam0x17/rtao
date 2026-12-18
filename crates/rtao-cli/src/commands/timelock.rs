@@ -9,6 +9,7 @@ use crate::{
 };
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use rtao_client::config::{MAX_JSON_FILE_BYTES, read_bounded_json_file};
+use rtao_primitives::datetime::isoformat_utc;
 use rtao_tx::timelock::{self, DrandClient, OpenOptions, Reveal, TimelockError, Timelocked};
 use serde_json::{Value, json};
 use std::{
@@ -382,7 +383,7 @@ fn reveal(leaf: &ArgMatches, prompted: Option<&str>) -> Result<Reveal, CliError>
 }
 
 fn note(sealed: &Timelocked) -> Result<String, CliError> {
-    let when = sealed.reveal_at().map_err(failure)?.to_rfc3339();
+    let when = isoformat_utc(sealed.reveal_at().map_err(failure)?);
     Ok(if sealed.revealed().map_err(failure)? {
         format!("revealed since {when} (round {})", sealed.reveal_round())
     } else {
@@ -465,7 +466,7 @@ pub async fn run_with_backend(
                 ));
             }
             let mut record = json!({
-                "reveal_round":sealed.reveal_round(), "reveal_at":sealed.reveal_at().map_err(failure)?.to_rfc3339(),
+                "reveal_round":sealed.reveal_round(), "reveal_at":isoformat_utc(sealed.reveal_at().map_err(failure)?),
                 "reveal_in_seconds":sealed.remaining().map_err(failure)?.as_secs(), "bytes":sealed.ciphertext().len(),
             });
             if let Some(path) = text(leaf, "out").filter(|path| !path.is_empty()) {
@@ -506,7 +507,7 @@ pub async fn run_with_backend(
                 ("reveal_round".into(), json!(sealed.reveal_round())),
                 (
                     "reveal_at".into(),
-                    json!(sealed.reveal_at().map_err(failure)?.to_rfc3339()),
+                    json!(isoformat_utc(sealed.reveal_at().map_err(failure)?)),
                 ),
                 (
                     "revealed".into(),
@@ -563,7 +564,7 @@ pub async fn run_with_backend(
                     if let TimelockError::NotReady { reveal_at, .. } = &error {
                         failure(&error).with_help(format!(
                             "re-run with --wait, or come back after {}",
-                            reveal_at.to_rfc3339()
+                            isoformat_utc(*reveal_at)
                         ))
                     } else {
                         failure(error)

@@ -395,7 +395,10 @@ fn mask_extras(extras: &serde_json::Map<String, Value>) -> Value {
 
 /// Replay pure beacon vectors through the actual public timelock helpers.
 pub(super) fn timelock(document: &Value) -> Result<()> {
-    use rtao_primitives::drand::{reveal_time, round_at};
+    use rtao_primitives::{
+        datetime::isoformat_utc,
+        drand::{reveal_time, round_at},
+    };
     let rounds = document["round_at"]
         .as_array()
         .context("round_at vectors")?;
@@ -414,8 +417,8 @@ pub(super) fn timelock(document: &Value) -> Result<()> {
     ensure!(times.len() >= 4, "timelock reveal time coverage missing");
     for row in times {
         let round = row["round"].as_u64().context("beacon round")?;
-        let actual = json!({"ok":reveal_time(round)
-            .context("reveal_time native helper")?.to_rfc3339()});
+        let moment = reveal_time(round).context("reveal_time native helper")?;
+        let actual = json!({"ok":isoformat_utc(moment)});
         rtao_primitives::json::compare(&row["result"], &actual)
             .context("reveal_time native helper result")?;
     }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Breaking: block timestamps and timelock reveal dates now use
+  `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and
+  `time::Duration` for signed durations. The CLI and read JSON retain Python's
+  UTC timestamp format. This removes the SDK's direct `chrono` dependency
+  (RUSTSEC-2026-0543, D-321).
+
 ### Core package maintenance
 
 - Remove the unused `serde_cbor` dependency from the timelock package

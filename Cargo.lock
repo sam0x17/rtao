@@ -6307,7 +6307,6 @@ version = "0.1.2"
 dependencies = [
  "blake2",
  "bytes",
- "chrono",
  "frame-metadata",
  "futures",
  "hex",
@@ -6579,7 +6578,6 @@ dependencies = [
 name = "rtao-primitives"
 version = "0.1.2"
 dependencies = [
- "chrono",
  "num-bigint",
  "num-traits",
  "parity-scale-codec",
@@ -6592,6 +6590,7 @@ dependencies = [
  "schemars 1.2.3",
  "serde",
  "serde_json",
+ "time",
  "unicode-general-category",
  "url",
 ]
@@ -6600,7 +6599,6 @@ dependencies = [
 name = "rtao-reads"
 version = "0.1.2"
 dependencies = [
- "chrono",
  "futures",
  "hex",
  "num-bigint",
@@ -6790,7 +6788,6 @@ dependencies = [
 name = "rtao-tx"
 version = "0.1.2"
 dependencies = [
- "chrono",
  "futures",
  "hex",
  "rcgen",
