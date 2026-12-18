@@ -2216,10 +2216,10 @@ pending = "v498 adoption"
 
 [[export]]
 python = "bittensor.intents.DisassociateHotkey"
-home = "pending: new public export at v499"
-reason = "Added by the v499 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::DisassociateHotkey"
+reason = "The typed coldkey intent resolves the supplied hotkey or the wallet hotkey, then composes the pinned disassociate_hotkey call."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v499 adoption"
+pinning_tests = ["rtao_intents::association::tests::disassociate_hotkey_composes_with_the_wallet_or_explicit_hotkey"]
 
 [[export]]
 python = "bittensor.intents.CloseBuyLong"

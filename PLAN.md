@@ -1289,6 +1289,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 
 | D-323 | Update direct SDK ECDSA signing and recovery | Use k256 0.14 and a crypto-bigint floor of 0.7.6 for external ECDSA recovery and local EVM keys. Keep EIP-155 and EIP-191 encoding, recovery ID normalization and sender and chain guards. EvmAccount becomes an SDK type with inherent local signing methods. Substrate still requires the older arithmetic dependency. | Minor release |
 | D-324 | Encode normalized fractions at the exact chain scale | Convert the float's shortest decimal to an exact ratio before multiplying by the field scale and rounding half to even. This maps a fraction of one to the exact denominator across the full `u64` range, including `adjustment_alpha` and a full child proportion. Plain integer inputs remain raw. | Finney 508 parity |
+| D-325 | Support direct gamma balances and hotkey disassociation | Read direct gamma balances at a pinned block through `get_gamma_balances`, returning exact decimal amounts or an empty list on older metadata. Compose `disassociate_hotkey` with the explicit address or wallet hotkey and the catalog's coldkey signing role. The chain checks ownership and remaining references. | Finney 508 parity |
 
 ## 9. Testing strategy
 

@@ -653,12 +653,10 @@ pub struct GammaBalancesParams {
 #[doc = "The gamma a coldkey holds on no hotkey, on every subnet where it holds some.\n\nEach has its `netuid` and `balance_gamma` as an exact decimal string. A balance is sent\nwith `transfer_gamma` and spent once moved to a deposit with `deposit_gamma`. A runtime\nbefore 498 holds none."]
 #[doc(alias = "bittensor.reads.gamma_balances")]
 pub async fn gamma_balances<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _coldkey_ss58: rtao_primitives::AccountId,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::GammaBalances,
-    ))
+    view: &V,
+    coldkey_ss58: rtao_primitives::AccountId,
+) -> Result<Vec<crate::reads::gamma::GammaBalance>, crate::ReadError> {
+    crate::reads::gamma::gamma_balances(view, coldkey_ss58).await
 }
 #[doc = "Typed parameters for `gamma_deposit`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

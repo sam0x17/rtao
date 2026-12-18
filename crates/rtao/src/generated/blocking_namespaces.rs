@@ -726,7 +726,7 @@ impl SyncGamma<'_> {
     pub fn gamma_balances(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, super::Error> {
+    ) -> Result<Vec<rtao_reads::reads::gamma::GammaBalance>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::gamma_balances(&view, coldkey_ss58).await
         })

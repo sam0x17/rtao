@@ -125,9 +125,9 @@ InterfaceMetadata{name:"deposit_gamma",feature:"gamma",compiled:true,implemented
 #[cfg(not(feature="gamma"))]
 InterfaceMetadata{name:"deposit_gamma",feature:"gamma",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "association")]
-InterfaceMetadata{name:"disassociate_hotkey",feature:"association",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::DisassociateHotkey>()),role:Some(std::any::type_name::<<super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"disassociate_hotkey",feature:"association",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::DisassociateHotkey>()),role:Some(std::any::type_name::<<super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="association"))]
-InterfaceMetadata{name:"disassociate_hotkey",feature:"association",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"disassociate_hotkey",feature:"association",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "coldkey")]
 InterfaceMetadata{name:"dispute_coldkey_swap",feature:"coldkey",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::DisputeColdkeySwap>()),role:Some(std::any::type_name::<<super::interfaces::DisputeColdkeySwap as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::DisputeColdkeySwap as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="coldkey"))]

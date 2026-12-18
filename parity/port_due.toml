@@ -13,54 +13,6 @@ tag = "v494"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core-py/Cargo.toml"
-kind = "oracle-only"
-from = "4c67d9b75aeb0267d3816bb07d67d657583db46e"
-to = "ba8c6d3c8d9cec8746b5740efe51075e245824d5"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/README.md"
-kind = "oracle-only"
-from = "474631e2fb442181f69ff942ea30236cb30261d4"
-to = "9626ac21578e90ce290c710499d2f351169494f7"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/pyproject.toml"
-kind = "oracle-only"
-from = "13a6d055724b1e35b9e1638d01b5cf3c55809e57"
-to = "6ecdd0cee0c8467a0436e8cfbd96b343acf9d702"
-tag = "v499"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/src/keys.rs"
-kind = "oracle-only"
-from = "5d72071bcd275920dadf77c7d7ec972f43d3eb3b"
-to = "8c0226f9733ae950391d1a12930786f9eed38ab9"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/src/lib.rs"
-kind = "oracle-only"
-from = "dbbb2dc1dcb8d4880cd9f230cbe5fe61be8b0e02"
-to = "e0990dfdca00579a910e30f85c732955da3b3ae2"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/src/runtime.rs"
-kind = "oracle-only"
-from = "b08498bd199be4630978a5400d5e44f6259f4021"
-to = "30c4beccaf6ad5e434a009b81aad7a9ae524c49c"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/Cargo.toml"
 kind = "n/a"
 from = "1aa5200a1e46a4849a030ae8a3854a550a97cce1"
@@ -661,14 +613,6 @@ tag = "v508"
 symbols = ["bittensor.intents._money.GAMMA_UNITS", "bittensor.intents._money.evaluate_policy", "bittensor.intents._money.gamma_amount", "bittensor.intents._money.gamma_from_units", "bittensor.intents._money.gamma_units"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/association.py"
-kind = "ported"
-from = "ab08e652c1c01e15f157bfcf1b7ca00bf820788c"
-to = "33e9264071a7d3830f459311dfee3660892d1fe9"
-tag = "v499"
-symbols = ["bittensor.intents.association.DisassociateHotkey", "bittensor.intents.association.DisassociateHotkey.build", "bittensor.intents.association.DisassociateHotkey.hotkey_ss58", "bittensor.intents.association.DisassociateHotkey.op", "bittensor.intents.association.DisassociateHotkey.signer", "bittensor.intents.association.DisassociateHotkey.summary", "bittensor.intents.association.DisassociateHotkey.wraps"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/base.py"
 kind = "ported"
 from = "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed"
@@ -805,14 +749,6 @@ tag = "v508"
 symbols = ["bittensor.intents.registration.Any", "bittensor.intents.registration.BurnedRegister", "bittensor.intents.registration.BurnedRegister.__post_init__", "bittensor.intents.registration.BurnedRegister.build", "bittensor.intents.registration.BurnedRegister.max_burn_tao", "bittensor.intents.registration.BurnedRegister.pin_limit", "bittensor.intents.registration.BurnedRegister.rate_tolerance", "bittensor.intents.registration.BurnedRegister.spend", "bittensor.intents.registration.BurnedRegister.summary", "bittensor.intents.registration.BurnedRegister.wraps", "bittensor.intents.registration.DEFAULT_RATE_TOLERANCE", "bittensor.intents.registration.Decimal", "bittensor.intents.registration.Money", "bittensor.intents.registration.Optional", "bittensor.intents.registration.RegisterSubnet", "bittensor.intents.registration.RegisterSubnet.build", "bittensor.intents.registration.RegisterSubnet.spend", "bittensor.intents.registration.RootRegister", "bittensor.intents.registration.RootRegister.affects_all_subnets", "bittensor.intents.registration.RootRegister.build", "bittensor.intents.registration.RootRegister.spend", "bittensor.intents.registration.Spend", "bittensor.intents.registration.StartCall", "bittensor.intents.registration.StartCall.build", "bittensor.intents.registration.SwapHotkey", "bittensor.intents.registration.SwapHotkey.build", "bittensor.intents.registration.SwapHotkey.spend", "bittensor.intents.registration.UNBOUNDED", "bittensor.intents.registration._check_rate_tolerance", "bittensor.intents.registration._limit_at_price", "bittensor.intents.registration._registration_limit_rao", "bittensor.intents.registration.cast", "bittensor.intents.registration.compose_staking_call", "bittensor.intents.registration.dataclass", "bittensor.intents.registration.field", "bittensor.intents.registration.has_burned_registration", "bittensor.intents.registration.needs_explicit_burn_limit", "bittensor.intents.registration.partial", "bittensor.intents.registration.replace", "bittensor.intents.registration.tao_amount"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/root.py"
-kind = "ported"
-from = "90293d19d3b80a8e195262916b22ab9f4769240d"
-to = "8fa81fefc90b56ab5aad3d176bd4ce9b71be8555"
-tag = "v508"
-symbols = ["bittensor.intents.root.SetRootClaimThreshold", "bittensor.intents.root.SetRootClaimThreshold.build", "bittensor.intents.root.SetSubnetGammaEmissionWhitelisted", "bittensor.intents.root.SetSubnetGammaEmissionWhitelisted.build"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/serving.py"
 kind = "ported"
 from = "df6efb9d7c7ae962370056e6a01f0450e601c61c"
@@ -827,14 +763,6 @@ from = "e39920564c6dfa0ce054d9893681dd8cc229ccaf"
 to = "5e44f603e0950696bb0ab65f1841b74561770fc3"
 tag = "v508"
 symbols = ["bittensor.intents.staking.ALL", "bittensor.intents.staking.AddStake", "bittensor.intents.staking.AddStake.build", "bittensor.intents.staking.AddStake.spend", "bittensor.intents.staking.AddStakeLimit", "bittensor.intents.staking.AddStakeLimit.build", "bittensor.intents.staking.AddStakeLimit.spend", "bittensor.intents.staking.Money", "bittensor.intents.staking.MoveStake", "bittensor.intents.staking.MoveStake.build", "bittensor.intents.staking.RAO_PER_TAO", "bittensor.intents.staking.RemoveStake", "bittensor.intents.staking.RemoveStake.build", "bittensor.intents.staking.RemoveStakeLimit", "bittensor.intents.staking.RemoveStakeLimit.build", "bittensor.intents.staking.SetAutoStake", "bittensor.intents.staking.SetAutoStake.build", "bittensor.intents.staking.SetRejectStakingHotkeyGrowth", "bittensor.intents.staking.SetRejectStakingHotkeyGrowth.build", "bittensor.intents.staking.Spend", "bittensor.intents.staking.StakeIntoBasket", "bittensor.intents.staking.StakeIntoBasket.build", "bittensor.intents.staking.StakeIntoBasket.spend", "bittensor.intents.staking.SwapBasket", "bittensor.intents.staking.SwapBasket.build", "bittensor.intents.staking.SwapBasketMany", "bittensor.intents.staking.SwapBasketMany.__post_init__", "bittensor.intents.staking.SwapBasketMany._policy_legs", "bittensor.intents.staking.SwapBasketMany.build", "bittensor.intents.staking.SwapBasketMany.touches_netuids", "bittensor.intents.staking.TransferStake", "bittensor.intents.staking.TransferStake.build", "bittensor.intents.staking.TransferStake.spend", "bittensor.intents.staking.UNBOUNDED", "bittensor.intents.staking.UnstakeAll", "bittensor.intents.staking.UnstakeAll.affects_all_subnets", "bittensor.intents.staking.UnstakeAllAlpha", "bittensor.intents.staking.UnstakeAllAlpha.affects_all_subnets", "bittensor.intents.staking._MAX_ALPHA_RAO", "bittensor.intents.staking._SHARE_POOL_FLOOR_RAO", "bittensor.intents.staking._check_rate_tolerance", "bittensor.intents.staking._compose_move_then_swap", "bittensor.intents.staking._compose_policy_staking", "bittensor.intents.staking._compose_swap_stake", "bittensor.intents.staking._compose_unstake_with_optional_claim", "bittensor.intents.staking._executable_after_same_subnet_move", "bittensor.intents.staking._lockable_rao", "bittensor.intents.staking._resolve_move_amount", "bittensor.intents.staking._resolve_unstake_amount", "bittensor.intents.staking._stake_limit_price_rao", "bittensor.intents.staking._stake_price_limit_rao", "bittensor.intents.staking._stakeable_rao", "bittensor.intents.staking._staked_rao", "bittensor.intents.staking._staking_route", "bittensor.intents.staking._swap_limit_price_rao", "bittensor.intents.staking.alpha_amount", "bittensor.intents.staking.call_amount", "bittensor.intents.staking.evaluate_policy", "bittensor.intents.staking.policy_arguments"]
-
-[[file]]
-py = "sdk/python/bittensor/intents/transfer.py"
-kind = "ported"
-from = "89321c66fae0860b180ba4aef88d888aa158e48f"
-to = "75c8494de0b4192d30630cdbeb17e7a8143c08e2"
-tag = "v508"
-symbols = ["bittensor.intents.transfer.ALL", "bittensor.intents.transfer.Money", "bittensor.intents.transfer.Spend", "bittensor.intents.transfer.Transfer", "bittensor.intents.transfer.Transfer.build", "bittensor.intents.transfer.Transfer.spend", "bittensor.intents.transfer.TransferAll", "bittensor.intents.transfer.TransferAll.build", "bittensor.intents.transfer.TransferAll.spend", "bittensor.intents.transfer.UNBOUNDED", "bittensor.intents.transfer.calls", "bittensor.intents.transfer.tao_amount"]
 
 [[file]]
 py = "sdk/python/bittensor/ledger.py"
@@ -907,14 +835,6 @@ from = "f7a5449605500afba96822a45704397d06f90d5e"
 to = "65013f2e9cf2d416792ff22112a072b07440f303"
 tag = "v508"
 symbols = ["bittensor.reads.collateral._collateral_record", "bittensor.reads.collateral.evaluate_policy"]
-
-[[file]]
-py = "sdk/python/bittensor/reads/gamma.py"
-kind = "ported"
-from = "26a8280ef6b3beebdea1b204f46a9fde7a6d324e"
-to = "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876"
-tag = "v498"
-symbols = ["bittensor.reads.gamma.RuntimeApiNotFound", "bittensor.reads.gamma._accepted_price", "bittensor.reads.gamma.evaluate_policy", "bittensor.reads.gamma.gamma_balances"]
 
 [[file]]
 py = "sdk/python/bittensor/reads/locks.py"
@@ -1019,14 +939,6 @@ from = "8e476929ad0e6c90fb2f217a10e4f2000a636b6b"
 to = "bcac7ef4aa8edfc33d864aeff445365bd8be40a4"
 tag = "v508"
 symbols = ["codegen.emit_namespaces.Any", "codegen.emit_namespaces._type_sources", "codegen.emit_namespaces.get_origin"]
-
-[[file]]
-py = "sdk/python/scripts/record_golden.py"
-kind = "oracle-only"
-from = "f8de6bddb01df20c4b1948ee0ba880debb9c2879"
-to = "68320926baa0ffa230af8b4c6c047f01cf56b5fb"
-tag = "v508"
-symbols = ["scripts.record_golden.RUNTIME_CALL_CASES"]
 
 [[file]]
 py = "sdk/python/tests/unit/test_cli.py"

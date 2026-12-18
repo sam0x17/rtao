@@ -7,6 +7,8 @@
   and external ECDSA recovery now use k256 0.14 (D-323).
 - Full normalized fractions now encode to the exact `u64` maximum where
   that is the chain field's scale (D-324).
+- Read a coldkey's direct gamma balances and compose a coldkey-signed
+  hotkey release on Finney 508 (D-325).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and

@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/association.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/association.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Public hotkey ownership and EVM ownership-proof associations.
 
 use rtao_client::View;
@@ -7,7 +8,7 @@ use rtao_primitives::IntoCoreValue;
 use rtao_runtime::{Call, calls::subtensor_module};
 use rtao_tx::{BuildCx, Built, Intent, IntentError};
 
-pub use crate::{AssociateEvmKey, AssociateHotkey};
+pub use crate::{AssociateEvmKey, AssociateHotkey, DisassociateHotkey};
 
 impl Intent for AssociateHotkey {
     fn summary(&self) -> String {
@@ -20,6 +21,23 @@ impl Intent for AssociateHotkey {
 
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
         crate::generated::passthrough::associate_hotkey(self, cx).await
+    }
+}
+
+impl Intent for DisassociateHotkey {
+    fn summary(&self) -> String {
+        let hotkey = self
+            .hotkey_ss58
+            .as_ref()
+            .map_or("the wallet hotkey", rtao_primitives::Ss58Address::as_str);
+        format!("release hotkey {hotkey} from the coldkey")
+    }
+
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        let hotkey = cx.hotkey_address(self.hotkey_ss58.as_ref().map(|value| value.account()))?;
+        Ok(Built::new(
+            subtensor_module::disassociate_hotkey(hotkey).compose(cx.runtime)?,
+        ))
     }
 }
 
@@ -159,6 +177,45 @@ mod tests {
             block_number: 0x0807_0605_0403_0201,
             signature,
         }
+    }
+
+    #[tokio::test]
+    async fn disassociate_hotkey_composes_with_the_wallet_or_explicit_hotkey() -> anyhow::Result<()>
+    {
+        let (chain, client, snapshot) = fixture().await?;
+        let runtime = &snapshot.block().runtime;
+        let before = chain.requests().len();
+        for (intent, origin, hotkey) in [
+            (
+                DisassociateHotkey { hotkey_ss58: None },
+                OriginView::Keys(&PublicKeys),
+                HOTKEY,
+            ),
+            (
+                DisassociateHotkey {
+                    hotkey_ss58: Some(OWNER.to_ss58(110).parse()?),
+                },
+                OriginView::Account(OWNER),
+                OWNER,
+            ),
+        ] {
+            let built = intent
+                .build(&BuildCx {
+                    view: &snapshot,
+                    origin,
+                    runtime,
+                    clock: &SystemClock,
+                    spec: DisassociateHotkey::SPEC,
+                })
+                .await?;
+            let call = decode(&built.call, runtime)?;
+            assert_eq!(call["call_function"], "disassociate_hotkey");
+            assert_eq!(call["call_args"][0]["value"], hotkey.to_string());
+            assert!(built.extras.is_empty());
+        }
+        assert_eq!(chain.requests().len(), before);
+        client.close().await;
+        Ok(())
     }
 
     #[tokio::test]

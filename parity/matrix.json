@@ -7907,7 +7907,7 @@
       {
         "oracle": "unverified",
         "python": "bittensor.intents.DisassociateHotkey",
-        "rtao": "pending",
+        "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
       },
       {
@@ -9284,7 +9284,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "4c67d9b75aeb0267d3816bb07d67d657583db46e"
+        "synced_blob": "ba8c6d3c8d9cec8746b5740efe51075e245824d5"
       },
       {
         "kind": "oracle-only",
@@ -9297,7 +9297,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "474631e2fb442181f69ff942ea30236cb30261d4"
+        "synced_blob": "9626ac21578e90ce290c710499d2f351169494f7"
       },
       {
         "kind": "oracle-only",
@@ -9310,7 +9310,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "13a6d055724b1e35b9e1638d01b5cf3c55809e57"
+        "synced_blob": "6ecdd0cee0c8467a0436e8cfbd96b343acf9d702"
       },
       {
         "kind": "oracle-only",
@@ -9349,7 +9349,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "5d72071bcd275920dadf77c7d7ec972f43d3eb3b"
+        "synced_blob": "8c0226f9733ae950391d1a12930786f9eed38ab9"
       },
       {
         "kind": "oracle-only",
@@ -9375,7 +9375,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "dbbb2dc1dcb8d4880cd9f230cbe5fe61be8b0e02"
+        "synced_blob": "e0990dfdca00579a910e30f85c732955da3b3ae2"
       },
       {
         "kind": "oracle-only",
@@ -9401,7 +9401,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "b08498bd199be4630978a5400d5e44f6259f4021"
+        "synced_blob": "30c4beccaf6ad5e434a009b81aad7a9ae524c49c"
       },
       {
         "kind": "oracle-only",
@@ -11654,7 +11654,7 @@
           "rtao_intents::association::{AssociateHotkey, AssociateEvmKey} (feature association)",
           "rtao_intents::generated::{interfaces, passthrough}"
         ],
-        "synced_blob": "ab08e652c1c01e15f157bfcf1b7ca00bf820788c"
+        "synced_blob": "33e9264071a7d3830f459311dfee3660892d1fe9"
       },
       {
         "kind": "ported",
@@ -11878,7 +11878,7 @@
           "rtao_intents::root::{SetSubnetEmissionEnabled, SetRootClaimThreshold, SetSubnetGammaEmissionWhitelisted}",
           "rtao_intents::generated::interfaces"
         ],
-        "synced_blob": "90293d19d3b80a8e195262916b22ab9f4769240d"
+        "synced_blob": "8fa81fefc90b56ab5aad3d176bd4ce9b71be8555"
       },
       {
         "kind": "ported",
@@ -11917,7 +11917,7 @@
           "rtao_intents::transfer::{Transfer, TransferAll}",
           "rtao_intents::generated::{interfaces, passthrough}"
         ],
-        "synced_blob": "89321c66fae0860b180ba4aef88d888aa158e48f"
+        "synced_blob": "75c8494de0b4192d30630cdbeb17e7a8143c08e2"
       },
       {
         "kind": "ported",
@@ -12605,7 +12605,7 @@
         "rust": [
           "Optional upstream producer invoked by ci/oracle/record.py and xtask/src/record.rs; rtao-testkit loaders and recorded-root replay are separate consumers"
         ],
-        "synced_blob": "f8de6bddb01df20c4b1948ee0ba880debb9c2879"
+        "synced_blob": "68320926baa0ffa230af8b4c6c047f01cf56b5fb"
       },
       {
         "kind": "oracle-only",
@@ -13434,7 +13434,7 @@
           "crates/rtao-reads/src/reads/gamma.rs",
           "crates/rtao-reads/tests/gamma.rs"
         ],
-        "synced_blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e"
+        "synced_blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876"
       },
       {
         "kind": "ported",
@@ -16128,7 +16128,7 @@
         "name": "disassociate_hotkey",
         "oracle": "missing",
         "python_class": "DisassociateHotkey",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "dispute_coldkey_swap",
@@ -16930,7 +16930,7 @@
       {
         "name": "gamma_balances",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "gamma_deposit",

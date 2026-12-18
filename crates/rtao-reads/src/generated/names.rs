@@ -867,7 +867,7 @@ impl ReadName {
             Self::Difficulty => true,
             Self::EpochStatus => true,
             Self::ExistentialDeposit => true,
-            Self::GammaBalances => false,
+            Self::GammaBalances => true,
             Self::GammaDeposit => true,
             Self::GammaDeposits => true,
             Self::GammaSpent => true,
@@ -1212,9 +1212,9 @@ impl ReadName {
                 output_type_name: std::any::type_name::<rtao_primitives::DynBalance>(),
             },
             Self::GammaBalances => ReadInterfaceMetadata {
-                implemented: false,
+                implemented: true,
                 params_type_name: std::any::type_name::<super::interfaces::GammaBalancesParams>(),
-                output_type_name: std::any::type_name::<serde_json::Value>(),
+                output_type_name: std::any::type_name::<Vec<crate::reads::gamma::GammaBalance>>(),
             },
             Self::GammaDeposit => ReadInterfaceMetadata {
                 implemented: true,

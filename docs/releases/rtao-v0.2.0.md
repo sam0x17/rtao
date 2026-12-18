@@ -42,6 +42,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
   and association proof formats are compatible with 0.1.2.
 - D-324 scales normalized fractions using exact decimal arithmetic. A full
   fraction now encodes to the exact on-chain maximum for `u64` fields.
+- D-325 adds direct gamma balance reads with exact decimal amounts, and
+  supports `disassociate_hotkey` with the wallet hotkey or an explicit
+  hotkey address.
 
 ## Journal compatibility
 

@@ -368,7 +368,7 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Gamma<'_, V> {
     pub async fn gamma_balances(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+    ) -> Result<Vec<crate::reads::gamma::GammaBalance>, crate::ReadError> {
         super::interfaces::gamma_balances(self.view, coldkey_ss58).await
     }
 }

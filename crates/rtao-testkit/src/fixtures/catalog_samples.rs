@@ -693,6 +693,7 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
             Value::Null,
         ),
         ("SubnetInfoRuntimeApi", "get_metagraph", Value::Null),
+        ("GammaRuntimeApi", "get_gamma_balances", json!([])),
         ("GammaRuntimeApi", "get_gamma_deposit", Value::Null),
         (
             "GammaRuntimeApi",
