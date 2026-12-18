@@ -527,6 +527,19 @@ mod tests {
         );
     }
     #[test]
+    fn new_price_override_stays_required_after_its_activation_spec() {
+        let (runtime, mut ir, _, scope) = fixture();
+        let mapper = mapper(&runtime);
+        ir.spec_version = 508;
+        mapper.validate_prices(&ir, &scope).unwrap();
+        ir.spec_version = 509;
+        let error = mapper.validate_prices(&ir, &scope).unwrap_err().to_string();
+        assert!(
+            error.contains("stale semantic argument override")
+                && error.contains("add_stake_and_lock")
+        );
+    }
+    #[test]
     fn selective_source_mapping_must_match_variant_order() {
         let source = "pub enum SelectiveMetagraphIndex { A, B } impl SelectiveMetagraphIndex { fn from_index(i: usize) -> Option<Self> { match i {0=>Some(SelectiveMetagraphIndex::A),1=>Some(SelectiveMetagraphIndex::B),_=>None} } }";
         assert!(selective(source).is_ok());
