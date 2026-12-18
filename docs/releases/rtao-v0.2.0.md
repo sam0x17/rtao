@@ -85,6 +85,8 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - D-336 preserves raw reveals by default in the commitment and metagraph
   APIs. For known legacy SCALE bytes, select `RevealEncoding::Scale`.
   Full `MetagraphOptions` literals now include `revealed_encoding`.
+- D-337 requires exactly 20 decoded bytes when deriving an EVM address's
+  native mirror. This rejects inputs whose whitespace leaves a short address.
 
 ## Journal compatibility
 

@@ -221,14 +221,6 @@ tag = "v497"
 symbols = ["bittensor._transport.interface.BlockNotFound", "bittensor._transport.interface.CRYPTO_ECDSA", "bittensor._transport.interface.ContextVar", "bittensor._transport.interface.ECDSA_SIGNATURE_LEN", "bittensor._transport.interface.ExtrinsicNotFound", "bittensor._transport.interface.ExtrinsicSubmissionRejected", "bittensor._transport.interface.FALCON_CRYPTO_TYPES", "bittensor._transport.interface.FinalizedNonceEvidence", "bittensor._transport.interface.IMMORTAL", "bittensor._transport.interface.MaxRetriesExceeded", "bittensor._transport.interface.NonceCache", "bittensor._transport.interface.NonceInclusion", "bittensor._transport.interface.PQ_CRYPTO_TYPES", "bittensor._transport.interface.PQ_PROFILES", "bittensor._transport.interface.REGISTERED_CRYPTO_TYPES", "bittensor._transport.interface.RpcPolicyRejection", "bittensor._transport.interface.StorageFunctionNotFound", "bittensor._transport.interface.SubstrateConnection", "bittensor._transport.interface.SubstrateConnection.__init__", "bittensor._transport.interface.SubstrateConnection._call_targets_sudo", "bittensor._transport.interface.SubstrateConnection._can_reserve_registration_deposit", "bittensor._transport.interface.SubstrateConnection._check_stateless_pq_registration", "bittensor._transport.interface.SubstrateConnection._combine_sudo_modes", "bittensor._transport.interface.SubstrateConnection._decode_call_dict", "bittensor._transport.interface.SubstrateConnection._derivative_ss58", "bittensor._transport.interface.SubstrateConnection._finalized_account_state", "bittensor._transport.interface.SubstrateConnection._finalized_inclusion_nonce", "bittensor._transport.interface.SubstrateConnection._hashed_snapshot_at", "bittensor._transport.interface.SubstrateConnection._is_direct_any_sudo_delegate", "bittensor._transport.interface.SubstrateConnection._is_known_pq_parent", "bittensor._transport.interface.SubstrateConnection._is_mldsa_commitment_unrevealed", "bittensor._transport.interface.SubstrateConnection._is_off_curve_pq_outer_signer", "bittensor._transport.interface.SubstrateConnection._is_sudo_key_at", "bittensor._transport.interface.SubstrateConnection._multisig_call_mode", "bittensor._transport.interface.SubstrateConnection._normalize_era", "bittensor._transport.interface.SubstrateConnection._normalize_era_at", "bittensor._transport.interface.SubstrateConnection._proxy_filters_allow", "bittensor._transport.interface.SubstrateConnection._requires_pq_derived_protection", "bittensor._transport.interface.SubstrateConnection._resolve_inclusion", "bittensor._transport.interface.SubstrateConnection._resolve_transitioned_mldsa_variant", "bittensor._transport.interface.SubstrateConnection._sign_hashed", "bittensor._transport.interface.SubstrateConnection._sign_stateless_mldsa", "bittensor._transport.interface.SubstrateConnection._sign_with_reserved_nonce", "bittensor._transport.interface.SubstrateConnection._ss58_from_arg", "bittensor._transport.interface.SubstrateConnection._stateless_mldsa_codec", "bittensor._transport.interface.SubstrateConnection._sudo_override_mode_at", "bittensor._transport.interface.SubstrateConnection.attach_mldsa_proof", "bittensor._transport.interface.SubstrateConnection.create_multisig_extrinsic", "bittensor._transport.interface.SubstrateConnection.create_signed_extrinsic", "bittensor._transport.interface.SubstrateConnection.finish_nonce_replacement", "bittensor._transport.interface.SubstrateConnection.get_block_hash", "bittensor._transport.interface.SubstrateConnection.get_block_number", "bittensor._transport.interface.SubstrateConnection.get_payment_info", "bittensor._transport.interface.SubstrateConnection.get_shielded_payment_info", "bittensor._transport.interface.SubstrateConnection.pin_unreserved_nonce", "bittensor._transport.interface.SubstrateConnection.prepare_hashed_snapshot", "bittensor._transport.interface.SubstrateConnection.prepare_mldsa_unsigned", "bittensor._transport.interface.SubstrateConnection.prepare_unsigned", "bittensor._transport.interface.SubstrateConnection.reserve_nonces", "bittensor._transport.interface.SubstrateConnection.shield_inner_observer", "bittensor._transport.interface.SubstrateConnection.sign_without_nonce_tracking", "bittensor._transport.interface.SubstrateConnection.submit_extrinsic", "bittensor._transport.interface.SubstrateConnection.track_mortal_nonces", "bittensor._transport.interface.SubstrateConnection.track_nonce_replacement", "bittensor._transport.interface.SubstrateRequestException", "bittensor._transport.interface._PqQuoteKeypair", "bittensor._transport.interface._PqQuoteKeypair.__init__", "bittensor._transport.interface._PqQuoteKeypair.is_p384_rolling", "bittensor._transport.interface._PqQuoteKeypair.is_p384_transition", "bittensor._transport.interface._PqQuoteKeypair.is_pq_migration", "bittensor._transport.interface._SUDO_CALL_CONTEXT", "bittensor._transport.interface._SigningRuntimeMismatch", "bittensor._transport.interface._fee_placeholder_signature", "bittensor._transport.interface._require_spec_version", "bittensor._transport.interface._ss58_decode_bytes", "bittensor._transport.interface.evaluate_policy", "bittensor._transport.interface.hashed_proof_length", "bittensor._transport.interface.is_hashed_account_key", "bittensor._transport.interface.is_stateless_pq", "bittensor._transport.interface.islice", "bittensor._transport.interface.partial", "bittensor._transport.interface.pq_lengths", "bittensor._transport.interface.rejects_legacy_public_keys", "bittensor._transport.interface.resolve_outcome", "bittensor._transport.interface.shielded_ciphertext_size", "bittensor._transport.interface.suppress", "bittensor._transport.interface.watch_status_block"]
 
 [[file]]
-py = "sdk/python/bittensor/_transport/utils/receipt.py"
-kind = "ported"
-from = "4c33d256550a45a951e9c75c6e3b74b7dd0fa0d3"
-to = "985f1cc67ae4b80efbb7e5e9029160da5d2f3f76"
-tag = "v508"
-symbols = ["bittensor._transport.utils.receipt._NESTED_RESULT_EVENTS", "bittensor._transport.utils.receipt.evaluate_policy", "bittensor._transport.utils.receipt.nested_dispatch_error"]
-
-[[file]]
 py = "sdk/python/bittensor/balance.py"
 kind = "ported"
 from = "9fdb0d2f1eebf71b22e4f8259e159297138a1e65"
@@ -517,28 +509,12 @@ tag = "v508"
 symbols = ["bittensor.emission_weights.DEFAULT_OWNER", "bittensor.emission_weights.DEFAULT_VALIDATOR", "bittensor.emission_weights.Decimal", "bittensor.emission_weights.Fraction", "bittensor.emission_weights.InvalidOperation", "bittensor.emission_weights.MAX_BURN_RECYCLE", "bittensor.emission_weights.MAX_GAMMA", "bittensor.emission_weights.MAX_GAMMA_SHARES", "bittensor.emission_weights.MAX_OWNER", "bittensor.emission_weights.MAX_ROUNDING_PARTS", "bittensor.emission_weights.MAX_VALIDATOR", "bittensor.emission_weights.MIN_MINER", "bittensor.emission_weights.ONE", "bittensor.emission_weights.Rules", "bittensor.emission_weights.Rules.limits", "bittensor.emission_weights.Rules.table", "bittensor.emission_weights.SLOT_NAMES", "bittensor.emission_weights._POLICY_CONSTANTS", "bittensor.emission_weights._exact", "bittensor.emission_weights._fraction_to_parts", "bittensor.emission_weights.absorb_rounding", "bittensor.emission_weights.asdict", "bittensor.emission_weights.dataclass", "bittensor.emission_weights.default_weights", "bittensor.emission_weights.evaluate_policy", "bittensor.emission_weights.fraction", "bittensor.emission_weights.merge", "bittensor.emission_weights.merge_gamma", "bittensor.emission_weights.min_validator_parts", "bittensor.emission_weights.normalize_weights", "bittensor.emission_weights.parse_share", "bittensor.emission_weights.preview", "bittensor.emission_weights.rate_limit_status", "bittensor.emission_weights.renormalize", "bittensor.emission_weights.root_emission_share", "bittensor.emission_weights.root_share_paid", "bittensor.emission_weights.share_to_float", "bittensor.emission_weights.slot_index", "bittensor.emission_weights.validate", "bittensor.emission_weights.validate_gamma"]
 
 [[file]]
-py = "sdk/python/bittensor/evm/addresses.py"
-kind = "ported"
-from = "3479d6abee4a10016fa33000cbde8ca31c2daee3"
-to = "b6325ae38e86c98e78ab851fc5b0ccc6721039cd"
-tag = "v508"
-symbols = ["bittensor.evm.addresses.blake2b", "bittensor.evm.addresses.evaluate_policy", "bittensor.evm.addresses.h160_to_ss58", "bittensor.evm.addresses.resolve_evm_recipient", "bittensor.evm.addresses.ss58_to_h160_truncated"]
-
-[[file]]
 py = "sdk/python/bittensor/evm/precompiles.py"
 kind = "ported"
 from = "ce5b43be2cb6c1477b970858bb9992bff348855e"
 to = "41c32b23d8771e65d4c37aef258c93d2ecf45742"
 tag = "v498"
 symbols = ["bittensor.evm.precompiles.CALLER_ROLES", "bittensor.evm.precompiles.DEPRECATED_FUNCTIONS", "bittensor.evm.precompiles.PRECOMPILES", "bittensor.evm.precompiles._GAMMA_PARAMS", "bittensor.evm.precompiles._RAO_PARAM_NAMES", "bittensor.evm.precompiles._nine_decimals", "bittensor.evm.precompiles.coerce_argument", "bittensor.evm.precompiles.describe_arguments"]
-
-[[file]]
-py = "sdk/python/bittensor/evm/transactions.py"
-kind = "ported"
-from = "56c63bdd5f3f5c1af1537e416f4a5f2f238ff321"
-to = "2296233c91433450a29119e9e47dbe30dcf3d41b"
-tag = "v508"
-symbols = ["bittensor.evm.transactions.association_proof", "bittensor.evm.transactions.keccak", "bittensor.evm.transactions.to_checksum_address"]
 
 [[file]]
 py = "sdk/python/bittensor/executor.py"
@@ -675,14 +651,6 @@ from = "49dd2c9b9b34dc2555ce67740ed3320ba426117d"
 to = "7516d6a43033529be4f54b5060ada89c41a9bb59"
 tag = "v498"
 symbols = ["bittensor.reads.subnets.RuntimeApiNotFound", "bittensor.reads.subnets.StorageFunctionNotFound", "bittensor.reads.subnets.emission_weights_info_v1", "bittensor.reads.subnets.gamma_emission_shares", "bittensor.reads.subnets.gamma_emission_targets", "bittensor.reads.subnets.subnet_emission_weights"]
-
-[[file]]
-py = "sdk/python/bittensor/registration_sponsorship.py"
-kind = "ported"
-from = "a5806dd77b2bd29020f15b04e8302724337740dc"
-to = "3d17eef2b6eb78d6ea5b95fcf27a74e44e4de519"
-tag = "v508"
-symbols = ["bittensor.registration_sponsorship.authorize_registration_sponsorship", "bittensor.registration_sponsorship.evaluate_policy", "bittensor.registration_sponsorship.registration_sponsorship_quote", "bittensor.registration_sponsorship.validate_registration_deposit_limit"]
 
 [[file]]
 py = "sdk/python/bittensor/result.py"

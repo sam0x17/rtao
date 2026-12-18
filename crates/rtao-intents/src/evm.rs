@@ -519,6 +519,17 @@ mod tests {
         assert_eq!(decoded.len(), 19);
         assert_eq!(decoded[0], 0x11);
         assert!(decoded[1..].iter().all(|byte| *byte == 0x22));
+        let invalid_mirror = FundEvmKey {
+            evm_address: address,
+            amount_tao: Amount::All,
+        };
+        assert_eq!(
+            invalid_mirror
+                .mirror_ss58()
+                .err()
+                .map(|error| error.to_string()),
+            Some("expected a 20-byte EVM address".into())
+        );
         for input in [
             json!({"evm_address":"bad"}),
             json!({"amount_tao":"1"}),
@@ -610,6 +621,22 @@ mod tests {
         assert_eq!(
             intent.summary(),
             format!("fund EVM address {ADDRESS} with ALL TAO")
+        );
+        let malformed = FundEvmKey {
+            evm_address: format!("0x11  {}", "22".repeat(18)),
+            amount_tao: Amount::All,
+        };
+        assert!(
+            malformed
+                .build(&BuildCx {
+                    view: &recorded,
+                    origin: OriginView::Account(COLDKEY),
+                    runtime,
+                    clock: &SystemClock,
+                    spec: FundEvmKey::SPEC,
+                })
+                .await
+                .is_err()
         );
         // Only the NativeDepositSupported constant is read, from metadata.
         assert!(

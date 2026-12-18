@@ -10127,7 +10127,7 @@
           "crates/rtao-core-ext/src/ops/receipt.rs",
           "crates/rtao-core-ext/src/ops/dispatch_error.rs"
         ],
-        "synced_blob": "4c33d256550a45a951e9c75c6e3b74b7dd0fa0d3"
+        "synced_blob": "985f1cc67ae4b80efbb7e5e9029160da5d2f3f76"
       },
       {
         "kind": "ported",
@@ -11373,7 +11373,7 @@
           "rtao_primitives::evm",
           "rtao_evm::addresses"
         ],
-        "synced_blob": "3479d6abee4a10016fa33000cbde8ca31c2daee3"
+        "synced_blob": "b6325ae38e86c98e78ab851fc5b0ccc6721039cd"
       },
       {
         "kind": "ported",
@@ -11445,7 +11445,7 @@
         "rust": [
           "rtao_evm::transactions::{EvmTxPreview,prepare_transaction,sign_transaction,send_transaction,send_transaction_with_timeout,EvmTxResult,association_message,association_proof,recover_association_owner}"
         ],
-        "synced_blob": "56c63bdd5f3f5c1af1537e416f4a5f2f238ff321"
+        "synced_blob": "2296233c91433450a29119e9e47dbe30dcf3d41b"
       },
       {
         "kind": "ported",
@@ -13461,7 +13461,7 @@
           "rtao_tx::sponsorship::{RegistrationSponsorship, SponsorshipConsent, SponsorshipRequired, registration_sponsorship_quote, authorize_registration_sponsorship}",
           "rtao_tx::{ExecuteOptions::{max_registration_deposit, on_registration_sponsorship}, TxError::RegistrationSponsorship}"
         ],
-        "synced_blob": "a5806dd77b2bd29020f15b04e8302724337740dc"
+        "synced_blob": "3d17eef2b6eb78d6ea5b95fcf27a74e44e4de519"
       },
       {
         "kind": "ported",
