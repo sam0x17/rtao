@@ -71,6 +71,13 @@ const TABLE: HyperparamTable = HyperparamTable {
             },
         ),
         (
+            "adjustment_alpha",
+            Hyperparam {
+                kind: "u64",
+                ..BASE
+            },
+        ),
+        (
             "fixed",
             Hyperparam {
                 kind: "fixed128",
@@ -136,7 +143,7 @@ const TABLE: HyperparamTable = HyperparamTable {
         ("rao", (false, 64)),
         ("bool", (false, 1)),
     ],
-    fraction_denominators: &[("u16", 65535)],
+    fraction_denominators: &[("u16", 65535), ("u64", u64::MAX)],
     blocktime: 12.0,
     rao_per_tao: 1_000_000_000,
     tao_symbol: "τ",
@@ -210,6 +217,14 @@ fn half_even_rounding_uses_binary64_human_forms() -> Result<(), HyperparamError>
     assert_eq!(TABLE.to_raw("fraction", "1")?, 1.into());
     assert_eq!(TABLE.to_raw("fraction", "1e0")?, 65535.into());
     assert_eq!(TABLE.to_raw("fraction", ".٥")?, 32768.into());
+    Ok(())
+}
+
+#[test]
+fn full_u64_fraction_is_exact() -> Result<(), HyperparamError> {
+    // pyt: unit/test_hyperparams_units.py::test_full_u64_fraction_is_exact
+    assert_eq!(TABLE.to_raw("adjustment_alpha", 1.0)?, u64::MAX.into());
+    assert_eq!(TABLE.to_raw("adjustment_alpha", "1.0")?, u64::MAX.into());
     Ok(())
 }
 

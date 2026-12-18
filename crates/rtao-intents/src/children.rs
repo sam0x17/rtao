@@ -617,15 +617,16 @@ mod tests {
             crate::AnyIntent::from_tool("set_children", intent.to_json())?.to_json(),
             intent.to_json()
         );
-        assert_eq!(
-            children(&[json!([u64::MAX, spelling])])?,
-            vec![(u64::MAX, CHILD)]
-        );
+        for full in [json!(u64::MAX), json!(1.0), json!("1.0")] {
+            assert_eq!(
+                children(&[json!([full, spelling])])?,
+                vec![(u64::MAX, CHILD)]
+            );
+        }
         assert!(children(&[])?.is_empty());
         let repeated = vec![json!([0, spelling]); 6];
         assert_eq!(children(&repeated)?, vec![(0, CHILD); 6]);
         for values in [
-            vec![json!([1.0, spelling])],
             vec![json!([0.5, spelling]), json!([0.5, spelling])],
             vec![json!([u64::MAX, spelling]), json!([1, spelling])],
         ] {
