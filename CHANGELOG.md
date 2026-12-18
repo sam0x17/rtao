@@ -17,6 +17,9 @@
 - Reject gamma inputs outside the chain's `u64` range before planning.
   Quicknet reveal times select the first pulse at or after the requested
   moment, including submillisecond offsets (D-333).
+- Child shares accept percentages and round decimal fractions down to raw
+  parts. Deferred crowdloan callbacks retain the creator's public key
+  descriptor for call selection (D-334).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and

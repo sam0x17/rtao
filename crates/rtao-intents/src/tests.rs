@@ -208,6 +208,18 @@ fn all_catalog_interfaces_preserve_defaults_specs_field_sets_and_tool_roundtrip(
             // Optional individually, but Python requires one funding target.
             args.insert("target_ss58".into(), json!(address));
         }
+        // These constructors constrain which individually optional fields
+        // can be omitted, or require an enumerated string.
+        let lending_sample = match spec.name {
+            "open_long" | "open_buy_long" => Some(("tao", json!("1"))),
+            "set_lending_params" | "set_long_params" => Some(("apr_bps", json!(2_000))),
+            "set_short_params" => Some(("cover_bps", json!(55_000))),
+            "set_short_funding" => Some(("kind", json!("lift"))),
+            _ => None,
+        };
+        if let Some((field, value)) = lending_sample {
+            args.insert(field.into(), value);
+        }
         if spec.name == "move_gamma" {
             args.insert(
                 "destination_hotkey_ss58".into(),

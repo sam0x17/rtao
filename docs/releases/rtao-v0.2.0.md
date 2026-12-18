@@ -66,6 +66,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - D-333 validates exact gamma amounts against the chain's `u64` range.
   Quicknet time-based requests choose the first pulse at or after the
   requested moment. Round zero returns an error when read as a reveal date.
+- D-334 normalizes child shares with exact flooring. Two 50% shares now
+  fit within the parent's raw share total. A crowdloan callback that creates
+  a pure proxy keeps the creator's public scheme when choosing the call.
 
 ## Journal compatibility
 

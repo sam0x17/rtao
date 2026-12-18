@@ -181,6 +181,51 @@ fn round_fraction(value: f64, denominator: u64) -> Option<u64> {
     integer.to_u64()?.checked_add(u64::from(increment))
 }
 
+/// Convert raw parts, a decimal fraction or a percentage using the shared
+/// financial policy's exact floor. Plain integers are raw chain parts.
+pub fn floor_proportion(text: &str, maximum: u64) -> Result<u64, ProportionError> {
+    let text = text.trim();
+    let raw = text.strip_prefix('+').unwrap_or(text);
+    let out_of_range = || ProportionError("proportion out of range".into());
+    if !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit()) {
+        return raw
+            .parse::<u64>()
+            .ok()
+            .filter(|parts| *parts <= maximum)
+            .ok_or_else(out_of_range);
+    }
+
+    let (value, percent) = raw
+        .strip_suffix('%')
+        .map_or((raw, false), |value| (value, true));
+    let invalid = || ProportionError("invalid decimal value".into());
+    if value.contains('_') {
+        return Err(invalid());
+    }
+    let decimal = crate::python::parse_decimal(value).ok_or_else(invalid)?;
+    if decimal.exponent.unsigned_abs() > 1000 {
+        return Err(ProportionError("decimal exponent out of range".into()));
+    }
+    if decimal.coefficient.sign() == num_bigint::Sign::Minus {
+        return Err(ProportionError(
+            "value must be a nonnegative finite decimal".into(),
+        ));
+    }
+    let exponent = decimal.exponent - if percent { 2 } else { 0 };
+    let scale = crate::python::ten_pow(exponent.unsigned_abs()).ok_or_else(out_of_range)?;
+    let (numerator, denominator) = if exponent < 0 {
+        (decimal.coefficient, scale)
+    } else {
+        (decimal.coefficient * scale, BigInt::from(1u8))
+    };
+    if numerator > denominator {
+        return Err(ProportionError("proportion exceeds 1".into()));
+    }
+    (numerator * maximum / denominator)
+        .to_u64()
+        .ok_or_else(out_of_range)
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {

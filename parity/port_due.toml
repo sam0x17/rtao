@@ -581,28 +581,12 @@ tag = "v508"
 symbols = ["bittensor.intents.batch.Batch", "bittensor.intents.batch.Batch.__post_init__", "bittensor.intents.batch.Batch._aggregate", "bittensor.intents.batch.Batch.affects_all_subnets", "bittensor.intents.batch.Batch.build", "bittensor.intents.batch.Batch.origin_spend", "bittensor.intents.batch.Batch.spend", "bittensor.intents.batch.Batch.touches_netuids", "bittensor.intents.batch._total", "bittensor.intents.batch.evaluate_policy"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/children.py"
-kind = "ported"
-from = "42392f29c930b80fc79c6c7d8a216a0ad01d5b93"
-to = "c9b33df7e797709ea84e57df90b3edc6be85d5d7"
-tag = "v508"
-symbols = ["bittensor.intents.children.DecreaseTake", "bittensor.intents.children.DecreaseTake.build", "bittensor.intents.children.IncreaseTake", "bittensor.intents.children.IncreaseTake.build", "bittensor.intents.children.SetChildkeyTake", "bittensor.intents.children.SetChildkeyTake.build", "bittensor.intents.children.SetChildren", "bittensor.intents.children.SetChildren.__post_init__", "bittensor.intents.children.SetTake", "bittensor.intents.children.SetTake.build", "bittensor.intents.children.U64_MAX", "bittensor.intents.children.evaluate_policy", "bittensor.intents.children.proportion_to_raw"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/collateral.py"
 kind = "ported"
 from = "08fb440799bf16dbfb3552133512a7dfaa54db4c"
 to = "d986e80b830e46d1c4e6bd95e261849cba98c32e"
 tag = "v508"
 symbols = ["bittensor.intents.collateral.ALL", "bittensor.intents.collateral.AddCollateral", "bittensor.intents.collateral.AddCollateral.amount_alpha", "bittensor.intents.collateral.AddCollateral.build", "bittensor.intents.collateral.AddCollateral.spend", "bittensor.intents.collateral.AddCollateral.warnings", "bittensor.intents.collateral.Call", "bittensor.intents.collateral.DEFAULT_RATE_TOLERANCE", "bittensor.intents.collateral.Money", "bittensor.intents.collateral.RATE_TOLERANCE_HELP", "bittensor.intents.collateral.SetMinCollateral", "bittensor.intents.collateral.SetMinCollateral.build", "bittensor.intents.collateral.Spend", "bittensor.intents.collateral.UNBOUNDED", "bittensor.intents.collateral._availability_rao", "bittensor.intents.collateral._check_rate_tolerance", "bittensor.intents.collateral._compose_policy_staking", "bittensor.intents.collateral._free_collateral_rao", "bittensor.intents.collateral._stake_limit_price_rao", "bittensor.intents.collateral._stake_price_limit_rao", "bittensor.intents.collateral.alpha_amount", "bittensor.intents.collateral.approved_staking_amount", "bittensor.intents.collateral.compose_staking_call", "bittensor.intents.collateral.policy_arguments"]
-
-[[file]]
-py = "sdk/python/bittensor/intents/crowdloan.py"
-kind = "ported"
-from = "2ad3b7c537e42f77d421c2275ddf4893f1981506"
-to = "74723d948eac230d471eb929cb6d3656aa051fa2"
-tag = "v508"
-symbols = ["bittensor.intents.crowdloan.ContributeCrowdloan", "bittensor.intents.crowdloan.ContributeCrowdloan.spend", "bittensor.intents.crowdloan.CreateCrowdloan", "bittensor.intents.crowdloan.CreateCrowdloan.__post_init__", "bittensor.intents.crowdloan.CreateCrowdloan.affects_all_subnets", "bittensor.intents.crowdloan.CreateCrowdloan.build", "bittensor.intents.crowdloan.CreateCrowdloan.spend", "bittensor.intents.crowdloan.CreateCrowdloan.touches_netuids", "bittensor.intents.crowdloan.DissolveCrowdloan", "bittensor.intents.crowdloan.DissolveCrowdloan.build", "bittensor.intents.crowdloan.FinalizeCrowdloan", "bittensor.intents.crowdloan.FinalizeCrowdloan.build", "bittensor.intents.crowdloan.RefundCrowdloan", "bittensor.intents.crowdloan.RefundCrowdloan.build", "bittensor.intents.crowdloan.SetCrowdloanMaxContribution", "bittensor.intents.crowdloan.SetCrowdloanMaxContribution.build", "bittensor.intents.crowdloan.UpdateCrowdloanCap", "bittensor.intents.crowdloan.UpdateCrowdloanCap.build", "bittensor.intents.crowdloan.UpdateCrowdloanEnd", "bittensor.intents.crowdloan.UpdateCrowdloanEnd.build", "bittensor.intents.crowdloan.UpdateCrowdloanMinContribution", "bittensor.intents.crowdloan.UpdateCrowdloanMinContribution.build", "bittensor.intents.crowdloan.WithdrawCrowdloan", "bittensor.intents.crowdloan.WithdrawCrowdloan.build", "bittensor.intents.crowdloan.has_burned_registration"]
 
 [[file]]
 py = "sdk/python/bittensor/intents/emission_weights.py"
