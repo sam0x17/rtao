@@ -63,6 +63,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
   `rtao tx`. Direct gamma sends and service spending are treated as
   unbounded under TAO spend caps. A move requires an equal or tighter
   cap on an existing destination deposit.
+- D-333 validates exact gamma amounts against the chain's `u64` range.
+  Quicknet time-based requests choose the first pulse at or after the
+  requested moment. Round zero returns an error when read as a reveal date.
 
 ## Journal compatibility
 

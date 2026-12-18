@@ -4700,10 +4700,10 @@ The planner encodes the owner rules ([R] G §1.5, [R] C1 §5.2):
   `rtao_primitives::drand`, over `rtao_core::timelock::constants::{GENESIS_TIME, DRAND_PERIOD}` (equal to Python's
   `QUICKNET_GENESIS` = 1,692,803,367 and `QUICKNET_PERIOD` = 3, `PY/timelock.py:53-62`). They land in M1, because
   `NeuronCommitment::reveals_at` needs `reveal_time` (§4.8), are re-exported here, and are pinned by oracle vectors.
-  `current_round` accepts an injected Unix time. `round_at` preserves Python's truncation of elapsed milliseconds
-  before its ceiling, so a target less than one millisecond after a pulse can select that pulse. ISO text uses
+  `current_round` accepts an injected Unix time. `round_at` selects the first pulse at or after the target,
+  including submillisecond offsets. ISO text uses
   Python's broader datetime grammar, with date-only and naive values treated as UTC. Round arithmetic checks the
-  native u64 range; `reveal_time` preserves round zero's pre-genesis meaning and checks Python's datetime year bounds.
+  native u64 range. `reveal_time` accepts positive rounds within Python's datetime year bounds.
 - `rtao timelock encrypt` keeps `--in`, `--at` and `--round` and Python's JSON keys: `ciphertext` (or `path` with an
   output file), `reveal_round`, `reveal_at`, `reveal_in_seconds` and `bytes` (`PY/cli/commands/timelock.py:135-146,
   208-228`).

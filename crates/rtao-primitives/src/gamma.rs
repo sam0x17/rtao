@@ -8,7 +8,7 @@
 
 use std::fmt;
 
-use num_bigint::{BigInt, Sign};
+use num_bigint::Sign;
 use num_traits::{ToPrimitive, Zero};
 
 use crate::python::{parse_decimal, ten_pow};
@@ -38,30 +38,21 @@ impl fmt::Display for GammaAmountError {
 
 impl std::error::Error for GammaAmountError {}
 
-// `format(Decimal(...).normalize(), "f")` for a non-negative exact value:
-// trailing zeros dropped, no exponent, `"0"` for zero.
-fn plain(units: &BigInt, scale: u32) -> String {
-    let divisor = BigInt::from(10u8).pow(scale);
-    let whole = units / &divisor;
-    let fraction = units % &divisor;
-    if fraction.is_zero() {
-        return whole.to_string();
-    }
-    let fraction = format!("{:0>width$}", fraction, width = scale as usize);
-    format!("{whole}.{}", fraction.trim_end_matches('0'))
-}
-
-// py: sdk/python/bittensor/intents/_money.py:89-110
+// py: sdk/python/bittensor/intents/_money.py:89-103
 /// Normalize a gamma amount (a number's text or a decimal string) to an exact
 /// decimal string; `"all"` only when `allow_all`.
 pub fn gamma_amount(value: &str, allow_all: bool) -> Result<String, GammaAmountError> {
-    if value.trim().eq_ignore_ascii_case(ALL) {
-        if !allow_all {
-            return Err(GammaAmountError(
-                "gamma amount does not accept 'all'.".into(),
-            ));
-        }
+    if allow_all && value.trim().eq_ignore_ascii_case(ALL) {
         return Ok(ALL.into());
+    }
+    chain_units(value).map(|units| gamma_from_units(u128::from(units)))
+}
+
+fn chain_units(value: &str) -> Result<u64, GammaAmountError> {
+    if value.trim().eq_ignore_ascii_case(ALL) {
+        return Err(GammaAmountError(
+            "gamma amount does not accept 'all'.".into(),
+        ));
     }
     let shown = crate::pyfmt::string_repr(value);
     let finite = || {
@@ -80,10 +71,16 @@ pub fn gamma_amount(value: &str, allow_all: bool) -> Result<String, GammaAmountE
         ))
     };
     if special {
-        // Decimal accepts these; they are not finite units.
         return Err(range());
     }
+    if value.contains('_') {
+        return Err(finite());
+    }
     let exact = parse_decimal(value).ok_or_else(finite)?;
+    // Match the shared decimal policy's exponent bound before allocating powers.
+    if exact.exponent.unsigned_abs() > 1000 {
+        return Err(GammaAmountError("decimal exponent out of range".into()));
+    }
     if exact.coefficient.sign() == Sign::Minus {
         return Err(range());
     }
@@ -98,24 +95,19 @@ pub fn gamma_amount(value: &str, allow_all: bool) -> Result<String, GammaAmountE
         }
         exact.coefficient / divisor
     };
-    Ok(plain(&units, 9))
+    units
+        .to_u64()
+        .ok_or_else(|| GammaAmountError("gamma amount exceeds u64".into()))
 }
 
-/// A gamma amount for a JSON number or string argument, as Python's
-/// `Decimal(str(value))`.
+/// A gamma amount for an exact JSON number or decimal string.
 pub fn gamma_amount_json(
     value: &serde_json::Value,
     allow_all: bool,
 ) -> Result<String, GammaAmountError> {
     match value {
         serde_json::Value::String(text) => gamma_amount(text, allow_all),
-        serde_json::Value::Number(number) => {
-            let text = number
-                .as_f64()
-                .filter(|_| number.is_f64())
-                .map_or_else(|| number.to_string(), crate::pyfmt::float_repr);
-            gamma_amount(&text, allow_all)
-        }
+        serde_json::Value::Number(number) => gamma_amount(&number.to_string(), allow_all),
         other => Err(GammaAmountError(format!(
             "gamma amount must be a finite number, got {}.",
             match other {
@@ -128,28 +120,23 @@ pub fn gamma_amount_json(
     }
 }
 
-// py: sdk/python/bittensor/intents/_money.py:113-115
+// py: sdk/python/bittensor/intents/_money.py:106-108
 /// A normalized gamma amount from [`gamma_amount`] in the chain's units.
 pub fn gamma_units(amount: &str) -> Result<u128, GammaAmountError> {
-    let normalized = gamma_amount(amount, false)?;
-    let exact = parse_decimal(&normalized)
-        .ok_or_else(|| GammaAmountError("gamma amount is not normalized".into()))?;
-    let shifted = u64::try_from(exact.exponent + 9)
-        .map_err(|_| GammaAmountError("gamma amount is not normalized".into()))?;
-    let units = exact.coefficient
-        * ten_pow(shifted).ok_or_else(|| GammaAmountError("gamma amount overflows".into()))?;
-    units.to_u128().ok_or_else(|| {
-        GammaAmountError(format!(
-            "gamma amount {normalized} exceeds the chain's u128 units"
-        ))
-    })
+    chain_units(amount).map(u128::from)
 }
 
-// py: sdk/python/bittensor/intents/_money.py:118-120
+// py: sdk/python/bittensor/intents/_money.py:111-113
 /// The chain's gamma units as an exact decimal string, the inverse of
-/// [`gamma_units`].
+/// [`gamma_units`]. Derived totals can also be formatted as `u128`.
 pub fn gamma_from_units(units: u128) -> String {
-    plain(&BigInt::from(units), 9)
+    let whole = units / GAMMA_UNITS;
+    let fraction = units % GAMMA_UNITS;
+    if fraction == 0 {
+        return whole.to_string();
+    }
+    let fraction = format!("{fraction:09}");
+    format!("{whole}.{}", fraction.trim_end_matches('0'))
 }
 
 #[cfg(test)]
@@ -167,7 +154,6 @@ mod tests {
             ("1.5E-3", "0.0015"),
             ("0", "0"),
             ("0.0", "0"),
-            ("1_000", "1000"),
             ("ALL", "all"),
         ] {
             assert_eq!(gamma_amount(input, true).unwrap(), expected, "{input}");
@@ -181,7 +167,7 @@ mod tests {
                 "{input}"
             );
         }
-        for input in ["", "abc", "1..2", "_1", "1e"] {
+        for input in ["", "abc", "1..2", "1_000", "_1", "1e"] {
             assert!(
                 gamma_amount(input, false)
                     .unwrap_err()
@@ -204,6 +190,14 @@ mod tests {
         assert_eq!(gamma_from_units(2_000_000_000), "2");
         assert_eq!(gamma_from_units(123), "0.000000123");
         assert_eq!(gamma_from_units(0), "0");
+        let maximum = "18446744073.709551615";
+        assert_eq!(gamma_amount(maximum, false).unwrap(), maximum);
+        assert_eq!(gamma_units(maximum).unwrap(), u128::from(u64::MAX));
+        assert_eq!(gamma_from_units(u128::from(u64::MAX)), maximum);
+        assert!(gamma_amount("18446744073.709551616", false).is_err());
+        assert!(gamma_units("18446744073.709551616").is_err());
+        assert!(gamma_amount("1e1001", false).is_err());
+        assert!(gamma_amount("0e-1001", false).is_err());
         assert_eq!(
             gamma_amount_json(&serde_json::json!(0.1), false).unwrap(),
             "0.1"

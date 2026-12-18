@@ -75,7 +75,7 @@ fn daily_cap(amount: Option<&Amount>) -> Result<Option<u64>, IntentError> {
 }
 
 pub(crate) fn canonicalize_amounts(args: &mut Value) -> Result<(), IntentError> {
-    use rtao_primitives::gamma::{gamma_amount, gamma_amount_json};
+    use rtao_primitives::gamma::gamma_amount_json;
 
     for field in ["amount_gamma", "daily_spend_cap_gamma"] {
         let Some(value) = args.get_mut(field) else {
@@ -83,7 +83,6 @@ pub(crate) fn canonicalize_amounts(args: &mut Value) -> Result<(), IntentError> 
         };
         let normalized = match &*value {
             Value::Null if field == "daily_spend_cap_gamma" => continue,
-            Value::Number(number) => gamma_amount(&number.to_string(), true),
             other => gamma_amount_json(other, true),
         }
         .map_err(|error| validation(error.to_string()))?;

@@ -151,7 +151,7 @@ fn envelope_parse_accepts_python_bytes_hex_and_round_zero() -> Result {
         assert!(Timelocked::parse(input).is_err(), "{input}");
     }
     let zero = trailer(0);
-    assert_eq!(zero.reveal_at()?.unix_timestamp(), GENESIS_TIME as i64 - 3);
+    assert!(zero.reveal_at().is_err());
     assert!(zero.revealed_at(at_genesis(Duration::ZERO))?);
     Ok(())
 }

@@ -1297,6 +1297,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-330 | Support signed on-chain text remarks | Compose the exact UTF-8 text as `System.remark_with_event` under the catalog's coldkey role. Use the existing transaction pipeline for signing and proxy authorization. The generated CLI exposes the same intent as the SDK. | Finney 508 parity |
 | D-331 | Port Finney lending administration and parameter readback | Compose the nine root-only calls through the existing sudo executor. Read omitted fields at the pinned block, enforce the resulting group bounds, and preview changes and short-rate increases before signing. Expose the pinned lending parameters for verification. | Finney 508 parity |
 | D-332 | Port direct gamma balance transactions and spending guards | Compose deposits, withdrawals and transfers from exact units. Check balances and deposit ownership at the pinned block. Keep spend caps on transactions that hand gamma use to a hotkey or a recipient, or consume it at a service. A move refuses a destination with a looser cap. | Finney 508 parity |
+| D-333 | Apply v508 gamma input and Quicknet time rules | Accept exact gamma inputs through the chain's inclusive `u64` limit. Choose the first Quicknet round at or after the requested timestamp and require a positive round to produce a reveal date. | Finney 508 parity |
 
 ## 9. Testing strategy
 

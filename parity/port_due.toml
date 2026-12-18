@@ -565,14 +565,6 @@ tag = "v498"
 symbols = ["bittensor.intents.AnnounceColdkeySwap", "bittensor.intents.AssociateEvmKey", "bittensor.intents.AssociateHotkey", "bittensor.intents.ClearColdkeySwapAnnouncement", "bittensor.intents.CloseBuyLong", "bittensor.intents.CloseGammaDeposit", "bittensor.intents.CloseLong", "bittensor.intents.CloseShort", "bittensor.intents.DepositGamma", "bittensor.intents.DisassociateHotkey", "bittensor.intents.DisputeColdkeySwap", "bittensor.intents.MintGamma", "bittensor.intents.MintGammaWithStake", "bittensor.intents.MoveGamma", "bittensor.intents.OpenBuyLong", "bittensor.intents.OpenLong", "bittensor.intents.OpenShort", "bittensor.intents.Remark", "bittensor.intents.SetBuyLongingEnabled", "bittensor.intents.SetGammaDepositDailySpendCap", "bittensor.intents.SetLendingParams", "bittensor.intents.SetLongParams", "bittensor.intents.SetLongingEnabled", "bittensor.intents.SetShortFunding", "bittensor.intents.SetShortParams", "bittensor.intents.SetShortingEnabled", "bittensor.intents.SpendGamma", "bittensor.intents.SwapColdkey", "bittensor.intents.SwapColdkeyAnnounced", "bittensor.intents.TransferGamma", "bittensor.intents.WithdrawGamma", "bittensor.intents.__all__"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/_money.py"
-kind = "ported"
-from = "f45a39a4852703d52d91776ffbc216ed5b9a5dbd"
-to = "d5c301a68738e5386afc2131b3961129465f4288"
-tag = "v508"
-symbols = ["bittensor.intents._money.GAMMA_UNITS", "bittensor.intents._money.evaluate_policy", "bittensor.intents._money.gamma_amount", "bittensor.intents._money.gamma_from_units", "bittensor.intents._money.gamma_units"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/base.py"
 kind = "ported"
 from = "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed"
@@ -827,14 +819,6 @@ from = "cf6b9ea077d0d5bca3823240868bd333a0481eba"
 to = "202ccfc196905f77e07dce7a3d8e5ed8bf8d9a85"
 tag = "v508"
 symbols = ["bittensor.sync.SyncClient", "bittensor.sync.SyncClient.__init__", "bittensor.sync.SyncClient.estimate_shielded_carrier_fee", "bittensor.sync.SyncClient.lending", "bittensor.sync.SyncClient.preflight", "bittensor.sync.SyncClient.query"]
-
-[[file]]
-py = "sdk/python/bittensor/timelock.py"
-kind = "ported"
-from = "9de2a53dcf837286f30a11da737d900453f744cf"
-to = "186cf441e43b0ed37d0df0d47e2692b82e98cf37"
-tag = "v508"
-symbols = ["bittensor.timelock.QUICKNET_GENESIS", "bittensor.timelock.QUICKNET_PERIOD", "bittensor.timelock._POLICY_CONSTANTS", "bittensor.timelock.current_round", "bittensor.timelock.evaluate_policy", "bittensor.timelock.reveal_time", "bittensor.timelock.round_at"]
 
 [[file]]
 py = "sdk/python/bittensor/vault/server.py"

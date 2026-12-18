@@ -14,6 +14,9 @@
   settings through the SDK and CLI (D-331).
 - Deposit, withdraw and transfer gamma with exact amounts and pinned ownership
   checks. Gamma spending and outward moves honor spend caps (D-332).
+- Reject gamma inputs outside the chain's `u64` range before planning.
+  Quicknet reveal times select the first pulse at or after the requested
+  moment, including submillisecond offsets (D-333).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and

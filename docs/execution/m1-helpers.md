@@ -19,10 +19,10 @@ target width. `proportion_to_raw_with_label` supplies field-specific errors.
 This does not extend Q25's native-balance divergence to proportion helpers.
 
 Drand arithmetic uses the core's `GENESIS_TIME` and `DRAND_PERIOD` constants.
-`current_round` accepts an injected Unix clock; `round_at` retains Python's
-truncated-millisecond ceiling, including submillisecond behavior at a pulse.
-`reveal_time` returns UTC and preserves round zero's pre-genesis meaning.
-Native round overflow and Python datetime year bounds are checked.
+`current_round` accepts an injected Unix clock. `round_at` selects the first
+beacon pulse at or after the requested time, including submillisecond offsets.
+`reveal_time` returns UTC for positive rounds within Python's datetime
+year bounds. Round arithmetic checks the native range.
 
 Duration parsing covers numeric strings, Unicode decimal digits, repeated
 units, arbitrary unit order, and signed/nonfinite numeric seconds. Formatting

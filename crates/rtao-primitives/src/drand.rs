@@ -15,7 +15,7 @@ use std::{
 };
 
 use num_bigint::BigUint;
-use num_traits::{FromPrimitive, ToPrimitive};
+use num_traits::FromPrimitive;
 use rtao_core::timelock::constants::{DRAND_PERIOD, GENESIS_TIME};
 use time::{Date, Duration as SignedDuration, Month, OffsetDateTime, PrimitiveDateTime, Weekday};
 
@@ -485,7 +485,14 @@ fn round_range() -> TimelockError {
     TimelockError("beacon round is outside the native u64 range".into())
 }
 
-// py: sdk/python/bittensor/timelock.py:156-159 (current_round)
+fn checked_round(round: f64) -> Result<u64, TimelockError> {
+    if round >= u64::MAX as f64 {
+        return Err(round_range());
+    }
+    Ok(round as u64)
+}
+
+// py: sdk/python/bittensor/timelock.py:157-163 (current_round)
 /// Latest published round at an injected Unix time, or the current clock.
 ///
 /// Times before genesis clamp to round one. Non-finite timestamps and rounds
@@ -493,57 +500,29 @@ fn round_range() -> TimelockError {
 #[doc(alias = "bittensor.timelock.current_round")]
 pub fn current_round(at: Option<f64>) -> Result<u64, TimelockError> {
     let now = at.unwrap_or_else(|| system_timestamp(SystemTime::now()));
+    finite_integer(now)?;
     let elapsed = now - GENESIS_TIME as f64;
-    // Match CPython's float floor division, including quotient correction.
-    let remainder = elapsed % DRAND_PERIOD as f64;
-    let mut quotient = (elapsed - remainder) / DRAND_PERIOD as f64;
-    if remainder != 0.0 && remainder.is_sign_negative() {
-        quotient -= 1.0;
-    }
-    finite_integer(quotient)?;
-    let floor = quotient.floor();
-    let floor = if quotient - floor > 0.5 {
-        floor + 1.0
-    } else {
-        floor
-    };
-    if floor < 0.0 {
-        return Ok(1);
-    }
-    BigUint::from_f64(floor)
-        .and_then(|round| (round + 1u8).to_u64())
-        .ok_or_else(round_range)
+    checked_round(((elapsed / DRAND_PERIOD as f64).floor() + 1.0).max(1.0))
 }
 
-// py: sdk/python/bittensor/timelock.py:162-174 (round_at)
-/// First reveal round for a moment, using Python's truncated milliseconds.
-///
-/// This retains the Python helper's submillisecond behavior: a timestamp less
-/// than one millisecond after a beacon pulse still selects that pulse.
+// py: sdk/python/bittensor/timelock.py:166-170 (round_at)
+/// First beacon round published at or after the requested moment.
 #[doc(alias = "bittensor.timelock.round_at")]
 pub fn round_at<'a>(when: impl Into<MomentInput<'a>>) -> Result<u64, TimelockError> {
-    let elapsed = parse_when(when)? - GENESIS_TIME as f64;
-    if elapsed <= 0.0 {
-        return Ok(1);
-    }
-    let milliseconds = elapsed * 1000.0;
-    finite_integer(milliseconds)?;
-    let milliseconds = BigUint::from_f64(milliseconds.trunc()).ok_or_else(round_range)?;
-    let period = DRAND_PERIOD * 1000;
-    ((milliseconds + period - 1u8) / period + 1u8)
-        .to_u64()
-        .ok_or_else(round_range)
+    let timestamp = parse_when(when)?;
+    finite_integer(timestamp)?;
+    let elapsed = timestamp - GENESIS_TIME as f64;
+    checked_round((elapsed / DRAND_PERIOD as f64).ceil().max(0.0) + 1.0)
 }
 
-// py: sdk/python/bittensor/timelock.py:177-180 (reveal_time)
-/// UTC publication time of a native chain round.
-///
-/// Round zero retains Python's meaning, one beacon period before genesis.
-/// Results must fit Python's datetime year range, `1..=9999`.
+// py: sdk/python/bittensor/timelock.py:173-175 (reveal_time)
+/// UTC publication time of a positive round, within datetime years `1..=9999`.
 #[doc(alias = "bittensor.timelock.reveal_time")]
 pub fn reveal_time(reveal_round: u64) -> Result<OffsetDateTime, TimelockError> {
-    let timestamp =
-        i128::from(GENESIS_TIME) + (i128::from(reveal_round) - 1) * i128::from(DRAND_PERIOD);
+    let periods = reveal_round
+        .checked_sub(1)
+        .ok_or_else(|| TimelockError("round must be positive".into()))?;
+    let timestamp = u128::from(GENESIS_TIME) + u128::from(periods) * u128::from(DRAND_PERIOD);
     let seconds = i64::try_from(timestamp)
         .map_err(|_| TimelockError("timestamp out of range for platform time_t".into()))?;
     let moment = OffsetDateTime::from_unix_timestamp(seconds)
@@ -645,15 +624,13 @@ mod tests {
         assert_eq!(current_round(Some(genesis + 3.001))?, 2);
         assert_eq!(round_at(genesis - 100.0)?, 1);
         assert_eq!(round_at(genesis)?, 1);
-        assert_eq!(round_at(genesis + 0.0005)?, 1);
+        assert_eq!(round_at(1_692_803_367.0001)?, 2);
+        assert_eq!(round_at(genesis + 0.0005)?, 2);
         assert_eq!(round_at(genesis + 0.002)?, 2);
         assert_eq!(round_at(genesis + 3.0)?, 2);
-        assert_eq!(round_at(genesis + 3.0005)?, 2);
+        assert_eq!(round_at(genesis + 3.0005)?, 3);
         assert_eq!(round_at(genesis + 3.002)?, 3);
-        assert_eq!(
-            reveal_time(0)?.unix_timestamp(),
-            GENESIS_TIME as i64 - DRAND_PERIOD as i64
-        );
+        assert!(reveal_time(0).is_err());
         assert_eq!(reveal_time(1)?.unix_timestamp(), GENESIS_TIME as i64);
         assert_eq!(
             reveal_time(10)?.unix_timestamp(),
