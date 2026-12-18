@@ -171,6 +171,52 @@ async fn calls_carry_chain_units() -> Result<()> {
         )
         .is_err()
     );
+    let AnyIntent::DepositGamma(intent) = any(
+        "deposit_gamma",
+        json!({"netuid": NET, "hotkey_ss58": HOT, "amount_gamma": "all", "daily_spend_cap_gamma": 0}),
+    )?
+    else {
+        unreachable!()
+    };
+    assert_eq!(
+        build(&intent, &snapshot).await?,
+        compose(calls::deposit_gamma(
+            HOT,
+            NET,
+            units(u128::from(u64::MAX)),
+            Some(units(0))
+        ))
+    );
+    let AnyIntent::WithdrawGamma(intent) = any(
+        "withdraw_gamma",
+        json!({"netuid": NET, "hotkey_ss58": HOT, "amount_gamma": "1.000000001"}),
+    )?
+    else {
+        unreachable!()
+    };
+    assert_eq!(
+        build(&intent, &snapshot).await?,
+        compose(calls::withdraw_gamma(HOT, NET, units(1_000_000_001)))
+    );
+    let AnyIntent::TransferGamma(intent) = any(
+        "transfer_gamma",
+        json!({"netuid": NET, "dest_coldkey_ss58": OTHER_HOT,
+               "origin_hotkey_ss58": HOT, "destination_hotkey_ss58": OTHER_HOT,
+               "amount_gamma": "0.100000001"}),
+    )?
+    else {
+        unreachable!()
+    };
+    assert_eq!(
+        build(&intent, &snapshot).await?,
+        compose(calls::transfer_gamma(
+            OTHER_HOT,
+            Some(HOT),
+            Some(OTHER_HOT),
+            NET,
+            units(100_000_001)
+        ))
+    );
     let AnyIntent::SpendGamma(intent) = any(
         "spend_gamma",
         json!({"netuid":1,"service_hotkey_ss58":other,"amount_gamma":"0.5"}),
@@ -366,6 +412,18 @@ fn spends_are_bounded_only_for_tao_mints() -> Result<()> {
             "move_gamma",
             json!({"netuid": 1, "origin_hotkey_ss58": other, "destination_hotkey_ss58": hot, "amount_gamma": 1}),
         ),
+        (
+            "spend_gamma",
+            json!({"netuid": 1, "service_hotkey_ss58": other, "amount_gamma": 1}),
+        ),
+        (
+            "deposit_gamma",
+            json!({"netuid": 1, "hotkey_ss58": hot, "amount_gamma": "all"}),
+        ),
+        (
+            "transfer_gamma",
+            json!({"netuid": 1, "dest_coldkey_ss58": other, "amount_gamma": "0.1"}),
+        ),
     ] {
         assert_eq!(
             any(op, args)?.as_dyn().spend_dyn(),
@@ -373,6 +431,24 @@ fn spends_are_bounded_only_for_tao_mints() -> Result<()> {
             "{op}"
         );
     }
+    let scientific = any(
+        "deposit_gamma",
+        json!({
+            "netuid": NET, "hotkey_ss58": HOT, "amount_gamma": " 1e-1 ",
+            "daily_spend_cap_gamma": "0.1000000010",
+        }),
+    )?;
+    assert_eq!(scientific.to_json()["amount_gamma"], "0.1");
+    assert_eq!(scientific.to_json()["daily_spend_cap_gamma"], "0.100000001");
+    assert_eq!(
+        any(
+            "withdraw_gamma",
+            json!({"netuid": 1, "hotkey_ss58": hot, "amount_gamma": "all"})
+        )?
+        .as_dyn()
+        .spend_dyn(),
+        Spend::None,
+    );
     Ok(())
 }
 
@@ -803,6 +879,184 @@ async fn moving_the_whole_deposit_reports_closure_and_the_destination_cap() -> R
         warnings.push("the moved gamma falls under the destination deposit's daily spend cap, 1 gamma, instead of none");
         assert_eq!(plan.warnings, warnings);
     }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_gamma.py::TestDepositPreviews::test_deposit_takes_up_to_the_balance
+// pyt: unit/test_gamma.py::TestDepositPreviews::test_withdraw_takes_up_to_an_own_deposit
+#[tokio::test]
+async fn deposit_and_withdrawal_clip_to_the_balance_and_refuse_dust() -> Result<()> {
+    let mut state = state()?;
+    state.seed_python(
+        "SubtensorModule",
+        "GammaBalances",
+        &[json!(NET), json!(COLD)],
+        json!(RAO),
+    )?;
+    seed_deposit(&mut state, deposit(COLD, RAO, Some(RAO)))?;
+    let (client, _) = client(state).await?;
+    let executor = rtao_tx::Executor::new(client.clone());
+    for (op, amount, cap, blocked) in [
+        ("deposit_gamma", json!("all"), None, false),
+        ("deposit_gamma", json!("2"), None, false),
+        ("deposit_gamma", json!("0.95"), None, true),
+        ("deposit_gamma", json!("0.5"), Some(2), true),
+        ("withdraw_gamma", json!("all"), None, false),
+        ("withdraw_gamma", json!("2"), None, false),
+        ("withdraw_gamma", json!("0.95"), None, true),
+        ("withdraw_gamma", json!("0.9"), None, false),
+    ] {
+        let mut args = json!({"netuid": NET, "hotkey_ss58": HOT, "amount_gamma": amount});
+        if let Some(cap) = cap {
+            args["daily_spend_cap_gamma"] = json!(cap);
+        }
+        let intent = any(op, args)?;
+        assert!(matches!(
+            (op, &intent),
+            ("deposit_gamma", AnyIntent::DepositGamma(_))
+                | ("withdraw_gamma", AnyIntent::WithdrawGamma(_))
+        ));
+        let preview = executor
+            .preflight_dyn(intent.as_dyn(), &PublicKeys, &Default::default())
+            .await?;
+        assert_eq!(
+            !preview.blocks.is_empty(),
+            blocked,
+            "{op} {amount}: {:?}",
+            preview.blocks
+        );
+        if op == "withdraw_gamma" {
+            let closes = amount == "all" || amount == "2";
+            assert_eq!(preview.warnings.iter().any(|line| line.contains("closes it and drops its daily spend cap of 1 gamma")), closes);
+        }
+    }
+    for op in ["deposit_gamma", "withdraw_gamma"] {
+        assert!(
+            any(
+                op,
+                json!({"netuid": NET, "hotkey_ss58": HOT, "amount_gamma": 0})
+            )
+            .is_err()
+        );
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_gamma.py::TestDepositPreviews::test_transfer_sends_from_own_and_to_the_receivers
+#[tokio::test]
+async fn transfer_checks_both_owners_and_spends_exactly_the_requested_amount() -> Result<()> {
+    let recipient = AccountId([22; 32]);
+    let fresh = AccountId([23; 32]);
+    let mut state = state()?;
+    state.seed_python(
+        "SubtensorModule",
+        "GammaBalances",
+        &[json!(NET), json!(COLD)],
+        json!(RAO),
+    )?;
+    seed_deposit(&mut state, deposit(COLD, RAO, Some(RAO)))?;
+    state.seed_python(
+        "SubtensorModule",
+        "GammaDeposits",
+        &[json!(NET), json!(OTHER_HOT)],
+        deposit(recipient, RAO, None),
+    )?;
+    let (client, _) = client(state).await?;
+    let executor = rtao_tx::Executor::new(client.clone());
+    for (origin, destination, coldkey, amount, blocked, closes) in [
+        (None, None, recipient.to_string(), "0.9", false, false),
+        (None, None, recipient.to_string(), "0.95", true, false),
+        (None, None, recipient.to_string(), "2", true, false),
+        (
+            None,
+            Some(fresh),
+            recipient.to_string(),
+            "0.5",
+            false,
+            false,
+        ),
+        (
+            Some(HOT),
+            Some(OTHER_HOT),
+            recipient.to_string(),
+            "1",
+            false,
+            true,
+        ),
+        (
+            Some(OTHER_HOT),
+            None,
+            recipient.to_string(),
+            "0.5",
+            true,
+            false,
+        ),
+        (None, Some(HOT), recipient.to_string(), "0.5", true, false),
+        (None, None, COLD.to_ss58(2), "0.5", true, false),
+    ] {
+        let intent = any(
+            "transfer_gamma",
+            json!({
+                "netuid": NET, "origin_hotkey_ss58": origin, "destination_hotkey_ss58": destination,
+                "dest_coldkey_ss58": coldkey, "amount_gamma": amount,
+            }),
+        )?;
+        assert!(matches!(&intent, AnyIntent::TransferGamma(_)));
+        let preview = executor
+            .preflight_dyn(intent.as_dyn(), &PublicKeys, &Default::default())
+            .await?;
+        assert_eq!(!preview.blocks.is_empty(), blocked, "{:?}", preview.blocks);
+        assert_eq!(
+            preview
+                .warnings
+                .iter()
+                .any(|line| line.contains("closes it and drops its daily spend cap of 1 gamma")),
+            closes
+        );
+    }
+    for amount in ["0.099999999", "all"] {
+        assert!(
+            any(
+                "transfer_gamma",
+                json!({
+                   "netuid": NET, "dest_coldkey_ss58": recipient, "amount_gamma": amount,
+                })
+            )
+            .is_err()
+        );
+    }
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn movement_to_a_looser_deposit_cap_refuses_before_signing() -> Result<()> {
+    let mut state = state()?;
+    seed_deposit(&mut state, deposit(COLD, RAO, Some(RAO)))?;
+    state.seed_python(
+        "SubtensorModule",
+        "GammaDeposits",
+        &[json!(NET), json!(OTHER_HOT)],
+        deposit(COLD, RAO, None),
+    )?;
+    let (client, _) = client(state).await?;
+    let intent = any(
+        "move_gamma",
+        json!({
+            "netuid": NET, "origin_hotkey_ss58": HOT, "destination_hotkey_ss58": OTHER_HOT, "amount_gamma": "all",
+        }),
+    )?;
+    let preview = rtao_tx::Executor::new(client.clone())
+        .preflight_dyn(intent.as_dyn(), &PublicKeys, &Default::default())
+        .await?;
+    assert!(
+        preview
+            .blocks
+            .iter()
+            .any(|line| line.contains("looser than the origin"))
+    );
     client.close().await;
     Ok(())
 }

@@ -46,21 +46,6 @@ impl rtao_tx::Intent for super::interfaces::CloseShort {
         self
     }
 }
-#[cfg(feature = "gamma")]
-impl rtao_tx::Intent for super::interfaces::DepositGamma {
-    fn summary(&self) -> String {
-        <Self as rtao_tx::IntentInterface>::SPEC.summary.to_owned()
-    }
-    async fn build<V: rtao_client::View + ?Sized>(
-        &self,
-        _cx: &rtao_tx::BuildCx<'_, V>,
-    ) -> Result<rtao_tx::Built, rtao_tx::IntentError> {
-        Err(rtao_tx::IntentError::NotYetPorted("deposit_gamma"))
-    }
-    fn semantic_intent(&self) -> &dyn rtao_tx::DynIntent {
-        self
-    }
-}
 #[cfg(feature = "lending")]
 impl rtao_tx::Intent for super::interfaces::OpenBuyLong {
     fn summary(&self) -> String {
@@ -118,36 +103,6 @@ impl rtao_tx::Intent for super::interfaces::OpenShortWithRootStake {
         Err(rtao_tx::IntentError::NotYetPorted(
             "open_short_with_root_stake",
         ))
-    }
-    fn semantic_intent(&self) -> &dyn rtao_tx::DynIntent {
-        self
-    }
-}
-#[cfg(feature = "gamma")]
-impl rtao_tx::Intent for super::interfaces::TransferGamma {
-    fn summary(&self) -> String {
-        <Self as rtao_tx::IntentInterface>::SPEC.summary.to_owned()
-    }
-    async fn build<V: rtao_client::View + ?Sized>(
-        &self,
-        _cx: &rtao_tx::BuildCx<'_, V>,
-    ) -> Result<rtao_tx::Built, rtao_tx::IntentError> {
-        Err(rtao_tx::IntentError::NotYetPorted("transfer_gamma"))
-    }
-    fn semantic_intent(&self) -> &dyn rtao_tx::DynIntent {
-        self
-    }
-}
-#[cfg(feature = "gamma")]
-impl rtao_tx::Intent for super::interfaces::WithdrawGamma {
-    fn summary(&self) -> String {
-        <Self as rtao_tx::IntentInterface>::SPEC.summary.to_owned()
-    }
-    async fn build<V: rtao_client::View + ?Sized>(
-        &self,
-        _cx: &rtao_tx::BuildCx<'_, V>,
-    ) -> Result<rtao_tx::Built, rtao_tx::IntentError> {
-        Err(rtao_tx::IntentError::NotYetPorted("withdraw_gamma"))
     }
     fn semantic_intent(&self) -> &dyn rtao_tx::DynIntent {
         self

@@ -796,6 +796,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::DepositGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::DepositGamma(intent))
@@ -943,6 +944,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::MintGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::MintGamma(intent))
@@ -954,6 +956,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::MintGammaWithStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::MintGammaWithStake(intent))
@@ -965,6 +968,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::MoveGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::MoveGamma(intent))
@@ -1384,6 +1388,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::SetGammaDepositDailySpendCap =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1674,6 +1679,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::SpendGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SpendGamma(intent))
@@ -1818,6 +1824,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::TransferGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::TransferGamma(intent))
@@ -1940,6 +1947,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::WithdrawGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::WithdrawGamma(intent))

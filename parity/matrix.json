@@ -13376,7 +13376,7 @@
           "crates/rtao-intents/src/gamma.rs",
           "crates/rtao-intents/tests/gamma.rs"
         ],
-        "synced_blob": "50cc2991df4260a8749905bca1efbf751ef35569"
+        "synced_blob": "5542612bc1e8e71a3b67a0888aa505dff06db89e"
       },
       {
         "kind": "ported",
@@ -16122,7 +16122,7 @@
         "name": "deposit_gamma",
         "oracle": "missing",
         "python_class": "DepositGamma",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "disassociate_hotkey",
@@ -16662,7 +16662,7 @@
         "name": "transfer_gamma",
         "oracle": "missing",
         "python_class": "TransferGamma",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "transfer_stake",
@@ -16728,7 +16728,7 @@
         "name": "withdraw_gamma",
         "oracle": "missing",
         "python_class": "WithdrawGamma",
-        "rtao": "pending"
+        "rtao": "implemented"
       }
     ],
     "reads": [

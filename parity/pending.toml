@@ -1,5 +1,5 @@
 # Operations awaiting behavior ports. The set only shrinks, except that a
 # parity pin bump adds operations new to the upstream catalog (D-128).
-intents = ["close_buy_long", "close_long", "close_short", "deposit_gamma", "open_buy_long", "open_long", "open_short", "open_short_with_root_stake", "transfer_gamma", "withdraw_gamma"]
+intents = ["close_buy_long", "close_long", "close_short", "open_buy_long", "open_long", "open_short", "open_short_with_root_stake"]
 
 reads = ["buy_long_position", "buy_long_positions", "lending_market", "long_position", "long_positions", "quote_close_buy_long", "quote_close_long", "quote_close_short", "quote_open_buy_long", "quote_open_long", "quote_open_short", "short_position", "short_positions"]

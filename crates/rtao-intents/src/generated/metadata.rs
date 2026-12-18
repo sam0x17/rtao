@@ -121,9 +121,9 @@ InterfaceMetadata{name:"decrease_take",feature:"children",compiled:true,implemen
 #[cfg(not(feature="children"))]
 InterfaceMetadata{name:"decrease_take",feature:"children",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "gamma")]
-InterfaceMetadata{name:"deposit_gamma",feature:"gamma",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::DepositGamma>()),role:Some(std::any::type_name::<<super::interfaces::DepositGamma as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::DepositGamma as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"deposit_gamma",feature:"gamma",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::DepositGamma>()),role:Some(std::any::type_name::<<super::interfaces::DepositGamma as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::DepositGamma as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="gamma"))]
-InterfaceMetadata{name:"deposit_gamma",feature:"gamma",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"deposit_gamma",feature:"gamma",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "association")]
 InterfaceMetadata{name:"disassociate_hotkey",feature:"association",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::DisassociateHotkey>()),role:Some(std::any::type_name::<<super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="association"))]
@@ -481,9 +481,9 @@ InterfaceMetadata{name:"transfer_all",feature:"transfer",compiled:true,implement
 #[cfg(not(feature="transfer"))]
 InterfaceMetadata{name:"transfer_all",feature:"transfer",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "gamma")]
-InterfaceMetadata{name:"transfer_gamma",feature:"gamma",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::TransferGamma>()),role:Some(std::any::type_name::<<super::interfaces::TransferGamma as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::TransferGamma as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"transfer_gamma",feature:"gamma",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::TransferGamma>()),role:Some(std::any::type_name::<<super::interfaces::TransferGamma as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::TransferGamma as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="gamma"))]
-InterfaceMetadata{name:"transfer_gamma",feature:"gamma",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"transfer_gamma",feature:"gamma",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "staking")]
 InterfaceMetadata{name:"transfer_stake",feature:"staking",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::TransferStake>()),role:Some(std::any::type_name::<<super::interfaces::TransferStake as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::TransferStake as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="staking"))]
@@ -525,8 +525,8 @@ InterfaceMetadata{name:"withdraw_crowdloan",feature:"crowdloan",compiled:true,im
 #[cfg(not(feature="crowdloan"))]
 InterfaceMetadata{name:"withdraw_crowdloan",feature:"crowdloan",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "gamma")]
-InterfaceMetadata{name:"withdraw_gamma",feature:"gamma",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::WithdrawGamma>()),role:Some(std::any::type_name::<<super::interfaces::WithdrawGamma as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::WithdrawGamma as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"withdraw_gamma",feature:"gamma",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::WithdrawGamma>()),role:Some(std::any::type_name::<<super::interfaces::WithdrawGamma as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::WithdrawGamma as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="gamma"))]
-InterfaceMetadata{name:"withdraw_gamma",feature:"gamma",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"withdraw_gamma",feature:"gamma",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 ]
 }

@@ -59,6 +59,10 @@ Python behaviors still need ports in `parity/port_due.toml`.
   `rtao tx`. Partial updates retain the other values at the reviewed block.
   Plans show the complete parameter change and warn about short-rate increases.
   Saved approvals must still match the complete group shown in the review.
+- D-332 adds `deposit-gamma`, `withdraw-gamma` and `transfer-gamma` under
+  `rtao tx`. Direct gamma sends and service spending are treated as
+  unbounded under TAO spend caps. A move requires an equal or tighter
+  cap on an existing destination deposit.
 
 ## Journal compatibility
 

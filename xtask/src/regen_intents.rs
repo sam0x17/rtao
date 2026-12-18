@@ -958,6 +958,15 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
             format!(
                 "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; crate::gamma::canonicalize(&mut intent)?;"
             )
+        } else if feature == "gamma"
+            && spec
+                .fields
+                .iter()
+                .any(|field| matches!(field.name, "amount_gamma" | "daily_spend_cap_gamma"))
+        {
+            format!(
+                "crate::gamma::canonicalize_amounts(&mut args)?; let intent:super::interfaces::{class}=serde_json::from_value(args)?;"
+            )
         } else if spec.name == "set_subnet_emission_weights" {
             format!(
                 "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; crate::emission_weights::canonicalize(&mut intent)?;"

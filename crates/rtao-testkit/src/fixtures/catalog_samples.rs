@@ -513,6 +513,14 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
     seed_availability(&mut state)?;
     // The hotkey owns the spend and OTHER_HOT hosts its service (seed_gamma).
     if op.contains("gamma") {
+        if op == "deposit_gamma" {
+            state.seed_python(
+                "SubtensorModule",
+                "GammaBalances",
+                &[json!(SUBNET), json!(COLD)],
+                json!(1_000_000_000u64),
+            )?;
+        }
         let held = if op == "close_gamma_deposit" {
             0
         } else {

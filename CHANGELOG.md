@@ -12,6 +12,8 @@
 - Submit a UTF-8 on-chain remark with `rtao tx remark --remark <text>` (D-330).
 - Read lending parameters at a pinned block and plan the nine root lending
   settings through the SDK and CLI (D-331).
+- Deposit, withdraw and transfer gamma with exact amounts and pinned ownership
+  checks. Gamma spending and outward moves honor spend caps (D-332).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and
