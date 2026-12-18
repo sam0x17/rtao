@@ -901,22 +901,6 @@ tag = "v508"
 symbols = ["bittensor.reads.accounts", "bittensor.reads.chain", "bittensor.reads.collateral", "bittensor.reads.delegation", "bittensor.reads.epochs", "bittensor.reads.gamma", "bittensor.reads.hyperparameters", "bittensor.reads.identity", "bittensor.reads.leasing", "bittensor.reads.lending", "bittensor.reads.locks", "bittensor.reads.neurons", "bittensor.reads.prices", "bittensor.reads.root", "bittensor.reads.staking", "bittensor.reads.subnets", "bittensor.reads.weights"]
 
 [[file]]
-py = "sdk/python/bittensor/reads/accounts.py"
-kind = "ported"
-from = "665adc2de520915afb8c48b6236116313c31b944"
-to = "945ede54e39473e5838672c3cf5e02029e87ed8d"
-tag = "v508"
-symbols = ["bittensor.reads.accounts.coldkey_swap_announcement"]
-
-[[file]]
-py = "sdk/python/bittensor/reads/base.py"
-kind = "ported"
-from = "c96d40ce6a5aad4cb3697977245d8bf091dd61e9"
-to = "681b9f0c74b862e04f168d1cd9b0a1dfb166615a"
-tag = "v508"
-symbols = ["bittensor.reads.base.utf8_text"]
-
-[[file]]
 py = "sdk/python/bittensor/reads/collateral.py"
 kind = "ported"
 from = "f7a5449605500afba96822a45704397d06f90d5e"
@@ -1093,14 +1077,6 @@ tag = "v508"
 symbols = ["tests.unit.test_extension_signer.test_shield_stage_labels_payloads", "tests.unit.test_extension_signer.test_two_stage_labels_shielded_payloads"]
 
 [[file]]
-py = "sdk/python/tests/unit/test_hyperparams_units.py"
-kind = "ported"
-from = "97e11173bc2e8d274d3fa70871dccf6892b51074"
-to = "4f7a40632ced8bbf7682d5c232460d5bc3d59a24"
-tag = "v508"
-symbols = ["tests.unit.test_hyperparams_units.test_full_u64_fraction_is_exact"]
-
-[[file]]
 py = "sdk/python/tests/unit/test_intents_table.py"
 kind = "ported"
 from = "404691c5884514f8497c0d89cddadb6bd6d0299f"
@@ -1115,11 +1091,3 @@ from = "47ecc619720512a599ed8107f947f2dbee7d71f8"
 to = "e3f3f8e9a436324b6dff1389b291448890de9d46"
 tag = "v508"
 symbols = ["tests.unit.test_rpc.test_sensitive_authority_rpc_is_redacted_and_never_resubmitted"]
-
-[[file]]
-py = "sdk/python/tests/unit/test_storage_exists.py"
-kind = "ported"
-from = "209e01e78f9f8b46884e55db151999712f2e7d74"
-to = "88185d2ec296eed731352d4928e95cb8c2c96daf"
-tag = "v508"
-symbols = ["tests.unit.test_storage_exists.Client", "tests.unit.test_storage_exists.test_client_query_reads_the_exact_receipt_block"]

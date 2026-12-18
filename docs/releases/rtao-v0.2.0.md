@@ -36,11 +36,12 @@ Python behaviors still need ports in `parity/port_due.toml`.
   `time::OffsetDateTime`. Update code that used Chrono timestamp, naive
   date-time or duration types. CLI and JSON timestamps keep the existing
   Python serialization.
-
 - D-323 updates the arithmetic dependency for local EVM signing and external
   ECDSA recovery. Use `rtao_evm::EvmAccount` and its inherent signing methods
   where code previously used Alloy's local signer traits. Keystore, signing
   and association proof formats are compatible with 0.1.2.
+- D-324 scales normalized fractions using exact decimal arithmetic. A full
+  fraction now encodes to the exact on-chain maximum for `u64` fields.
 
 ## Journal compatibility
 

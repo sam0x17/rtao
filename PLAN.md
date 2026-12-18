@@ -1288,6 +1288,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-322 | Release the Finney 508 SDK as 0.2.0 | Runtime 508 changes signing metadata and generated call and storage types. The intervening Gamma service payment port replaces public spending types from 0.1.2, so ship the adopted Finney surface at the next minor version. Bump the shared crate versions and template requirements together. Preserve the journal schema and verify published core package inputs under D-121 and D-183. | SDK source and crate release |
 
 | D-323 | Update direct SDK ECDSA signing and recovery | Use k256 0.14 and a crypto-bigint floor of 0.7.6 for external ECDSA recovery and local EVM keys. Keep EIP-155 and EIP-191 encoding, recovery ID normalization and sender and chain guards. EvmAccount becomes an SDK type with inherent local signing methods. Substrate still requires the older arithmetic dependency. | Minor release |
+| D-324 | Encode normalized fractions at the exact chain scale | Convert the float's shortest decimal to an exact ratio before multiplying by the field scale and rounding half to even. This maps a fraction of one to the exact denominator across the full `u64` range, including `adjustment_alpha` and a full child proportion. Plain integer inputs remain raw. | Finney 508 parity |
 
 ## 9. Testing strategy
 

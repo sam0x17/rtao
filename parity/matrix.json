@@ -11394,7 +11394,7 @@
         "rust": [
           "rtao_evm::keys"
         ],
-        "synced_blob": "bfc0bf3a1d96e3678e61f52c6ebc8099faa80578"
+        "synced_blob": "13ca6fa73e48812194dabcf075e4cd6dd185e4e5"
       },
       {
         "kind": "extracted",
@@ -12073,7 +12073,7 @@
           "rtao_reads::reads::m6_accounts::{existential_deposit, coldkey_swap_announcement, multisig}",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "665adc2de520915afb8c48b6236116313c31b944"
+        "synced_blob": "945ede54e39473e5838672c3cf5e02029e87ed8d"
       },
       {
         "kind": "ported",
@@ -12085,7 +12085,7 @@
           "rtao_reads::generated::{ReadName, ReadSpec, ParamSpec, RenderHint, READ_SPECS, dispatch, fill_defaults, interfaces}",
           "rtao_reads::reads::subnets::utf8_text (crate-private)"
         ],
-        "synced_blob": "c96d40ce6a5aad4cb3697977245d8bf091dd61e9"
+        "synced_blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a"
       },
       {
         "kind": "ported",
@@ -12459,7 +12459,7 @@
           "rtao_wallet::{ColdkeyFile,HotkeyFile,WriteOptions,Overwrite,PublicKeyInfo,public_descriptor}",
           "crates/rtao-wallet/tests/authority_wallets.rs"
         ],
-        "synced_blob": "0cbaa72e41976d784655d5bfa9509169351eb241"
+        "synced_blob": "dd31ce49375db7c3b799a37841555f8782232cd9"
       },
       {
         "kind": "ported",
@@ -12933,7 +12933,7 @@
           "crates/rtao-catalog/tests/hyperparam_conversion.rs",
           "xtask/src/extract_hyperparams.rs"
         ],
-        "synced_blob": "97e11173bc2e8d274d3fa70871dccf6892b51074"
+        "synced_blob": "4f7a40632ced8bbf7682d5c232460d5bc3d59a24"
       },
       {
         "kind": "ported",
@@ -13190,7 +13190,7 @@
         "rust": [
           "crates/rtao-wallet/tests/wallet_compat.rs"
         ],
-        "synced_blob": "337ae8bab10ce7bc97e6a3c42ac8f0d060581381"
+        "synced_blob": "9446c05e05d5b458d43c48cf313c42928069320b"
       },
       {
         "kind": "vendored",
@@ -14364,7 +14364,7 @@
         "rust": [
           "crates/rtao-client/tests/snapshot.rs::storage_exists_tells_a_stored_default_from_a_missing_key"
         ],
-        "synced_blob": "209e01e78f9f8b46884e55db151999712f2e7d74"
+        "synced_blob": "88185d2ec296eed731352d4928e95cb8c2c96daf"
       },
       {
         "kind": "ported",
