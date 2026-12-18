@@ -103,7 +103,7 @@ genesis_endpoint = "https://entrypoint-finney.opentensor.ai:443"
 [networks.finney.metadata]
 spec = 509
 code_hash = "0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98"
-finalized_head = "0x3c6bc4ae9c2c87c5ed0baadfc3afa46f2c5d8a92c22ae18a890d9146672a0e41"
+finalized_head = "0xd8e26811d3112272e1a328bc1dceebb63326f0aa73d473e0a84597605377a57e"
 v15 = "vendor/metadata/finney/509.v15.scale"
 v15_sha256 = "5bdadfd33fabe2c8899c779caa067921efbac7b5c5c201e8d8f9c2b89a2e72ef"
 v16 = "vendor/metadata/finney/509.v16.scale"
