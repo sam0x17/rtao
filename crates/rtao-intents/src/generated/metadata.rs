@@ -253,9 +253,9 @@ InterfaceMetadata{name:"release_own_coldkey_swap_destination_reservation",featur
 #[cfg(not(feature="coldkey"))]
 InterfaceMetadata{name:"release_own_coldkey_swap_destination_reservation",feature:"coldkey",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "remark")]
-InterfaceMetadata{name:"remark",feature:"remark",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::Remark>()),role:Some(std::any::type_name::<<super::interfaces::Remark as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::Remark as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"remark",feature:"remark",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::Remark>()),role:Some(std::any::type_name::<<super::interfaces::Remark as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::Remark as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="remark"))]
-InterfaceMetadata{name:"remark",feature:"remark",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"remark",feature:"remark",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "proxy")]
 InterfaceMetadata{name:"remove_proxies",feature:"proxy",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::RemoveProxies>()),role:Some(std::any::type_name::<<super::interfaces::RemoveProxies as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::RemoveProxies as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="proxy"))]

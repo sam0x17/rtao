@@ -9,6 +9,7 @@
   that is the chain field's scale (D-324).
 - Read a coldkey's direct gamma balances and compose a coldkey-signed
   hotkey release on Finney 508 (D-325).
+- Submit a UTF-8 on-chain remark with `rtao tx remark --remark <text>` (D-330).
 
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and

@@ -125,6 +125,8 @@ pub mod registration;
 mod registration_pow;
 #[cfg(feature = "registration")]
 mod registration_swap;
+#[cfg(feature = "remark")]
+mod remark_intent;
 #[cfg(feature = "root")]
 #[cfg_attr(docsrs, doc(cfg(feature = "root")))]
 pub mod root;

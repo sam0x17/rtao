@@ -53,6 +53,8 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - D-325 adds direct gamma balance reads with exact decimal amounts, and
   supports `disassociate_hotkey` with the wallet hotkey or an explicit
   hotkey address.
+- D-330 adds the `Remark` intent and `rtao tx remark`. The call records the
+  UTF-8 text on chain and emits a `System.Remarked` event.
 
 ## Journal compatibility
 

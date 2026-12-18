@@ -5025,12 +5025,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/intents/remark.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-intents/src/remark_intent.rs"]
 kind = "ported"
-synced_blob = "pending"
+synced_blob = "59fb2a169a1fc676999e03bed4a5e582874ca015"
 synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+milestone = "M5"
+notes = "The native coldkey intent composes System.remark_with_event with UTF-8 bytes and preserves the Python summary."
 
 [[file]]
 py = "sdk/python/bittensor/pq_evm.py"
@@ -5358,12 +5358,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/tests/unit/test_remark.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-intents/src/remark_intent.rs"]
 kind = "ported"
-synced_blob = "pending"
+synced_blob = "9f6558111365e532f53e841a7c6f1f3f64ee5a35"
 synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+milestone = "M5"
+notes = "The native regression verifies the same UTF-8 statement, call selector and literal SCALE bytes."
 
 [[file]]
 py = "sdk/python/tests/unit/test_rolling_commitment_wallet.py"

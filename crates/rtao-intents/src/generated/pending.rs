@@ -123,21 +123,6 @@ impl rtao_tx::Intent for super::interfaces::OpenShortWithRootStake {
         self
     }
 }
-#[cfg(feature = "remark")]
-impl rtao_tx::Intent for super::interfaces::Remark {
-    fn summary(&self) -> String {
-        <Self as rtao_tx::IntentInterface>::SPEC.summary.to_owned()
-    }
-    async fn build<V: rtao_client::View + ?Sized>(
-        &self,
-        _cx: &rtao_tx::BuildCx<'_, V>,
-    ) -> Result<rtao_tx::Built, rtao_tx::IntentError> {
-        Err(rtao_tx::IntentError::NotYetPorted("remark"))
-    }
-    fn semantic_intent(&self) -> &dyn rtao_tx::DynIntent {
-        self
-    }
-}
 #[cfg(feature = "lending_admin")]
 impl rtao_tx::Intent for super::interfaces::SetBuyLongingEnabled {
     fn summary(&self) -> String {
