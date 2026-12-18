@@ -158,7 +158,7 @@ fn needs_finalized_check(address: &str) -> IntentError {
 }
 
 fn term_netuid(terms: &Map<String, Value>) -> Result<NetUid, IntentError> {
-    let netuid = u64_of(terms.get("netuid").unwrap_or(&Value::Null), "order netuid")?;
+    let netuid = exact_u64(terms.get("netuid").unwrap_or(&Value::Null), "order netuid")?;
     u16::try_from(netuid)
         .map(NetUid)
         .map_err(|_| validation("order netuid must be a u16 subnet"))
@@ -168,7 +168,8 @@ fn term_netuid(terms: &Map<String, Value>) -> Result<NetUid, IntentError> {
 /// Normalize an order's identities, as Python's `canonical_order`: a
 /// classical address is kept as written, an identity's receiving address
 /// becomes its account, and a receiving `fee_recipient` keeps its descriptor
-/// until [`order_for_chain`] checks its finalized registration.
+/// until [`order_for_chain`] checks its finalized registration. Decimal
+/// subnet and nonce fields are normalized to native integers.
 pub fn canonical_order(order: &Value) -> Result<Value, IntentError> {
     let mut result = order.clone();
     let terms = order_terms(&result)?.clone();
@@ -188,6 +189,7 @@ pub fn canonical_order(order: &Value) -> Result<Value, IntentError> {
         "fee_recipient",
     )?;
     canonical.insert("fee_recipient".into(), json!(fee.address));
+    canonical.insert("netuid".into(), json!(term_netuid(&terms)?));
     if let Some(relayer) = terms.get("relayer").filter(|relayer| !relayer.is_null()) {
         let relayers = relayer
             .as_array()

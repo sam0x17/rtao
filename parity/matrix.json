@@ -13983,12 +13983,12 @@
         "milestone": "port due",
         "oracle": "unverified",
         "python": "sdk/python/tests/unit/test_order_subnet_policy.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "crates/rtao-intents/src/limit_orders.rs::owner_orders_validate_summarize_and_scope_their_subnet",
-          "crates/rtao-intents/src/limit_orders.rs::netted_batches_are_atomic_and_share_one_subnet"
+          "crates/rtao-intents/tests/nested_policy.rs::owner_order_policy_checks_v1_and_v2_terms_through_batches",
+          "crates/rtao-intents/tests/nested_policy.rs::relay_policy_checks_every_order_across_versions_and_signature_schemes"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "e731350d6c19258988c3689a2f3a3db4a2ebd306"
       },
       {
         "kind": "ported",

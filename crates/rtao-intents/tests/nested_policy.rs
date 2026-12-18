@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_order_subnet_policy.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Exercise recursive policy and mandatory shielding through real tool dispatch.
 //! FakeChain verifies review, policy and signing; it does not execute the
 //! callback or prove Crowdloan's runtime FundsNotSettled settlement condition.
@@ -981,6 +982,163 @@ async fn nested_tools_preserve_child_subnet_and_global_restrictions() -> Result<
             executor.client().close().await;
         }
     }
+    Ok(())
+}
+
+fn limit_order_terms(owner: AccountId, netuid: Value, version: &str) -> Value {
+    let mut terms = json!({
+        "signer": owner,
+        "hotkey": OTHER,
+        "netuid": netuid,
+        "order_type": "LimitBuy",
+        "amount": 100,
+        "limit_price": 1_000_000_000u64,
+        "expiry": 2_000_000_000_000u64,
+        "fee_rate": 0,
+        "fee_recipient": DEST,
+        "relayer": [owner],
+        "max_slippage": 1000,
+        "chain_id": 42,
+        "partial_fills_enabled": true,
+    });
+    if version == "V2" {
+        terms["amount"] = json!({"Fixed": 100});
+        terms["has_linked_order"] = json!(false);
+    }
+    json!({version: terms})
+}
+
+fn signed_limit_order(terms: Value, authorized: bool) -> Value {
+    if authorized {
+        json!({"order": {"Authorized": {"nonce": 1, "terms": terms}},
+               "signature": "AccountApproved", "partial_fill": null})
+    } else {
+        json!({"order": terms, "signature": {"Sr25519": "00".repeat(64)}, "partial_fill": null})
+    }
+}
+
+async fn assert_order_scope(
+    executor: &Executor,
+    chain: &FakeChain,
+    keys: &Keys,
+    args: Value,
+    allowed: &[NetUid],
+) -> Result<()> {
+    let op = args["op"].as_str().expect("operation");
+    let intent = rtao_intents::AnyIntent::from_tool(op, args.clone())?;
+    let deny = Policy {
+        allowed_netuids: Some(BTreeSet::from([NetUid(1)])),
+        ..Default::default()
+    };
+    let plan = executor
+        .plan_dyn(
+            intent.as_dyn(),
+            keys,
+            &PlanOptions {
+                policy: Some(deny.clone()),
+                ..Default::default()
+            },
+        )
+        .await?;
+    let diagnostic = "netuid 2 not in allowed_netuids";
+    assert!(
+        plan.violations
+            .iter()
+            .any(|message| message.contains(diagnostic)),
+        "{args}: {:?}",
+        plan.violations
+    );
+    let error = executor
+        .execute_tool(
+            op,
+            args.clone(),
+            keys,
+            &ExecuteOptions {
+                policy: Some(deny),
+                ..pool()
+            },
+        )
+        .await
+        .expect_err("subnet policy must refuse the order");
+    assert!(
+        matches!(&error, TxError::Policy(_)) && error.to_string().contains(diagnostic),
+        "{args}: {error}"
+    );
+
+    let plan = executor
+        .plan_dyn(
+            intent.as_dyn(),
+            keys,
+            &PlanOptions {
+                policy: Some(Policy {
+                    allowed_netuids: Some(allowed.iter().copied().collect()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        )
+        .await?;
+    assert!(plan.ok(), "{args}: {:?}", plan.violations);
+    no_private_or_submit(chain, keys);
+    Ok(())
+}
+
+#[tokio::test]
+async fn owner_order_policy_checks_v1_and_v2_terms_through_batches() -> Result<()> {
+    let (executor, chain, keys) = fixture().await?;
+    for version in ["V1", "V2"] {
+        for op in ["authorize_order", "cancel_order"] {
+            let terms = limit_order_terms(keys.signer.account(), json!(2), version);
+            let child = json!({"op": op, "nonce": 1, "order": terms});
+            let batch = json!({"op": "batch", "intents": [child.clone()]});
+            for intent in [child, batch] {
+                assert_order_scope(&executor, &chain, &keys, intent, &[NetUid(2)]).await?;
+            }
+        }
+    }
+    executor.client().close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn relay_policy_checks_every_order_across_versions_and_signature_schemes() -> Result<()> {
+    let (executor, chain, keys) = fixture().await?;
+    for version in ["V1", "V2"] {
+        for authorized in [false, true] {
+            let owner = keys.signer.account();
+            let permitted =
+                signed_limit_order(limit_order_terms(owner, json!(1), version), authorized);
+            // v508 policy accepts decimal strings for integer subnet identifiers.
+            let outside =
+                signed_limit_order(limit_order_terms(owner, json!("2"), version), authorized);
+            let ordinary = json!({"op": "execute_orders", "orders": [permitted, outside.clone()]});
+            let netted = json!({"op": "execute_batched_orders", "orders": [outside], "netuid": 2});
+            assert_order_scope(&executor, &chain, &keys, ordinary, &[NetUid(1), NetUid(2)]).await?;
+            assert_order_scope(&executor, &chain, &keys, netted, &[NetUid(2)]).await?;
+        }
+    }
+
+    let invalid = signed_limit_order(
+        limit_order_terms(keys.signer.account(), json!("65536"), "V2"),
+        true,
+    );
+    let error = executor
+        .execute_tool(
+            "execute_orders",
+            json!({"op": "execute_orders", "orders": [invalid]}),
+            &keys,
+            &pool(),
+        )
+        .await
+        .expect_err("an out-of-range subnet must fail validation");
+    assert!(
+        error
+            .to_string()
+            .contains("order netuid must be a u16 subnet"),
+        "{error}"
+    );
+    no_private_or_submit(&chain, &keys);
+    executor.client().close().await;
     Ok(())
 }
 

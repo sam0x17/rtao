@@ -3891,12 +3891,12 @@ notes = "Classified 2026-11-08 (D-155): Members are identities: receiving addres
 
 [[file]]
 py = "sdk/python/tests/unit/test_order_subnet_policy.py"
-rs = ["crates/rtao-intents/src/limit_orders.rs::owner_orders_validate_summarize_and_scope_their_subnet", "crates/rtao-intents/src/limit_orders.rs::netted_batches_are_atomic_and_share_one_subnet"]
+rs = ["crates/rtao-intents/tests/nested_policy.rs::owner_order_policy_checks_v1_and_v2_terms_through_batches", "crates/rtao-intents/tests/nested_policy.rs::relay_policy_checks_every_order_across_versions_and_signature_schemes"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v488"
+synced_blob = "e731350d6c19258988c3689a2f3a3db4a2ebd306"
+synced_tag = "v508"
 milestone = "port due"
-notes = "Classified 2026-11-09 (D-161): Partial (2 of 2): AuthorizeOrder and CancelOrder report the subnet of their terms through the Authorized layer, ExecuteOrders reports every relayed order's subnet and ExecuteBatchedOrders its netuid (touches_netuids, V1 terms). Not asserted: the Policy allowed_netuids refusal in plan violations and at execute with nothing submitted, V2 terms, unauthorized relayed orders and the same checks through a Batch; the policy itself consumes touches_netuids generically."
+notes = "The executor checks both term versions in owner authorization and cancellation, directly and through Batch. Ordinary and atomic relays exercise classical signatures, account approvals and every touched subnet. Denied subnets appear in planning and stop execution before signing or submission. Allowlists covering the complete order scope produce a valid plan. Relay tests cover decimal strings and out-of-range subnet values."
 
 [[file]]
 py = "sdk/python/tests/unit/test_pq_release_adversarial.py"
