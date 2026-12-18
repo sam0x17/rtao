@@ -545,6 +545,49 @@ async fn allocation_actual_preview_route_keeps_fund_context_and_never_acquires_k
 }
 
 #[tokio::test]
+async fn allocation_propagates_unavailable_identity_when_the_fund_has_no_local_name() -> TestResult
+{
+    let mut state = seed()?;
+    let entry = state
+        .runtime
+        .storage_entry("SubtensorModule", "Owner")
+        .ok_or("owner map")?;
+    let key = state
+        .runtime
+        .storage_key(entry, &[rtao_core::codec::Value::Str(HOT.to_string())])?;
+    state.seed_encoded(key, Some(Vec::new()));
+    let (client, chain) = client(state).await?;
+    let hotkey = HOT.to_string();
+    let parsed = parse(&[
+        "rtao", "root", "allocate", "--hotkey", &hotkey, "--amount", "1", "--json",
+    ])?;
+    let (mut ctx, sink) = context(&parsed)?;
+    let request = parse_request(&mut ctx, &parsed)?;
+    let mut history = PromptHistory::default();
+    assert!(
+        root::prepare_submission(&mut ctx, &client, &request, &mut history)
+            .await?
+            .is_some()
+    );
+
+    ctx.books.addresses.clear();
+    let error = root::prepare_submission(&mut ctx, &client, &request, &mut history)
+        .await
+        .err()
+        .ok_or("failed identity lookup should refuse direct allocation")?;
+    assert_eq!(error.code, 1);
+    assert!(sink.text(Stream::Stdout)?.is_empty());
+    assert!(
+        chain
+            .requests()
+            .iter()
+            .all(|request| !request.method.starts_with("author_"))
+    );
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn allocation_retains_all_for_fee_and_existential_deposit_planning() -> TestResult {
     let (client, chain) = client(seed()?).await?;
     let hotkey = HOT.to_string();
@@ -616,8 +659,7 @@ async fn allocation_picker_keeps_selected_quote_without_an_individual_summary_rp
             .all(|request| request.method != "state_call"
                 || request.params[0] != "BetaBasketRuntimeApi_get_validator_basket_summary")
     );
-    // An explicit target still attempts its display quote and may plan without
-    // that optional context, matching the original guarded direct-target path.
+    // An explicit target requires its own fund summary before review.
     let before = chain.requests().len();
     let hotkey = HOT.to_string();
     let parsed = parse(&[
@@ -625,12 +667,13 @@ async fn allocation_picker_keeps_selected_quote_without_an_individual_summary_rp
     ])?;
     let (mut ctx, sink) = context(&parsed)?;
     let request = parse_request(&mut ctx, &parsed)?;
-    let tx = root::prepare_transaction(&mut ctx, &client, &request, &mut PromptHistory::default())
-        .await?
-        .ok_or("unquoted direct allocation")?;
-    assert_eq!(tx.args["hotkey_ss58"], json!(HOT));
-    assert_eq!(tx.args["amount_tao"], "2");
-    assert!(!sink.text(Stream::Stdout)?.contains("τ/β"));
+    let error =
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("failed summary should refuse direct allocation")?;
+    assert_eq!(error.code, 1);
+    assert!(sink.text(Stream::Stdout)?.is_empty());
     assert_eq!(
         chain
             .requests()

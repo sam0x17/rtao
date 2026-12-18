@@ -245,14 +245,6 @@ tag = "v497"
 symbols = ["bittensor.cli.call.ACCOUNT_REGISTRATION_CALLS", "bittensor.cli.call.UNCAPPED_BURNED_REGISTRATION_CALLS", "bittensor.cli.call._arg_value", "bittensor.cli.call._checked_hash", "bittensor.cli.call._honor_shield", "bittensor.cli.call._multisig_timepoint", "bittensor.cli.call._shield_policy_for_target", "bittensor.cli.call._submit", "bittensor.cli.call.burned_registration_requires_shield", "bittensor.cli.call.call", "bittensor.cli.call.contains_account_registration", "bittensor.cli.call.ensure_shield_fallback_allowed", "bittensor.cli.call.interactive", "bittensor.cli.call.iter_dispatch_calls", "bittensor.cli.call.parse_recipient", "bittensor.cli.call.re", "bittensor.cli.call.replay_command", "bittensor.cli.call.ss58_decode"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/collateral.py"
-kind = "ported"
-from = "37cccb2e76f19ca6bfafe2ac0fbcf31564bb70da"
-to = "647f140b377211c6ac3072bf09a0d939a911b0bd"
-tag = "v508"
-symbols = ["bittensor.cli.commands.collateral.add_collateral"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/evm/__init__.py"
 kind = "ported"
 from = "3d97ad96c4355f95960a23728c4e5952628132f6"
@@ -307,14 +299,6 @@ from = "805279ee0c84b2162d372ac03f002b91d3aa516b"
 to = "fbe1213cc482214d4a1a5ea943bc608e9dbd0585"
 tag = "v491"
 symbols = ["bittensor.cli.commands.proxy.app", "bittensor.cli.commands.proxy.cancel_announcement", "bittensor.cli.commands.proxy.execute_announced", "bittensor.cli.commands.proxy.fund_controller", "bittensor.cli.commands.proxy.protect_account", "bittensor.cli.commands.proxy.rotate_controller", "bittensor.cli.commands.proxy.run_cancel", "bittensor.cli.commands.proxy.run_execute_protected", "bittensor.cli.commands.proxy.run_fund", "bittensor.cli.commands.proxy.run_protect", "bittensor.cli.commands.proxy.run_rotate", "bittensor.cli.commands.proxy.run_rotate_finalize", "bittensor.cli.commands.proxy.run_show", "bittensor.cli.commands.proxy.show_protected"]
-
-[[file]]
-py = "sdk/python/bittensor/cli/commands/root.py"
-kind = "ported"
-from = "83af5df37df148e064fcad117fc2d49742e5d0fc"
-to = "5e9a66bfb3e1e5a7f3fb2f553e1108fea63aedf1"
-tag = "v508"
-symbols = ["bittensor.cli.commands.root.root_allocate"]
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/stake.py"

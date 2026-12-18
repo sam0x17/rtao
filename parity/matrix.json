@@ -10242,7 +10242,7 @@
         "rust": [
           "rtao_cli::commands::collateral"
         ],
-        "synced_blob": "37cccb2e76f19ca6bfafe2ac0fbcf31564bb70da"
+        "synced_blob": "647f140b377211c6ac3072bf09a0d939a911b0bd"
       },
       {
         "kind": "ported",
@@ -10444,7 +10444,7 @@
         "rust": [
           "rtao_cli::commands::root"
         ],
-        "synced_blob": "83af5df37df148e064fcad117fc2d49742e5d0fc"
+        "synced_blob": "5e9a66bfb3e1e5a7f3fb2f553e1108fea63aedf1"
       },
       {
         "kind": "ported",

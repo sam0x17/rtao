@@ -1295,9 +1295,17 @@ async fn prepare_transaction_inner(
                 ResolvedAmount::All => "ALL free TAO".into(),
                 ResolvedAmount::Exact(value) => value.to_string(),
             };
-            let mut label = short_hotkey(hotkey);
-            let mut summary_rate = None;
-            let mut summary_receive = None;
+            // The picker already has the selected fund's name and mint rate.
+            let (name, beta_price_tao) = if let Some(fund) = picked {
+                (fund.name, fund.beta_price_tao)
+            } else {
+                let summary = owner::validator_basket_summary(client, hotkey)
+                    .await
+                    .map_err(CliError::from)?;
+                let name = names(ctx, client, &[hotkey]).await?.remove(&hotkey);
+                (name, summary.beta_price_tao)
+            };
+            let label = name.clone().unwrap_or_else(|| short_hotkey(hotkey));
             let mut rows = vec![
                 ("validator", json!(hotkey)),
                 ("amount", json!(amount_display)),
@@ -1308,35 +1316,17 @@ async fn prepare_transaction_inner(
                     ),
                 ),
             ];
-            // The interactive picker already holds Python's selected record.
-            // Keep its name and raw mint rate without another display-only RPC.
-            // Explicit targets retain their best-effort individual quote.
-            let context = if let Some(fund) = picked {
-                Some((fund.name, fund.beta_price_tao))
-            } else if let Ok(summary) = owner::validator_basket_summary(client, hotkey).await {
-                let name = names(ctx, client, &[hotkey])
-                    .await
-                    .ok()
-                    .and_then(|names| names.get(&hotkey).cloned());
-                Some((name, summary.beta_price_tao))
-            } else {
-                None
-            };
-            if let Some((name, beta_price_tao)) = context {
-                if let Some(name) = name {
-                    label = name.clone();
-                    rows.insert(0, ("name", json!(name)));
-                }
-                if beta_price_tao > 0.0 {
-                    summary_rate = Some(beta_price_tao);
-                    rows.push(("rate", json!(format!("{beta_price_tao:.4} τ/β"))));
-                    if let Ok(ResolvedAmount::Exact(amount)) =
-                        Amount::parse(&amount).and_then(|amount| amount.resolve(NetUid::ROOT, true))
-                    {
-                        let receive = comma_fixed(amount.amount() / beta_price_tao, 4);
-                        rows.push(("receive", json!(format!("~{receive} β"))));
-                        summary_receive = Some(receive);
-                    }
+            if let Some(name) = name {
+                rows.insert(0, ("name", json!(name)));
+            }
+            let mut summary = format!("allocate {amount_display} into {label}'s fund");
+            if beta_price_tao > 0.0 {
+                rows.push(("rate", json!(format!("{beta_price_tao:.4} τ/β"))));
+                summary.push_str(&format!(" at {beta_price_tao:.4} τ/β"));
+                if let ResolvedAmount::Exact(amount) = resolved_amount {
+                    let receive = comma_fixed(amount.amount() / beta_price_tao, 4);
+                    rows.push(("receive", json!(format!("~{receive} β"))));
+                    summary.push_str(&format!(" for ~{receive} β"));
                 }
             }
             ctx.confirm_wallet(
@@ -1349,13 +1339,6 @@ async fn prepare_transaction_inner(
             )?;
             if let Some(wallet) = signing_wallet_row(ctx) {
                 rows.insert(0, ("wallet", wallet));
-            }
-            let mut summary = format!("allocate {amount_display} into {label}'s fund");
-            if let Some(rate) = summary_rate {
-                summary.push_str(&format!(" at {rate:.4} τ/β"));
-                if let Some(receive) = summary_receive {
-                    summary.push_str(&format!(" for ~{receive} β"));
-                }
             }
             review(ctx, pending, summary, "Allocate", rows)?;
             tx(

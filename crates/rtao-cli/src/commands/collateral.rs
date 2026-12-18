@@ -54,7 +54,10 @@ pub fn command() -> Result<Command, CliError> {
         .subcommand(
             generated::intent_command("add_collateral")?
                 .name("add")
-                .mut_arg("netuid", |arg| arg.required(true)),
+                .mut_arg("netuid", |arg| arg.required(true))
+                .mut_arg("__all_amount", |arg| {
+                    arg.help("Lock every free alpha on the hotkey (excludes miner collateral and conviction-locked stake; same as `--amount all`).")
+                }),
         )
         .subcommand(
             generated::intent_command("set_min_collateral")?
