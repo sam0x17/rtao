@@ -3,7 +3,7 @@
 
 | rtao | core tag (commit) | parity tag (Python source version) | validated spec range | btauth | interop target |
 |---|---|---|---|---|---|
-| 0.1.2 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v508 (11.3.14.dev0) | None recorded | btauth/1 | `bittensor` @ v508 (`2ef149c0960e9e5495af2833b35574cb4e69ee8a`) |
+| 0.2.0 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v508 (11.3.14.dev0) | None recorded | btauth/1 | `bittensor` @ v508 (`2ef149c0960e9e5495af2833b35574cb4e69ee8a`) |
 
 No PyPI release has been verified from the pinned Python commit. The Python version above is the source project version.
 
@@ -71,10 +71,10 @@ Distinct package identities reached through normal and build edges, excluding de
 | target | profile | packages | core host | report |
 |---|---|---:|---|---|
 | `aarch64-apple-darwin` | `core-no-host` | 227 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `validator` | 365 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `miner` | 369 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `owner` | 445 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `validator` | 369 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `miner` | 373 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `owner` | 444 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 
-Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `d7e2e81c34211ce928d980c9d884dafa05ac8775`; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
+Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `e3dc8451fe14f7565e74f942586d1d0177c5827f`; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
 
 Regenerate in hosted `pr-gates` with `refresh_compat=true`, then review and adopt its source reports. Validation evidence comes from `pr-gates` with `validate_compat=true` and is adopted with `ci/compat/adopt.sh`. CI verifies the committed outputs offline with `cargo xtask compat --check`. Validation report requirements are documented in [docs/compat/README.md](docs/compat/README.md).
