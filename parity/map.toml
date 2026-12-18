@@ -71,10 +71,10 @@ notes = "Source reconciliation 2026-10-15: retained source blob authenticated ag
 py = "eco-tests/src/mock.rs"
 rs = ["none needed"]
 kind = "n/a"
-synced_blob = "9214ce942cf6aeea5aae73c87afc0f5b8b0bcf09"
-synced_tag = "v508"
+synced_blob = "7a4a9884fd6386c5b0345e8ddfd10a4a6f6c9418"
+synced_tag = "v509"
 milestone = "—"
-notes = "v482 source mapping 2026-10-22: FakeProxier adds has_delegator_proxies returning false. Chain mock support remains outside the client port; no claim to run these FRAME tests. Consumers: none needed. Exact source/output identities are in parity/v482-sources.json; independent semantic review of the inherited production port remains OPEN. No runtime, oracle or milestone acceptance is established. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488: mock Config gains HotkeyOwnerPolicy, SafeDerivationWeight, DerivedAccountPolicy and AccountPolicy; test-only, nothing to port. v490: the mock Config gains LegacyAlphaCompatibility and FakeProxier fixes its lease proxy removal and adds has_lease_beneficiary_proxy; test-only, nothing to port (D-178). v494: Wires the commitments pallet and its mock hooks into the upstream FRAME test runtime. v508 review: the mock adds shield carrier location, lending and the crowdloan finalization filter to its FRAME configuration. These are mock-only changes."
+notes = "v482 source mapping 2026-10-22: FakeProxier adds has_delegator_proxies returning false. Chain mock support remains outside the client port; no claim to run these FRAME tests. Consumers: none needed. Exact source/output identities are in parity/v482-sources.json; independent semantic review of the inherited production port remains OPEN. No runtime, oracle or milestone acceptance is established. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488: mock Config gains HotkeyOwnerPolicy, SafeDerivationWeight, DerivedAccountPolicy and AccountPolicy; test-only, nothing to port. v490: the mock Config gains LegacyAlphaCompatibility and FakeProxier fixes its lease proxy removal and adds has_lease_beneficiary_proxy; test-only, nothing to port (D-178). v494: Wires the commitments pallet and its mock hooks into the upstream FRAME test runtime. v508 review: the mock adds shield carrier location, lending and the crowdloan finalization filter to its FRAME configuration. These are mock-only changes. v509 adds a default credited-flow response to the FRAME mock API. The SDK does not use this mock runtime."
 
 [[file]]
 py = "eco-tests/src/tests.rs"
@@ -179,10 +179,10 @@ notes = "v484 source reconciliation: Reporting APIs retain dissolving subnets an
 py = "pallets/subtensor/src/rpc_info/mod.rs"
 rs = ["none needed: namespace/package marker only"]
 kind = "n/a"
-synced_blob = "2991a5e44bab8473817deddc218801ba7511b0cc"
-synced_tag = "v508"
+synced_blob = "bbe85e72669e100a1daabe6be076d557d86c593d"
+synced_tag = "v509"
 milestone = "M1"
-notes = "Source reconciliation 2026-10-15: Reviewed the complete source: use super::* and eight public module declarations only. No freeze_struct attribute, return layout or executable policy exists in this namespace-glue file. Rust model/generated modules replace module organization; layout reconciliation belongs to the eight individual data-source rows. Reclassified from extracted to n/a without dropping this watched file. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488: adds the gamma_info module marker only; reads use GammaRuntimeApi descriptors."
+notes = "Source reconciliation 2026-10-15: Reviewed the complete source: use super::* and eight public module declarations only. No freeze_struct attribute, return layout or executable policy exists in this namespace-glue file. Rust model/generated modules replace module organization; layout reconciliation belongs to the eight individual data-source rows. Reclassified from extracted to n/a without dropping this watched file. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488: adds the gamma_info module marker only; reads use GammaRuntimeApi descriptors. v509 declares the flow_info module. The flow API descriptors come from the runtime metadata and are tracked under flow_info.rs."
 
 [[file]]
 py = "pallets/subtensor/src/rpc_info/neuron_info.rs"
@@ -233,10 +233,10 @@ notes = "Source reconciliation 2026-10-16 covers all 12 functions and the client
 py = "pallets/subtensor/src/subnets/subnet.rs"
 rs = ["crates/rtao-neuron/src/owner_ops.rs (registration and activation orchestration)", "crates/rtao-tx/src/registration.rs (immediate and queued completion correlation)"]
 kind = "ported"
-synced_blob = "d8ed46b6377b40214f03370e616a3cf2550835b0"
-synced_tag = "v508"
+synced_blob = "8c57b4dfb94cfad930c9ce1cd0bb6bebdbcfd48e"
+synced_tag = "v509"
 milestone = "M2-M4"
-notes = "v484 source reconciliation: Adds reportable-subnet helpers, cleanup-cursor stake visibility and Registered/Started state writes. Client exposes lifecycle; it does not emulate settlement. D-040 mutable StartCallDelay predicate remains unchanged; refresh exact Python/runtime source identities and retain guarded descriptor replacement. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488 port 2026-11-07: registration also seeds SubnetGammaPrice (one more write); no client-visible change to registration orchestration or completion correlation. v508 review: the runtime selects recycling or burning during registration and seeds lending averages at the trading-start transition. The SDK submits registration and start calls and correlates existing events. It does not calculate settlement or run the lending hook."
+notes = "v484 source reconciliation: Adds reportable-subnet helpers, cleanup-cursor stake visibility and Registered/Started state writes. Client exposes lifecycle; it does not emulate settlement. D-040 mutable StartCallDelay predicate remains unchanged; refresh exact Python/runtime source identities and retain guarded descriptor replacement. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488 port 2026-11-07: registration also seeds SubnetGammaPrice (one more write); no client-visible change to registration orchestration or completion correlation. v508 review: the runtime selects recycling or burning during registration and seeds lending averages at the trading-start transition. The SDK submits registration and start calls and correlates existing events. It does not calculate settlement or run the lending hook. v509 initializes flow accounting when registering a network and records the initial pool funding. The registration call and completion event contracts used by the SDK are unchanged."
 
 [[file]]
 py = "pallets/subtensor/src/subnets/weights.rs"
@@ -314,10 +314,10 @@ notes = "Source-input reconciliation 2026-10-15: exact watched Git blob and reta
 py = "sdk/bittensor-core-py/pyproject.toml"
 rs = ["ci/oracle/Dockerfile (exact upstream tag/commit and locked path-dependency build)","ci/oracle/image_identity.py (source, binding and lock identity)","xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"]
 kind = "oracle-only"
-synced_blob = "6ecdd0cee0c8467a0436e8cfbd96b343acf9d702"
-synced_tag = "v508"
+synced_blob = "091640b9e6c663dab0f2755a11407c4d72fa28e5"
+synced_tag = "v509"
 milestone = "M0"
-notes = "Source-input reconciliation 2026-10-15: exact watched Git blob and retained artifact SHA256 authenticated. Maturin builds the named bittensor_core module from Cargo.toml with extension-module enabled. Static Python package version and Cargo core version are distinct; this source review proves no published-wheel availability or compatible release pair. Dockerfile checks out the exact parity tag/commit, frozen uv uses ../bittensor-core-py, and image_identity verifies source/lock/interpreter/backend/binding identity. Authored source/guard witnesses: xtask::oracle::tests::{oracle_sources_parse_without_running_python, local_execution_fails_before_docker, rejects_unpinned_images_and_unsafe_paths}. This reconciles optional oracle dependency source under Q30; it does not certify all binding functions or a recorded corpus. Hosted image build, Python execution, native differential coverage and published wheel compatibility remain unverified; missing first optional oracle outputs do not block source reconciliation. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v490 (D-179): the binding's static version moves to 0.1.10. The oracle image builds the binding from the exact parity tag's source and lock, so no version pin changes; no Python run claimed. v491: the binding package version changes from 0.1.10 to 0.1.11. The oracle image builds this package from the pinned upstream checkout and lock; this source-only reconciliation claims no Python or native differential execution. v493 changes the Python binding version to 0.1.12. The frozen oracle lock selects that version from the checked-out local binding directory. v497 review: Only the Python extension distribution version changed, from 0.1.12 to 0.1.14. The pinned oracle builds the extension from the monorepo checkout. v498 changes the static Python binding version to 0.1.15. v508: Reviewed the authenticated oracle build configuration against the frozen source input used by the optional oracle image."
+notes = "Source-input reconciliation 2026-10-15: exact watched Git blob and retained artifact SHA256 authenticated. Maturin builds the named bittensor_core module from Cargo.toml with extension-module enabled. Static Python package version and Cargo core version are distinct; this source review proves no published-wheel availability or compatible release pair. Dockerfile checks out the exact parity tag/commit, frozen uv uses ../bittensor-core-py, and image_identity verifies source/lock/interpreter/backend/binding identity. Authored source/guard witnesses: xtask::oracle::tests::{oracle_sources_parse_without_running_python, local_execution_fails_before_docker, rejects_unpinned_images_and_unsafe_paths}. This reconciles optional oracle dependency source under Q30; it does not certify all binding functions or a recorded corpus. Hosted image build, Python execution, native differential coverage and published wheel compatibility remain unverified; missing first optional oracle outputs do not block source reconciliation. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v490 (D-179): the binding's static version moves to 0.1.10. The oracle image builds the binding from the exact parity tag's source and lock, so no version pin changes; no Python run claimed. v491: the binding package version changes from 0.1.10 to 0.1.11. The oracle image builds this package from the pinned upstream checkout and lock; this source-only reconciliation claims no Python or native differential execution. v493 changes the Python binding version to 0.1.12. The frozen oracle lock selects that version from the checked-out local binding directory. v497 review: Only the Python extension distribution version changed, from 0.1.12 to 0.1.14. The pinned oracle builds the extension from the monorepo checkout. v498 changes the static Python binding version to 0.1.15. v508: Reviewed the authenticated oracle build configuration against the frozen source input used by the optional oracle image. v509 bumps the static Python binding version from 0.1.21 to 0.1.22. The optional oracle builds the binding from the pinned checkout and lockfile."
 
 [[file]]
 py = "sdk/bittensor-core-py/src/digest.rs"
@@ -3338,7 +3338,7 @@ kind = "extracted"
 synced_blob = "cfa26807fd87fa6c92aa4658e669c73dd794b89b"
 synced_tag = "v509"
 milestone = "M1"
-notes = "The v493 GammaDepositInfo layout hash (668aa00c4a8f9a0a) matches codegen/frozen_models.toml. The SDK reads the deposit and spendable balance returned by the runtime and delegates both mint simulations to GammaRuntimeApi."
+notes = "Added by the v488 runtime adoption (D-128). The v493 GammaDepositInfo layout hash (668aa00c4a8f9a0a) matches codegen/frozen_models.toml. The SDK reads the deposit and spendable balance returned by the runtime and delegates both mint simulations to GammaRuntimeApi."
 
 [[file]]
 py = "sdk/bittensor-core/src/keys/falcon.rs"
@@ -3428,7 +3428,7 @@ kind = "generated"
 synced_blob = "d6b565de183df0f99e3f60bc3f0de2dd91fc6f57"
 synced_tag = "v509"
 milestone = "M2"
-notes = "All 13 v493 source names and descriptions match the extracted records and the generated CHAIN_ERRORS entries. Each extracted record identifies the pinned source blob and commit."
+notes = "Added by the v488 runtime adoption (D-128). All 13 v493 source names and descriptions match the extracted records and the generated CHAIN_ERRORS entries. Each extracted record identifies the pinned source blob and commit."
 
 [[file]]
 py = "sdk/python/bittensor/hashed.py"
@@ -3896,7 +3896,7 @@ kind = "ported"
 synced_blob = "e731350d6c19258988c3689a2f3a3db4a2ebd306"
 synced_tag = "v509"
 milestone = "port due"
-notes = "The executor checks both term versions in owner authorization and cancellation, directly and through Batch. Ordinary and atomic relays exercise classical signatures, account approvals and every touched subnet. Denied subnets appear in planning and stop execution before signing or submission. Allowlists covering the complete order scope produce a valid plan. Relay tests cover decimal strings and out-of-range subnet values."
+notes = "Added by the v488 runtime adoption (D-128). The executor checks both term versions in owner authorization and cancellation, directly and through Batch. Ordinary and atomic relays exercise classical signatures, account approvals and every touched subnet. Denied subnets appear in planning and stop execution before signing or submission. Allowlists covering the complete order scope produce a valid plan. Relay tests cover decimal strings and out-of-range subnet values."
 
 [[file]]
 py = "sdk/python/tests/unit/test_pq_release_adversarial.py"
@@ -4382,7 +4382,7 @@ kind = "ported"
 synced_blob = "f8feb21e939ef834a0a5d97aee412a1b450e1edc"
 synced_tag = "v509"
 milestone = "the milestone of the code each tests"
-notes = "The three D-193 fake-chain tests check the owner hotkey and its locked and conviction balances under three storage layouts. They cover hotkey aggregates alone, both owner maps, and only the perpetual owner map."
+notes = "Added by the v491 runtime adoption (D-128). The three D-193 fake-chain tests check the owner hotkey and its locked and conviction balances under three storage layouts. They cover hotkey aggregates alone, both owner maps, and only the perpetual owner map."
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/commitments.py"
@@ -5012,7 +5012,7 @@ kind = "ported"
 synced_blob = "55135e1d5abb0f999e0ddaf63b564ab9fce55a66"
 synced_tag = "v509"
 milestone = "v508"
-notes = "The native intents use pinned quotes, exact decimal collateral cushions, effective dispatch accounts, and approved state-derived call inputs during multisig replay."
+notes = "Added by the v508 runtime adoption (D-128). The native intents use pinned quotes, exact decimal collateral cushions, effective dispatch accounts, and approved state-derived call inputs during multisig replay."
 
 [[file]]
 py = "sdk/python/bittensor/intents/lending_admin.py"
@@ -5021,7 +5021,7 @@ kind = "ported"
 synced_blob = "82a5f02ff2e17e6efce208755c400a09ee3f6ef1"
 synced_tag = "v509"
 milestone = "M5"
-notes = "D-331: all nine root calls use the existing sudo executor. Partial group edits merge pinned runtime API values and enforce the resulting bounds. Native fixtures verify sudo wrapping, parameter previews, funding variants, and readback."
+notes = "Added by the v508 runtime adoption (D-128). D-331: all nine root calls use the existing sudo executor. Partial group edits merge pinned runtime API values and enforce the resulting bounds. Native fixtures verify sudo wrapping, parameter previews, funding variants, and readback."
 
 [[file]]
 py = "sdk/python/bittensor/intents/remark.py"
@@ -5030,7 +5030,7 @@ kind = "ported"
 synced_blob = "59fb2a169a1fc676999e03bed4a5e582874ca015"
 synced_tag = "v509"
 milestone = "M5"
-notes = "The native coldkey intent composes System.remark_with_event with UTF-8 bytes and preserves the Python summary."
+notes = "Added by the v508 runtime adoption (D-128). The native coldkey intent composes System.remark_with_event with UTF-8 bytes and preserves the Python summary."
 
 [[file]]
 py = "sdk/python/bittensor/pq_evm.py"
@@ -5057,7 +5057,7 @@ kind = "ported"
 synced_blob = "5f6c8aa2f5b343757bc0317465e71a63194f06ff"
 synced_tag = "v509"
 milestone = "v508"
-notes = "The native lending reads use pinned runtime parameters, version-aware markets, legacy short defaults, and metadata-decoded quote errors."
+notes = "Added by the v508 runtime adoption (D-128). The native lending reads use pinned runtime parameters, version-aware markets, legacy short defaults, and metadata-decoded quote errors."
 
 [[file]]
 py = "sdk/python/bittensor/seed_migration.py"
@@ -5363,7 +5363,7 @@ kind = "ported"
 synced_blob = "9f6558111365e532f53e841a7c6f1f3f64ee5a35"
 synced_tag = "v509"
 milestone = "M5"
-notes = "The native regression verifies the same UTF-8 statement, call selector and literal SCALE bytes."
+notes = "Added by the v508 runtime adoption (D-128). The native regression verifies the same UTF-8 statement, call selector and literal SCALE bytes."
 
 [[file]]
 py = "sdk/python/tests/unit/test_rolling_commitment_wallet.py"
@@ -5457,9 +5457,9 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "pallets/subtensor/src/rpc_info/flow_info.rs"
-rs = ["pending: new upstream file at v509, not yet classified or ported"]
-kind = "ported"
-synced_blob = "pending"
+rs = ["`rtao_runtime::generated::runtime_apis`"]
+kind = "extracted"
+synced_blob = "61ea0bad774ef76b8f4e12fee51fb05396c14894"
 synced_tag = "v509"
-milestone = "port due"
-notes = "Added by the v509 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+milestone = "M1"
+notes = "Added by the v509 runtime adoption (D-128). The SDK uses the authenticated runtime API descriptors and SCALE decoding for credited flow, emission-gate information, and flow parameters. The runtime computes the values, including subnet ordering and fixed-point weights."

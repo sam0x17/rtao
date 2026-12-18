@@ -8991,7 +8991,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "9214ce942cf6aeea5aae73c87afc0f5b8b0bcf09"
+        "synced_blob": "7a4a9884fd6386c5b0345e8ddfd10a4a6f6c9418"
       },
       {
         "kind": "n/a",
@@ -9128,7 +9128,7 @@
         "rust": [
           "none needed: namespace/package marker only"
         ],
-        "synced_blob": "2991a5e44bab8473817deddc218801ba7511b0cc"
+        "synced_blob": "bbe85e72669e100a1daabe6be076d557d86c593d"
       },
       {
         "kind": "extracted",
@@ -9200,7 +9200,7 @@
           "crates/rtao-neuron/src/owner_ops.rs (registration and activation orchestration)",
           "crates/rtao-tx/src/registration.rs (immediate and queued completion correlation)"
         ],
-        "synced_blob": "d8ed46b6377b40214f03370e616a3cf2550835b0"
+        "synced_blob": "8c57b4dfb94cfad930c9ce1cd0bb6bebdbcfd48e"
       },
       {
         "kind": "ported",
@@ -9311,7 +9311,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "6ecdd0cee0c8467a0436e8cfbd96b343acf9d702"
+        "synced_blob": "091640b9e6c663dab0f2755a11407c4d72fa28e5"
       },
       {
         "kind": "oracle-only",
@@ -15978,15 +15978,15 @@
         "synced_blob": "pending"
       },
       {
-        "kind": "ported",
-        "milestone": "port due",
+        "kind": "extracted",
+        "milestone": "M1",
         "oracle": "unverified",
         "python": "pallets/subtensor/src/rpc_info/flow_info.rs",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v509, not yet classified or ported"
+          "`rtao_runtime::generated::runtime_apis`"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "61ea0bad774ef76b8f4e12fee51fb05396c14894"
       }
     ],
     "intents": [
