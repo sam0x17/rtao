@@ -11,7 +11,7 @@ packages (D-183); the transport crate is `rtao-jsonrpc` (D-182).
 ## 1. Packaging already in place (D-181)
 
 - Every `rtao-*` entry in `[workspace.dependencies]` carries the version that
-  `cargo publish` writes into dependants: the workspace version (`0.1.2`),
+  `cargo publish` writes into dependants: the workspace version (`0.2.0`),
   and `0.2.0` for `rtao-arena`. Bump them with `[workspace.package] version`.
 - Dev-dependencies on workspace crates are path-only (no `workspace = true`),
   so `cargo publish` strips them. `rtao-testkit` depends on `rtao-client`,
@@ -223,8 +223,8 @@ crate it depends on is not published yet.
   `[package.metadata.docs.rs] features` or publish a patch version.
 - Set the repository homepage to `https://docs.rs/rtao` and its topics
   (`bittensor`, `rust`, `sdk`, `substrate`, `blockchain`, `cli`).
-- Done for 0.1 (D-188): `templates/subnet/Cargo.toml` requires `rtao`,
-  `rtao-testkit` and `rtao-runtime` at `version = "0.1"` from crates.io and
+- `templates/subnet/Cargo.toml` follows the SDK release series (D-188). It requires
+  `rtao`, `rtao-testkit` and `rtao-runtime` at `version = "0.2"` from crates.io and
   carries no `[patch]`. The hosted template check builds the generated
   project against the checkout through `ci/patch-source.sh`, which adds a
   `[patch.crates-io]` section, and `cargo xtask template` refuses a Git or

@@ -3018,7 +3018,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-catalog"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "rtao-primitives",
  "serde",
@@ -3026,7 +3026,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-client"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "blake2",
  "bytes",
@@ -3057,7 +3057,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "rtao-core-ext",
  "rtao-upstream-core",
@@ -3068,7 +3068,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-core-ext"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "frame-metadata",
  "hex",
@@ -3082,7 +3082,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-jsonrpc"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "blake2",
  "futures",
@@ -3106,7 +3106,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-primitives"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "num-bigint",
  "num-traits",
@@ -3125,7 +3125,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-runtime"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "blake2",
  "bytes",
@@ -3141,7 +3141,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-signer"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "bitflags 2.13.2",
  "blake2",
@@ -3153,7 +3153,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-testkit"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "blake2",
  "bytes",

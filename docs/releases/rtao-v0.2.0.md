@@ -1,0 +1,57 @@
+## About this release
+
+This SDK release uses the authenticated Finney runtime 508 descriptors and
+signing metadata, with the republished v490 core. All shared-version SDK
+crates move to 0.2.0. `rtao-arena` stays at its existing 0.2.0 version, and
+the minimum supported Rust version remains 1.90.
+
+Applications that used the old Gamma spending types must migrate to the
+Gamma service payment APIs. Check generated descriptors and typed intent
+arguments when moving code from 0.1.2. The release records which upstream
+Python behaviors still need ports in `parity/port_due.toml`.
+
+## Changes by decision
+
+- D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
+  508 uses transaction version 3 and the `CheckPqBinding` signed extension.
+  Burned registration uses `register_limit` with a price cap. Multisig
+  approvals check the saved call bytes, hash, runtime version and opening
+  timepoint. Cancellation uses the original hash or resolves it from the
+  opening timepoint.
+- D-295 and D-322 update Gamma calls and reads for the service payment
+  surface. Epoch reads accept a mechanism ID. Commitment reads support raw
+  plaintext and legacy SCALE encoding. Announced coldkey swaps use the
+  runtime's `swap_coldkey_announced` call.
+- D-297 and D-306 distinguish the runtime that executed an upgrade block
+  from the state runtime read at that block. The snapshot accessors use the
+  pinned block hash for the state runtime and spec version.
+- D-298 and D-299 consume the republished v490 macro and core adaptations.
+  They pin the hash dependency used for frozen layouts and keep package
+  verification on the published dependency checksums.
+- D-307 and D-320 update `rtao-upstream-tle` to 0.490.1 and
+  `rtao-upstream-core` to 0.490.2. They remove the unused CBOR dependency
+  and move to maintained libsodium bindings. Existing NaCl keyfiles,
+  encrypted JSON and sealed messages keep their formats.
+- D-321 moves the public block and reveal timestamp APIs to
+  `time::OffsetDateTime`. Update code that used Chrono timestamp, naive
+  date-time or duration types. CLI and JSON timestamps keep the existing
+  Python serialization.
+
+## Journal compatibility
+
+The operation journal reads schemas 1 through 4 and newer schemas that
+advertise `readable_by` of 4 or lower. It writes schema 3 until explicit
+compaction of a finished operation raises that journal to schema 4. Weight
+work, attempt material and scheduler checkpoints still use format 1.
+
+Version 0.1.2 can open the journal formats written by this release. An
+unsupported `readable_by` value produces a version error and leaves the file
+intact. On rollback, reconcile unresolved transactions against finalized
+chain evidence before resubmitting. Use software with the target runtime's
+signing support for new submissions.
+
+## Release artifacts
+
+Install the CLI with `cargo install --locked rtao --version 0.2.0`. The
+operator-run macOS lane checks the release tag before it is pushed. Refer to
+`COMPAT.md` for recorded validation and its scope.
