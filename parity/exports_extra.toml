@@ -2232,105 +2232,105 @@ pinning_tests = ["rtao_intents::association::tests::disassociate_hotkey_composes
 
 [[export]]
 python = "bittensor.intents.CloseBuyLong"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::CloseBuyLong"
+reason = "The coldkey intent closes the buying long and previews repayment from the bought alpha position."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_trades::closing_long_and_buying_long_use_their_respective_repayment_sources"]
 
 [[export]]
 python = "bittensor.intents.CloseLong"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::CloseLong"
+reason = "The coldkey intent closes the borrowing long and previews the liquid TAO needed to repay it."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_trades::closing_long_and_buying_long_use_their_respective_repayment_sources"]
 
 [[export]]
 python = "bittensor.intents.CloseShort"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::CloseShort"
+reason = "The coldkey intent quotes the buyback cost and preserves the approved maximum TAO input."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_trades::short_close_bounds_buyback_and_keeps_the_approved_cap"]
 
 [[export]]
 python = "bittensor.intents.OpenBuyLong"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::OpenBuyLong"
+reason = "The coldkey intent sizes the loan and collateral and preserves the approved minimum alpha output."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_open_long::explicit_tao_sizes_both_loans_and_retains_the_approved_buy_bound"]
 
 [[export]]
 python = "bittensor.intents.OpenLong"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::OpenLong"
+reason = "The coldkey intent sizes the loan and collateral and composes the borrowing long for the selected hotkey."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_open_long::explicit_tao_sizes_both_loans_and_retains_the_approved_buy_bound"]
 
 [[export]]
 python = "bittensor.intents.OpenShort"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::OpenShort"
+reason = "The coldkey intent sizes collateral in chain units and preserves the approved minimum TAO output."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_open_short::open_short_uses_exact_collateral_and_freezes_derived_inputs"]
 
 [[export]]
 python = "bittensor.intents.Remark"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::Remark"
+reason = "The coldkey intent encodes the remark as UTF-8 and composes System.remark_with_event."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::remark_intent::tests::remark_tool_composes_utf8_bytes_with_event"]
 
 [[export]]
 python = "bittensor.intents.SetBuyLongingEnabled"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetBuyLongingEnabled"
+reason = "The coldkey intent wraps the buying-long opening switch in Sudo."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::switches_and_multipliers_are_distinct_root_calls"]
 
 [[export]]
 python = "bittensor.intents.SetLendingParams"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetLendingParams"
+reason = "The coldkey intent merges edits with the pinned lending parameters and previews the rate changes before composing the root call."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::parameter_plans_merge_the_pinned_group_and_explain_rate_changes"]
 
 [[export]]
 python = "bittensor.intents.SetLongParams"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetLongParams"
+reason = "The coldkey intent merges edits with the pinned long parameters and previews the rate changes before composing the root call."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::parameter_plans_merge_the_pinned_group_and_explain_rate_changes"]
 
 [[export]]
 python = "bittensor.intents.SetLongingEnabled"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetLongingEnabled"
+reason = "The coldkey intent wraps the borrowing-long opening switch in Sudo."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::switches_and_multipliers_are_distinct_root_calls"]
 
 [[export]]
 python = "bittensor.intents.SetShortFunding"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetShortFunding"
+reason = "The coldkey intent resolves the funding kind to Lift or Mint and composes the root call."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::switches_and_multipliers_are_distinct_root_calls"]
 
 [[export]]
 python = "bittensor.intents.SetShortParams"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetShortParams"
+reason = "The coldkey intent merges edits with the pinned short parameters and previews the rate changes before composing the root call."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::parameter_plans_merge_the_pinned_group_and_explain_rate_changes"]
 
 [[export]]
 python = "bittensor.intents.SetShortingEnabled"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SetShortingEnabled"
+reason = "The coldkey intent wraps the short opening switch in Sudo."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::lending_admin::switches_and_multipliers_are_distinct_root_calls"]
 
 [[export]]
 python = "bittensor.intents.SwapColdkey"
-home = "pending: new public export at v508"
-reason = "Added by the v508 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+home = "rtao_intents::SwapColdkey"
+reason = "The coldkey intent composes the immediate ownership swap and previews the pinned destination balances and proxy grant."
 source = "sdk/python/bittensor/intents/__init__.py"
-pending = "v508 adoption"
+pinning_tests = ["rtao_intents::coldkey::tests::immediate_swap_uses_pinned_balances_and_requires_a_zero_delay_any_grant"]

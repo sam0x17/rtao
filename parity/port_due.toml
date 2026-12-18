@@ -557,14 +557,6 @@ tag = "v508"
 symbols = ["bittensor.http_auth._validate_trusted_crypto_type", "bittensor.http_auth.build_payload", "bittensor.http_auth.evaluate_policy", "bittensor.http_auth.hashlib", "bittensor.http_auth.prepare_signer", "bittensor.http_auth.verify"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/__init__.py"
-kind = "n/a"
-from = "daf48743b24a4dfb86856c7f6113a15edf681f3f"
-to = "3775fc999057a72b878db05b805e400a745a4606"
-tag = "v498"
-symbols = ["bittensor.intents.AnnounceColdkeySwap", "bittensor.intents.AssociateEvmKey", "bittensor.intents.AssociateHotkey", "bittensor.intents.ClearColdkeySwapAnnouncement", "bittensor.intents.CloseBuyLong", "bittensor.intents.CloseGammaDeposit", "bittensor.intents.CloseLong", "bittensor.intents.CloseShort", "bittensor.intents.DepositGamma", "bittensor.intents.DisassociateHotkey", "bittensor.intents.DisputeColdkeySwap", "bittensor.intents.MintGamma", "bittensor.intents.MintGammaWithStake", "bittensor.intents.MoveGamma", "bittensor.intents.OpenBuyLong", "bittensor.intents.OpenLong", "bittensor.intents.OpenShort", "bittensor.intents.Remark", "bittensor.intents.SetBuyLongingEnabled", "bittensor.intents.SetGammaDepositDailySpendCap", "bittensor.intents.SetLendingParams", "bittensor.intents.SetLongParams", "bittensor.intents.SetLongingEnabled", "bittensor.intents.SetShortFunding", "bittensor.intents.SetShortParams", "bittensor.intents.SetShortingEnabled", "bittensor.intents.SpendGamma", "bittensor.intents.SwapColdkey", "bittensor.intents.SwapColdkeyAnnounced", "bittensor.intents.TransferGamma", "bittensor.intents.WithdrawGamma", "bittensor.intents.__all__"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/base.py"
 kind = "ported"
 from = "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed"
