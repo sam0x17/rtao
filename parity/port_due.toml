@@ -933,28 +933,12 @@ tag = "v508"
 symbols = ["bittensor.reads.collateral._collateral_record", "bittensor.reads.collateral.evaluate_policy"]
 
 [[file]]
-py = "sdk/python/bittensor/reads/epochs.py"
-kind = "ported"
-from = "125105e8d176ccee4aabbd6c74adfda43586868e"
-to = "65837cfeedd7967f36dd0fe7f4f08f4566e4a070"
-tag = "v508"
-symbols = ["bittensor.reads.epochs.GLOBAL_MAX_SUBNET_COUNT", "bittensor.reads.epochs.blocks_since_last_update"]
-
-[[file]]
 py = "sdk/python/bittensor/reads/gamma.py"
 kind = "ported"
 from = "26a8280ef6b3beebdea1b204f46a9fde7a6d324e"
 to = "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876"
 tag = "v498"
 symbols = ["bittensor.reads.gamma.RuntimeApiNotFound", "bittensor.reads.gamma._accepted_price", "bittensor.reads.gamma.evaluate_policy", "bittensor.reads.gamma.gamma_balances"]
-
-[[file]]
-py = "sdk/python/bittensor/reads/identity.py"
-kind = "ported"
-from = "4b21f21cd483c73ab1926d1d30dc56f252d5679c"
-to = "2378fd9ede9f9325f06afb1c18aacb3b874cb98b"
-tag = "v508"
-symbols = ["bittensor.reads.identity._decode_commitment_data", "bittensor.reads.identity.channel_commitment", "bittensor.reads.identity.commitments"]
 
 [[file]]
 py = "sdk/python/bittensor/reads/locks.py"

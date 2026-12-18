@@ -12137,7 +12137,7 @@
           "rtao_reads::reads::owner::{next_epoch_start_block, blocks_until_next_epoch}",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "125105e8d176ccee4aabbd6c74adfda43586868e"
+        "synced_blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070"
       },
       {
         "kind": "ported",
@@ -12165,7 +12165,7 @@
           "rtao_reads::reads::m6_accounts::{channel_commitment, commit_burn}",
           "rtao_reads::reads::weights::mech_weight_delegate"
         ],
-        "synced_blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c"
+        "synced_blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b"
       },
       {
         "kind": "ported",
