@@ -103,6 +103,8 @@ mod identity_account;
 pub mod leasing;
 #[cfg(feature = "lending_admin")]
 mod lending_parameters;
+#[cfg(feature = "lending")]
+mod lending_trades;
 #[cfg(feature = "lock")]
 #[cfg_attr(docsrs, doc(cfg(feature = "lock")))]
 pub mod lock;
@@ -194,3 +196,16 @@ fn account_argument(account: rtao_primitives::AccountId) -> rtao_core::DynValue 
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(any(feature = "gamma", feature = "lending"))]
+fn intent_read_error(error: rtao_reads::ReadError) -> rtao_tx::IntentError {
+    use rtao_tx::{ChainError, IntentError};
+
+    match error {
+        rtao_reads::ReadError::Client(error) => IntentError::Client(error),
+        rtao_reads::ReadError::Chain { name, message } => {
+            IntentError::Chain(ChainError::new(message, name))
+        }
+        error => IntentError::Chain(ChainError::with_code(error.to_string(), None, error.code())),
+    }
+}

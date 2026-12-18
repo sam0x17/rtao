@@ -48,8 +48,8 @@ pow-gpu = ["pow"]
 # Runtime 487/488 catalog categories; their intents are pending ports (D-128).
 gamma = ["dep:rtao-reads", "dep:futures"]
 limit_orders = []
-# Runtime 508 categories whose behaviors are still pending.
-lending = []
+# Runtime 508 catalog categories.
+lending = ["dep:rtao-reads"]
 lending_admin = []
 remark = []
 all = ["association", "batch", "children", "coldkey", "commitments", "collateral", "crowdloan", "emission_weights", "evm", "gamma", "governance", "hyperparameters", "identity", "leasing", "lending", "lending_admin", "limit_orders", "lock", "multisig", "proxy", "registration", "remark", "root", "serving", "staking", "transfer", "weights"]

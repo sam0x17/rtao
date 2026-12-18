@@ -597,6 +597,25 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
         state.seed(&st::MAX_REGISTRATIONS_PER_BLOCK, (SUBNET,), 1u16)?;
         state.seed(&st::REGISTRATIONS_THIS_BLOCK, (SUBNET,), 0u16)?;
     }
+    let close_quote = match op {
+        "close_short" => Some(json!({"interest": 1, "cost": 1_000_000_000u64, "refund": 2})),
+        "close_long" => Some(json!({
+            "interest_burned": 1, "alpha_sold": 2, "lifted_tao": 1_000_000_000u64,
+            "collateral_returned": 3, "lifted_alpha": 4,
+        })),
+        "close_buy_long" => Some(json!({
+            "interest_burned": 1, "interest_alpha_sold": 2, "lifted_tao": 1_000_000_000u64,
+            "collateral_returned": 3, "lifted_alpha": 4, "alpha_sold": 5,
+        })),
+        _ => None,
+    };
+    if let Some(quote) = close_quote {
+        state.seed_runtime(
+            "LendingRuntimeApi",
+            &format!("quote_{op}"),
+            json!({"Ok": quote}),
+        )?;
+    }
     if op == "set_channel_commitment" {
         state.seed_runtime(
             "SubnetRegistrationRuntimeApi",

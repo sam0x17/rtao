@@ -344,22 +344,46 @@ pub async fn quote_open_short<V: View + ?Sized>(
     }))
 }
 
+/// A short settlement in native rao, before applying a buyback limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CloseShortAmounts {
+    /// Interest burned from the locked collateral.
+    pub interest: u64,
+    /// TAO needed to buy back the shorted alpha.
+    pub buyback_cost: u64,
+    /// TAO refunded to the holder.
+    pub refund: u64,
+}
+
+/// Simulate a short close at the supplied view and retain the exact chain amounts.
+pub async fn simulate_close_short<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey: AccountId,
+) -> Result<CloseShortAmounts, ReadError> {
+    let snapshot = view.pin().await?;
+    let method = "quote_close_short";
+    let quote = close_quote(&snapshot, method, netuid, coldkey).await?;
+    let fields = Fields::new(method, &quote);
+    Ok(CloseShortAmounts {
+        interest: fields.uint("interest")?,
+        buyback_cost: fields.uint("cost")?,
+        refund: fields.uint("refund")?,
+    })
+}
+
 /// Quote the interest, buyback and refund for a short.
 pub async fn quote_close_short<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
     coldkey_ss58: AccountId,
 ) -> Result<Value, ReadError> {
-    let snapshot = view.pin().await?;
-    let method = "quote_close_short";
-    let quote = close_quote(&snapshot, method, netuid, coldkey_ss58).await?;
-    let fields = Fields::new(method, &quote);
-    let balances = Balances::new(&snapshot, netuid).await;
+    let quote = simulate_close_short(view, netuid, coldkey_ss58).await?;
     Ok(json!({
         "netuid": netuid,
-        "interest_tao": balances.tao(fields.uint("interest")?),
-        "buyback_cost_tao": balances.tao(fields.uint("cost")?),
-        "refund_tao": balances.tao(fields.uint("refund")?),
+        "interest_tao": DynBalance::from_rao(quote.interest, NetUid::ROOT),
+        "buyback_cost_tao": DynBalance::from_rao(quote.buyback_cost, NetUid::ROOT),
+        "refund_tao": DynBalance::from_rao(quote.refund, NetUid::ROOT),
     }))
 }
 
@@ -445,12 +469,30 @@ pub async fn quote_close_buy_long<V: View + ?Sized>(
     close_long_quote(view, netuid, coldkey_ss58, true).await
 }
 
-async fn close_long_quote<V: View + ?Sized>(
+/// A borrow or buying-long settlement in native chain units.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CloseLongAmounts {
+    /// Interest burned in TAO rao.
+    pub interest_tao: u64,
+    /// Locked alpha sold to pay interest.
+    pub interest_alpha_sold: u64,
+    /// Borrowed TAO rao paid back to the pool.
+    pub repay_tao: u64,
+    /// Alpha returned to the original stake.
+    pub collateral_returned_alpha: u64,
+    /// Alpha put back into the pool with the borrowed TAO.
+    pub lifted_alpha: u64,
+    /// Alpha sold to repay a buying long. A borrow pays from free TAO.
+    pub repay_alpha_sold: Option<u64>,
+}
+
+/// Simulate a borrow or buying-long close and retain the exact chain amounts.
+pub async fn simulate_close_long<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
     coldkey: AccountId,
     buying: bool,
-) -> Result<Value, ReadError> {
+) -> Result<CloseLongAmounts, ReadError> {
     let snapshot = view.pin().await?;
     let method = if buying {
         "quote_close_buy_long"
@@ -459,17 +501,39 @@ async fn close_long_quote<V: View + ?Sized>(
     };
     let quote = close_quote(&snapshot, method, netuid, coldkey).await?;
     let fields = Fields::new(method, &quote);
+    Ok(CloseLongAmounts {
+        interest_tao: fields.uint("interest_burned")?,
+        interest_alpha_sold: fields.uint(if buying {
+            "interest_alpha_sold"
+        } else {
+            "alpha_sold"
+        })?,
+        repay_tao: fields.uint("lifted_tao")?,
+        collateral_returned_alpha: fields.uint("collateral_returned")?,
+        lifted_alpha: fields.uint("lifted_alpha")?,
+        repay_alpha_sold: buying.then(|| fields.uint("alpha_sold")).transpose()?,
+    })
+}
+
+async fn close_long_quote<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey: AccountId,
+    buying: bool,
+) -> Result<Value, ReadError> {
+    let snapshot = view.pin().await?;
+    let quote = simulate_close_long(&snapshot, netuid, coldkey, buying).await?;
     let balances = Balances::new(&snapshot, netuid).await;
     let mut result = json!({
         "netuid": netuid,
-        "interest_tao": balances.tao(fields.uint("interest_burned")?),
-        "interest_alpha_sold": balances.alpha(fields.uint(if buying { "interest_alpha_sold" } else { "alpha_sold" })?),
-        "repay_tao": balances.tao(fields.uint("lifted_tao")?),
-        "collateral_returned_alpha": balances.alpha(fields.uint("collateral_returned")?),
-        "lifted_alpha": balances.alpha(fields.uint("lifted_alpha")?),
+        "interest_tao": balances.tao(quote.interest_tao),
+        "interest_alpha_sold": balances.alpha(quote.interest_alpha_sold),
+        "repay_tao": balances.tao(quote.repay_tao),
+        "collateral_returned_alpha": balances.alpha(quote.collateral_returned_alpha),
+        "lifted_alpha": balances.alpha(quote.lifted_alpha),
     });
-    if buying {
-        result["repay_alpha_sold"] = json!(balances.alpha(fields.uint("alpha_sold")?));
+    if let Some(sold) = quote.repay_alpha_sold {
+        result["repay_alpha_sold"] = json!(balances.alpha(sold));
     }
     Ok(result)
 }

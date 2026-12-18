@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1797581599,
+        "measured_unix_seconds": 1797597471,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -20,7 +20,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "449b0b128a19d2330df5465399e6c0713561b72e69665b81c35915153f33ad33",
+            "feature_graph_sha256": "0bd7447a47f46eb7cf6841c8064a355baa782b618e9f60b4bbb443524ae6edff",
             "features": [],
             "normal_build_packages": 227,
             "package": "rtao-core",
@@ -258,7 +258,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "299bad02a5871a047da862cf673820233a8bc988d06e9741738bcc4080f4e673",
+            "feature_graph_sha256": "3498259ed3b77718ddb4470759e68664aca18aa728315340c6929c11dcab284e",
             "features": [
               "validator"
             ],
@@ -660,7 +660,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "9ef84f7f3249bf843adb69dfd39f8b6a1b00f149b760b0b038c79d4573461148",
+            "feature_graph_sha256": "a57e19e422751fb2cc7e23c23c6ac3b4f6ad2d8a30efcf90de674dfa765d7733",
             "features": [
               "miner"
             ],
@@ -1066,7 +1066,7 @@
           {
             "core_host_enabled": true,
             "default_features": false,
-            "feature_graph_sha256": "f4b8439a4127111834af515e3ec0719c48c85ca5f46ea27d594ffdb281fe4f3b",
+            "feature_graph_sha256": "cea090ae9a2ba2ad4dabac9cf6c0123e0489b6ad378914a52d570d46d5cf5736",
             "features": [
               "owner"
             ],
@@ -1557,7 +1557,7 @@
             "crates/rtao-core-ext/Cargo.toml": "9a75b7fdabfb231773cfd47bd5321b532792f152eeebf4a499a1e5db48b0660c",
             "crates/rtao-core/Cargo.toml": "98e3907f3bb2c863df3f85fd88986f7b018d9ca8a7cee1dbb11c8fd88d5b7c92",
             "crates/rtao-evm/Cargo.toml": "06bc59c19049406b69bfe49a88b9465b45555dae922582a1c72aff1be7d42fa2",
-            "crates/rtao-intents/Cargo.toml": "e0a3f5d9989ad5a3cd6e721a673bcc5ca289a93aa21354a530e0bdcd268a4cd3",
+            "crates/rtao-intents/Cargo.toml": "fa7f75cf96b959dd6d1cc44081f8a1697d4158ab48d4f45dd199b808255b9608",
             "crates/rtao-jsonrpc/Cargo.toml": "5e209298b63e25aecc68752bd5d2d96f363e9c9caea2832ca5f2e2c71b67a2dd",
             "crates/rtao-metagraph/Cargo.toml": "9d0dec27ab2fcf5d3819d24a8cbc30f9d2e3a2e678d56ec44deb97fe463e03aa",
             "crates/rtao-neuron/Cargo.toml": "e1cc44b1b98e30b3bdf81a7971cd2eb141030b5d7fb053b426c32f81427eccda",
@@ -1574,13 +1574,13 @@
             "upstream.toml": "81a9ab9f5a44cf8c66c65c010f79e2a05eca6488468e6f9774c84b7765119ab5",
             "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
           },
-          "dependency_inputs_sha256": "7f4d1d41da6b9a382d8c0a93ae8f55259f8df6556160f4c65dc86f320d2c0f08",
+          "dependency_inputs_sha256": "2937a58602ce986f801134cdf8e0022c1d2d30cc2af96dfcb52d23bcc8b43b1b",
           "dirty": true,
-          "head_commit": "eec8c532dbda50ac80c2e448c58e02c5ff7f2e2c"
+          "head_commit": "3ea8b47e86817127f072d496674e33bbe9db3e81"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "99610186fbf92612028bff6780fdc23106cb1cfee27bb7db1aeeeb8426750806"
+      "sha256": "0987a5c326c45b6388734c1875e442d61be5efd2a70ab8bae4472b6dfd4f0e2e"
     }
   ],
   "core": {

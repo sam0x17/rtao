@@ -16,10 +16,10 @@ use rtao_runtime::{
     calls::subtensor_module as calls, runtime_apis::stake_info_runtime_api as stake_api,
     storage::subtensor_module as st,
 };
-use rtao_tx::{
-    BuildCx, Built, ChainError, FactsTitle, Intent, IntentError, IntentPreflight, PreflightCx,
-};
+use rtao_tx::{BuildCx, Built, FactsTitle, Intent, IntentError, IntentPreflight, PreflightCx};
 use serde_json::{Map, Value, json};
+
+use crate::intent_read_error;
 
 pub use crate::{
     CloseGammaDeposit, DepositGamma, MintGamma, MintGammaWithStake, MoveGamma,
@@ -297,16 +297,6 @@ struct Quote {
     gamma: u128,
 }
 
-fn read_error(error: rtao_reads::ReadError) -> IntentError {
-    match error {
-        rtao_reads::ReadError::Client(error) => IntentError::Client(error),
-        rtao_reads::ReadError::Chain { name, message } => {
-            IntentError::Chain(ChainError::new(message, name))
-        }
-        error => IntentError::Chain(ChainError::with_code(error.to_string(), None, error.code())),
-    }
-}
-
 // py: sdk/python/bittensor/intents/gamma.py:49-54
 async fn quote<V: View + ?Sized>(
     view: &V,
@@ -316,7 +306,7 @@ async fn quote<V: View + ?Sized>(
 ) -> Result<Quote, IntentError> {
     let quote = rtao_reads::reads::gamma::sim_mint(view, netuid, with_stake, amount)
         .await
-        .map_err(read_error)?;
+        .map_err(intent_read_error)?;
     Ok(Quote {
         alpha: quote.0,
         value: quote.1,

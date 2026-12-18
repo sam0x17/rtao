@@ -16062,7 +16062,7 @@
         "name": "close_buy_long",
         "oracle": "missing",
         "python_class": "CloseBuyLong",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "close_gamma_deposit",
@@ -16074,13 +16074,13 @@
         "name": "close_long",
         "oracle": "missing",
         "python_class": "CloseLong",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "close_short",
         "oracle": "missing",
         "python_class": "CloseShort",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "commit_weight_hash",

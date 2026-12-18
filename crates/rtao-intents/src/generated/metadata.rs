@@ -81,21 +81,21 @@ InterfaceMetadata{name:"clear_coldkey_swap_announcement",feature:"coldkey",compi
 #[cfg(not(feature="coldkey"))]
 InterfaceMetadata{name:"clear_coldkey_swap_announcement",feature:"coldkey",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"close_buy_long",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::CloseBuyLong>()),role:Some(std::any::type_name::<<super::interfaces::CloseBuyLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseBuyLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"close_buy_long",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::CloseBuyLong>()),role:Some(std::any::type_name::<<super::interfaces::CloseBuyLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseBuyLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"close_buy_long",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"close_buy_long",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "gamma")]
 InterfaceMetadata{name:"close_gamma_deposit",feature:"gamma",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::CloseGammaDeposit>()),role:Some(std::any::type_name::<<super::interfaces::CloseGammaDeposit as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseGammaDeposit as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="gamma"))]
 InterfaceMetadata{name:"close_gamma_deposit",feature:"gamma",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"close_long",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::CloseLong>()),role:Some(std::any::type_name::<<super::interfaces::CloseLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"close_long",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::CloseLong>()),role:Some(std::any::type_name::<<super::interfaces::CloseLong as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseLong as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"close_long",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"close_long",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "lending")]
-InterfaceMetadata{name:"close_short",feature:"lending",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::CloseShort>()),role:Some(std::any::type_name::<<super::interfaces::CloseShort as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseShort as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"close_short",feature:"lending",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::CloseShort>()),role:Some(std::any::type_name::<<super::interfaces::CloseShort as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CloseShort as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="lending"))]
-InterfaceMetadata{name:"close_short",feature:"lending",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"close_short",feature:"lending",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "weights")]
 InterfaceMetadata{name:"commit_weight_hash",feature:"weights",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::CommitWeightHash>()),role:Some(std::any::type_name::<<super::interfaces::CommitWeightHash as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::CommitWeightHash as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="weights"))]
