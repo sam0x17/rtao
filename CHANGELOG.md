@@ -48,6 +48,10 @@
 - The generated `add_stake_and_lock` call uses `Option<PriceRao>` for
   `limit_price` on spec 509.
 
+### Testnet runtime 509 recorded automatically
+
+- Testnet finalized spec 509 (`:code` `0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98`) at block 8688706; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/50330008410)). No upstream source is recorded: upstream has published no v509 release. The parity pin is unchanged.
+
 ### Finney runtime 508
 
 - Pin the SDK to the authenticated upstream v508 release. Finney uses
