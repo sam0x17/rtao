@@ -11990,7 +11990,7 @@
           "crates/rtao-primitives/src/axon.rs",
           "crates/rtao-primitives/src/pyfmt.rs"
         ],
-        "synced_blob": "80f0f0c9016c8f379254d9a880cef4afac4fc921"
+        "synced_blob": "7545e751c58483dd3f125a5f00e435fe0bf20a69"
       },
       {
         "kind": "ported",
@@ -12015,7 +12015,7 @@
           "rtao_reads::Subnets::commitments",
           "rtao_metagraph::SubnetsMetagraphExt::{metagraph, metagraph_with}"
         ],
-        "synced_blob": "50e955460ed0413f956398844f94d83dd00092c8"
+        "synced_blob": "5737bc4b947e154536a390d9104f828b9628407b"
       },
       {
         "kind": "n/a",
@@ -12026,7 +12026,7 @@
         "rust": [
           "none needed"
         ],
-        "synced_blob": "05178aa666a4ae134e827dff37a04cbe3a1297e9"
+        "synced_blob": "3e8d3bec734f0883469d17ddda0cf09a3aab07e4"
       },
       {
         "kind": "ported",

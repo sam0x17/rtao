@@ -653,36 +653,12 @@ tag = "v508"
 symbols = ["bittensor.ledger.LedgerSigner", "bittensor.ledger.LedgerSigner.__init__"]
 
 [[file]]
-py = "sdk/python/bittensor/metagraph.py"
-kind = "ported"
-from = "80f0f0c9016c8f379254d9a880cef4afac4fc921"
-to = "7545e751c58483dd3f125a5f00e435fe0bf20a69"
-tag = "v508"
-symbols = ["bittensor.metagraph.Any", "bittensor.metagraph.CommitmentEncoding", "bittensor.metagraph.Iterator", "bittensor.metagraph.Literal", "bittensor.metagraph.Optional", "bittensor.metagraph._NON_HASH_DATA_VARIANTS", "bittensor.metagraph._commitment_field_bytes", "bittensor.metagraph._commitments", "bittensor.metagraph._decode_fields", "bittensor.metagraph._fetch_commitment_map", "bittensor.metagraph._revealed_entry", "bittensor.metagraph.decode_revealed_commitment", "bittensor.metagraph.fetch", "bittensor.metagraph.fetch_commitments"]
-
-[[file]]
 py = "sdk/python/bittensor/multisig.py"
 kind = "ported"
 from = "d71ba45340b9a019ac0f14bb7ad6e4bbba5e66a3"
 to = "a92d2c64f013621f82c8dbe4d22b2c3402e1cb51"
 tag = "v497"
 symbols = ["bittensor.multisig.Multisig", "bittensor.multisig.Multisig._preflight_funds", "bittensor.multisig.Multisig.approve", "bittensor.multisig.check_multisig_funds", "bittensor.multisig.evaluate_policy", "bittensor.multisig.multisig_deposit_rao"]
-
-[[file]]
-py = "sdk/python/bittensor/namespaces.py"
-kind = "ported"
-from = "50e955460ed0413f956398844f94d83dd00092c8"
-to = "5737bc4b947e154536a390d9104f828b9628407b"
-tag = "v498"
-symbols = ["bittensor.namespaces.CommitmentEncoding", "bittensor.namespaces.Gamma", "bittensor.namespaces.Lending", "bittensor.namespaces.Lending._category", "bittensor.namespaces.Metagraph", "bittensor.namespaces.NAMESPACES", "bittensor.namespaces.NeuronCommitment", "bittensor.namespaces.Subnets", "bittensor.namespaces.Subnets.commitments", "bittensor.namespaces.Subnets.metagraph"]
-
-[[file]]
-py = "sdk/python/bittensor/namespaces.pyi"
-kind = "n/a"
-from = "05178aa666a4ae134e827dff37a04cbe3a1297e9"
-to = "3e8d3bec734f0883469d17ddda0cf09a3aab07e4"
-tag = "v498"
-symbols = []
 
 [[file]]
 py = "sdk/python/bittensor/pow_registration.py"

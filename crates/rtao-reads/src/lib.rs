@@ -115,6 +115,16 @@ impl<V: rtao_client::View + ?Sized> Subnets<'_, V> {
         &self,
         netuid: rtao_primitives::NetUid,
     ) -> Result<commitments::CommitmentMap, ReadError> {
-        commitments::fetch_commitments(self.view, netuid).await
+        self.commitments_with_encoding(netuid, commitments::RevealEncoding::Raw)
+            .await
+    }
+
+    /// Every current or revealed commitment using the requested encoding.
+    pub async fn commitments_with_encoding(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        encoding: commitments::RevealEncoding,
+    ) -> Result<commitments::CommitmentMap, ReadError> {
+        commitments::fetch_commitments_with_encoding(self.view, netuid, encoding).await
     }
 }

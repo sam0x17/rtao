@@ -9,7 +9,7 @@ use rtao_core::{CoreError, codec::Value, ops::runtime_api};
 use rtao_primitives::{MechId, NetUid};
 use rtao_reads::{
     ReadError, Subnets,
-    commitments::{CommitmentMap, fetch_commitment_map},
+    commitments::{CommitmentMap, fetch_commitment_map_with_encoding},
 };
 use rtao_runtime::SelectiveMetagraphIndex;
 
@@ -170,7 +170,8 @@ async fn fetch(
     };
     let commitments = async {
         if options.commitments {
-            fetch_commitment_map(&snapshot, netuid, false).await
+            fetch_commitment_map_with_encoding(&snapshot, netuid, false, options.revealed_encoding)
+                .await
         } else {
             Ok(CommitmentMap::default())
         }

@@ -1300,6 +1300,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-333 | Apply v508 gamma input and Quicknet time rules | Accept exact gamma inputs through the chain's inclusive `u64` limit. Choose the first Quicknet round at or after the requested timestamp and require a positive round to produce a reveal date. | Finney 508 parity |
 | D-334 | Match v508 child shares and deferred crowdloan origins | Interpret percentages and decimal child shares with exact flooring. Compose a stored callback against the creator account with the public descriptor needed for derivation selection. | Finney 508 parity |
 | D-335 | Match v508 collateral sizing and price limits | Cap collateral `all` at both the free hotkey stake and the coldkey-wide availability. Price it at the same pinned state with exact decimal limits and preserve approved call bytes on rebuild. | Finney 508 parity |
+| D-336 | Decode revealed commitments with explicit encoding | Use raw plaintext by default in the pinned commitments and metagraph reads. Decode legacy SCALE bytes only when the caller selects that encoding. Keep the graph and commitment reads at one block. Concatenate BigRaw with other raw fields. | Finney 509 parity |
 
 ## 9. Testing strategy
 

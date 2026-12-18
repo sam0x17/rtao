@@ -24,6 +24,10 @@
   coldkey-wide available stake. Buy limits use exact decimal arithmetic
   at the pinned block (D-335).
 
+- Breaking: curated commitment and metagraph reads preserve raw reveals
+  by default. For legacy SCALE payloads, use `RevealEncoding::Scale`
+  with `commitments_with_encoding` or set `MetagraphOptions::revealed_encoding`.
+  Full `MetagraphOptions` literals now include the encoding field (D-336).
 - Breaking: block timestamps and timelock reveal dates now use
   `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and
   `time::Duration` for signed durations. The CLI and read JSON retain Python's

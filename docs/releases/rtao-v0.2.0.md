@@ -32,8 +32,7 @@ Python behaviors still need ports in `parity/port_due.toml`.
   version and intended opening. Cancellation uses the original hash or
   resolves it from the opening timepoint.
 - D-295 and D-322 update Gamma calls and reads for the service payment
-  surface. Epoch reads accept a mechanism ID. Commitment reads support raw
-  plaintext and legacy SCALE encoding.
+  surface. Epoch reads accept a mechanism ID.
 - D-326 adds immediate coldkey swaps. Wallet, generated and raw commands
   require the full destination address before signing, including in nested
   calls. Use `wallet swap-coldkey-announced` to finish an existing announcement.
@@ -83,6 +82,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
   coldkey-wide available stake. The amount and decimal buy limit use a
   single pinned block, and an approved rebuild keeps the amount and limit
   from the original call.
+- D-336 preserves raw reveals by default in the commitment and metagraph
+  APIs. For known legacy SCALE bytes, select `RevealEncoding::Scale`.
+  Full `MetagraphOptions` literals now include `revealed_encoding`.
 
 ## Journal compatibility
 

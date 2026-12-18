@@ -526,7 +526,7 @@ pub async fn commitments_with_encoding<V: View + ?Sized>(
             });
         }
     };
-    commitments::fetch_commitments_with_encoding(view, netuid, Some(encoding))
+    commitments::fetch_commitments_with_encoding(view, netuid, encoding)
         .await?
         .values()
         .map(|record| record.to_read_json().map_err(ReadError::from))

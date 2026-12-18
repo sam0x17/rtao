@@ -99,6 +99,7 @@ fn metagraph(c: &mut Criterion) {
                                 decoder,
                                 commitments: false,
                                 view: true,
+                                ..MetagraphOptions::default()
                             },
                         )
                         .expect("projection"),

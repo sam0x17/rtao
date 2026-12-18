@@ -40,7 +40,7 @@ async fn parameter_read_reports_current_switches_units_and_defaults() -> Result<
                     });
                 }
             })?;
-            advertise_lending_v1(&mut state);
+            advertise_lending_v1(&mut state)?;
         }
         let chain = FakeChain::from_state(state);
         let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
@@ -81,21 +81,26 @@ const NET: NetUid = NetUid(7);
 const COLDKEY: AccountId = AccountId([1; 32]);
 const HOTKEY: AccountId = AccountId([2; 32]);
 
-fn advertise_lending_v1(state: &mut FakeState) {
+fn advertise_lending_v1(state: &mut FakeState) -> Result<(), Box<dyn Error>> {
     let request = RpcRequest {
         id: json!(1),
         method: "state_getRuntimeVersion".into(),
         params: json!([]),
     };
-    let mut version = state.dispatch(&request).outcome.unwrap().unwrap();
+    let mut version = state
+        .dispatch(&request)
+        .outcome
+        .ok_or("the fake runtime must respond with its version")?
+        .map_err(|error| format!("the runtime version request failed: {error:?}"))?;
     let lending = version["apis"]
         .as_array_mut()
-        .unwrap()
+        .ok_or("the fake runtime version must list its APIs")?
         .iter_mut()
         .find(|entry| entry[0] == "0x4fd044c5acf6fd0b")
-        .expect("the fake runtime advertises LendingRuntimeApi");
+        .ok_or("the fake runtime must advertise LendingRuntimeApi")?;
     lending[1] = json!(1);
     state.set_result(request.method, version);
+    Ok(())
 }
 
 async fn lending_client(state: FakeState) -> Result<(Client, FakeChain), Box<dyn Error>> {
@@ -118,14 +123,11 @@ async fn lending_market_prefers_v2_and_reads_the_legacy_market() -> Result<(), B
         let mut state = FakeState::try_default()?;
         if legacy {
             state.patch_metadata(|metadata| {
-                let api = metadata
-                    .apis
-                    .iter_mut()
-                    .find(|api| api.name == API)
-                    .unwrap();
-                api.methods.retain(|method| method.name != "market_v2");
+                for api in metadata.apis.iter_mut().filter(|api| api.name == API) {
+                    api.methods.retain(|method| method.name != "market_v2");
+                }
             })?;
-            advertise_lending_v1(&mut state);
+            advertise_lending_v1(&mut state)?;
         }
         let method = if legacy { "market" } else { "market_v2" };
         let mut market = json!({
@@ -150,7 +152,9 @@ async fn lending_market_prefers_v2_and_reads_the_legacy_market() -> Result<(), B
         }
         state.seed_runtime(API, method, market)?;
         let (client, chain) = lending_client(state).await?;
-        let record = interfaces::lending_market(&client, NET).await?.unwrap();
+        let record = interfaces::lending_market(&client, NET)
+            .await?
+            .ok_or("expected a lending market")?;
         assert_eq!(record["spot_price"], 1.5);
         assert_eq!(record["pool_tao"], balance(11, NetUid::ROOT));
         assert_eq!(record["pool_alpha"], balance(22, NET));
@@ -172,7 +176,7 @@ async fn lending_market_prefers_v2_and_reads_the_legacy_market() -> Result<(), B
             })
             .collect();
         assert_eq!(calls, [json!(requested)]);
-        chain.mutate_state(|state| state.seed_runtime(API, method, Value::Null).unwrap());
+        chain.mutate_state(|state| state.seed_runtime(API, method, Value::Null))?;
         assert!(interfaces::lending_market(&client, NET).await?.is_none());
         client.close().await;
     }
@@ -222,7 +226,7 @@ async fn position_reads_decode_units_fields_and_runtime_order() -> Result<(), Bo
     let (client, chain) = lending_client(state).await?;
     let short = interfaces::short_position(&client, NET, COLDKEY)
         .await?
-        .unwrap();
+        .ok_or("expected a short position")?;
     assert_eq!(short["kind"], "lift");
     assert_eq!(short["coldkey"], json!(COLDKEY));
     assert_eq!(short["amount_alpha"], balance(31, NET));
@@ -234,7 +238,7 @@ async fn position_reads_decode_units_fields_and_runtime_order() -> Result<(), Bo
     assert_eq!(shorts[1]["netuid"], json!(other));
     let long = interfaces::long_position(&client, NET, COLDKEY)
         .await?
-        .unwrap();
+        .ok_or("expected a long position")?;
     assert_eq!(long["hotkey"], json!(HOTKEY));
     assert_eq!(long["amount_tao"], balance(41, NetUid::ROOT));
     assert_eq!(long["collateral_alpha"], balance(47, NET));
@@ -250,9 +254,9 @@ async fn position_reads_decode_units_fields_and_runtime_order() -> Result<(), Bo
     assert_eq!(buying_longs[0]["netuid"], json!(other));
     assert_eq!(buying_longs[1], long);
     chain.mutate_state(|state| {
-        state.seed_runtime(API, "position", Value::Null).unwrap();
-        state.seed_runtime(API, "longs_of", json!([])).unwrap();
-    });
+        state.seed_runtime(API, "position", Value::Null)?;
+        state.seed_runtime(API, "longs_of", json!([]))
+    })?;
     assert!(
         interfaces::short_position(&client, NET, COLDKEY)
             .await?
@@ -347,19 +351,15 @@ async fn lending_quotes_keep_dispatch_errors_units_and_cover_rules() -> Result<(
     }));
 
     chain.mutate_state(|state| {
-        state
-            .seed_runtime(
-                API,
-                "quote_open_long",
-                json!({"Ok": {
-                    "lifted_alpha": 1, "required_alpha": u64::MAX,
-                }}),
-            )
-            .unwrap();
-        state
-            .seed_runtime(API, "quote_close_short", json!({"Err": "BadOrigin"}))
-            .unwrap();
-    });
+        state.seed_runtime(
+            API,
+            "quote_open_long",
+            json!({"Ok": {
+                "lifted_alpha": 1, "required_alpha": u64::MAX,
+            }}),
+        )?;
+        state.seed_runtime(API, "quote_close_short", json!({"Err": "BadOrigin"}))
+    })?;
     let sentinel = interfaces::quote_open_long(&client, NET, 1.0, 1.0).await?;
     assert_eq!(sentinel["covered"], false);
     assert!(sentinel["required_alpha"].is_null());

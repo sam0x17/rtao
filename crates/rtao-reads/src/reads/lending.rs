@@ -756,7 +756,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn legacy_short_defaults_to_mint_with_zero_lifted_tao() {
+    fn legacy_short_defaults_to_mint_with_zero_lifted_tao() -> Result<(), ReadError> {
         let info = json!({
             "position": { "q": 12, "proceeds": 14, "collateral": 15 },
             "notional": 18,
@@ -767,11 +767,12 @@ mod tests {
             netuid: NetUid(7),
             symbol: None,
         };
-        let position = short_record(&fields, &balances).unwrap();
+        let position = short_record(&fields, &balances)?;
         assert_eq!(position["kind"], "mint");
         assert_eq!(
             position["lifted_tao"],
             json!(DynBalance::from_rao(0, NetUid::ROOT))
         );
+        Ok(())
     }
 }

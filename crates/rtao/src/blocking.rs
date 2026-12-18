@@ -1441,8 +1441,19 @@ impl SyncSubnets<'_> {
         &self,
         netuid: NetUid,
     ) -> Result<rtao_reads::commitments::CommitmentMap, Error> {
+        self.commitments_with_encoding(netuid, rtao_reads::commitments::RevealEncoding::Raw)
+    }
+
+    /// Current and revealed commitments using the requested encoding.
+    pub fn commitments_with_encoding(
+        &self,
+        netuid: NetUid,
+        encoding: rtao_reads::commitments::RevealEncoding,
+    ) -> Result<rtao_reads::commitments::CommitmentMap, Error> {
         self.view.with_view(move |view| async move {
-            rtao_reads::commitments::fetch_commitments(&view, netuid).await
+            rtao_reads::Subnets::new(&view)
+                .commitments_with_encoding(netuid, encoding)
+                .await
         })
     }
 }

@@ -763,6 +763,7 @@ async fn metagraphs(snapshot: &Snapshot) -> Result<Json> {
                 commitments: false,
                 view: true,
                 decoder,
+                ..MetagraphOptions::default()
             };
             let graph = snapshot
                 .subnets()

@@ -26,6 +26,7 @@ fn options(decoder: DecodePreference) -> MetagraphOptions {
         decoder,
         commitments: false,
         view: true,
+        ..MetagraphOptions::default()
     }
 }
 
