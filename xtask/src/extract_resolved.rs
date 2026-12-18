@@ -4476,10 +4476,30 @@ HELP = _range_help("Rate.", LIMITS["rate"])
     fn public_exports_authenticate_lists_and_check_root_registry_derivation() -> Result<()> {
         let root = root()?;
         let exports = public_exports(&root)?;
-        assert_eq!(exports.len(), 15);
+        let service_names = exports
+            .get("sdk/python/bittensor/services.py")
+            .context("services exports absent")?;
+        assert_eq!(
+            service_names.iter().map(String::as_str).collect::<Vec<_>>(),
+            [
+                "Input",
+                "Operation",
+                "Published",
+                "Response",
+                "Service",
+                "ServiceDocument",
+                "ServiceError",
+                "Skipped",
+                "discover",
+                "load",
+                "load_document",
+                "load_url",
+            ]
+        );
         let root_names = exports
             .get("sdk/python/bittensor/__init__.py")
             .context("root exports absent")?;
+        assert!(root_names.iter().any(|name| name == "services"));
         for spec in &rtao_catalog::INTENTS {
             assert!(root_names.iter().any(|name| name == spec.python_class));
         }
@@ -4716,6 +4736,23 @@ HELP = _range_help("Rate.", LIMITS["rate"])
         Ok(())
     }
 
+    // Model the older static re-export surface. A mutation to the current
+    // digest-pinned producer can be refused before these individual guards run.
+    const LEGACY_SAMPLE_CORE: &str = concat!(
+        "from __future__ import annotations\n",
+        "import bittensor_core as _backend\n",
+        "Keypair = _backend.Keypair\n",
+        "KeyfileError = _backend.KeyfileError\n",
+        "WrongPasswordError = _backend.WrongPasswordError\n",
+        "decrypt_keyfile_data = _backend.decrypt_keyfile_data\n",
+        "deserialize_keypair_from_keyfile_data = _backend.deserialize_keypair_from_keyfile_data\n",
+        "encrypt_keyfile_data = _backend.encrypt_keyfile_data\n",
+        "get_password_from_environment = _backend.get_password_from_environment\n",
+        "keyfile_data_is_encrypted = _backend.keyfile_data_is_encrypted\n",
+        "save_password_to_environment = _backend.save_password_to_environment\n",
+        "serialized_keypair_to_keyfile_data = _backend.serialized_keypair_to_keyfile_data\n",
+    );
+
     #[test]
     fn sample_import_callbacks_cannot_mutate_the_constructor_implicitly() -> Result<()> {
         const SAMPLE: &str = "sdk/python/tests/harness/samples.py";
@@ -4758,8 +4795,12 @@ HELP = _range_help("Rate.", LIMITS["rate"])
             .err()
             .context("implicit import callback was silently ignored")?;
         assert!(format!("{failure:#}").contains("module import callback changed"));
-        for path in [SAMPLE, KEYFILES, "sdk/python/bittensor/sp_core.py"] {
-            let source = resolver.source(path)?;
+        for path in [SAMPLE, KEYFILES, SAMPLE_CORE] {
+            let source = if path == SAMPLE_CORE {
+                LEGACY_SAMPLE_CORE.to_owned()
+            } else {
+                resolver.source(path)?
+            };
             let mut actual = Resolver::new(&root)?;
             actual
                 .sources
@@ -4778,19 +4819,14 @@ HELP = _range_help("Rate.", LIMITS["rate"])
     #[test]
     fn sample_producer_admits_only_the_reviewed_core_helper() -> Result<()> {
         const SAMPLE: &str = "sdk/python/tests/harness/samples.py";
-        const SP_CORE: &str = "sdk/python/bittensor/sp_core.py";
         const TABLE: &str = "_CORE_HELPERS_SINCE = {\n    \"verify_strict\": \"0.1.10\",\n    \"encode_password_for_environment\": \"0.1.10\",\n}\n\n\n";
         const HELPER: &str = "def _core_helper(name: str):\n    native = getattr(_backend, name, None)\n    if native is not None:\n        return native\n    version = _CORE_HELPERS_SINCE[name]\n\n    def unavailable(*args, **kwargs):\n        raise RuntimeError(\n            f\"bittensor.sp_core.{name} requires bittensor-core>={version}; \"\n            \"rebuild or upgrade bittensor-core together with bittensor.\"\n        )\n\n    unavailable.__name__ = unavailable.__qualname__ = name\n    return unavailable\n";
         const CALLS: &str = "\n\nverify_strict = _core_helper(\"verify_strict\")\nencode_password_for_environment = _core_helper(\"encode_password_for_environment\")\n";
         let root = root()?;
-        // From v489 the pinned module carries the reviewed helper itself;
-        // each case below composes it onto the module without it.
-        let source = Resolver::new(&root)?
-            .source(SP_CORE)?
-            .replace(&format!("{TABLE}{HELPER}{CALLS}"), "");
+        let source = LEGACY_SAMPLE_CORE;
         let resolve = |sp_core: String| -> Result<()> {
             let mut actual = Resolver::new(&root)?;
-            actual.sources.insert(SP_CORE.into(), sp_core);
+            actual.sources.insert(SAMPLE_CORE.into(), sp_core);
             actual.values(SAMPLE, &["ALICE", "BOB_HOT"]).map(|_| ())
         };
         resolve(format!("{source}\n{TABLE}{HELPER}{CALLS}"))?;
@@ -4838,12 +4874,12 @@ HELP = _range_help("Rate.", LIMITS["rate"])
         ];
         let root = root()?;
         let resolver = Resolver::new(&root)?;
-        for path in [
-            SAMPLE,
-            "sdk/python/bittensor/keyfiles.py",
-            "sdk/python/bittensor/sp_core.py",
-        ] {
-            let original = resolver.source(path)?;
+        for path in [SAMPLE, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
+            let original = if path == SAMPLE_CORE {
+                LEGACY_SAMPLE_CORE.to_owned()
+            } else {
+                resolver.source(path)?
+            };
             for executed in [
                 "Unused = missing_name",
                 "Unused = 1 / 0",

@@ -39,6 +39,15 @@
   package (RUSTSEC-2021-0137, D-320). Existing NaCl keyfiles, encrypted JSON
   imports, and Ed25519 sealed messages retain their wire formats.
 
+### Finney runtime 509
+
+- Pin Finney metadata and generated interfaces to the authenticated v509
+  runtime. The new TaoFlow V2 reads expose credited flow, emission-gate
+  inputs and flow parameters. Finney started collecting flow data at
+  block 9,750,434 with flow-based emissions disabled.
+- The generated `add_stake_and_lock` call uses `Option<PriceRao>` for
+  `limit_price` on spec 509.
+
 ### Finney runtime 508
 
 - Pin the SDK to the authenticated upstream v508 release. Finney uses

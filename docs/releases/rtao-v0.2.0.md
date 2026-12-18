@@ -1,9 +1,16 @@
 ## About this release
 
-This SDK release uses the authenticated Finney runtime 508 descriptors and
+This SDK release uses the authenticated Finney runtime 509 descriptors and
 signing metadata, with the republished v490 core. All shared-version SDK
 crates move to 0.2.0. `rtao-arena` stays at its existing 0.2.0 version, and
 the minimum supported Rust version remains 1.90.
+
+Finney 509 begins collecting on-chain data for TaoFlow V2. The accounting
+tracks TAO retained by subnets, countervotes from short positions, conviction
+from staking and locking, and gamma revenue. Gamma purchases receive
+immediate flow credit. Ordinary stake earns credit over time. Flow-based
+emissions remain disabled, and this activation leaves subnet emissions
+unchanged.
 
 Applications that used the old Gamma spending types must migrate to the
 Gamma service payment APIs. Check generated descriptors and typed intent
@@ -12,6 +19,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
 
 ## Changes by decision
 
+- Finney 509 adds generated runtime API descriptors for credited flow,
+  emission-gate information, and flow parameters. The generated
+  `add_stake_and_lock` call takes `Option<PriceRao>` for `limit_price`.
 - D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
   508 uses transaction version 3 and the `CheckPqBinding` signed extension.
   Burned registration uses `register_limit` with a price cap. D-327 applies
