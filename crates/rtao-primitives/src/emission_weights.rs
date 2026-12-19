@@ -501,16 +501,15 @@ fn fraction_to_parts(value: &Decimal, shown: &str) -> Result<u64, EmissionWeight
 }
 
 // py: sdk/python/bittensor/emission_weights.py:156-158
-/// u64 parts as a 0..1 float, rounding the exact quotient once.
+/// u64 parts as a 0..1 display float using the SDK's binary64 conversion.
 pub fn share_to_float(parts: u64) -> f64 {
-    python::int_div_big_to_f64(&BigInt::from(parts), u128::from(ONE)).unwrap_or(f64::NAN)
+    parts as f64 / ONE as f64
 }
 
 // py: sdk/python/bittensor/emission_weights.py:161-163
 /// Parts (u64 or a wider sum) as a percentage with `places` decimals, such as `"41.00%"`.
 pub fn format_share(parts: impl Into<u128>, places: usize) -> String {
-    let share = python::int_div_big_to_f64(&BigInt::from(parts.into()), u128::from(ONE))
-        .unwrap_or(f64::NAN);
+    let share = parts.into() as f64 / ONE as f64;
     format!("{:.places$}%", share * 100.0)
 }
 

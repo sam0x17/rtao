@@ -493,12 +493,39 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
         42,
     )
     .unwrap();
-    let client = Client::from_rpc(
-        RpcClient::new(FakeChain::from_state(seeded(historical))),
-        config(),
-    )
-    .await
-    .unwrap();
+    let mut state = seeded(historical);
+    state
+        .seed_runtime(
+            "SubnetInfoRuntimeApi",
+            "get_subnet_emission_weights",
+            serde_json::Value::Null,
+        )
+        .unwrap();
+    let chain = FakeChain::from_state(state);
+    let client = Client::from_rpc(RpcClient::new(chain.clone()), config())
+        .await
+        .unwrap();
+    let previous = chain.requests().len();
+    assert!(
+        subnets::subnet_emission_weights(&client, NetUid(9))
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        chain.requests()[previous..]
+            .iter()
+            .all(|request| !request.method.starts_with("state_getStorage"))
+    );
+    chain
+        .mutate_state(|state| {
+            state.seed_runtime(
+                "SubnetInfoRuntimeApi",
+                "get_subnet_emission_weights",
+                emission_weights_info(netuid),
+            )
+        })
+        .unwrap();
     assert_eq!(
         subnets::gamma_emission_share(&client, netuid)
             .await

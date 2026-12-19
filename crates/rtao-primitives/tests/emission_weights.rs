@@ -104,7 +104,10 @@ fn parse_share_forms() {
     assert_eq!(ew::parse_share(12345u64).unwrap(), 12345);
     assert_eq!(share("12345"), 12345);
     assert_eq!(share("1_000"), 1000);
+    assert_eq!(share("+1"), 1);
+    assert_eq!(share("+5"), 5);
     assert_eq!(share("1.0"), ONE);
+    assert_eq!(share("+1.0"), ONE);
     assert_eq!(share("100%"), ONE);
     assert_eq!(share("0"), 0);
     assert_eq!(share("0%"), 0);
@@ -205,6 +208,16 @@ fn format_share_rounds_like_python() {
     // 0.125 is an exact binary tie; Python's format rounds it to even.
     assert_eq!(format!("{:.2}", 0.125), "0.12");
     assert_eq!(format!("{:.0}", 2.5), "2");
+}
+
+#[test]
+fn emission_display_matches_v600_above_the_exact_binary64_integer_range() {
+    let parts = (1u64 << 53) + 1;
+    let expected = 0.000_488_281_25_f64;
+    assert_eq!(ew::share_to_float(parts).to_bits(), expected.to_bits());
+    assert_eq!(ew::format_share(parts, 24), "0.048828125000000000000000%");
+    let weights = [parts, 0, 0, 0, ONE - parts];
+    assert_eq!(ew::shares(&weights).burn.to_bits(), expected.to_bits());
 }
 
 #[test]

@@ -365,14 +365,6 @@ tag = "v508"
 symbols = ["bittensor.client.Balances", "bittensor.client.Chain", "bittensor.client.Client", "bittensor.client.Client.__init__", "bittensor.client.Client.estimate_shielded_carrier_fee", "bittensor.client.Client.preflight", "bittensor.client.Client.prepare_mldsa_call", "bittensor.client.Client.query", "bittensor.client.Client.submit_call", "bittensor.client.Collateral", "bittensor.client.Delegation", "bittensor.client.Epochs", "bittensor.client.Gamma", "bittensor.client.Hyperparameters", "bittensor.client.Identity", "bittensor.client.Leasing", "bittensor.client.Lending", "bittensor.client.Locks", "bittensor.client.Neurons", "bittensor.client.Prices", "bittensor.client.Staking", "bittensor.client.Subnets", "bittensor.client.Weights"]
 
 [[file]]
-py = "sdk/python/bittensor/emission_weights.py"
-kind = "ported"
-from = "8edaa770bbd6fac12e76da28a10df3457fb4085b"
-to = "383aa4032e94eb02f25f20657d5546625e379fec"
-tag = "v508"
-symbols = ["bittensor.emission_weights.DEFAULT_OWNER", "bittensor.emission_weights.DEFAULT_VALIDATOR", "bittensor.emission_weights.Decimal", "bittensor.emission_weights.Fraction", "bittensor.emission_weights.InvalidOperation", "bittensor.emission_weights.MAX_BURN_RECYCLE", "bittensor.emission_weights.MAX_GAMMA", "bittensor.emission_weights.MAX_GAMMA_SHARES", "bittensor.emission_weights.MAX_OWNER", "bittensor.emission_weights.MAX_ROUNDING_PARTS", "bittensor.emission_weights.MAX_VALIDATOR", "bittensor.emission_weights.MIN_MINER", "bittensor.emission_weights.ONE", "bittensor.emission_weights.Rules", "bittensor.emission_weights.Rules.limits", "bittensor.emission_weights.Rules.table", "bittensor.emission_weights.SLOT_NAMES", "bittensor.emission_weights._POLICY_CONSTANTS", "bittensor.emission_weights._exact", "bittensor.emission_weights._fraction_to_parts", "bittensor.emission_weights.absorb_rounding", "bittensor.emission_weights.asdict", "bittensor.emission_weights.dataclass", "bittensor.emission_weights.default_weights", "bittensor.emission_weights.evaluate_policy", "bittensor.emission_weights.fraction", "bittensor.emission_weights.merge", "bittensor.emission_weights.merge_gamma", "bittensor.emission_weights.min_validator_parts", "bittensor.emission_weights.normalize_weights", "bittensor.emission_weights.parse_share", "bittensor.emission_weights.preview", "bittensor.emission_weights.rate_limit_status", "bittensor.emission_weights.renormalize", "bittensor.emission_weights.root_emission_share", "bittensor.emission_weights.root_share_paid", "bittensor.emission_weights.share_to_float", "bittensor.emission_weights.slot_index", "bittensor.emission_weights.validate", "bittensor.emission_weights.validate_gamma"]
-
-[[file]]
 py = "sdk/python/bittensor/evm/precompiles.py"
 kind = "ported"
 from = "ce5b43be2cb6c1477b970858bb9992bff348855e"
@@ -547,14 +539,6 @@ from = "b327a7e65000b30bd4e0de9fb6f15e04a2cf1477"
 to = "0ced0bcd4f4892f54ff9096ee5bb287bfef76ffc"
 tag = "v494"
 symbols = ["tests.unit.test_cli_commands.test_colored_help_preserves_literal_long_and_short_options", "tests.unit.test_cli_commands.test_nested_raw_swap_requires_destination_confirmation", "tests.unit.test_cli_commands.test_raw_swap_requires_destination_confirmation_even_with_yes", "tests.unit.test_cli_commands.test_swap_coldkey_requires_destination_confirmation_even_with_yes"]
-
-[[file]]
-py = "sdk/python/tests/unit/test_emission_weights.py"
-kind = "ported"
-from = "6bac50300f5ff7e1b0bee03bf16d0a124cb76a89"
-to = "76bf2f94378891a8c22fdea8f272fee81e7e2a69"
-tag = "v498"
-symbols = ["tests.unit.test_emission_weights.test_a_missing_subnet_is_reported_without_reading_the_gamma_shares", "tests.unit.test_emission_weights.test_a_runtime_with_the_v2_method_gives_the_split_in_one_call", "tests.unit.test_emission_weights.test_cli_explains_rule_violations_before_submitting", "tests.unit.test_emission_weights.test_cli_show_human_output", "tests.unit.test_emission_weights.test_rules_limits_and_table_cover_every_slot", "tests.unit.test_emission_weights.test_v1_and_gamma_targets_tolerate_pre_gamma_storage_absence", "tests.unit.test_emission_weights.test_validate_accepts_default_and_names_each_rule"]
 
 [[file]]
 py = "sdk/python/tests/unit/test_evm.py"

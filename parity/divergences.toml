@@ -3,6 +3,23 @@
 schema = 1
 
 [[divergences]]
+id = "D-338"
+upstream_symbol = "bittensor.emission_weights.parse_share and slot_index"
+python_behavior = "The v600 policy treats only unsigned ASCII digit strings as raw share parts. A signed string such as +1 is read as a fraction. Slot lookup accepts names and ASCII integers after trimming."
+rtao_behavior = "Existing signed integer strings represent raw parts, subject to the u64 range. Native input also accepts Unicode decimal digits and retains the existing numeric slot forms and diagnostics. Fractional and percentage inputs are scaled with exact arithmetic."
+rationale = "Preserve the documented raw-part interpretation for existing transactions. Changing +1 from one part to the entire split could materially change a reviewed emission allocation."
+decision = "D-338"
+status = "active"
+class = "improved"
+milestone = "M4–M6"
+pinning_tests = [
+  "rtao_primitives::emission_weights::parse_share_forms",
+  "rtao_primitives::emission_weights::slot_index_accepts_names_and_uids",
+]
+upstream_report = "Compared the pinned v600 wrapper and financial policy with the native parsing contract. No upstream filing."
+upstream_link = "https://github.com/RaoFoundation/subtensor/blob/e51a5410a594c9e9db91ea3cac66c093e0c832ce/sdk/python/bittensor/emission_weights.py#L108-L128"
+
+[[divergences]]
 id = "D-083"
 upstream_symbol = "bittensor.executor.Executor.execute and submit_signature"
 python_behavior = "These executor entrypoints accept intent/signature, policy and wait controls without an injected durable logical-operation journal binding."

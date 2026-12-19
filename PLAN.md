@@ -1302,6 +1302,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-335 | Match v508 collateral sizing and price limits | Cap collateral `all` at both the free hotkey stake and the coldkey-wide availability. Price it at the same pinned state with exact decimal limits and preserve approved call bytes on rebuild. | Finney 508 parity |
 | D-336 | Decode revealed commitments with explicit encoding | Use raw plaintext by default in the pinned commitments and metagraph reads. Decode legacy SCALE bytes only when the caller selects that encoding. Keep the graph and commitment reads at one block. Concatenate BigRaw with other raw fields. | Finney 509 parity |
 | D-337 | Enforce typed EVM mirror addresses | Require twenty decoded address bytes before hashing with Frontier's mirror prefix. Preserve the Python text normalizer and verify malformed destinations fail both mirror derivation and native funding. | Finney 509 parity |
+| D-338 | Match v600 emission display and preserve raw share input | Use the shared policy's binary64 conversion for displayed shares. Keep signed integer text in raw parts under the existing native input contract, including `+1` as one part. Retain exact integer validation and historical policy selection at the pinned runtime. | Finney 600 parity |
 
 ## 9. Testing strategy
 

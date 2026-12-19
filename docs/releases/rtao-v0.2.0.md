@@ -32,6 +32,8 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - Runtime upgrade approval can discover a connected external signer's public
   account before review. Submission checks that the signing source still
   matches the reviewed sudo signatory.
+- Emission-weight displays use the v600 SDK rounding for percentages.
+  Integer text such as `+1` represents a raw part count.
 - D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
   508 uses transaction version 3 and the `CheckPqBinding` signed extension.
   Burned registration uses `register_limit` with a price cap. D-327 applies

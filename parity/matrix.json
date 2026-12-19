@@ -2578,6 +2578,15 @@
     ],
     "divergences": [
       {
+        "id": "D-338",
+        "oracle": "unverified",
+        "rtao": "active",
+        "tests": [
+          "rtao_primitives::emission_weights::parse_share_forms",
+          "rtao_primitives::emission_weights::slot_index_accepts_names_and_uids"
+        ]
+      },
+      {
         "id": "D-083",
         "oracle": "unverified",
         "rtao": "active",
@@ -10845,7 +10854,7 @@
         "rust": [
           "crates/rtao-primitives/src/emission_weights.rs"
         ],
-        "synced_blob": "8edaa770bbd6fac12e76da28a10df3457fb4085b"
+        "synced_blob": "383aa4032e94eb02f25f20657d5546625e379fec"
       },
       {
         "kind": "generated",
@@ -12845,7 +12854,7 @@
           "crates/rtao-cli/tests/subnet_emission_commands.rs",
           "crates/rtao-cli/tests/generated_commands.rs"
         ],
-        "synced_blob": "6bac50300f5ff7e1b0bee03bf16d0a124cb76a89"
+        "synced_blob": "76bf2f94378891a8c22fdea8f272fee81e7e2a69"
       },
       {
         "kind": "ported",
