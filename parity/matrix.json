@@ -10699,7 +10699,7 @@
           "crates/rtao-cli/src/commands/hparams.rs",
           "crates/rtao-neuron/src/owner_ops/trim.rs"
         ],
-        "synced_blob": "c85a57d552b50b3445dff75022909425cc8d320e"
+        "synced_blob": "1c33faa14cfbfb9e2b7b1f0b2c10326d0273293a"
       },
       {
         "kind": "ported",

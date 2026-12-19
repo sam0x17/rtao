@@ -341,14 +341,6 @@ tag = "v491"
 symbols = ["bittensor.cli.multisig_helpers._PROXY_ANNOUNCEMENT_FEE_PAYER_OPS", "bittensor.cli.multisig_helpers._is_pq_local_wallet", "bittensor.cli.multisig_helpers._local_wallet_priority", "bittensor.cli.multisig_helpers._match_multisig_book", "bittensor.cli.multisig_helpers._preferred_local_by_ss58", "bittensor.cli.multisig_helpers._resolve_stored_signatories", "bittensor.cli.multisig_helpers._soft_resolve_coldkey", "bittensor.cli.multisig_helpers._wallet_name_for_ss58", "bittensor.cli.multisig_helpers.announcement_cancel_completed", "bittensor.cli.multisig_helpers.build_pending_followup", "bittensor.cli.multisig_helpers.compose_decoded", "bittensor.cli.multisig_helpers.derive_saved_multisig_address", "bittensor.cli.multisig_helpers.fetch_call_from_timepoint", "bittensor.cli.multisig_helpers.h160_signatory", "bittensor.cli.multisig_helpers.multisig_approval_only", "bittensor.cli.multisig_helpers.pick_local_signatory", "bittensor.cli.multisig_helpers.pin_h160_signatories", "bittensor.cli.multisig_helpers.plan_default_rounds", "bittensor.cli.multisig_helpers.plan_signatory_rounds", "bittensor.cli.multisig_helpers.require_native_signatory", "bittensor.cli.multisig_helpers.resolve_member_ref", "bittensor.cli.multisig_helpers.resolve_multisig", "bittensor.cli.multisig_helpers.resolve_native_signatories", "bittensor.cli.multisig_helpers.wrap_intent_for_multisig_wallet"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/null_pruning.py"
-kind = "ported"
-from = "c85a57d552b50b3445dff75022909425cc8d320e"
-to = "1c33faa14cfbfb9e2b7b1f0b2c10326d0273293a"
-tag = "v508"
-symbols = ["bittensor.cli.null_pruning.PruningState", "bittensor.cli.null_pruning.PruningState.yuma_ceiling", "bittensor.cli.null_pruning.evaluate_policy", "bittensor.cli.null_pruning.read_state", "bittensor.cli.null_pruning.run_pruning", "bittensor.cli.null_pruning.switch_wait_reason"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/output.py"
 kind = "ported"
 from = "f8c0057428bf03fcc7f66ca288eb7a926ef02050"
