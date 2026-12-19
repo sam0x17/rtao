@@ -691,6 +691,10 @@ fn cloned_outputs_share_display_updates_without_rewriting_machine_records() -> T
                 "subnets".into(),
                 json!("netuid 4; subnet\t004; subnet ٤; subnet 0; subnet 4 (already); subnet 4); netuid 4x; xnetuid 4; subnet 400000"),
             ),
+            (
+                "subnet reference length".into(),
+                json!("subnet 0000000004; subnet 00000000004; netuid ٠٠٠٠٠٠٠٠٠٤"),
+            ),
         ],
     }])?;
     let text = sink.text(Stream::Stdout)?;
@@ -705,6 +709,9 @@ fn cloned_outputs_share_display_updates_without_rewriting_machine_records() -> T
     assert!(!human.contains("older (5old)"));
     assert!(human.contains("netuid 4 (four); subnet 004 (four); subnet ٤ (four); subnet 0 (root)"));
     assert!(human.contains("subnet 4 (already); subnet 4); netuid 4x; xnetuid 4; subnet 400000"));
+    assert!(
+        human.contains("subnet 0000000004 (four); subnet 00000000004; netuid ٠٠٠٠٠٠٠٠٠٤ (four)")
+    );
     assert!(human.contains(&format!("run for real  {command}")));
     assert!(!human.contains('\x1b'));
     output.step("review", "pay 5raw on netuid 4", StepState::Fact)?;

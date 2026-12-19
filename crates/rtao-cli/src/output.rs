@@ -612,8 +612,10 @@ impl Output {
                 continue;
             }
             let rest = &text[digits_start..];
+            // The upstream prose matcher looks at at most ten decimal digits.
             let digits_len = rest
                 .char_indices()
+                .take(10)
                 .take_while(|(_, character)| {
                     get_general_category(*character) == GeneralCategory::DecimalNumber
                 })
