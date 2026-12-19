@@ -944,8 +944,7 @@ pub async fn execute_query(
     }
     .map_err(|error| match error {
         rtao_reads::ReadError::InvalidParam { .. } => input(error),
-        rtao_reads::ReadError::Client(error) => CliError::from(error),
-        _ => failure(error),
+        error => CliError::from(error),
     })?;
     render_query(output, request.name, &payload)?;
     Ok(payload)

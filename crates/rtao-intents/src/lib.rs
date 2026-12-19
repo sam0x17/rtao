@@ -214,6 +214,11 @@ fn intent_read_error(error: rtao_reads::ReadError) -> rtao_tx::IntentError {
         rtao_reads::ReadError::Chain { name, message } => {
             IntentError::Chain(ChainError::new(message, name))
         }
+        rtao_reads::ReadError::ModuleDispatch {
+            pallet,
+            name,
+            message,
+        } => IntentError::Chain(ChainError::new(message, Some(name)).with_pallet(Some(pallet))),
         error => IntentError::Chain(ChainError::with_code(error.to_string(), None, error.code())),
     }
 }

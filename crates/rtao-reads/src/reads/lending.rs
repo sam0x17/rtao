@@ -675,16 +675,27 @@ async fn quote_at(
                         value,
                     )
                     .map_err(|error| decode(error.to_string()))?;
-                    let (name, message) = match decoded {
-                        Some(info) => {
-                            let message = info
-                                .result_message()
-                                .map_err(|error| decode(error.to_string()))?;
-                            (Some(info.name), message)
-                        }
-                        None => (None, "dispatch error".to_owned()),
+                    let Some(info) = decoded else {
+                        return Err(ReadError::Chain {
+                            name: None,
+                            message: "dispatch error".to_owned(),
+                        });
                     };
-                    return Err(ReadError::Chain { name, message });
+                    let message = info
+                        .result_message()
+                        .map_err(|error| decode(error.to_string()))?;
+                    let name = info.name;
+                    return Err(match info.pallet {
+                        Some(pallet) => ReadError::ModuleDispatch {
+                            pallet,
+                            name,
+                            message,
+                        },
+                        None => ReadError::Chain {
+                            name: Some(name),
+                            message,
+                        },
+                    });
                 }
                 _ => {}
             }

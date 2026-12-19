@@ -514,30 +514,30 @@ async fn quote(
         Side::Borrow => lending::quote_close_long(view, netuid, coldkey).await,
         Side::Long => lending::quote_close_buy_long(view, netuid, coldkey).await,
     };
-    let quote = match result {
-        Ok(raw) => CloseQuote {
-            raw,
-            error_text: None,
-        },
-        Err(ReadError::Chain { name, message }) => {
-            let name = name.as_deref().unwrap_or(&message);
-            let label = rtao_catalog::lending::for_error(name, None, true).map_or_else(
-                || format!("not possible: {name}"),
-                |guide| {
-                    format!(
-                        "not possible ({} {}): {}",
-                        guide.code, guide.name, guide.what
-                    )
-                },
-            );
-            CloseQuote {
-                raw: json!({"error":name}),
-                error_text: Some(label),
-            }
+    let (name, pallet) = match result {
+        Ok(raw) => {
+            return Ok(Some(CloseQuote {
+                raw,
+                error_text: None,
+            }));
         }
+        Err(ReadError::ModuleDispatch { pallet, name, .. }) => (name, Some(pallet)),
+        Err(ReadError::Chain { name, message }) => (name.unwrap_or(message), None),
         Err(error) => return Err(error.into()),
     };
-    Ok(Some(quote))
+    let label = rtao_catalog::lending::for_error(&name, pallet.as_deref(), false).map_or_else(
+        || format!("not possible: {name}"),
+        |guide| {
+            format!(
+                "not possible ({} {}): {}",
+                guide.code, guide.name, guide.what
+            )
+        },
+    );
+    Ok(Some(CloseQuote {
+        raw: json!({"error":name}),
+        error_text: Some(label),
+    }))
 }
 
 fn closing(side: Side, quote: &CloseQuote) -> String {

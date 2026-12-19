@@ -47,6 +47,15 @@ pub enum ReadError {
         /// Python's message: the error's docs, else its name.
         message: String,
     },
+    /// A runtime API dispatch error with a pallet identified by metadata.
+    ModuleDispatch {
+        /// Runtime pallet name.
+        pallet: String,
+        /// Chain error variant.
+        name: String,
+        /// Python's message: the error's docs, else its name.
+        message: String,
+    },
     /// A hand model no longer agrees with the live metadata.
     SurfaceChanged {
         /// Stable descriptor identity.
@@ -68,6 +77,9 @@ impl ReadError {
             Self::Chain { name, message } => {
                 rtao_catalog::errors::classify_error(message, name.as_deref())
             }
+            Self::ModuleDispatch { name, message, .. } => {
+                rtao_catalog::errors::classify_error(message, Some(name))
+            }
         }
     }
 }
@@ -79,7 +91,9 @@ impl fmt::Display for ReadError {
             Self::Commitment(error) => error.fmt(formatter),
             Self::InvalidParam { name, reason } => write!(formatter, "invalid {name}: {reason}"),
             Self::NotYetPorted(name) => write!(formatter, "read not yet ported: {name}"),
-            Self::Chain { message, .. } => formatter.write_str(message),
+            Self::Chain { message, .. } | Self::ModuleDispatch { message, .. } => {
+                formatter.write_str(message)
+            }
             Self::SurfaceChanged { descriptor, detail } => {
                 write!(formatter, "surface changed for {descriptor}: {detail}")
             }

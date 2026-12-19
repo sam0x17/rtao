@@ -211,6 +211,14 @@ impl From<rtao_reads::ReadError> for CliError {
     fn from(error: rtao_reads::ReadError) -> Self {
         match error {
             rtao_reads::ReadError::Client(error) => Self::from(error),
+            rtao_reads::ReadError::ModuleDispatch {
+                pallet,
+                name,
+                message,
+            } => {
+                let error = rtao_tx::ChainError::new(message, Some(name)).with_pallet(Some(pallet));
+                Self::transaction(rtao_tx::TxError::Chain(error))
+            }
             error => Self::failure(error.to_string()),
         }
     }

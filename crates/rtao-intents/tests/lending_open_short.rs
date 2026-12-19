@@ -93,6 +93,32 @@ async fn preview<I: Intent>(
 }
 
 #[tokio::test]
+async fn open_short_keeps_the_pallet_of_a_refused_quote() -> Result<()> {
+    let (client, snapshot, chain) = fixture(RAO, 0).await?;
+    let intent: OpenShort = serde_json::from_value(json!({"netuid": NET, "alpha": "1"}))?;
+    for (pallet, variant, name, guide) in [
+        (35, 12, "Lending", Some("LEND-E012")),
+        (5, 2, "Balances", None),
+    ] {
+        chain.mutate_state(|state| {
+            state.seed_runtime(
+                "LendingRuntimeApi",
+                "quote_open_short",
+                json!({"Err":{"Module":{"index":pallet,"error":[variant,0,0,0]}}}),
+            )
+        })?;
+        assert!(matches!(
+            build(&intent, &snapshot).await,
+            Err(IntentError::Chain(error)) if error.pallet() == Some(name)
+                && error.name.as_deref() == Some("InsufficientBalance")
+                && error.lending_guide(false).map(|guide| guide.code) == guide
+        ));
+    }
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn open_short_uses_exact_collateral_and_freezes_derived_inputs() -> Result<()> {
     let (client, snapshot, chain) = fixture(RAO, 0).await?;
     let intent: OpenShort = serde_json::from_value(json!({"netuid": NET, "alpha": "1"}))?;

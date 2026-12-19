@@ -434,6 +434,62 @@ async fn lending_reads_and_nested_intents_reach_the_installed_cli()
     let human = String::from_utf8(human.stdout)?;
     assert!(human.contains("short on netuid 7"));
     assert!(human.contains("not possible (LEND-E013 CloseInsolvent)"));
+    for (pallet, variant, has_lending_guide) in [(35, 12, true), (5, 2, false)] {
+        node.mutate_state(|state| {
+            state.seed_runtime(
+                api,
+                "quote_close_short",
+                json!({"Err":{"Module":{"index":pallet,"error":[variant,0,0,0]}}}),
+            )
+        })?;
+        let shown =
+            json_result(run(&["show", "--netuid", "7", "--coldkey", &owner, "--json"]).await??)?;
+        assert_eq!(
+            shown["short"]["close"],
+            json!({"error":"InsufficientBalance"})
+        );
+        let human = run(&["show", "--netuid", "7", "--coldkey", &owner]).await??;
+        assert!(human.status.success());
+        let human = String::from_utf8(human.stdout)?;
+        assert!(human.contains("InsufficientBalance"), "{human}");
+        assert_eq!(human.contains("LEND-E012"), has_lending_guide, "{human}");
+
+        let mut query = root.command();
+        query.args([
+            "query",
+            "quote-close-short",
+            "--netuid",
+            "7",
+            "--coldkey",
+            &owner,
+            "--json",
+            "--network",
+            node.url(),
+            "--fallback-endpoints",
+            "none",
+            "--archive-endpoints",
+            "none",
+        ]);
+        let refused = tokio::task::spawn_blocking(move || query.output()).await??;
+        assert_eq!(
+            refused.status.code(),
+            Some(1),
+            "{}",
+            String::from_utf8_lossy(&refused.stderr)
+        );
+        assert!(refused.stdout.is_empty());
+        let stderr = String::from_utf8(refused.stderr)?;
+        let diagnostic = stderr
+            .find("\n{\n")
+            .map_or(stderr.as_str(), |start| &stderr[start + 1..]);
+        let error: Value = serde_json::from_str(diagnostic)
+            .map_err(|error| format!("invalid quote diagnostic: {error}\n{stderr}"))?;
+        assert_eq!(error["name"], "InsufficientBalance");
+        assert_eq!(
+            error["guide"]["code"].as_str(),
+            has_lending_guide.then_some("LEND-E012")
+        );
+    }
     let requests = node.requests();
     assert!(
         requests
