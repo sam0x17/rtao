@@ -1,6 +1,7 @@
 //! Complete immutable upstream vectors and pallet-derived safety-net cases.
 #![allow(clippy::disallowed_methods, clippy::arithmetic_side_effects)]
 
+use bittensor_core::timelock::constants::COMMIT_INCLUSION_BLOCK_OFFSET;
 use rtao_core_ext::epoch_schedule::*;
 
 // The vendored private core vectors are included verbatim rather than copied
@@ -59,11 +60,12 @@ fn every_upstream_prediction_and_commit_epoch_vector_matches() -> Result<(), Epo
         }
     }
     for case in upstream_vectors::commit_epoch_vectors() {
-        // Inclusion sees state after run_coinbase has advanced the step counter.
-        let block = case.state.current_block + 1;
-        let included = simulate_run_coinbase(&case.state, block);
+        let inclusion = case.state.current_block + COMMIT_INCLUSION_BLOCK_OFFSET;
+        let before = advance_blocks(&case.state, case.state.current_block + 1, inclusion - 1);
+        // The extrinsic sees the epoch after coinbase consumes the slot.
+        let after = simulate_run_coinbase(&before, inclusion);
         assert_eq!(
-            current_epoch_pre_run_coinbase(&included, block),
+            current_epoch_pre_run_coinbase(&after, inclusion),
             case.expected_commit_epoch,
             "{}",
             case.name

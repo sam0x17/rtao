@@ -606,7 +606,7 @@ mod tests {
                 .keys()
                 .filter(|source| sdk_abi_file(source).is_some())
                 .count()
-                == 21,
+                == 22,
             "pinned SDK ABI file inventory changed"
         );
         let table = document(&mut resolver, &pins, SOURCE, NAMES)?;
@@ -692,14 +692,14 @@ mod tests {
         let source = Resolver::new(root)?.source(SOURCE)?;
         let table = resolved(&source)?;
         ensure!(
-            pairs(value(&table, "PRECOMPILES")?)?.len() == 21,
+            pairs(value(&table, "PRECOMPILES")?)?.len() == 22,
             "pinned catalog membership changed"
         );
         ensure!(
             pairs(value(&table, "STANDARD_PRECOMPILES")?)?.len() == 11,
             "pinned standard membership changed"
         );
-        for (name, expected) in [("CALLER_ROLES", 27), ("DEPRECATED_FUNCTIONS", 2)] {
+        for (name, expected) in [("CALLER_ROLES", 38), ("DEPRECATED_FUNCTIONS", 4)] {
             let count = pairs(value(&table, name)?)?
                 .into_iter()
                 .map(|(_, inner)| pairs(inner).map(|pairs| pairs.len()))
@@ -709,7 +709,7 @@ mod tests {
             ensure!(count == expected, "pinned metadata membership changed");
         }
         ensure!(
-            rao_declaration_order(&source, &table)?.len() == 9,
+            rao_declaration_order(&source, &table)?.len() == 10,
             "pinned rao membership changed"
         );
         let baseline = render(&table, &rao_declaration_order(&source, &table)?)?;

@@ -1023,11 +1023,15 @@ mod tests {
     #[test]
     fn custom_codes_check_rust_coverage_and_python_semantic_projection() -> Result<()> {
         let source = source(TRANSACTION_ERRORS)?;
-        let codes = custom_codes(&source)?;
+        let mut codes = custom_codes(&source)?;
+        let evm = evm_custom_codes(&self::source(EVM_ORIGIN)?)?;
+        for (code, name) in &evm {
+            assert!(codes.insert(*code, name.clone()).is_none());
+        }
         let tables = tables()?;
         let python = extracted(&tables, ERROR_MAP, "CUSTOM_TRANSACTION_ERRORS")?;
         let rows = custom_error_rows(&codes, python)?;
-        assert_eq!(rows.as_array().context("rows missing")?.len(), 29);
+        assert_eq!(rows.as_array().context("rows missing")?.len(), 31);
         assert_eq!(codes[&255], "BadRequest");
         for changed in [
             source.replace("BalanceTooLow => 2", "BalanceTooLow => 3"),
@@ -1036,7 +1040,9 @@ mod tests {
         ] {
             assert!(custom_codes(&changed).is_err());
         }
-        let changed = custom_codes(&source.replace("BalanceTooLow => 2", "BalanceTooLow => 28"))?;
+        let mut changed =
+            custom_codes(&source.replace("BalanceTooLow => 2", "BalanceTooLow => 28"))?;
+        changed.extend(evm);
         assert!(custom_error_rows(&changed, python).is_err());
         let mut changed = python.clone();
         changed["dict"][0][1] = json!("ColdkeyInSwapSchedule");
