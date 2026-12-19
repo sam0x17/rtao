@@ -1,6 +1,170 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-19
+
+- `rtao overview` shows wallet hotkey registrations, activity, stake and
+  emission at one block. It defaults to all wallets and supports `--netuid`
+  (D-339).
+- `EvmAccount` is now an SDK type. Key imports, transaction signatures
+  and EIP-191 association proofs keep their formats. Local account signing
+  and external ECDSA recovery now use k256 0.14 (D-323).
+- Full normalized fractions now encode to the exact `u64` maximum where
+  that is the chain field's scale (D-324).
+- Read a coldkey's direct gamma balances and compose a coldkey-signed
+  hotkey release on Finney 508 (D-325).
+- Submit a UTF-8 on-chain remark with `rtao tx remark --remark <text>` (D-330).
+- Read lending parameters at a pinned block and plan the nine root lending
+  settings through the SDK and CLI (D-331).
+- Deposit, withdraw and transfer gamma with exact amounts and pinned ownership
+  checks. Gamma spending and outward moves honor spend caps (D-332).
+- Reject gamma inputs outside the chain's `u64` range before planning.
+  Quicknet reveal times select the first pulse at or after the requested
+  moment, including submillisecond offsets (D-333).
+- Child shares accept percentages and round decimal fractions down to raw
+  parts. Deferred crowdloan callbacks retain the creator's public key
+  descriptor for call selection (D-334).
+- Collateral top-ups using `all` respect both the hotkey position and
+  coldkey-wide available stake. Buy limits use exact decimal arithmetic
+  at the pinned block (D-335).
+
+- Breaking: curated commitment and metagraph reads preserve raw reveals
+  by default. For legacy SCALE payloads, use `RevealEncoding::Scale`
+  with `commitments_with_encoding` or set `MetagraphOptions::revealed_encoding`.
+  Full `MetagraphOptions` literals now include the encoding field (D-336).
+- Breaking: block timestamps and timelock reveal dates now use
+  `time::OffsetDateTime`. Use `time::PrimitiveDateTime` for naive moments and
+  `time::Duration` for signed durations. The CLI and read JSON retain Python's
+  UTC timestamp format. This removes the SDK's direct `chrono` dependency
+  (RUSTSEC-2026-0543, D-321).
+
+### Core package maintenance
+
+- Remove the unused `serde_cbor` dependency from the timelock package
+  (RUSTSEC-2021-0127, D-307). Timelock moves to `0.490.1` and the core
+  package that pins it moves to `0.490.4`.
+- Replace `sodiumoxide` with maintained libsodium bindings in the core
+  package (RUSTSEC-2021-0137, D-320). Existing NaCl keyfiles, encrypted JSON
+  imports, and Ed25519 sealed messages retain their wire formats.
+- Upgrade the hashed decoder to Dalek 5 and the core Ed25519 signer to Zebra 5.
+  Use the reviewed registry packages for the remaining signing dependencies
+  (RUSTSEC-2026-0387, RUSTSEC-2026-0620, D-571, D-572, D-685).
+
+### Finney runtime 509
+
+- Pin Finney metadata and generated interfaces to the authenticated v509
+  runtime. The new TaoFlow V2 reads expose credited flow, emission-gate
+  inputs and flow parameters. Finney started collecting flow data at
+  block 9,750,434 with flow-based emissions disabled.
+- The generated `add_stake_and_lock` call uses `Option<PriceRao>` for
+  `limit_price` on spec 509.
+- Emission weight reads use the pinned runtime's v2 split, including gamma
+  shares, with a v1 fallback for older blocks. The CLI and intent preflight
+  apply the burn, recycle and miner limits of the runtime at the pinned block.
+
+### Testnet runtime 600 recorded automatically
+
+- Testnet finalized spec 600 (`:code` `0x334855c0480954ea8f29ec080bf073fc6df55448b8a37c581de2983472f18a27`) at block 8689907; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/50374659342)). Source: upstream commit `e51a5410a594c9e9db91ea3cac66c093e0c832ce`, whose v600 prerelease wasm is this `:code`. The parity pin is unchanged.
+
+### Finney runtime 600
+
+- Regenerate the SDK from the authenticated Finney spec 600 metadata.
+  Finney activated it at block 9,751,811 with transaction version 3.
+  Emission-gate rank now divides signed credited TAO by the square
+  root of the subnet's TAO reserve.
+
+### Finney runtime 509 adopted automatically
+
+- The parity pin moves from spec 508 to v509 (`30a3d5cd5ab804e570d2e0c22b278cb426687f67`, pinned as `v509`), the runtime Finney finalized at block 9750611 with `:code` `0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98`.
+- Live evidence: 4 public endpoints agree at the pinned block on genesis, spec, the `:code` hash (and the BLAKE2b-256 of its bytes) and the V15/V16 metadata digests; release wasm: matches.
+- Metadata drift 508 -> 509: `behavioural`. Code generation, extracted tables and catalogs are regenerated from the pinned sources; watched sources changed: 18, of which 0 were reconciled automatically and 9 re-derived and checked. 154 hand port(s) remain due and are listed in `parity/port_due.toml` (`eco-tests/Cargo.toml`, `eco-tests/src/helpers.rs`, `eco-tests/src/mock.rs`, `pallets/admin-utils/src/lib.rs`, `pallets/subtensor/src/rpc_info/mod.rs`, `pallets/subtensor/src/subnets/serving.rs`, `pallets/subtensor/src/subnets/subnet.rs`, `pallets/subtensor/src/subnets/weights.rs`, `pallets/subtensor/src/utils/rate_limiting.rs`, `sdk/bittensor-core-py/Cargo.toml`, `sdk/bittensor-core-py/README.md`, `sdk/bittensor-core-py/pyproject.toml`, `sdk/bittensor-core-py/src/keys.rs`, `sdk/bittensor-core-py/src/lib.rs`, `sdk/bittensor-core-py/src/runtime.rs`, `sdk/bittensor-core/Cargo.toml`, `sdk/bittensor-core/src/client.rs`, `sdk/bittensor-core/src/codec/decode.rs`, `sdk/bittensor-core/src/codec/encode.rs`, `sdk/bittensor-core/src/codec/extrinsic.rs`, `sdk/bittensor-core/src/codec/mod.rs`, `sdk/bittensor-core/src/keyfiles/mod.rs`, `sdk/bittensor-core/src/keys/base58.rs`, `sdk/bittensor-core/src/keys/encrypted_json.rs`, `sdk/bittensor-core/src/keys/mod.rs`, `sdk/bittensor-core/src/lib.rs`, `sdk/bittensor-core/src/mlkem/mod.rs`, `sdk/bittensor-core/src/pow/mod.rs`, `sdk/bittensor-core/src/signers/mod.rs`, `sdk/bittensor-core/src/timelock/epoch_schedule.rs`, `sdk/bittensor-core/src/timelock/epoch_schedule_vectors.rs`, `sdk/bittensor-core/src/timelock/mod.rs`, `sdk/bittensor-core/src/transaction.rs`, `sdk/bittensor-core/tests/e2e-manifest.json`, `sdk/bittensor-core/tests/e2e.rs`, `sdk/bittensor-core/tests/e2e_support/mod.rs`, `sdk/python/bittensor/__init__.py`, `sdk/python/bittensor/_pinned.py`, `sdk/python/bittensor/_substrate.py`, `sdk/python/bittensor/_transport/codec.py`, `sdk/python/bittensor/_transport/contract.py`, `sdk/python/bittensor/_transport/errors.py`, `sdk/python/bittensor/_transport/extrinsics.py`, `sdk/python/bittensor/_transport/interface.py`, `sdk/python/bittensor/_transport/rpc.py`, `sdk/python/bittensor/_transport/runtime_api.py`, `sdk/python/bittensor/_transport/utils/receipt.py`, `sdk/python/bittensor/balance.py`, `sdk/python/bittensor/basket_index.py`, `sdk/python/bittensor/cli/call.py`, `sdk/python/bittensor/cli/commands/collateral.py`, `sdk/python/bittensor/cli/commands/evm/__init__.py`, `sdk/python/bittensor/cli/commands/evm/precompiles_cmd.py`, `sdk/python/bittensor/cli/commands/evm/stake.py`, `sdk/python/bittensor/cli/commands/gamma.py`, `sdk/python/bittensor/cli/commands/misc.py`, `sdk/python/bittensor/cli/commands/multisig.py`, `sdk/python/bittensor/cli/commands/proxy.py`, `sdk/python/bittensor/cli/commands/root.py`, `sdk/python/bittensor/cli/commands/root_swap.py`, `sdk/python/bittensor/cli/commands/stake.py`, `sdk/python/bittensor/cli/commands/subnet_emission.py`, `sdk/python/bittensor/cli/commands/subnets.py`, `sdk/python/bittensor/cli/commands/upgrade.py`, `sdk/python/bittensor/cli/commands/wallet.py`, `sdk/python/bittensor/cli/commands/weights.py`, `sdk/python/bittensor/cli/context.py`, `sdk/python/bittensor/cli/globals.py`, `sdk/python/bittensor/cli/helpers.py`, `sdk/python/bittensor/cli/intent_prompts.py`, `sdk/python/bittensor/cli/logs.py`, `sdk/python/bittensor/cli/main.py`, `sdk/python/bittensor/cli/multisig_helpers.py`, `sdk/python/bittensor/cli/null_pruning.py`, `sdk/python/bittensor/cli/output.py`, `sdk/python/bittensor/cli/prompt.py`, `sdk/python/bittensor/cli/root_helpers.py`, `sdk/python/bittensor/cli/stake_exit.py`, `sdk/python/bittensor/cli/stake_picker.py`, `sdk/python/bittensor/cli/tx.py`, `sdk/python/bittensor/cli/upgrade_helpers.py`, `sdk/python/bittensor/client.py`, `sdk/python/bittensor/emission_weights.py`, `sdk/python/bittensor/evm/addresses.py`, `sdk/python/bittensor/evm/keys.py`, `sdk/python/bittensor/evm/precompiles.py`, `sdk/python/bittensor/evm/transactions.py`, `sdk/python/bittensor/executor.py`, `sdk/python/bittensor/extension/signer.py`, `sdk/python/bittensor/http_auth.py`, `sdk/python/bittensor/intents/__init__.py`, `sdk/python/bittensor/intents/_money.py`, `sdk/python/bittensor/intents/association.py`, `sdk/python/bittensor/intents/base.py`, `sdk/python/bittensor/intents/batch.py`, `sdk/python/bittensor/intents/children.py`, `sdk/python/bittensor/intents/coldkey.py`, `sdk/python/bittensor/intents/collateral.py`, `sdk/python/bittensor/intents/crowdloan.py`, `sdk/python/bittensor/intents/emission_weights.py`, `sdk/python/bittensor/intents/evm.py`, `sdk/python/bittensor/intents/gamma.py`, `sdk/python/bittensor/intents/governance.py`, `sdk/python/bittensor/intents/leasing.py`, `sdk/python/bittensor/intents/limit_orders.py`, `sdk/python/bittensor/intents/lock.py`, `sdk/python/bittensor/intents/multisig.py`, `sdk/python/bittensor/intents/plan.py`, `sdk/python/bittensor/intents/proxy.py`, `sdk/python/bittensor/intents/registration.py`, `sdk/python/bittensor/intents/root.py`, `sdk/python/bittensor/intents/serving.py`, `sdk/python/bittensor/intents/staking.py`, `sdk/python/bittensor/intents/transfer.py`, `sdk/python/bittensor/ledger.py`, `sdk/python/bittensor/limit_orders.py`, `sdk/python/bittensor/metagraph.py`, `sdk/python/bittensor/multisig.py`, `sdk/python/bittensor/namespaces.py`, `sdk/python/bittensor/namespaces.pyi`, `sdk/python/bittensor/pow_registration.py`, `sdk/python/bittensor/reads/__init__.py`, `sdk/python/bittensor/reads/accounts.py`, `sdk/python/bittensor/reads/base.py`, `sdk/python/bittensor/reads/collateral.py`, `sdk/python/bittensor/reads/epochs.py`, `sdk/python/bittensor/reads/gamma.py`, `sdk/python/bittensor/reads/identity.py`, `sdk/python/bittensor/reads/locks.py`, `sdk/python/bittensor/reads/subnets.py`, `sdk/python/bittensor/registration_sponsorship.py`, `sdk/python/bittensor/result.py`, `sdk/python/bittensor/signing.py`, `sdk/python/bittensor/snapshot.py`, `sdk/python/bittensor/sp_core.py`, `sdk/python/bittensor/sync.py`, `sdk/python/bittensor/timelock.py`, `sdk/python/bittensor/vault/server.py`, `sdk/python/bittensor/vault/signer.py`, `sdk/python/bittensor/wallet.py`, `sdk/python/bittensor/wallets.py`, `sdk/python/codegen/emit_namespaces.py`, `sdk/python/scripts/record_golden.py`, `sdk/python/tests/unit/test_cli.py`, `sdk/python/tests/unit/test_cli_commands.py`, `sdk/python/tests/unit/test_codec_properties.py`, `sdk/python/tests/unit/test_emission_weights.py`, `sdk/python/tests/unit/test_evm.py`, `sdk/python/tests/unit/test_extension_signer.py`, `sdk/python/tests/unit/test_hyperparams_units.py`, `sdk/python/tests/unit/test_intents_table.py`, `sdk/python/tests/unit/test_rpc.py`, `sdk/python/tests/unit/test_storage_exists.py`, `sdk/python/tests/unit/test_wallet_compat.py`); strict parity names them until they are ported and blessed.
+- The core's inputs differ at v509; the core stays at v490 and its bump is due (`[parity] core_fingerprint`, D-127).
+- Checked by the hosted runtime-adopt workflow ([run](https://github.com/sam0x17/rtao/actions/runs/50339915379)): pin source identity, live evidence, imports, extraction, regeneration, compatibility, probe pins, drift, parity, formatting, a workspace build, the runtime, reads, intents and client tests, and live reads with the built CLI. No oracle comparison, localnet e2e or image execution; the validated range is unchanged.
+
+### Testnet runtime 509 recorded automatically
+
+- Testnet finalized spec 509 (`:code` `0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98`) at block 8688706; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/50330008410)). No upstream source is recorded: upstream has published no v509 release. The parity pin is unchanged.
+
+### Finney runtime 508
+
+- Pin the SDK to the authenticated upstream v508 release. Finney uses
+  transaction version 3 and adds `CheckPqBinding` to its signed extensions.
+  The SDK still builds against core v490.
+- Burned registration now uses `register_limit` with a price cap. Raw calls
+  require MEV Shield for capped registration inside batches and wrappers
+  too. Crowdloan callbacks cannot defer burned registration (D-327). Multisig
+  approvals verify saved call bytes, hashes, runtime versions and opening
+  timepoints. A reviewed raw approval can pin its call hash and runtime
+  spec version and name an opening timepoint or an explicit new operation
+  (D-328). Cancellation uses the original hash or resolves it from the
+  opening timepoint.
+- Epoch reads support a mechanism ID. Commitment reads handle raw plaintext
+  and the legacy SCALE-encoded form. `wallet swap-coldkey` uses the immediate
+  swap and requires confirmation of its destination address. Use
+  `wallet swap-coldkey-announced` to finish a previously announced swap
+  (D-326). Protected account registration uses Shield by default in raw
+  wrappers and batches. A scheduled PQ Aura rotation with no announced
+  Shield key requires an explicit choice to submit in the clear (D-329).
+  Lending behavior remains in the parity ledger.
+
+### Testnet runtime 508 recorded automatically
+
+- Testnet finalized spec 508 (`:code` `0xfff89d91c8b0ad16124429cdfff864269a27cf135a4b5bd572f0890cd73ae9e9`) at block 8676406; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/49924137186)). Source: upstream commit `2ef149c0960e9e5495af2833b35574cb4e69ee8a`, whose v508 wasm is this `:code`. The parity pin is unchanged.
+
+### Testnet runtime 507 recorded automatically
+
+- Testnet finalized spec 507 (`:code` `0x86a0dc0fc83da66ed325cbce1e79577504cba3aa36d7793c83c2bd70ae69506a`) at block 8668909; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/49655241378)). No upstream source is recorded: upstream has published no v507 release. The parity pin is unchanged.
+
+### Testnet runtime 506 recorded automatically
+
+- Testnet finalized spec 506 (`:code` `0xbe2a94cfee6188af05c86378158c7d417d053f403dd137fca2f73f01404dafcb`) at block 8667710; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/49606469218)). Source: upstream commit `536013fa7f00bff3aa254cc818d80d64da4772c9`, whose v506 prerelease wasm is this `:code`. The parity pin is unchanged.
+
+### Testnet runtime 505 recorded automatically
+
+- Testnet finalized spec 505 (`:code` `0x5255a656ad97007363b61f9e4d8e1591aa5631316c7d3b03689cf01b4ea003c4`) at block 8662312; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/49422488601)). No upstream source is recorded: upstream has published no v505 release. The parity pin is unchanged.
+
+### Testnet runtime 502 recorded automatically
+
+- Testnet finalized spec 502 (`:code` `0x08e7f46f01804598cf46fa9a0698791886a2bfb4defdc8b6b71cd56346147f89`) at block 8633355; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/48665724225)). No upstream source is recorded: upstream has published no v502 release. The parity pin is unchanged.
+
+### Testnet runtime 501 recorded automatically
+
+- Testnet finalized spec 501 (`:code` `0x5d6b4485af2db94738d748cbd66a01667e79cc4eb8ea62925b3dddac5c836902`) at block 8631857; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/48608146165)). No upstream source is recorded: upstream has published no v501 release. The parity pin is unchanged.
+
+### Testnet runtime 500 recorded automatically
+
+- Testnet finalized spec 500 (`:code` `0x31d3fbe96013edee4ab51753224548f171fc7e2f9ceca873f7d3d43000f27288`) at block 8625857; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/48412821819)). Source: upstream commit `305feb21d0b8762ae62a45b790bcd77cca9e500a`, whose v500 prerelease wasm is this `:code`. The parity pin is unchanged.
+
+### Finney runtime 499
+
+- Finney activated spec 499 at block 9,679,903. The parity pin uses
+  upstream v499 at `3efc1d78cd9f64f8e27a40cada82669295782f5f`.
+  The release Wasm and four finalized RPC endpoints agree on the code hash.
+- The V15 and V16 metadata changes are additive. Both runtimes use
+  transaction version 2 and the same signing envelope. The SDK builds
+  against core v490.
+- Regenerated the catalogs and runtime descriptors. The new
+  `disassociate_hotkey` intent is tracked as a pending port.
+
+### Testnet runtime 499 recorded automatically
+
+- Testnet finalized spec 499 (`:code` `0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c`) at block 8590804; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `additive`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/47457524614)). No upstream source is recorded: upstream has published no v499 release. The parity pin is unchanged.
+
+### Finney runtime 498
+
+- Finney activated v498 at block 9,638,795. The parity pin now follows
+  upstream commit `24df82f16984c684f0380344c27c3715995cb1dd` with runtime
+  code hash `0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`.
+  The transaction version is still 2 and the held core remains at v490.
+- Regenerated the runtime descriptors and catalog. The new
+  `SubnetEmissionWeightsInfoV2` layout includes gamma shares, and the
+  existing emission weights layout is retained. The parity ledger
+  records the new Gamma balance read and three Gamma intents as pending.
+- Public metadata, runtime reads and storage proofs were checked against
+  independent Finney headers at the activation boundary.
+
+### Testnet runtime 498 recorded automatically
+
+- Testnet finalized spec 498 (`:code` `0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`) at block 8574873; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `breaking`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/46955759420)). Source: upstream commit `24df82f16984c684f0380344c27c3715995cb1dd`, whose v498 prerelease wasm is this `:code`. The parity pin is unchanged.
 
 ### Finney runtime 497 adopted automatically
 

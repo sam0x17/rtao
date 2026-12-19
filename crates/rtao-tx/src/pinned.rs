@@ -36,6 +36,7 @@ pub struct PinnedInputs {
 impl PinnedInputs {
     /// Decode exact pinned call bytes against the signing runtime.
     pub fn decode(call: &CallBytes, runtime: &RuntimeHandle) -> Result<Self, IntentError> {
+        call.ensure_runtime(runtime)?;
         let decoded = runtime
             .core()
             .decode_spec(&rtao_core::runtime::TypeSpec::Call, call.as_bytes(), true)
@@ -88,6 +89,18 @@ impl PinnedInputs {
             calls,
             indices: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// Arguments of every matching call, including nested calls, in visit order.
+    pub fn matching<'a>(
+        &'a self,
+        module: &'a str,
+        function: &'a str,
+    ) -> impl Iterator<Item = &'a Map<String, Value>> {
+        self.calls
+            .iter()
+            .filter(move |(m, f, _)| m == module && f == function)
+            .map(|(_, _, args)| args)
     }
 
     fn index(&self, module: &str, function: &str) -> usize {

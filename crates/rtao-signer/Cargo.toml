@@ -32,6 +32,9 @@ rtao-primitives = { workspace = true }
 bitflags = { workspace = true }
 blake2 = { workspace = true }
 k256 = { workspace = true }
+# Set the minimum for published recovery builds even if a consumer selects
+# elliptic-curve 0.14.1, which permits crypto-bigint 0.7.5 (RUSTSEC-2026-0387).
+crypto-bigint = { version = "0.7.6", default-features = false }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["process"], optional = true }
 tokio-tungstenite = { workspace = true, optional = true }

@@ -221,6 +221,10 @@ impl AppContext {
             .map(|account| Some(account.to_string()))
             .map_err(|error| CliError::input(format!("cannot resolve {param}: {error}")))
     }
+    pub(crate) fn has_dispatch_proxy_override(&self) -> bool {
+        self.globals.proxy_for.is_some() || self.config.get("proxy_for").is_some_and(json_truthy)
+    }
+
     /// Resolve proxy flag > config; `self` explicitly bypasses the default.
     pub fn dispatch_proxy(&self, explicit: Option<&str>) -> Result<Option<AccountId>, CliError> {
         match explicit.or(self.globals.proxy_for.as_deref()) {
@@ -390,6 +394,63 @@ impl AppContext {
             }
         }
     }
+    /// Require an independently confirmed address for each immediate swap in the call.
+    pub(crate) fn confirm_coldkey_swaps(
+        &self,
+        calls: &rtao_tx::pinned::PinnedInputs,
+    ) -> Result<bool, CliError> {
+        if self.globals.dry_run {
+            return Ok(false);
+        }
+        let destinations = calls
+            .matching("SubtensorModule", "swap_coldkey")
+            .map(|args| {
+                args.get("destination_coldkey")
+                    .and_then(Value::as_str)
+                    .and_then(|address| crate::books::account_of(address).ok())
+                    .ok_or_else(|| {
+                        CliError::input("could not read the composed coldkey swap destination")
+                    })
+            })
+            .collect::<Result<std::collections::BTreeSet<_>, _>>()?;
+        for destination in &destinations {
+            let confirmed = match &self.globals.confirm_destination {
+                Some(address) => crate::books::account_of(address.trim()).ok(),
+                None if !self.globals.json && !self.globals.quiet => {
+                    let mut terminal = self
+                        .terminal
+                        .lock()
+                        .map_err(|_| CliError::failure("terminal lock poisoned"))?;
+                    if terminal.stdin_is_tty() && terminal.stderr_is_tty() {
+                        terminal
+                            .message(&format!(
+                                "This irreversible swap moves ownership to {destination}."
+                            ))
+                            .map_err(|_| {
+                                CliError::failure("could not write confirmation prompt")
+                            })?;
+                        let reply = terminal
+                            .read_line("Retype the destination address: ")
+                            .map_err(|error| match error {
+                                crate::prompt::PromptError::Aborted => CliError::aborted(),
+                                _ => CliError::failure("could not read confirmation"),
+                            })?;
+                        crate::books::account_of(reply.trim()).ok()
+                    } else {
+                        None
+                    }
+                }
+                None => None,
+            };
+            if confirmed.as_ref() != Some(destination) {
+                return Err(CliError::input(
+                    "pass the full matching coldkey swap address with --confirm-destination",
+                ));
+            }
+        }
+        Ok(!destinations.is_empty())
+    }
+
     /// Apply endpoint pool overrides without touching host settings.
     pub fn client_config(&self) -> Result<ClientConfig, CliError> {
         let mut config = ClientConfig::for_network(&self.globals.network)
@@ -440,6 +501,17 @@ impl AppContext {
         &self,
         client: &Client,
         _payer: AccountId,
+        choice: ShieldChoice,
+        required: bool,
+        op: &str,
+    ) -> Result<ShieldChoice, CliError> {
+        self.resolve_available_shield(client, choice, required, op)
+            .await
+    }
+
+    pub(crate) async fn resolve_available_shield(
+        &self,
+        client: &Client,
         mut choice: ShieldChoice,
         required: bool,
         op: &str,
@@ -447,9 +519,8 @@ impl AppContext {
         if !choice.enabled {
             return Ok(choice);
         }
-        let key = rtao_reads::generated::interfaces::mev_shield_next_key(client)
-            .await
-            .map_err(|e| CliError::failure(e.to_string()))?;
+        let snapshot = rtao_client::View::pin(client).await?;
+        let key = rtao_reads::generated::interfaces::mev_shield_next_key(&snapshot).await?;
         if key.is_none() {
             if choice.forced || required {
                 return Err(CliError::input(
@@ -461,6 +532,7 @@ impl AppContext {
                     "pass --no-mev-shield to submit unshielded".into()
                 }));
             }
+            rtao_tx::ensure_shield_fallback_allowed(&snapshot).await?;
             choice.enabled = false;
             self.output
                 .message("MEV shield is not active on this network — submitting unshielded")
@@ -1045,6 +1117,10 @@ impl AppContext {
             }
             return Ok(None);
         }
+        let runtime = rtao_client::View::runtime(client).await?;
+        let calls = rtao_tx::pinned::PinnedInputs::decode(plan.call(), &runtime)
+            .map_err(|error| CliError::input(error.to_string()))?;
+        let confirmed_swap = self.confirm_coldkey_swaps(&calls)?;
         for warning in &plan.warnings {
             self.output
                 .message(&self.output.prose(warning))
@@ -1408,7 +1484,8 @@ impl AppContext {
                     !rtao_primitives::receiving::is_stateless_pq_descriptor(&descriptor)
                 });
         let opts = ExecuteOptions {
-            expected_call: control.bind_reviewed_call.then(|| plan.call().clone()),
+            expected_call: (control.bind_reviewed_call || confirmed_swap)
+                .then(|| plan.call().clone()),
             period: control.period.or(ExecuteOptions::default().period),
             proxy_for,
             force_proxy_type,

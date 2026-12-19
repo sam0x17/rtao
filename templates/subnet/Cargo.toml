@@ -11,9 +11,9 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 # The released SDK from crates.io; all three share one version. Cargo.lock
 # records the exact release and the republished core packages it resolved.
-rtao = { version = "0.1", default-features = false }
-rtao-testkit = { version = "0.1", default-features = false, features = ["docker"] }
-rtao-runtime = { version = "0.1", default-features = false }
+rtao = { version = "0.2", default-features = false }
+rtao-testkit = { version = "0.2", default-features = false, features = ["docker"] }
+rtao-runtime = { version = "0.2", default-features = false }
 anyhow = "1.0"
 axum = "0.8"
 clap = { version = "4.5", features = ["derive", "env"] }

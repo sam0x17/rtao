@@ -1,7 +1,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/timelock.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // ISO component parsing is adapted from CPython v3.12.12 Modules/_datetimemodule.c (PSF-2.0),
 // Copyright (c) 2001-2023 Python Software Foundation; All Rights Reserved.
-// Modified by rtao: Rust input handling, chrono calendar checks and exact Unix-time conversion.
+// Modified by rtao: Rust input handling, Gregorian calendar checks and exact Unix-time conversion.
 // License: LICENSE-PSF in this crate.
 //! Local Quicknet beacon arithmetic and Python-compatible time inputs.
 //!
@@ -14,10 +14,10 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, TimeDelta, Utc, Weekday};
 use num_bigint::BigUint;
-use num_traits::{FromPrimitive, ToPrimitive};
+use num_traits::FromPrimitive;
 use rtao_core::timelock::constants::{DRAND_PERIOD, GENESIS_TIME};
+use time::{Date, Duration as SignedDuration, Month, OffsetDateTime, PrimitiveDateTime, Weekday};
 
 /// A numeric, textual or typed duration.
 #[derive(Clone, Debug, PartialEq)]
@@ -29,7 +29,7 @@ pub enum DurationInput<'a> {
     /// A non-negative native duration.
     Duration(Duration),
     /// A signed duration with microsecond precision, like Python timedelta.
-    Signed(TimeDelta),
+    Signed(SignedDuration),
 }
 
 /// An absolute timestamp, datetime or ISO-8601 moment.
@@ -41,10 +41,10 @@ pub enum MomentInput<'a> {
     Text(Cow<'a, str>),
     /// A system clock reading.
     SystemTime(SystemTime),
-    /// An explicitly UTC datetime.
-    Utc(DateTime<Utc>),
+    /// An offset-aware datetime, converted to UTC Unix time.
+    Utc(OffsetDateTime),
     /// A naive datetime, interpreted as UTC.
-    Naive(NaiveDateTime),
+    Naive(PrimitiveDateTime),
 }
 
 macro_rules! seconds_input {
@@ -94,8 +94,8 @@ impl From<Duration> for DurationInput<'_> {
         Self::Duration(value)
     }
 }
-impl From<TimeDelta> for DurationInput<'_> {
-    fn from(value: TimeDelta) -> Self {
+impl From<SignedDuration> for DurationInput<'_> {
+    fn from(value: SignedDuration) -> Self {
         Self::Signed(value)
     }
 }
@@ -104,13 +104,13 @@ impl From<SystemTime> for MomentInput<'_> {
         Self::SystemTime(value)
     }
 }
-impl<Tz: chrono::TimeZone> From<DateTime<Tz>> for MomentInput<'_> {
-    fn from(value: DateTime<Tz>) -> Self {
-        Self::Utc(value.with_timezone(&Utc))
+impl From<OffsetDateTime> for MomentInput<'_> {
+    fn from(value: OffsetDateTime) -> Self {
+        Self::Utc(value)
     }
 }
-impl From<NaiveDateTime> for MomentInput<'_> {
-    fn from(value: NaiveDateTime) -> Self {
+impl From<PrimitiveDateTime> for MomentInput<'_> {
+    fn from(value: PrimitiveDateTime) -> Self {
         Self::Naive(value)
     }
 }
@@ -145,8 +145,7 @@ pub fn parse_duration<'a>(value: impl Into<DurationInput<'a>>) -> Result<f64, Ti
         DurationInput::Seconds(value) => Ok(value),
         DurationInput::Duration(value) => Ok(value.as_secs_f64()),
         DurationInput::Signed(value) => {
-            let micros =
-                i128::from(value.num_seconds()) * 1_000_000 + i128::from(value.subsec_micros());
+            let micros = value.whole_microseconds();
             Ok(crate::python::int_div_to_f64(micros, 1_000_000))
         }
         DurationInput::Text(value) => {
@@ -268,8 +267,8 @@ pub fn parse_when<'a>(value: impl Into<MomentInput<'a>>) -> Result<f64, Timelock
     match value.into() {
         MomentInput::Timestamp(value) => Ok(value),
         MomentInput::SystemTime(value) => Ok(system_timestamp(value)),
-        MomentInput::Utc(value) => Ok(datetime_timestamp(value.naive_utc())),
-        MomentInput::Naive(value) => Ok(datetime_timestamp(value)),
+        MomentInput::Utc(value) => Ok(crate::datetime::python_seconds(value)),
+        MomentInput::Naive(value) => Ok(crate::datetime::python_seconds(value.assume_utc())),
         MomentInput::Text(value) => parse_iso_moment(value.trim_matches(crate::python::whitespace)).ok_or_else(|| TimelockError(format!(
             "cannot parse moment {}; use ISO-8601 like '2026-07-08T12:00Z' (no offset means UTC) or a unix timestamp",
             crate::python::string_repr(&value)
@@ -284,22 +283,15 @@ fn system_timestamp(value: SystemTime) -> f64 {
     }
 }
 
-fn datetime_timestamp(value: NaiveDateTime) -> f64 {
-    let utc = value.and_utc();
-    let micros =
-        i128::from(utc.timestamp()) * 1_000_000 + i128::from(utc.timestamp_subsec_micros());
-    crate::python::int_div_to_f64(micros, 1_000_000)
-}
-
 // Python's fromisoformat extends RFC3339. Parse its date/time component grammar
-// explicitly, leaving calendar validation to chrono; no local timezone lookup.
+// explicitly, leaving Gregorian calendar validation to time; no local timezone lookup.
 fn parse_iso_moment(text: &str) -> Option<f64> {
     let replaced = text.replace('Z', "+00:00");
     let text = replaced.as_str();
     let bytes = text.as_bytes();
     let split = date_split(bytes)?;
     let date = iso_date(text.get(..split)?)?;
-    let mut micros = i128::from(date.and_hms_opt(0, 0, 0)?.and_utc().timestamp()) * 1_000_000;
+    let mut micros = i128::from(date.midnight().assume_utc().unix_timestamp()) * 1_000_000;
     if split < text.len() {
         let rest = text.get(split..)?;
         let separator = rest.chars().next()?;
@@ -380,7 +372,7 @@ fn digits(bytes: &[u8]) -> Option<u32> {
     )
 }
 
-fn iso_date(text: &str) -> Option<NaiveDate> {
+fn iso_date(text: &str) -> Option<Date> {
     let bytes = text.as_bytes();
     let year = i32::try_from(digits(bytes.get(..4)?)?).ok()?;
     if !(1..=9999).contains(&year) {
@@ -389,7 +381,7 @@ fn iso_date(text: &str) -> Option<NaiveDate> {
     let separators = bytes.get(4) == Some(&b'-');
     let start = if separators { 5 } else { 4 };
     if bytes.get(start) == Some(&b'W') {
-        let week = digits(bytes.get(start + 1..start + 3)?)?;
+        let week = u8::try_from(digits(bytes.get(start + 1..start + 3)?)?).ok()?;
         let day_start = start + 3;
         let day = if bytes.len() == day_start {
             1
@@ -408,19 +400,20 @@ fn iso_date(text: &str) -> Option<NaiveDate> {
             digits(bytes.get(position..position + 1)?)?
         };
         let weekday = match day {
-            1 => Weekday::Mon,
-            2 => Weekday::Tue,
-            3 => Weekday::Wed,
-            4 => Weekday::Thu,
-            5 => Weekday::Fri,
-            6 => Weekday::Sat,
-            7 => Weekday::Sun,
+            1 => Weekday::Monday,
+            2 => Weekday::Tuesday,
+            3 => Weekday::Wednesday,
+            4 => Weekday::Thursday,
+            5 => Weekday::Friday,
+            6 => Weekday::Saturday,
+            7 => Weekday::Sunday,
             _ => return None,
         };
-        let date = NaiveDate::from_isoywd_opt(year, week, weekday)?;
+        let date = Date::from_iso_week_date(year, week, weekday).ok()?;
         (1..=9999).contains(&date.year()).then_some(date)
     } else {
-        let month = digits(bytes.get(start..start + 2)?)?;
+        let month =
+            Month::try_from(u8::try_from(digits(bytes.get(start..start + 2)?)?).ok()?).ok()?;
         let day_start = if separators {
             if bytes.get(start + 2) != Some(&b'-') {
                 return None;
@@ -432,7 +425,8 @@ fn iso_date(text: &str) -> Option<NaiveDate> {
         if bytes.len() != day_start + 2 {
             return None;
         }
-        NaiveDate::from_ymd_opt(year, month, digits(bytes.get(day_start..day_start + 2)?)?)
+        let day = u8::try_from(digits(bytes.get(day_start..day_start + 2)?)?).ok()?;
+        Date::from_calendar_date(year, month, day).ok()
     }
 }
 
@@ -491,7 +485,14 @@ fn round_range() -> TimelockError {
     TimelockError("beacon round is outside the native u64 range".into())
 }
 
-// py: sdk/python/bittensor/timelock.py:156-159 (current_round)
+fn checked_round(round: f64) -> Result<u64, TimelockError> {
+    if round >= u64::MAX as f64 {
+        return Err(round_range());
+    }
+    Ok(round as u64)
+}
+
+// py: sdk/python/bittensor/timelock.py:157-163 (current_round)
 /// Latest published round at an injected Unix time, or the current clock.
 ///
 /// Times before genesis clamp to round one. Non-finite timestamps and rounds
@@ -499,61 +500,33 @@ fn round_range() -> TimelockError {
 #[doc(alias = "bittensor.timelock.current_round")]
 pub fn current_round(at: Option<f64>) -> Result<u64, TimelockError> {
     let now = at.unwrap_or_else(|| system_timestamp(SystemTime::now()));
+    finite_integer(now)?;
     let elapsed = now - GENESIS_TIME as f64;
-    // Match CPython's float floor division, including quotient correction.
-    let remainder = elapsed % DRAND_PERIOD as f64;
-    let mut quotient = (elapsed - remainder) / DRAND_PERIOD as f64;
-    if remainder != 0.0 && remainder.is_sign_negative() {
-        quotient -= 1.0;
-    }
-    finite_integer(quotient)?;
-    let floor = quotient.floor();
-    let floor = if quotient - floor > 0.5 {
-        floor + 1.0
-    } else {
-        floor
-    };
-    if floor < 0.0 {
-        return Ok(1);
-    }
-    BigUint::from_f64(floor)
-        .and_then(|round| (round + 1u8).to_u64())
-        .ok_or_else(round_range)
+    checked_round(((elapsed / DRAND_PERIOD as f64).floor() + 1.0).max(1.0))
 }
 
-// py: sdk/python/bittensor/timelock.py:162-174 (round_at)
-/// First reveal round for a moment, using Python's truncated milliseconds.
-///
-/// This retains the Python helper's submillisecond behavior: a timestamp less
-/// than one millisecond after a beacon pulse still selects that pulse.
+// py: sdk/python/bittensor/timelock.py:166-170 (round_at)
+/// First beacon round published at or after the requested moment.
 #[doc(alias = "bittensor.timelock.round_at")]
 pub fn round_at<'a>(when: impl Into<MomentInput<'a>>) -> Result<u64, TimelockError> {
-    let elapsed = parse_when(when)? - GENESIS_TIME as f64;
-    if elapsed <= 0.0 {
-        return Ok(1);
-    }
-    let milliseconds = elapsed * 1000.0;
-    finite_integer(milliseconds)?;
-    let milliseconds = BigUint::from_f64(milliseconds.trunc()).ok_or_else(round_range)?;
-    let period = DRAND_PERIOD * 1000;
-    ((milliseconds + period - 1u8) / period + 1u8)
-        .to_u64()
-        .ok_or_else(round_range)
+    let timestamp = parse_when(when)?;
+    finite_integer(timestamp)?;
+    let elapsed = timestamp - GENESIS_TIME as f64;
+    checked_round((elapsed / DRAND_PERIOD as f64).ceil().max(0.0) + 1.0)
 }
 
-// py: sdk/python/bittensor/timelock.py:177-180 (reveal_time)
-/// UTC publication time of a native chain round.
-///
-/// Round zero retains Python's meaning, one beacon period before genesis.
-/// Results must fit Python's datetime year range, `1..=9999`.
+// py: sdk/python/bittensor/timelock.py:173-175 (reveal_time)
+/// UTC publication time of a positive round, within datetime years `1..=9999`.
 #[doc(alias = "bittensor.timelock.reveal_time")]
-pub fn reveal_time(reveal_round: u64) -> Result<DateTime<Utc>, TimelockError> {
-    let timestamp =
-        i128::from(GENESIS_TIME) + (i128::from(reveal_round) - 1) * i128::from(DRAND_PERIOD);
+pub fn reveal_time(reveal_round: u64) -> Result<OffsetDateTime, TimelockError> {
+    let periods = reveal_round
+        .checked_sub(1)
+        .ok_or_else(|| TimelockError("round must be positive".into()))?;
+    let timestamp = u128::from(GENESIS_TIME) + u128::from(periods) * u128::from(DRAND_PERIOD);
     let seconds = i64::try_from(timestamp)
         .map_err(|_| TimelockError("timestamp out of range for platform time_t".into()))?;
-    let moment = DateTime::from_timestamp(seconds, 0)
-        .ok_or_else(|| TimelockError("year is out of range".into()))?;
+    let moment = OffsetDateTime::from_unix_timestamp(seconds)
+        .map_err(|_| TimelockError("year is out of range".into()))?;
     if !(1..=9999).contains(&moment.year()) {
         return Err(TimelockError(format!(
             "year {} is out of range",
@@ -608,9 +581,9 @@ mod tests {
         assert_eq!(format_duration(-1.5)?, "0s");
         assert_eq!(format_duration(Duration::from_secs(788645))?, "9d 3h 4m 5s");
         assert_eq!(format_duration(3600.999)?, "1h");
-        assert_eq!(parse_duration(TimeDelta::microseconds(-1))?, -0.000001);
+        assert_eq!(parse_duration(SignedDuration::microseconds(-1))?, -0.000001);
         assert_eq!(
-            parse_duration(TimeDelta::microseconds(-1_000_001))?,
+            parse_duration(SignedDuration::microseconds(-1_000_001))?,
             -1.000001
         );
         assert_eq!(
@@ -651,18 +624,16 @@ mod tests {
         assert_eq!(current_round(Some(genesis + 3.001))?, 2);
         assert_eq!(round_at(genesis - 100.0)?, 1);
         assert_eq!(round_at(genesis)?, 1);
-        assert_eq!(round_at(genesis + 0.0005)?, 1);
+        assert_eq!(round_at(1_692_803_367.000_1)?, 2);
+        assert_eq!(round_at(genesis + 0.0005)?, 2);
         assert_eq!(round_at(genesis + 0.002)?, 2);
         assert_eq!(round_at(genesis + 3.0)?, 2);
-        assert_eq!(round_at(genesis + 3.0005)?, 2);
+        assert_eq!(round_at(genesis + 3.0005)?, 3);
         assert_eq!(round_at(genesis + 3.002)?, 3);
+        assert!(reveal_time(0).is_err());
+        assert_eq!(reveal_time(1)?.unix_timestamp(), GENESIS_TIME as i64);
         assert_eq!(
-            reveal_time(0)?.timestamp(),
-            GENESIS_TIME as i64 - DRAND_PERIOD as i64
-        );
-        assert_eq!(reveal_time(1)?.timestamp(), GENESIS_TIME as i64);
-        assert_eq!(
-            reveal_time(10)?.timestamp(),
+            reveal_time(10)?.unix_timestamp(),
             GENESIS_TIME as i64 + 9 * DRAND_PERIOD as i64
         );
         Ok(())
@@ -697,14 +668,14 @@ mod tests {
             parse_when("2026-07-08T01:00:00+00:59:59.5")?,
             parse_when("2026-07-08T00:00:00.5")?
         );
-        let naive = NaiveDate::from_ymd_opt(2026, 7, 8)
+        let naive = Date::from_calendar_date(2026, Month::July, 8)
             .unwrap()
-            .and_hms_opt(0, 0, 0)
-            .unwrap();
+            .midnight();
         assert_eq!(parse_when(naive)?, midnight);
-        assert_eq!(parse_when(naive.and_utc())?, midnight);
-        let offset = DateTime::parse_from_rfc3339("2026-07-08T02:30:00+02:30")
-            .map_err(|error| TimelockError(error.to_string()))?;
+        assert_eq!(parse_when(naive.assume_utc())?, midnight);
+        let offset = naive
+            .replace_time(time::Time::from_hms(2, 30, 0).unwrap())
+            .assume_offset(time::UtcOffset::from_hms(2, 30, 0).unwrap());
         assert_eq!(parse_when(offset)?, midnight);
         Ok(())
     }
@@ -740,7 +711,10 @@ mod tests {
     #[test]
     fn reveal_time_enforces_the_datetime_boundary_at_materialization() -> Result<(), TimelockError>
     {
-        assert_eq!(reveal_time(83_903_165_811)?.timestamp(), 253_402_300_797);
+        assert_eq!(
+            reveal_time(83_903_165_811)?.unix_timestamp(),
+            253_402_300_797
+        );
         assert_eq!(
             reveal_time(83_903_165_812).unwrap_err().message(),
             "year 10000 is out of range"

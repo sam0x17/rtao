@@ -22,6 +22,15 @@ use crate::extract::INTENT_COUNT;
 
 const INTENTS: &str = "vendor/upstream/catalog/intents.json";
 const READS: &str = "vendor/upstream/catalog/reads.json";
+const MULTISIG: &str = "sdk/python/bittensor/intents/multisig.py";
+// The v508 mixin adds wrapped-call policy methods and a private annotation.
+// It contributes no dataclass fields or class variables to the intent spec.
+const V508_MULTISIG_MIXIN_SHA256: &str =
+    "c255fedc438ff0051012d1af108fe04683b09191e7926d021f19bc6de0654587";
+// The explicit constructor keeps the legacy positional order, rejects a
+// missing timepoint and assigns all six arguments directly to their fields.
+const V508_MULTISIG_CANCEL_INIT_SHA256: &str =
+    "8df54e471e6f1c2056cecb67811c6b44e21279105ae0df1160033c85d9e3eb29";
 const VARS: &[&str] = &[
     "op",
     "signer",
@@ -73,6 +82,48 @@ struct Class {
     dataclass: bool,
 }
 
+fn reviewed_multisig_cancel(class: &Class) -> Result<bool> {
+    let [register, ast::Expr::Call(dataclass)] = class.node.decorator_list.as_slice() else {
+        return Ok(false);
+    };
+    let [init] = dataclass.keywords.as_slice() else {
+        return Ok(false);
+    };
+    if class.path != MULTISIG
+        || class.node.name.as_str() != "MultisigCancel"
+        || call_path(register).as_deref() != Some("register")
+        || call_path(&dataclass.func).as_deref() != Some("dataclass")
+        || !dataclass.args.is_empty()
+        || init.arg.as_deref() != Some("init")
+        || !matches!(&init.value, ast::Expr::Constant(value) if value.value == ast::Constant::Bool(false))
+        || !matches!(class.node.bases.as_slice(), [ast::Expr::Name(base)] if base.id.as_str() == "Intent")
+        || !class.node.keywords.is_empty()
+    {
+        return Ok(false);
+    }
+    let bindings = class
+        .node
+        .body
+        .iter()
+        .filter(|stmt| {
+            super::super::effects::conditional_names(std::slice::from_ref(*stmt))
+                .contains("__init__")
+        })
+        .collect::<Vec<_>>();
+    let [ast::Stmt::FunctionDef(constructor)] = bindings.as_slice() else {
+        bail!("MultisigCancel must have one explicit constructor binding");
+    };
+    let range = constructor.range();
+    let source = &class.source[range.start().to_usize()..range.end().to_usize()];
+    ensure!(
+        constructor.decorator_list.is_empty()
+            && format!("{:x}", Sha256::digest(source.as_bytes()))
+                == V508_MULTISIG_CANCEL_INIT_SHA256,
+        "MultisigCancel constructor differs from the reviewed declaration"
+    );
+    Ok(true)
+}
+
 fn classes(resolver: &Resolver<'_>) -> Result<BTreeMap<String, Class>> {
     let mut result = BTreeMap::new();
     for path in resolver
@@ -122,12 +173,38 @@ fn ancestry<'a>(
         .get(name)
         .with_context(|| format!("intent base class {name} missing"))?;
     if name != "Intent" {
-        ensure!(
-            class.node.bases.len() == 1,
-            "intent {name} needs one statically resolved base"
-        );
-        let ast::Expr::Name(base) = &class.node.bases[0] else {
-            bail!("intent base must remain a bare class name");
+        let base = match class.node.bases.as_slice() {
+            [ast::Expr::Name(base)] => base,
+            [ast::Expr::Name(mixin), ast::Expr::Name(base)]
+                if class.path == MULTISIG
+                    && mixin.id.as_str() == "_MultisigCall"
+                    && base.id.as_str() == "Intent" =>
+            {
+                let mixin = classes
+                    .get("_MultisigCall")
+                    .context("multisig policy mixin missing")?;
+                let span = mixin.node.range();
+                let declaration = &mixin.source[span.start().to_usize()..span.end().to_usize()];
+                let suite = ast::Suite::parse(&mixin.source, &mixin.path)?;
+                let bindings = suite
+                    .iter()
+                    .filter(|statement| {
+                        super::super::effects::conditional_names(std::slice::from_ref(*statement))
+                            .contains("_MultisigCall")
+                    })
+                    .count();
+                ensure!(
+                    mixin.path == MULTISIG
+                        && mixin.node.decorator_list.is_empty()
+                        && span.end() < class.node.start()
+                        && bindings == 1
+                        && format!("{:x}", Sha256::digest(declaration.as_bytes()))
+                            == V508_MULTISIG_MIXIN_SHA256,
+                    "multisig policy mixin differs from the reviewed declaration"
+                );
+                base
+            }
+            _ => bail!("intent {name} needs one statically resolved base"),
         };
         ancestry(base.id.as_str(), classes, visiting, out)?;
     }
@@ -172,18 +249,20 @@ fn intent_documents(
         let mut ancestors = Vec::new();
         ancestry(class_name, &classes, &mut BTreeSet::new(), &mut ancestors)?;
         let class = *ancestors.last().context("intent ancestry empty")?;
+        let explicit_cancel = reviewed_multisig_cancel(class)?;
         ensure!(
-            class.dataclass
-                && class.node.decorator_list.len() == 2
-                && class.node.decorator_list.iter().all(|expr| matches!(
-                    call_path(expr).as_deref(),
-                    Some("register" | "dataclass")
-                ))
-                && class
-                    .node
-                    .decorator_list
-                    .iter()
-                    .any(|expr| call_path(expr).as_deref() == Some("register")),
+            explicit_cancel
+                || (class.dataclass
+                    && class.node.decorator_list.len() == 2
+                    && class.node.decorator_list.iter().all(|expr| matches!(
+                        call_path(expr).as_deref(),
+                        Some("register" | "dataclass")
+                    ))
+                    && class
+                        .node
+                        .decorator_list
+                        .iter()
+                        .any(|expr| call_path(expr).as_deref() == Some("register"))),
             "catalog intent must remain a registered dataclass: {class_name}"
         );
         let mut effective = BTreeMap::new();
@@ -294,6 +373,24 @@ fn intent_documents(
                     .collect::<Result<BTreeSet<_>>>()?,
             "intent {name} requiredness differs from catalog"
         );
+        if explicit_cancel {
+            ensure!(
+                required == BTreeSet::from(["threshold", "other_signatories", "timepoint"])
+                    && effective_fields.len() == 6
+                    && [
+                        ("account_mode", json!("legacy")),
+                        ("call", Value::Null),
+                        ("call_hash", Value::Null)
+                    ]
+                    .into_iter()
+                    .all(|(name, value)| effective_fields.iter().any(|field| {
+                        field["name"] == name
+                            && field["default"]
+                                == json!({"present":true,"factory":false,"value":value})
+                    })),
+                "MultisigCancel fields differ from the reviewed constructor"
+            );
+        }
         fields.push(json!({"name":name,"python_class":class_name,"fields":effective_fields,"provenance":span(&resolver,&class.path,&class.source,class.node.range)}));
         variables.push(json!({"name":name,"python_class":class_name,"values":effective}));
     }
@@ -493,6 +590,105 @@ mod tests {
             .parent()
             .context("workspace missing")?
             .to_path_buf())
+    }
+
+    #[test]
+    fn reviewed_multisig_mixin_preserves_the_dataclass_ancestry() -> Result<()> {
+        let root = root()?;
+        let resolver = Resolver::new(&root)?;
+        let mut classes = classes(&resolver)?;
+        if !classes.contains_key("_MultisigCall") {
+            return Ok(());
+        }
+        for name in ["MultisigApprove", "MultisigExecute", "MultisigThreshold1"] {
+            let mut ancestors = Vec::new();
+            ancestry(name, &classes, &mut BTreeSet::new(), &mut ancestors)?;
+            assert_eq!(
+                ancestors
+                    .iter()
+                    .map(|class| class.node.name.as_str())
+                    .collect::<Vec<_>>(),
+                ["Intent", name]
+            );
+        }
+        let mixin = classes
+            .get_mut("_MultisigCall")
+            .context("multisig policy mixin missing")?;
+        let original = mixin.source.clone();
+        let span = mixin.node.range();
+        let declaration = &mixin.source[span.start().to_usize()..span.end().to_usize()];
+        let changed = declaration.replace("return None", "return True");
+        assert_ne!(changed, declaration);
+        mixin
+            .source
+            .replace_range(span.start().to_usize()..span.end().to_usize(), &changed);
+        assert!(
+            ancestry(
+                "MultisigApprove",
+                &classes,
+                &mut BTreeSet::new(),
+                &mut Vec::new()
+            )
+            .is_err()
+        );
+        classes
+            .get_mut("_MultisigCall")
+            .context("multisig policy mixin missing")?
+            .source = format!("{original}\n_MultisigCall = object\n");
+        assert!(
+            ancestry(
+                "MultisigApprove",
+                &classes,
+                &mut BTreeSet::new(),
+                &mut Vec::new()
+            )
+            .is_err()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn reviewed_multisig_cancel_requires_the_original_constructor() -> Result<()> {
+        let root = root()?;
+        let resolver = Resolver::new(&root)?;
+        let mut classes = classes(&resolver)?;
+        let cancel = classes
+            .get_mut("MultisigCancel")
+            .context("MultisigCancel missing")?;
+        if !reviewed_multisig_cancel(cancel)? {
+            assert!(
+                cancel
+                    .node
+                    .decorator_list
+                    .iter()
+                    .any(|decorator| { call_path(decorator).as_deref() == Some("dataclass") })
+            );
+            return Ok(());
+        }
+        let original = cancel.source.clone();
+        for (before, after) in [
+            ("if timepoint is None:", "if timepoint is False:"),
+            ("self.call_hash = call_hash", "self.call_hash = None"),
+            (
+                "        self.call_hash = call_hash",
+                "        self.call_hash = call_hash\n\n    __init__ = object",
+            ),
+        ] {
+            cancel.source = original.replace(before, after);
+            assert_ne!(cancel.source, original);
+            let suite = ast::Suite::parse(&cancel.source, MULTISIG)?;
+            cancel.node = suite
+                .into_iter()
+                .find_map(|stmt| match stmt {
+                    ast::Stmt::ClassDef(node) if node.name.as_str() == "MultisigCancel" => {
+                        Some(node)
+                    }
+                    _ => None,
+                })
+                .context("MultisigCancel missing from changed source")?;
+            assert!(reviewed_multisig_cancel(cancel).is_err());
+        }
+        Ok(())
     }
 
     #[test]

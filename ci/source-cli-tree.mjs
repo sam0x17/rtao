@@ -12,12 +12,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const base = 'vendor/upstream/src/sdk/python/bittensor/cli/';
 const sourceNames = [
   'main.py', 'globals.py', 'call.py', 'stake_exit.py', 'commands/wallet.py',
-  'commands/stake.py', 'commands/root.py', 'commands/root_move.py',
-  'commands/root_swap.py', 'commands/subnets.py', 'commands/sudo.py',
+  'commands/stake.py', 'commands/gamma.py', 'commands/root.py', 'commands/root_move.py',
+  'commands/root_swap.py', 'commands/subnets.py', 'commands/subnet_emission.py', 'commands/sudo.py',
   'commands/lock.py', 'commands/addresses.py', 'commands/proxy.py',
   'commands/multisig.py', 'commands/config.py', 'commands/misc.py',
   'commands/weights.py', 'commands/axon.py', 'commands/crowd.py',
-  'commands/collateral.py', 'commands/upgrade.py', 'commands/timelock.py',
+  'commands/collateral.py', 'commands/commitments.py', 'commands/upgrade.py', 'commands/timelock.py',
   'commands/extension.py', 'commands/evm/__init__.py', 'commands/evm/keys.py',
   'commands/evm/stake.py', 'commands/evm/address.py', 'commands/evm/money.py',
   'commands/evm/association.py', 'commands/evm/precompiles_cmd.py',
@@ -132,6 +132,7 @@ function surface(parameters) {
       if (!declared) options.add('--' + name.replaceAll('_', '-'));
     } else if (fallback.some(token => token.value === 'RPC_URL_OPTION')) options.add('--rpc-url');
     else if (fallback.some(token => token.value === '_proxy_type_option')) options.add('--proxy-type');
+    else if (fallback[0]?.value === '_hotkey_option') options.add('--hotkey');
     else if (!fallback.length || fallback.length === 1) positionals.push(name);
     else unresolved.push(name);
   }
@@ -142,16 +143,22 @@ function defaultPath(name) {
   if (name === 'main.py') return '';
   if (name.startsWith('commands/evm/')) return 'evm';
   const stem = path.basename(name, '.py');
-  if (['weights', 'axon', 'collateral', 'timelock', 'crowd', 'extension', 'upgrade'].includes(stem)) return `misc ${stem}`;
+  if (stem === 'subnet_emission') return 'subnets emission';
+  if (['weights', 'axon', 'collateral', 'commitments', 'timelock', 'crowd', 'extension', 'upgrade'].includes(stem)) return `misc ${stem}`;
   return ({ sudo: 'hparams', lock: 'conviction', addresses: 'addr' })[stem] ?? stem;
 }
 
+const selected = process.argv.slice(2).flatMap((arg, index, args) =>
+  arg === '--source' ? [args[index + 1]] : []);
+if (selected.some(name => !sourceNames.includes(name))) throw new Error('unknown CLI inventory source');
+const include = name => !selected.length || selected.includes(name);
 const rows = [];
 for (const source of sources) {
+  if (!include(source.name)) continue;
   if (['globals.py', 'stake_exit.py', 'commands/root_move.py', 'commands/root_swap.py', 'commands/evm/_shared.py'].includes(source.name)) continue;
   const tokens = source.tokens;
   const containers = new Map([['app', defaultPath(source.name)]]);
-  for (const [container, suffix] of [['keychain_app', 'keychain'], ['book_app', 'book'], ['child_app', 'child'], ['mechanisms_app', 'mechanisms']]) {
+  for (const [container, suffix] of [['keychain_app', 'keychain'], ['book_app', 'book'], ['child_app', 'child'], ['mechanisms_app', 'mechanisms'], ['delegate_app', 'delegate']]) {
     containers.set(container, `${defaultPath(source.name)} ${suffix}`);
   }
   containers.set('key_app', 'evm key');
@@ -189,14 +196,20 @@ for (const source of sources) {
   }
 }
 
-const stake = sources.find(source => source.name === 'commands/stake.py').source;
-const loopStart = stake.indexOf('for _alias, _op in (');
-const loop = stake.slice(loopStart, stake.indexOf('mount_stake_exit_commands', loopStart));
-for (const [, name, op] of loop.matchAll(/\("([^"]+)", "([^"]+)"\)/g)) {
-  rows.push({ path: `stake ${name}`, source: base + 'commands/stake.py', function: null, generated_intent: op, options: [], positionals: [], unresolved: [] });
+for (const [group, stop] of [['stake', 'mount_stake_exit_commands'], ['gamma', 'app.command(_alias)']]) {
+  const name = `commands/${group}.py`;
+  if (!include(name)) continue;
+  const source = sources.find(item => item.name === name).source;
+  const loopStart = source.indexOf('for _alias, _op in (');
+  const loop = source.slice(loopStart, source.indexOf(stop, loopStart));
+  for (const [, alias, op] of loop.matchAll(/\("([^"]+)", "([^"]+)"\)/g)) {
+    rows.push({ path: `${group} ${alias}`, source: base + name, function: null, generated_intent: op, options: [], positionals: [], unresolved: [] });
+  }
 }
-for (const name of ['unstake-all', 'unstake-all-alpha']) {
-  rows.push({ path: `stake ${name}`, source: base + 'stake_exit.py', function: 'command', ...surface(signature(sources.find(source => source.name === 'stake_exit.py'), 'command')) });
+if (include('stake_exit.py')) {
+  for (const name of ['unstake-all', 'unstake-all-alpha']) {
+    rows.push({ path: `stake ${name}`, source: base + 'stake_exit.py', function: 'command', ...surface(signature(sources.find(source => source.name === 'stake_exit.py'), 'command')) });
+  }
 }
 
 const aliases = {
@@ -210,15 +223,19 @@ const aliases = {
 };
 for (const [alias, canonical] of [['subnets hparams', 'subnets hyperparameters'], ['hparams buyback', 'hparams stake-burn']]) aliases[alias] = canonical;
 
+const snapshot = path.join(root, 'crates/rtao-cli/tests/fixtures/cli_source_tree.json');
+const existing = selected.length ? JSON.parse(fs.readFileSync(snapshot, 'utf8')) : null;
+if (existing) rows.push(...existing.commands.filter(row => !include(row.source.slice(base.length))));
 const result = {
   schema: 1,
   provenance: 'Pinned Python source inspection; Python/Click was not executed. Literal registered commands, command-owned option spellings and positional names only. Resolved defaults/types/envvars and shared global tiers need separate evidence.',
-  sources: sources.map(({ name, source }) => ({ path: base + name, sha256: crypto.createHash('sha256').update(source).digest('hex') })),
+  sources: sources.map(({ name, source }) => include(name)
+    ? { path: base + name, sha256: crypto.createHash('sha256').update(source).digest('hex') }
+    : existing.sources.find(row => row.path === base + name)),
   aliases,
   commands: rows.sort((a, b) => a.path.localeCompare(b.path, 'en')),
 };
 if (rows.some(row => row.unresolved.length)) throw new Error(`unresolved parameters: ${JSON.stringify(rows.filter(row => row.unresolved.length))}`);
-const snapshot = path.join(root, 'crates/rtao-cli/tests/fixtures/cli_source_tree.json');
 const content = JSON.stringify(result, null, 2) + '\n';
 if (process.argv.includes('--write')) fs.writeFileSync(snapshot, content);
 else if (fs.readFileSync(snapshot, 'utf8') !== content) throw new Error('CLI source inventory differs; review before refreshing with --write');

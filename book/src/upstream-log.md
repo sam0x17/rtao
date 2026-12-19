@@ -435,6 +435,81 @@ porting report lists 11 changed watched sources: 0 auto-blessed,
 1 re-derived and checked. 27 hand port(s) remain due and are listed in `parity/port_due.toml` (`eco-tests/Cargo.toml`, `pallets/admin-utils/src/lib.rs`, `pallets/subtensor/src/utils/rate_limiting.rs`, `sdk/bittensor-core-py/pyproject.toml`, `sdk/python/bittensor/_substrate.py`, `sdk/python/bittensor/_transport/interface.py`, `sdk/python/bittensor/cli/call.py`, `sdk/python/bittensor/cli/commands/misc.py`, `sdk/python/bittensor/cli/commands/proxy.py`, `sdk/python/bittensor/cli/commands/subnets.py`, `sdk/python/bittensor/cli/commands/wallet.py`, `sdk/python/bittensor/cli/commands/weights.py`, `sdk/python/bittensor/cli/context.py`, `sdk/python/bittensor/cli/globals.py`, `sdk/python/bittensor/cli/main.py`, `sdk/python/bittensor/cli/multisig_helpers.py`, `sdk/python/bittensor/cli/root_helpers.py`, `sdk/python/bittensor/cli/stake_exit.py`, `sdk/python/bittensor/cli/stake_picker.py`, `sdk/python/bittensor/intents/proxy.py`, `sdk/python/bittensor/multisig.py`, `sdk/python/bittensor/namespaces.pyi`, `sdk/python/bittensor/snapshot.py`, `sdk/python/bittensor/sync.py`, `sdk/python/tests/unit/test_cli.py`, `sdk/python/tests/unit/test_cli_commands.py`, `sdk/python/tests/unit/test_facades.py`); strict parity names them until they are ported and blessed. Core and its patch are unchanged. The validated range
 is unchanged. Workflow run: <https://github.com/sam0x17/rtao/actions/runs/45750029125>.
 
+## 2026-12-03 Finney runtime 498
+
+Finney activated spec 498 at block 9,638,795. The parity pin moves from v497
+(`24e1fc7b12ea7ce9d390925dac602ba961997824`) to v498
+(`24df82f16984c684f0380344c27c3715995cb1dd`). The v498 release WASM matches the
+live runtime code hash
+`0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d`.
+The localnet image pin uses the release commit's image digest. The SDK uses
+core v490 and Finney reports transaction version 2.
+
+The [hosted attempt](https://github.com/sam0x17/rtao/actions/runs/47030884238)
+stopped at the frozen RPC model inventory. The inventory now includes
+`SubnetEmissionWeightsInfoV2` alongside the original layout. The generated
+catalog records the Gamma balance read and three Gamma intents as pending.
+The V15/V16 diff classifies `AdminUtils.sudo_toggle_evm_precompile` as
+breaking because its enum gained the `Gamma` variant. Regeneration updates
+the call descriptor. The extrinsic signing envelope passed the drift check.
+The porting report found 50 changed watched sources, re-derived and checked
+14, and lists 43 hand ports due in `parity/port_due.toml`. Oracle output
+comparison remains unverified because neither pin has committed outputs.
+
+The live Finney drift check confirmed the indexed v498 code hash. Public
+RPC metadata, runtime reads and storage proofs matched independent Finney
+archive results at the activation boundary.
+
+## 2026-12-08 Finney runtime 499
+
+Finney activated spec 499 at block 9,679,903. The parity pin moves
+from v498 (`24df82f16984c684f0380344c27c3715995cb1dd`) to v499
+(`3efc1d78cd9f64f8e27a40cada82669295782f5f`). Four finalized
+endpoints agreed on the runtime code and both metadata versions.
+The release Wasm matched the runtime code hash
+`0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c`.
+
+The metadata adds the hotkey disassociation call, error, event and
+storage item. Both runtimes use transaction version 2 and the same
+signing envelope. The SDK builds against core v490. The porting report found
+27 changed watched sources and re-derived nine. Remaining hand ports
+are listed in `parity/port_due.toml`. Oracle output comparison
+remains unverified.
+
+Local runtime, reads, intents, client and signing tests passed. The
+built CLI read the existential deposit, timestamp and subnet
+hyperparameters on Finney. The CLI reported that the compiled
+compatibility record has no validated runtime range.
+
+## 2026-12-18: Finney runtime 508
+
+The parity pin moves from v499 (`3efc1d78cd9f64f8e27a40cada82669295782f5f`)
+to v508 (`2ef149c0960e9e5495af2833b35574cb4e69ee8a`). The release Wasm
+matches Finney's finalized runtime code hash
+`0xfff89d91c8b0ad16124429cdfff864269a27cf135a4b5bd572f0890cd73ae9e9`.
+The V15 and V16 metadata are pinned to the authenticated runtime. Core stays
+at v490.
+
+The signing envelope uses transaction version 3 and the empty-encoded
+`CheckPqBinding` extension. A read-only Finney probe verified the compiled
+metadata digest. The authenticated Wasm also validated a funded classical
+transfer in an isolated fixture. It returned `BadSigner` for a migrated
+account using its classical key and `Call` for a transfer under the freeze
+flag. All three used the runtime's transaction validation API.
+
+The local porting report found 314 changed watched files and re-derived 29.
+The 153 remaining hand ports are recorded in `parity/port_due.toml`.
+
+## 2026-12-18: Finney runtime 509 adopted automatically
+
+The hosted runtime-adopt workflow observed Finney finalize spec 509 at block
+9750611 (`0xfa9a7b8a2d6ba3785c88d5715176e849b4fb22725bb96a0d32c9b46604550f0d`), `:code` `0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98`, confirmed it from 4 public
+endpoints (release wasm: matches), and advanced parity from spec 508 to
+`v509` (`30a3d5cd5ab804e570d2e0c22b278cb426687f67`, pin source `v509`). Metadata drift is `behavioural`. The
+porting report lists 18 changed watched sources: 0 auto-blessed,
+9 re-derived and checked. 154 hand port(s) remain due and are listed in `parity/port_due.toml` (`eco-tests/Cargo.toml`, `eco-tests/src/helpers.rs`, `eco-tests/src/mock.rs`, `pallets/admin-utils/src/lib.rs`, `pallets/subtensor/src/rpc_info/mod.rs`, `pallets/subtensor/src/subnets/serving.rs`, `pallets/subtensor/src/subnets/subnet.rs`, `pallets/subtensor/src/subnets/weights.rs`, `pallets/subtensor/src/utils/rate_limiting.rs`, `sdk/bittensor-core-py/Cargo.toml`, `sdk/bittensor-core-py/README.md`, `sdk/bittensor-core-py/pyproject.toml`, `sdk/bittensor-core-py/src/keys.rs`, `sdk/bittensor-core-py/src/lib.rs`, `sdk/bittensor-core-py/src/runtime.rs`, `sdk/bittensor-core/Cargo.toml`, `sdk/bittensor-core/src/client.rs`, `sdk/bittensor-core/src/codec/decode.rs`, `sdk/bittensor-core/src/codec/encode.rs`, `sdk/bittensor-core/src/codec/extrinsic.rs`, `sdk/bittensor-core/src/codec/mod.rs`, `sdk/bittensor-core/src/keyfiles/mod.rs`, `sdk/bittensor-core/src/keys/base58.rs`, `sdk/bittensor-core/src/keys/encrypted_json.rs`, `sdk/bittensor-core/src/keys/mod.rs`, `sdk/bittensor-core/src/lib.rs`, `sdk/bittensor-core/src/mlkem/mod.rs`, `sdk/bittensor-core/src/pow/mod.rs`, `sdk/bittensor-core/src/signers/mod.rs`, `sdk/bittensor-core/src/timelock/epoch_schedule.rs`, `sdk/bittensor-core/src/timelock/epoch_schedule_vectors.rs`, `sdk/bittensor-core/src/timelock/mod.rs`, `sdk/bittensor-core/src/transaction.rs`, `sdk/bittensor-core/tests/e2e-manifest.json`, `sdk/bittensor-core/tests/e2e.rs`, `sdk/bittensor-core/tests/e2e_support/mod.rs`, `sdk/python/bittensor/__init__.py`, `sdk/python/bittensor/_pinned.py`, `sdk/python/bittensor/_substrate.py`, `sdk/python/bittensor/_transport/codec.py`, `sdk/python/bittensor/_transport/contract.py`, `sdk/python/bittensor/_transport/errors.py`, `sdk/python/bittensor/_transport/extrinsics.py`, `sdk/python/bittensor/_transport/interface.py`, `sdk/python/bittensor/_transport/rpc.py`, `sdk/python/bittensor/_transport/runtime_api.py`, `sdk/python/bittensor/_transport/utils/receipt.py`, `sdk/python/bittensor/balance.py`, `sdk/python/bittensor/basket_index.py`, `sdk/python/bittensor/cli/call.py`, `sdk/python/bittensor/cli/commands/collateral.py`, `sdk/python/bittensor/cli/commands/evm/__init__.py`, `sdk/python/bittensor/cli/commands/evm/precompiles_cmd.py`, `sdk/python/bittensor/cli/commands/evm/stake.py`, `sdk/python/bittensor/cli/commands/gamma.py`, `sdk/python/bittensor/cli/commands/misc.py`, `sdk/python/bittensor/cli/commands/multisig.py`, `sdk/python/bittensor/cli/commands/proxy.py`, `sdk/python/bittensor/cli/commands/root.py`, `sdk/python/bittensor/cli/commands/root_swap.py`, `sdk/python/bittensor/cli/commands/stake.py`, `sdk/python/bittensor/cli/commands/subnet_emission.py`, `sdk/python/bittensor/cli/commands/subnets.py`, `sdk/python/bittensor/cli/commands/upgrade.py`, `sdk/python/bittensor/cli/commands/wallet.py`, `sdk/python/bittensor/cli/commands/weights.py`, `sdk/python/bittensor/cli/context.py`, `sdk/python/bittensor/cli/globals.py`, `sdk/python/bittensor/cli/helpers.py`, `sdk/python/bittensor/cli/intent_prompts.py`, `sdk/python/bittensor/cli/logs.py`, `sdk/python/bittensor/cli/main.py`, `sdk/python/bittensor/cli/multisig_helpers.py`, `sdk/python/bittensor/cli/null_pruning.py`, `sdk/python/bittensor/cli/output.py`, `sdk/python/bittensor/cli/prompt.py`, `sdk/python/bittensor/cli/root_helpers.py`, `sdk/python/bittensor/cli/stake_exit.py`, `sdk/python/bittensor/cli/stake_picker.py`, `sdk/python/bittensor/cli/tx.py`, `sdk/python/bittensor/cli/upgrade_helpers.py`, `sdk/python/bittensor/client.py`, `sdk/python/bittensor/emission_weights.py`, `sdk/python/bittensor/evm/addresses.py`, `sdk/python/bittensor/evm/keys.py`, `sdk/python/bittensor/evm/precompiles.py`, `sdk/python/bittensor/evm/transactions.py`, `sdk/python/bittensor/executor.py`, `sdk/python/bittensor/extension/signer.py`, `sdk/python/bittensor/http_auth.py`, `sdk/python/bittensor/intents/__init__.py`, `sdk/python/bittensor/intents/_money.py`, `sdk/python/bittensor/intents/association.py`, `sdk/python/bittensor/intents/base.py`, `sdk/python/bittensor/intents/batch.py`, `sdk/python/bittensor/intents/children.py`, `sdk/python/bittensor/intents/coldkey.py`, `sdk/python/bittensor/intents/collateral.py`, `sdk/python/bittensor/intents/crowdloan.py`, `sdk/python/bittensor/intents/emission_weights.py`, `sdk/python/bittensor/intents/evm.py`, `sdk/python/bittensor/intents/gamma.py`, `sdk/python/bittensor/intents/governance.py`, `sdk/python/bittensor/intents/leasing.py`, `sdk/python/bittensor/intents/limit_orders.py`, `sdk/python/bittensor/intents/lock.py`, `sdk/python/bittensor/intents/multisig.py`, `sdk/python/bittensor/intents/plan.py`, `sdk/python/bittensor/intents/proxy.py`, `sdk/python/bittensor/intents/registration.py`, `sdk/python/bittensor/intents/root.py`, `sdk/python/bittensor/intents/serving.py`, `sdk/python/bittensor/intents/staking.py`, `sdk/python/bittensor/intents/transfer.py`, `sdk/python/bittensor/ledger.py`, `sdk/python/bittensor/limit_orders.py`, `sdk/python/bittensor/metagraph.py`, `sdk/python/bittensor/multisig.py`, `sdk/python/bittensor/namespaces.py`, `sdk/python/bittensor/namespaces.pyi`, `sdk/python/bittensor/pow_registration.py`, `sdk/python/bittensor/reads/__init__.py`, `sdk/python/bittensor/reads/accounts.py`, `sdk/python/bittensor/reads/base.py`, `sdk/python/bittensor/reads/collateral.py`, `sdk/python/bittensor/reads/epochs.py`, `sdk/python/bittensor/reads/gamma.py`, `sdk/python/bittensor/reads/identity.py`, `sdk/python/bittensor/reads/locks.py`, `sdk/python/bittensor/reads/subnets.py`, `sdk/python/bittensor/registration_sponsorship.py`, `sdk/python/bittensor/result.py`, `sdk/python/bittensor/signing.py`, `sdk/python/bittensor/snapshot.py`, `sdk/python/bittensor/sp_core.py`, `sdk/python/bittensor/sync.py`, `sdk/python/bittensor/timelock.py`, `sdk/python/bittensor/vault/server.py`, `sdk/python/bittensor/vault/signer.py`, `sdk/python/bittensor/wallet.py`, `sdk/python/bittensor/wallets.py`, `sdk/python/codegen/emit_namespaces.py`, `sdk/python/scripts/record_golden.py`, `sdk/python/tests/unit/test_cli.py`, `sdk/python/tests/unit/test_cli_commands.py`, `sdk/python/tests/unit/test_codec_properties.py`, `sdk/python/tests/unit/test_emission_weights.py`, `sdk/python/tests/unit/test_evm.py`, `sdk/python/tests/unit/test_extension_signer.py`, `sdk/python/tests/unit/test_hyperparams_units.py`, `sdk/python/tests/unit/test_intents_table.py`, `sdk/python/tests/unit/test_rpc.py`, `sdk/python/tests/unit/test_storage_exists.py`, `sdk/python/tests/unit/test_wallet_compat.py`); strict parity names them until they are ported and blessed. The core's inputs differ at v509; the core stays at v490 and its bump is due (`[parity] core_fingerprint`, D-127). The validated range
+is unchanged. Workflow run: <https://github.com/sam0x17/rtao/actions/runs/50339915379>.
+
 ## Recording the next change
 
 The `runtime-adopt` workflow appends an entry itself when it adopts a Finney

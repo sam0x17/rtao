@@ -6,7 +6,7 @@ patch release does not. Start with the read features:
 
 ```toml
 [dependencies]
-rtao = { version = "0.1", default-features = false, features = ["client", "reads"] }
+rtao = { version = "0.2", default-features = false, features = ["client", "reads"] }
 ```
 
 Rust 1.90 is the minimum supported version. To use an unreleased revision,

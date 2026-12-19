@@ -28,11 +28,11 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
-      "sha256": "b6484a83610ecf41443a6e18d4fd373c47ece225f7e3cb40b41288685d5efe3d"
+      "sha256": "36d3c057da8d272184f286d8c533e6409e1bbfb9e2ab9099dd3d8e0606b77b2e"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root.py",
-      "sha256": "8d5760a69f0dfaba5e38b3204f33dd2a1175f96f5cccdfa91e744e9a18d3a445"
+      "sha256": "57b61d72fa28e15b3ea13c00198a665f5bc0c8ee9529bd3382fe1770949b6d31"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root_move.py",
@@ -40,15 +40,15 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root_swap.py",
-      "sha256": "201517bb57424ebb256627a7d0bef68b83d1fe8d57c2c2f13beaeaccdf5443c7"
+      "sha256": "a45d24d6201e5da9021a206fbe94d928d7403edefabf9fbd874b4d4d624d6350"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/subnets.py",
-      "sha256": "9bb8edc31f46efc082193482a314ad26952a9ee12d8ce669432e0095b58d5361"
+      "sha256": "df329fa17cf19ef5ec7fcedb7dfd6712c5d1fbeb4eb56175a124fab3c41f7fbf"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/subnet_emission.py",
-      "sha256": "67c78413137e40eb3a6f41eacf41667d9f35022b201fd49b825dcc9745e9625b"
+      "sha256": "0c96bef84a58eba26e17a46bebc07460b91075bb8f5e6351573bbb56db775bf6"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/sudo.py",
@@ -76,11 +76,11 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/misc.py",
-      "sha256": "628861e7824eb53d6308a8f5e87128f4ecd39dccffb5a15ccd3bde8e7fbc5815"
+      "sha256": "1521a026bbb50ebc82176766653f0d890750e056aa38ec56a5d9fbd3447e69fa"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
-      "sha256": "63fe9c54b653c11d2187df513fdf27cea8dd1b30c1ffc9006b87fe80845daabc"
+      "sha256": "99c94daff49e25057efe6de0251cd079a23b81994cc29842345fb8cb2e650ef8"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/axon.py",
@@ -92,11 +92,15 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/collateral.py",
-      "sha256": "822c6832244ea50e45fbf38e8e9cf966931ef6e85620bc602f7768c50b4ae077"
+      "sha256": "c9fbac98c334c60db8580cdee6d60686f56655daa99fbd4ce68ed4f1787e83b8"
+    },
+    {
+      "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "sha256": "4e9caa0c46bc2ee5c003e63938b5aa4a7e9481c65c521b15294bc854fc13fe86"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/upgrade.py",
-      "sha256": "b79e75aac8a4fa90abe9c486ad5673f0486583582de417342b25ba403ff646c1"
+      "sha256": "11a8ba0e32ea712044377683397f52a08cb4c733cee077c0bf2ea0ed66b67529"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/timelock.py",
@@ -116,7 +120,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/evm/stake.py",
-      "sha256": "1575b612fd7f5d91edf308b7237837109ca3b9542e47e86400f9373f938c61f5"
+      "sha256": "b2100a6cfb722ab61d56f268187f17c79a6e81efb91ded2cbfe3bdcae7a7d691"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/evm/address.py",
@@ -696,6 +700,15 @@
       "unresolved": []
     },
     {
+      "path": "gamma deposit",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
+      "function": null,
+      "generated_intent": "deposit_gamma",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
       "path": "gamma list",
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
       "function": "list_deposits",
@@ -757,6 +770,24 @@
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
       "function": null,
       "generated_intent": "spend_gamma",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "gamma transfer",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
+      "function": null,
+      "generated_intent": "transfer_gamma",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "gamma withdraw",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
+      "function": null,
+      "generated_intent": "withdraw_gamma",
       "options": [],
       "positionals": [],
       "unresolved": []
@@ -1026,6 +1057,62 @@
       "unresolved": []
     },
     {
+      "path": "misc commitments burn-config",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "burn_config",
+      "options": [
+        "--channel",
+        "--mechid",
+        "--name",
+        "--netuid",
+        "--value"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments commit",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "commit",
+      "options": [
+        "--channel",
+        "--data",
+        "--hex",
+        "--hotkey",
+        "--max-burn",
+        "--mechid",
+        "--netuid",
+        "--reveal-round"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments price",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "price",
+      "options": [
+        "--channel",
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments show",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "show",
+      "options": [
+        "--channel",
+        "--hotkey",
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
       "path": "misc convert",
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/misc.py",
       "function": "convert",
@@ -1195,6 +1282,7 @@
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
       "function": "commit_weights",
       "options": [
+        "--for-hotkey",
         "--mechid",
         "--netuid",
         "--raw-u16",
@@ -1207,10 +1295,71 @@
       "unresolved": []
     },
     {
+      "path": "misc weights delegate clear",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
+      "function": "clear_delegate",
+      "options": [
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc weights delegate revoke",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
+      "function": "clear_delegate",
+      "options": [
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc weights delegate set",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
+      "function": "set_delegate",
+      "options": [
+        "--delegate",
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc weights delegate show",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
+      "function": "show_delegate",
+      "options": [
+        "--hotkey",
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc weights hash",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
+      "function": "commit_weight_hash",
+      "options": [
+        "--for-hotkey",
+        "--hash",
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
       "path": "misc weights reveal",
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
       "function": "reveal_weights",
       "options": [
+        "--for-hotkey",
+        "--mechid",
         "--netuid",
         "--salt",
         "--uids",
@@ -1225,6 +1374,7 @@
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
       "function": "set_weights",
       "options": [
+        "--for-hotkey",
         "--mechid",
         "--netuid",
         "--raw-u16",
@@ -1296,6 +1446,18 @@
       "positionals": [
         "name"
       ],
+      "unresolved": []
+    },
+    {
+      "path": "overview",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/wallet.py",
+      "function": "neuron_overview",
+      "options": [
+        "--all",
+        "--netuid",
+        "-a"
+      ],
+      "positionals": [],
       "unresolved": []
     },
     {
@@ -1862,6 +2024,7 @@
       "function": "register_subnet",
       "options": [
         "--hotkey",
+        "--max-burn",
         "--netuid",
         "--pow",
         "--pow-backend",

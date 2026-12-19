@@ -740,6 +740,8 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
             )
         } else if spec.name == "set_hyperparameter" {
             "crate::hyperparameters::intent_json(self)".to_owned()
+        } else if spec.name == "set_short_funding" {
+            r#"serde_json::json!({"op":"set_short_funding","kind":self.kind.trim().to_ascii_lowercase()})"#.to_owned()
         } else if matches!(
             spec.name,
             "increase_take" | "decrease_take" | "set_childkey_take" | "set_take"
@@ -762,8 +764,16 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
                 "multisig_cancel" => "Some(&self.timepoint)",
                 _ => "self.timepoint.as_ref()",
             };
+            let call = if field_types
+                .get("call")
+                .is_some_and(|ty| ty.starts_with("Option<"))
+            {
+                "self.call.as_ref()"
+            } else {
+                "Some(&self.call)"
+            };
             format!(
-                "crate::multisig::intent_json({:?},self,&self.other_signatories,&self.call,{timepoint})",
+                "crate::multisig::intent_json({:?},self,&self.other_signatories,{call},{timepoint})",
                 spec.name
             )
         } else {
@@ -938,11 +948,24 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
             format!(
                 "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; crate::hyperparameters::canonicalize(&mut intent)?;"
             )
+        } else if spec.name == "set_short_funding" {
+            format!(
+                "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; intent.kind=intent.kind.trim().to_ascii_lowercase();"
+            )
         } else if spec.name == "spend_gamma"
             && spec.fields.iter().any(|field| field.name == "spends")
         {
             format!(
                 "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; crate::gamma::canonicalize(&mut intent)?;"
+            )
+        } else if feature == "gamma"
+            && spec
+                .fields
+                .iter()
+                .any(|field| matches!(field.name, "amount_gamma" | "daily_spend_cap_gamma"))
+        {
+            format!(
+                "crate::gamma::canonicalize_amounts(&mut args)?; let intent:super::interfaces::{class}=serde_json::from_value(args)?;"
             )
         } else if spec.name == "set_subnet_emission_weights" {
             format!(
@@ -1608,11 +1631,12 @@ mod tests {
         );
     }
     #[test]
-    fn all_41_reviewed_passthrough_calls_are_distinct_catalog_members() {
+    fn reviewed_passthrough_calls_are_distinct_catalog_members() {
         let root = root();
         let config = document(root, "codegen/intent_callmap.toml").unwrap();
         let mappings = config["passthrough"].as_table().unwrap();
-        assert_eq!(mappings.len(), 41);
+        assert_eq!(mappings.len(), 39);
+        let mut calls = BTreeSet::new();
         for (name, call) in mappings.iter() {
             let spec = rtao_catalog::INTENTS
                 .iter()
@@ -1621,11 +1645,17 @@ mod tests {
             let pallet = call["pallet"].as_str().unwrap();
             let call = call["call"].as_str().unwrap();
             assert!(spec.wraps.contains(&(pallet, call)), "{name}");
+            assert!(calls.insert((pallet, call)), "duplicate call for {name}");
         }
         assert_eq!(
             mappings["transfer_all"]["call"].as_str(),
             Some("transfer_all")
         );
         assert!(mappings.get("multisig_threshold_1").is_none());
+        // Native registration computes a price cap for register_limit.
+        assert!(mappings.get("burned_register").is_none());
+        // New coldkey announcements are disabled. Existing announcements can
+        // still be executed, disputed or cleared.
+        assert!(mappings.get("announce_coldkey_swap").is_none());
     }
 }

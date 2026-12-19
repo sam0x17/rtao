@@ -6,11 +6,16 @@ use crate::arguments::check_nested_json as check_call_budget;
 use crate::nested_json::{MAX_CALL_DEPTH, check_call_limits, inspect_call_limits};
 use rtao_client::{DynView, View, ViewExt};
 use rtao_core::{codec::Value as CoreValue, value_ext::ValueExt};
-use rtao_primitives::{Amount, Balance, DynBalance, NetUid, ResolvedAmount, Spend, TaoBalance};
+use rtao_primitives::{
+    AccountId, Amount, Balance, DynBalance, NetUid, ResolvedAmount, Spend, TaoBalance,
+};
 use rtao_runtime::{
     CallBytes, calls::crowdloan, models::CrowdloanCall, storage::crowdloan::CROWDLOANS,
 };
-use rtao_tx::{BuildCx, Built, Intent, IntentError, IntentInterface, IntentSafety, PreflightCx};
+use rtao_signer::{KeyView, SignerError, SignerRole};
+use rtao_tx::{
+    BuildCx, Built, Intent, IntentError, IntentInterface, IntentSafety, OriginView, PreflightCx,
+};
 use serde_json::Value;
 use smallvec::SmallVec;
 use std::collections::BTreeSet;
@@ -86,6 +91,55 @@ fn deferred_shield_refusal(safety: &IntentSafety) -> Result<(), IntentError> {
         ));
     }
     Ok(())
+}
+
+/// Public dispatch identity and descriptors for a callback stored by its creator.
+struct CreatorOrigin<'a> {
+    dispatch: OriginView<'a>,
+    keys: OriginView<'a>,
+}
+
+impl<'a> CreatorOrigin<'a> {
+    fn new<V: View + ?Sized>(cx: &BuildCx<'a, V>) -> Result<Self, IntentError> {
+        Ok(Self {
+            dispatch: OriginView::Account(cx.coldkey_address()?),
+            keys: cx.origin,
+        })
+    }
+}
+
+impl KeyView for CreatorOrigin<'_> {
+    fn hotkey_address(&self) -> Result<AccountId, SignerError> {
+        self.dispatch.hotkey_address()
+    }
+
+    fn hotkey_public_key(&self) -> Result<[u8; 32], SignerError> {
+        self.dispatch.hotkey_public_key()
+    }
+
+    fn coldkey_address(&self) -> Result<AccountId, SignerError> {
+        self.dispatch.coldkey_address()
+    }
+
+    fn bare_signer_account(&self) -> Option<AccountId> {
+        self.dispatch.bare_signer_account()
+    }
+
+    fn hotkey_descriptor(&self) -> Option<Vec<u8>> {
+        self.dispatch.hotkey_descriptor()
+    }
+
+    fn local_descriptor(&self, account: &AccountId) -> Option<Vec<u8>> {
+        self.keys.local_descriptor(account)
+    }
+
+    fn authority_descriptor(&self, role: SignerRole) -> Option<Vec<u8>> {
+        if role == SignerRole::Coldkey {
+            self.keys.authority_descriptor(role)
+        } else {
+            None
+        }
+    }
 }
 
 fn stored_deferred_source_refusal(call: &CoreValue) -> Result<(), IntentError> {
@@ -284,6 +338,7 @@ fn leaf_safety(
             Some("amount_staked")
         }
         ("SubtensorModule", "add_stake_burn") | ("Crowdloan", "contribute") => Some("amount"),
+        ("SubtensorModule", "register_limit") => Some("limit_price"),
         // v488 native EVM deposit: `None` deposits the whole transferable
         // balance (FundEvmKey's `all`).
         ("EVM", "deposit") => {
@@ -300,6 +355,7 @@ fn leaf_safety(
             "SubtensorModule",
             "register_network"
             | "register_leased_network"
+            | "swap_coldkey_announced"
             | "transfer_stake"
             | "transfer_stake_and_hotkey",
         ) => {
@@ -362,7 +418,6 @@ fn leaf_safety(
             | "start_call"
             | "swap_basket"
             | "swap_basket_many"
-            | "swap_coldkey_announced"
             | "swap_hotkey"
             | "swap_stake"
             | "swap_stake_limit"
@@ -703,12 +758,13 @@ impl Intent for CreateCrowdloan {
         let safety = self.safety()?;
         if let Some(call) = self.call.as_ref().filter(|call| truthy(call)) {
             let child = child_intent(call)?;
+            let creator = CreatorOrigin::new(cx)?;
             let borrowed = cx.view;
             let resolved = child
                 .as_dyn()
                 .safety_at_dyn(&BuildCx {
                     view: &borrowed as &dyn DynView,
-                    origin: cx.origin,
+                    origin: OriginView::Keys(&creator),
                     runtime: cx.runtime,
                     clock: cx.clock,
                     spec: child.spec(),
@@ -734,6 +790,7 @@ impl Intent for CreateCrowdloan {
         self.safety()?;
         let inner = if let Some(call) = self.call.as_ref().filter(|value| truthy(value)) {
             let intent = child_intent(call)?;
+            let creator = CreatorOrigin::new(cx)?;
             let borrowed = cx.view;
             let outer_cx = BuildCx {
                 view: &borrowed as &dyn rtao_client::DynView,
@@ -749,7 +806,7 @@ impl Intent for CreateCrowdloan {
             let inner = rtao_tx::compose_nested_intent_call(
                 &outer_cx,
                 intent.as_dyn(),
-                rtao_tx::OriginView::Account(cx.coldkey_address()?),
+                OriginView::Keys(&creator),
                 "crowdloan",
             )
             .await?
@@ -1376,6 +1433,64 @@ mod tests {
             call: &built.call,
         };
         assert!(create.warnings(&preflight).await?.is_empty());
+        assert!(chain.state().lock().unwrap().submissions.is_empty());
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "proxy")]
+    #[tokio::test]
+    async fn deferred_pure_proxy_uses_the_creators_public_scheme() -> anyhow::Result<()> {
+        use rtao_runtime::{calls::proxy, models::ProxyType};
+
+        struct StatelessCreator(Vec<u8>);
+
+        impl KeyView for StatelessCreator {
+            fn hotkey_address(&self) -> Result<AccountId, SignerError> {
+                Ok(OTHER)
+            }
+            fn hotkey_public_key(&self) -> Result<[u8; 32], SignerError> {
+                Ok(OTHER.0)
+            }
+            fn coldkey_address(&self) -> Result<AccountId, SignerError> {
+                Ok(ORIGIN)
+            }
+            fn authority_descriptor(&self, role: SignerRole) -> Option<Vec<u8>> {
+                (role == SignerRole::Coldkey).then(|| self.0.clone())
+            }
+        }
+
+        let (chain, client, snapshot) = fixture(2_000_000, 100).await?;
+        let key = rtao_core::keys::Keypair::from_seed(&[3; 32], 8)?;
+        let keys = StatelessCreator(key.authorization_descriptor()?);
+        let create = CreateCrowdloan {
+            deposit_tao: Balance::<Tao>::ZERO.into(),
+            min_contribution_tao: Balance::<Tao>::ZERO.into(),
+            cap_tao: Balance::<Tao>::ZERO.into(),
+            end: 1,
+            target_ss58: None,
+            call: Some(json!({"op":"create_pure_proxy","proxy_type":"Any","delay":0,"index":2})),
+        };
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Keys(&keys),
+            runtime: &snapshot.block().runtime,
+            clock: &SystemClock,
+            spec: CreateCrowdloan::SPEC,
+        };
+        let built = create.build(&cx).await?;
+        let safe = proxy::create_safe_pure(ProxyType::Any, 0, 2).compose(cx.runtime)?;
+        let expected = crowdloan::create(
+            TaoBalance(0),
+            TaoBalance(0),
+            TaoBalance(0),
+            1,
+            Some(safe),
+            None,
+        )
+        .compose(cx.runtime)?;
+        assert_eq!(built.call.as_bytes(), expected.as_bytes());
+        assert!(built.extras.is_empty());
         assert!(chain.state().lock().unwrap().submissions.is_empty());
         client.close().await;
         Ok(())

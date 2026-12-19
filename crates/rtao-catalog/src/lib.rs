@@ -8,6 +8,7 @@ pub mod py;
 pub mod config;
 pub mod errors;
 pub mod hyperparams;
+pub mod lending;
 /// Authenticated subnet-owner setter and cooldown policies.
 pub mod owner_map;
 /// Constants and code tables extracted from authoritative runtime Rust sources.

@@ -6,7 +6,7 @@ use std::{cmp::Ordering, fmt};
 use num_bigint::BigInt;
 use num_traits::{FromPrimitive, ToPrimitive};
 
-use super::ProportionInput;
+use super::{ProportionInput, round_fraction};
 
 /// A checked native protocol integer, including unsigned fixed128 settings.
 ///
@@ -421,9 +421,10 @@ impl HyperparamTable {
     /// Convert raw integers or binary64 human inputs to checked native values.
     ///
     /// Plain integer text is raw; text containing `.` or `e` uses the human
-    /// form. Fractions, TAO amounts and multipliers round half to even after
-    /// binary64 multiplication. Boolean parameters accept only bool, integer
-    /// zero/one, or text true/false/0/1. This keeps TAO conversion within u64.
+    /// form. Normalized fractions use exact scaling of the shortest decimal.
+    /// TAO amounts and multipliers round half to even after binary64
+    /// multiplication. Boolean parameters accept only bool, integer zero/one,
+    /// or text true/false/0/1. This keeps TAO conversion within u64.
     pub fn to_raw<'a>(
         &self,
         name: &str,
@@ -483,14 +484,17 @@ impl HyperparamTable {
             };
             return self.check_raw(name, raw);
         };
-        let scaled = if let Some(denominator) = self.denominator(name) {
+        if let Some(denominator) = self.denominator(name) {
             if !(0.0..=1.0).contains(&value) {
                 return Err(HyperparamError(format!(
                     "{name} is a normalized fraction: pass 0..1 (e.g. 0.5), or the raw integer 0..{denominator} without a decimal point"
                 )));
             }
-            value * denominator as f64
-        } else if kind == "rao" || kind == "fixed128" {
+            let raw = round_fraction(value, denominator)
+                .ok_or_else(|| HyperparamError(format!("{name} value is out of range")))?;
+            return self.check_raw(name, BigInt::from(raw));
+        }
+        let scaled = if kind == "rao" || kind == "fixed128" {
             if value < 0.0 {
                 return Err(HyperparamError(format!("{name} cannot be negative")));
             }

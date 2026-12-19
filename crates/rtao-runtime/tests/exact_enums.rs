@@ -9,9 +9,9 @@ use scale_info::TypeDef;
 fn future_proxy_variant_refuses_exact_enum_and_containing_model() {
     let pinned = || {
         Runtime::parse(
-            include_bytes!("../../../vendor/metadata/finney/488.v15.scale"),
-            488,
-            1,
+            include_bytes!("../../../vendor/metadata/finney/508.v15.scale"),
+            508,
+            3,
             42,
         )
         .unwrap()

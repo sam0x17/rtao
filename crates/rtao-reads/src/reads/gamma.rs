@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/gamma.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
-//! Gamma deposits, service spend totals, mint quotes, and the TAO/USD price.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/gamma.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
+//! Gamma balances, deposits, service spend totals, mint quotes, and the TAO/USD price.
 //!
 //! Gamma amounts are exact decimal strings of gamma, as in Python; see
 //! [`rtao_primitives::gamma`].
@@ -21,6 +22,7 @@ use crate::ReadError;
 pub const TAO_USD_PRICE_MAX_STEP: u128 = 66_000;
 
 const DEPOSIT_API: &str = "GammaRuntimeApi.get_gamma_deposit";
+const BALANCES_API: &str = "GammaRuntimeApi.get_gamma_balances";
 const QUOTE_API: &str = "GammaRuntimeApi.sim_mint_gamma";
 const PRICE_STORAGE: &str = "SubtensorModule.TaoUsdPrice";
 
@@ -145,6 +147,46 @@ pub async fn gamma_deposits<V: View + ?Sized>(
     infos
         .iter()
         .map(|info| deposit_record(info.as_core()))
+        .collect()
+}
+
+/// Gamma held directly by a coldkey on one subnet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct GammaBalance {
+    /// Subnet of the balance.
+    pub netuid: NetUid,
+    /// Balance as an exact decimal string of gamma.
+    pub balance_gamma: String,
+}
+
+/// Every direct gamma balance held by a coldkey, in runtime order.
+pub async fn gamma_balances<V: View + ?Sized>(
+    view: &V,
+    coldkey_ss58: AccountId,
+) -> Result<Vec<GammaBalance>, ReadError> {
+    let snapshot = view.pin().await?;
+    let method = &api::gamma_runtime_api::GET_GAMMA_BALANCES;
+    let surface_info = method.surface();
+    if snapshot
+        .block()
+        .runtime
+        .runtime_api(surface_info.api, surface_info.name)
+        .is_none()
+    {
+        return Ok(Vec::new());
+    }
+    snapshot
+        .call(method, (coldkey_ss58,))
+        .await?
+        .into_iter()
+        .map(|(netuid, balance)| {
+            let units = uint(balance.as_core())
+                .ok_or_else(|| surface(BALANCES_API, "expected an unsigned balance"))?;
+            Ok(GammaBalance {
+                netuid,
+                balance_gamma: gamma_from_units(units),
+            })
+        })
         .collect()
 }
 

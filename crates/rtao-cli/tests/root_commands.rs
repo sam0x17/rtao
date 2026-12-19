@@ -545,6 +545,49 @@ async fn allocation_actual_preview_route_keeps_fund_context_and_never_acquires_k
 }
 
 #[tokio::test]
+async fn allocation_propagates_unavailable_identity_when_the_fund_has_no_local_name() -> TestResult
+{
+    let mut state = seed()?;
+    let entry = state
+        .runtime
+        .storage_entry("SubtensorModule", "Owner")
+        .ok_or("owner map")?;
+    let key = state
+        .runtime
+        .storage_key(entry, &[rtao_core::codec::Value::Str(HOT.to_string())])?;
+    state.seed_encoded(key, Some(Vec::new()));
+    let (client, chain) = client(state).await?;
+    let hotkey = HOT.to_string();
+    let parsed = parse(&[
+        "rtao", "root", "allocate", "--hotkey", &hotkey, "--amount", "1", "--json",
+    ])?;
+    let (mut ctx, sink) = context(&parsed)?;
+    let request = parse_request(&mut ctx, &parsed)?;
+    let mut history = PromptHistory::default();
+    assert!(
+        root::prepare_submission(&mut ctx, &client, &request, &mut history)
+            .await?
+            .is_some()
+    );
+
+    ctx.books.addresses.clear();
+    let error = root::prepare_submission(&mut ctx, &client, &request, &mut history)
+        .await
+        .err()
+        .ok_or("failed identity lookup should refuse direct allocation")?;
+    assert_eq!(error.code, 1);
+    assert!(sink.text(Stream::Stdout)?.is_empty());
+    assert!(
+        chain
+            .requests()
+            .iter()
+            .all(|request| !request.method.starts_with("author_"))
+    );
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn allocation_retains_all_for_fee_and_existential_deposit_planning() -> TestResult {
     let (client, chain) = client(seed()?).await?;
     let hotkey = HOT.to_string();
@@ -616,8 +659,7 @@ async fn allocation_picker_keeps_selected_quote_without_an_individual_summary_rp
             .all(|request| request.method != "state_call"
                 || request.params[0] != "BetaBasketRuntimeApi_get_validator_basket_summary")
     );
-    // An explicit target still attempts its display quote and may plan without
-    // that optional context, matching the original guarded direct-target path.
+    // An explicit target requires its own fund summary before review.
     let before = chain.requests().len();
     let hotkey = HOT.to_string();
     let parsed = parse(&[
@@ -625,12 +667,13 @@ async fn allocation_picker_keeps_selected_quote_without_an_individual_summary_rp
     ])?;
     let (mut ctx, sink) = context(&parsed)?;
     let request = parse_request(&mut ctx, &parsed)?;
-    let tx = root::prepare_transaction(&mut ctx, &client, &request, &mut PromptHistory::default())
-        .await?
-        .ok_or("unquoted direct allocation")?;
-    assert_eq!(tx.args["hotkey_ss58"], json!(HOT));
-    assert_eq!(tx.args["amount_tao"], "2");
-    assert!(!sink.text(Stream::Stdout)?.contains("τ/β"));
+    let error =
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("failed summary should refuse direct allocation")?;
+    assert_eq!(error.code, 1);
+    assert!(sink.text(Stream::Stdout)?.is_empty());
     assert_eq!(
         chain
             .requests()
@@ -1420,8 +1463,10 @@ async fn root_pickers_count_alias_prefix_keys_and_reprompt_before_recording() ->
 }
 
 #[tokio::test]
-async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape() -> TestResult {
+async fn root_detail_holdings_use_the_chain_unit_after_amounts_and_keep_machine_shape() -> TestResult
+{
     let mut state = seed()?;
+    state.seed_python("SubtensorModule", "TokenSymbol", &[json!(4)], json!("ש"))?;
     let mut record = summary(HOT, 2_000_000_000);
     record["holdings"] = json!([
         {"netuid":0,"alpha":1_000_000_000,"spot_tao":1_000_000_000,"realizable_tao":1_000_000_000},
@@ -1443,7 +1488,8 @@ async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape()
         let parsed = parse(&args)?;
         let (mut ctx, sink) = context(&parsed)?;
         let _owner_wallets = owner_wallets(&mut ctx)?;
-        ctx.output.update_subnet_names([(4, "Targon".into())])?;
+        ctx.output
+            .update_subnet_names([(4, "Targon\u{202e}".into())])?;
         ctx.output.update_token_symbols([(4, "γ".into())])?;
         let request = parse_request(&mut ctx, &parsed)?;
         root::execute(
@@ -1460,6 +1506,7 @@ async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape()
             let json: Value = serde_json::from_str(&stdout)?;
             assert_eq!(json["holdings"][0]["netuid"], 0);
             assert_eq!(json["holdings"][1]["netuid"], 4);
+            assert_eq!(json["holdings"][1]["alpha"], "0.500000000ש");
             assert_eq!(
                 json["holdings"].as_array().ok_or("holding records")?.len(),
                 2
@@ -1468,9 +1515,18 @@ async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape()
             assert!(!stdout.contains("Targon"));
             assert!(sink.text(Stream::Stderr)?.is_empty());
         } else {
-            assert!(stdout.contains("0 (root) τ"));
-            assert!(stdout.contains("4 (Targon) γ"));
+            assert!(stdout.contains("0 (root)"));
             assert!(stdout.contains("realizable (τ)"));
+            let subnet = stdout
+                .lines()
+                .find(|line| line.contains(r"4 (Targon\u{202e})"))
+                .ok_or("subnet row")?;
+            let amount = subnet.find("0.500000000").ok_or("holding")?;
+            let last_quote = subnet.rfind("τ1.000000000").ok_or("TAO quote")?;
+            let unit = subnet.find("\u{2068}ש\u{2069}").ok_or("isolated symbol")?;
+            assert!(amount < last_quote && last_quote < unit, "{subnet}");
+            assert!(!subnet.contains('γ'), "{subnet}");
+            assert!(!subnet.contains('\u{202e}'), "{subnet}");
         }
     }
     assert!(
@@ -1845,10 +1901,12 @@ async fn swap_quotes_both_legs_sets_destination_floor_and_keeps_all_sentinel() -
         state.seed_runtime_encoded("SwapRuntimeApi_sim_swap_alpha_for_tao", sell_input, vec![])
     });
     let failed_quote =
-        root::prepare_transaction(&mut ctx, &client, &request, &mut PromptHistory::default())
-            .await?
-            .ok_or("quote failure fallback")?;
-    assert_eq!(failed_quote.args["min_amount_out"], "0");
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("failed quote should refuse submission")?;
+    assert_eq!(failed_quote.code, 1);
+    assert!(!failed_quote.message.contains("no quote for this swap"));
     // Root cash legs are TAO 1:1 and must bypass their AMM simulation.
     for (origin, dest, amount, expected_floor, expected_method, absent_method) in [
         (
@@ -1890,18 +1948,58 @@ async fn swap_quotes_both_legs_sets_destination_floor_and_keeps_all_sentinel() -
         assert!(calls.contains(&json!(expected_method)));
         assert!(!calls.contains(&json!(absent_method)));
     }
-    // No holding means there is no amount to quote, matching Python's best-
-    // effort floor fallback. It still delegates refusal/execution to the SDK.
     let parsed = parse(&[
-        "rtao", "root", "swap", "--hotkey", &hotkey, "--from", "3", "--to", "2", "--amount", "all",
+        "rtao",
+        "root",
+        "swap",
+        "--hotkey",
+        &hotkey,
+        "--from",
+        "0",
+        "--to",
+        "2",
+        "--amount",
+        "4",
+        "--max-slippage",
+        "100",
         "--json",
     ])?;
     let (mut ctx, _) = context(&parsed)?;
     let request = parse_request(&mut ctx, &parsed)?;
     let tx = root::prepare_transaction(&mut ctx, &client, &request, &mut PromptHistory::default())
         .await?
-        .ok_or("unquoted swap")?;
+        .ok_or("quote with an explicitly disabled floor")?;
     assert_eq!(tx.args["min_amount_out"], "0");
+    chain.mutate_state(|state| {
+        state.seed_runtime(
+            "SwapRuntimeApi",
+            "sim_swap_tao_for_alpha",
+            json!({"tao_amount":4_000_000_000u64, "alpha_amount":0}),
+        )
+    })?;
+    let zero_quote =
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("zero quote should refuse submission")?;
+    let no_quote = "no quote for this swap: nothing to sell, or the pools cannot fill it";
+    assert_eq!(zero_quote.code, 1);
+    assert_eq!(zero_quote.message, no_quote);
+
+    // A missing holding leaves no sell amount for the all sentinel.
+    let parsed = parse(&[
+        "rtao", "root", "swap", "--hotkey", &hotkey, "--from", "3", "--to", "2", "--amount", "all",
+        "--json",
+    ])?;
+    let (mut ctx, _) = context(&parsed)?;
+    let request = parse_request(&mut ctx, &parsed)?;
+    let missing_holding =
+        root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("missing holding should refuse submission")?;
+    assert_eq!(missing_holding.code, 1);
+    assert_eq!(missing_holding.message, no_quote);
     assert!(
         !chain
             .requests()
@@ -1982,8 +2080,27 @@ async fn root_decimal_spellings_prepare_exact_typed_amounts_and_identical_quote_
                 &request,
                 &mut PromptHistory::default(),
             )
-            .await?
-            .ok_or("prepared money command")?;
+            .await;
+            if command == "swap" && matches!(expected_rao, 0 | u64::MAX) {
+                let error = prepared
+                    .err()
+                    .ok_or("unquotable sell should refuse submission")?;
+                assert_eq!(error.code, 1);
+                let expected_message = if expected_rao == 0 {
+                    "no quote for this swap: nothing to sell, or the pools cannot fill it"
+                } else {
+                    "invalid amount_alpha: amount exceeds native u64 rao"
+                };
+                assert_eq!(error.message, expected_message);
+                assert!(chain.requests()[start..].iter().all(|request| {
+                    request.method != "state_call"
+                        || !request.params[0]
+                            .as_str()
+                            .is_some_and(|method| method.starts_with("SwapRuntimeApi_sim_swap_"))
+                }));
+                continue;
+            }
+            let prepared = prepared?.ok_or("prepared money command")?;
             let tx = prepared.request;
             let intent = tx.intent()?;
             let resolved = match &intent {

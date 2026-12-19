@@ -1272,6 +1272,64 @@ fn generic_address_machine_abort_and_excluded_routes_keep_existing_boundaries() 
 }
 
 #[test]
+fn saved_proxy_execution_keeps_index_and_explicit_arguments_separate() -> TestResult {
+    let command = picker_tree()?;
+    let argv = original(&[
+        "rtao",
+        "proxy",
+        "execute",
+        "--index",
+        "3",
+        "--fee-payer",
+        "payer",
+    ]);
+    let (mut input, trace) = terminal(&[], true, true);
+    let context = PromptContext::default();
+    assert!(application::pending_prompt_matches(&command, &argv, &context, &input)?.is_none());
+    let parsed =
+        application::parse_with_prompts(command.clone(), argv.clone(), &context, &mut input)?;
+    let leaf = invocation_leaf(&parsed.matches);
+    assert_eq!(leaf.get_one::<u64>("execute_index"), Some(&3));
+    assert_eq!(
+        leaf.get_one::<String>("fee_payer").map(String::as_str),
+        Some("payer")
+    );
+
+    let address = AccountId([41; 32]).to_string();
+    for (args, diagnostic) in [
+        (
+            &["--index", "3", "--inner-op", "transfer"][..],
+            "cannot be used with",
+        ),
+        (&["--fee-payer", "payer"][..], "--index"),
+        (
+            &[
+                "--delegate",
+                &address,
+                "--real",
+                &address,
+                "--inner-op",
+                "transfer",
+                "--fee-payer",
+                "payer",
+            ][..],
+            "cannot be used with",
+        ),
+    ] {
+        let mut argv = original(&["rtao", "proxy", "execute"]);
+        argv.extend(original(args));
+        assert!(application::pending_prompt_matches(&command, &argv, &context, &input)?.is_none());
+        let error = application::parse_with_prompts(command.clone(), argv, &context, &mut input)
+            .err()
+            .ok_or("saved execution options must stay separate")?;
+        assert_eq!(error.code, 2);
+        assert!(error.message.contains(diagnostic), "{}", error.message);
+    }
+    assert!(trace.lock().map_err(|_| "trace")?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn generic_transaction_required_fields_confirm_wallet_before_values_and_bind_root_hotkey()
 -> TestResult {
     let root = Root::new()?;

@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::panic)] // Invalid pinned fixtures must fail the assertions.
 
 use rtao_client::{BlockRef, Client, ClientConfig, Network, ReadKind, View};
-use rtao_primitives::{AccountId, MechId, NetUid, Uid};
+use rtao_primitives::{AccountId, MechId, NetUid, NetUidStorageIndex, Uid};
 use rtao_reads::{Namespaces, ReadError, ReadName, dispatch, fill_defaults, reads::m2};
 use rtao_testkit::rpc::RpcClient;
 use rtao_testkit::{FakeChain, FakeState, RecordingView};
@@ -588,16 +588,35 @@ async fn last_update_handles_absence_negative_indices_and_future_values() {
     assert_eq!(
         client
             .epochs()
-            .blocks_since_last_update(NetUid(1), Uid(0))
+            .blocks_since_last_update(NetUid(1), Uid(0), MechId(0))
             .await
             .unwrap(),
         Some(9)
     );
     chain.mutate_state(|state| {
+        let mechanism = NetUidStorageIndex::new(NetUid(1), MechId(1)).unwrap();
+        state
+            .seed_python(
+                "SubtensorModule",
+                "LastUpdate",
+                &[json!(mechanism.0)],
+                json!([80]),
+            )
+            .unwrap();
         state
             .seed_python("SubtensorModule", "LastUpdate", &[json!(1)], json!([]))
             .unwrap()
     });
+    assert_eq!(
+        dispatch(
+            &client,
+            ReadName::BlocksSinceLastUpdate,
+            &params(json!({"netuid":1,"uid":0,"mechid":1})),
+        )
+        .await
+        .unwrap(),
+        json!(20)
+    );
     assert_eq!(
         m2::blocks_since_last_update_index(&client, NetUid(1), i64::MIN)
             .await

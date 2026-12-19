@@ -196,7 +196,17 @@ fn steps(root: &Path, job: &str, plan: &str, baseline: Option<&str>) -> Result<V
                         "ci",
                     ],
                 ),
-                cargo(&["test", "--workspace", "--doc", "--all-features", "--locked"]),
+                // Explicit --doc overrides the generated forks' doctest = false.
+                // Their upstream development dependencies are intentionally omitted.
+                cargo(&[
+                    "test",
+                    "--workspace",
+                    "--exclude",
+                    "rtao-upstream-*",
+                    "--doc",
+                    "--all-features",
+                    "--locked",
+                ]),
             ]);
             steps
         }

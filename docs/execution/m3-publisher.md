@@ -20,8 +20,8 @@ certificate is ignored when no certificate is configured. Unchanged endpoints
 return before private-key resolution or submission.
 
 The certificate consists of an algorithm byte and at most 64 public-key bytes.
-The publisher rejects longer values before HTTP or signing, with the D-017
-explanation that the chain would silently discard them. The serving-intent
+The publisher rejects longer values before HTTP or signing. Finney spec 508
+returns `InvalidValue` if an oversized certificate reaches dispatch. The serving-intent
 owner applies the same bound after Python-compatible IP and hex validation.
 
 The first legal serving block follows the pallet's zero-last-serve exemption

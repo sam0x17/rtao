@@ -1,8 +1,9 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/hyperparams.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_hyperparams_units.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/bittensor-core/src/policy/financial.rs @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Ratio normalization by the exact metadata type identity.
 
-use crate::{PerU16, Perbill, Percent, Permill};
+use crate::{PerU16, Perbill, Percent, Permill, PriceRao, Ratio, UnitError};
 
 /// Runtime ratio identities and their typed primitive denominators.
 ///
@@ -30,6 +31,20 @@ pub fn integer_division(numerator: i128, denominator: u64) -> Option<f64> {
 /// returns `None`, matching Python's division and overflow errors.
 pub fn integer_division_big(numerator: &num_bigint::BigInt, denominator: u128) -> Option<f64> {
     crate::python::int_div_big_to_f64(numerator, denominator)
+}
+
+/// Increase a spot price by a decimal tolerance and floor the result to rao.
+pub fn buy_price_limit(price: u64, tolerance: Ratio) -> Result<PriceRao, UnitError> {
+    use num_traits::ToPrimitive;
+
+    let text = crate::pyfmt::float_repr(tolerance.get());
+    if !(0.0..1.0).contains(&tolerance.get()) {
+        return Err(UnitError::InvalidDecimal(text));
+    }
+    let rate = crate::python::parse_decimal(&text).ok_or(UnitError::InvalidDecimal(text))?;
+    let scale = crate::python::ten_pow(rate.exponent.unsigned_abs()).ok_or(UnitError::Overflow)?;
+    let limit = (rate.coefficient + &scale) * price / scale;
+    limit.to_u64().map(PriceRao).ok_or(UnitError::Overflow)
 }
 
 // py: sdk/python/bittensor/hyperparams.py:40-53 (ratio_fraction)

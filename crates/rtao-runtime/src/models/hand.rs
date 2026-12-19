@@ -1015,6 +1015,8 @@ pub enum ProxyType {
     Lock,
     /// The runtime's `GammaSpend` permission category (runtime 487, D-125).
     GammaSpend,
+    /// Open or close lending positions, including shorts backed by root stake.
+    Lending,
 }
 impl ToDynamic for ProxyType {
     fn to_dynamic(&self) -> Value {
@@ -1043,6 +1045,7 @@ impl ToDynamic for ProxyType {
                 Self::Weights => "Weights",
                 Self::Lock => "Lock",
                 Self::GammaSpend => "GammaSpend",
+                Self::Lending => "Lending",
             }
             .into(),
         )

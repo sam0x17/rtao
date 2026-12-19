@@ -3,13 +3,17 @@
 
 use super::generated::TxRequest;
 use crate::{
+    context::AppContext,
     error::CliError,
     globals::{Tier, with_globals},
-    prompt::python_strip,
+    prompt::{PromptHistory, python_strip},
 };
 use clap::{Arg, ArgAction, ArgMatches, Command};
-use rtao_client::config::{MAX_JSON_FILE_BYTES, read_bounded_json_file};
-use rtao_primitives::pyfmt;
+use rtao_client::{
+    Client,
+    config::{MAX_JSON_FILE_BYTES, read_bounded_json_file},
+};
+use rtao_primitives::{AccountId, MechId, NetUid, pyfmt};
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
@@ -39,6 +43,19 @@ fn mechanism() -> Arg {
         .default_value("0")
         .value_parser(clap::value_parser!(u8))
         .help("Mechanism index within the subnet; 0 is the default.")
+}
+
+fn for_hotkey() -> Arg {
+    Arg::new("for_hotkey")
+        .long("for-hotkey")
+        .help("Validator hotkey that has authorized the signer on this mechanism.")
+}
+
+fn delegate_leaf(name: &'static str, help: &'static str) -> Command {
+    Command::new(name)
+        .about(help)
+        .arg(subnet().help("Subnet containing the validator hotkey."))
+        .arg(mechanism())
 }
 
 fn period() -> Arg {
@@ -75,16 +92,17 @@ fn weighted(name: &'static str, description: &'static str) -> Command {
                 Arg::new("weights_file")
                     .long("weights-file")
                     .value_parser(clap::value_parser!(std::path::PathBuf))
-                    .help("Regular JSON file mapping UID to weight (at most 16 MiB); supports full 2,500-UID rows."),
+                    .help("Regular JSON file mapping UID to weight (at most 16 MiB); supports full Null rows with up to 2,500 UIDs divided by the mechanism count."),
             )
             .arg(mechanism())
             .arg(version_key())
+            .arg(for_hotkey())
             .arg(period()),
         Tier::Tx,
     )
 }
 
-/// Build set, forced timelock commit, and legacy salt-based reveal commands.
+/// Build weight submission and mechanism delegate commands.
 pub fn command() -> Command {
     Command::new("weights")
         .about("Validator weight commands.")
@@ -140,9 +158,127 @@ pub fn command() -> Command {
                 .arg(csv("salt", "Comma-separated salt values used at commit time.").required(true))
                 .arg(version_key().help("Weights version key used at commit time."))
                 .arg(mechanism().help("Mechanism index used at commit time; defaults to 0."))
+                .arg(for_hotkey())
                 .arg(period()),
             Tier::Tx,
         ))
+        .subcommand(with_globals(
+            Command::new("hash")
+                .about("Commit an explicit legacy weight hash.")
+                .arg(subnet())
+                .arg(
+                    Arg::new("commit_hash")
+                        .long("hash")
+                        .required(true)
+                        .help("Legacy weight commit hash (0x-prefixed H256)."),
+                )
+                .arg(mechanism())
+                .arg(for_hotkey())
+                .arg(period()),
+            Tier::Tx,
+        ))
+        .subcommand(
+            Command::new("delegate")
+                .about("Authorize a hotkey to submit weights for one validator mechanism.")
+                .subcommand_required(true)
+                .arg_required_else_help(true)
+                .subcommand(with_globals(
+                    delegate_leaf("set", "Authorize a weight delegate on one mechanism.")
+                        .arg(
+                            Arg::new("delegate")
+                                .long("delegate")
+                                .required(true)
+                                .help("Account authorized to submit weights for this hotkey."),
+                        )
+                        .arg(period()),
+                    Tier::Tx,
+                ))
+                .subcommand(with_globals(
+                    delegate_leaf("revoke", "Revoke a weight delegate on one mechanism.")
+                        .alias("clear")
+                        .arg(period()),
+                    Tier::Tx,
+                ))
+                .subcommand(with_globals(
+                    delegate_leaf("show", "Show the weight delegate for a validator mechanism.")
+                        .arg(
+                            Arg::new("hotkey_ss58")
+                                .long("hotkey")
+                                .help("Validator hotkey; defaults to the configured wallet hotkey."),
+                        ),
+                    Tier::Read,
+                )),
+        )
+}
+
+fn netuid(matches: &ArgMatches) -> Result<NetUid, CliError> {
+    matches
+        .get_one::<u16>("netuid")
+        .copied()
+        .map(NetUid)
+        .ok_or_else(|| CliError::input("missing --netuid"))
+}
+
+fn mechid(matches: &ArgMatches) -> MechId {
+    MechId(matches.get_one::<u8>("mechid").copied().unwrap_or_default())
+}
+
+/// A resolved public delegate lookup.
+pub struct DelegateRead {
+    netuid: NetUid,
+    mechid: MechId,
+    hotkey: AccountId,
+}
+
+/// Resolve the optional read before connecting; mutation commands return None.
+pub fn prepare_read(
+    ctx: &mut AppContext,
+    matches: &ArgMatches,
+    history: &mut PromptHistory,
+) -> Result<Option<DelegateRead>, CliError> {
+    let Some(leaf) = matches
+        .subcommand_matches("delegate")
+        .and_then(|group| group.subcommand_matches("show"))
+    else {
+        return Ok(None);
+    };
+    let hotkey = ctx
+        .resolve_target(
+            "hotkey_ss58",
+            leaf.get_one::<String>("hotkey_ss58").map(String::as_str),
+            history,
+        )?
+        .ok_or_else(|| CliError::input("delegate show requires a public hotkey"))?;
+    Ok(Some(DelegateRead {
+        netuid: netuid(leaf)?,
+        mechid: mechid(leaf),
+        hotkey,
+    }))
+}
+
+/// Render the mechanism and the selected validator alongside the optional delegate.
+pub async fn execute_prepared_read(
+    ctx: &AppContext,
+    client: &Client,
+    read: DelegateRead,
+) -> Result<(), CliError> {
+    let delegate = rtao_reads::reads::weights::mech_weight_delegate(
+        client,
+        read.netuid,
+        read.mechid,
+        Some(read.hotkey),
+    )
+    .await
+    .map_err(CliError::from)?;
+    let fields = vec![
+        ("netuid".into(), json!(read.netuid)),
+        ("mechid".into(), json!(read.mechid)),
+        ("hotkey".into(), json!(read.hotkey)),
+        ("delegate".into(), json!(delegate)),
+    ];
+    ctx.output
+        .detail(Some("mechanism weight delegate"), &fields, None)
+        .map_err(|error| CliError::failure(error.to_string()))
 }
 
 fn text<'a>(matches: &'a ArgMatches, name: &str) -> Result<&'a str, CliError> {
@@ -238,26 +374,59 @@ fn inputs(
 
 /// Parse a weights group before connecting; execution uses `generated::execute_tx`.
 pub fn request(matches: &ArgMatches) -> Result<TxRequest, CliError> {
-    request_with_reader(matches, |path| {
-        let bytes = read_bounded_json_file(path)?;
-        String::from_utf8(bytes)
-            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
-    })
+    request_with_reader(matches, read_file)
+}
+
+fn read_file(path: &Path) -> Result<String, std::io::Error> {
+    let bytes = read_bounded_json_file(path)?;
+    String::from_utf8(bytes)
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
 }
 
 /// Parse with an injected file reader, preserving file and CSV exclusivity.
-///
-/// Input conversion delegates canonicalization, UID duplicate detection, native
-/// widths, and defaults to the same SDK interface as generated transactions.
-/// The returned file text and total inline inputs are limited to 16 MiB; an
-/// injected reader must bound acquisition itself, as [`request`] does.
+/// The injected reader must bound acquisition itself, as [`request`] does.
 pub fn request_with_reader(
     matches: &ArgMatches,
     read: impl FnOnce(&Path) -> Result<String, std::io::Error>,
 ) -> Result<TxRequest, CliError> {
+    request_resolved(matches, read, |_, raw| Ok(raw.to_owned()))
+}
+
+/// Resolve public aliases before validating the transaction intent.
+pub fn request_with_context(
+    ctx: &mut AppContext,
+    matches: &ArgMatches,
+    history: &mut PromptHistory,
+) -> Result<TxRequest, CliError> {
+    request_resolved(matches, read_file, |param, raw| {
+        ctx.resolve_target_text(param, Some(raw), history)?
+            .ok_or_else(|| CliError::input(format!("missing {param}")))
+    })
+}
+
+fn request_resolved(
+    matches: &ArgMatches,
+    read: impl FnOnce(&Path) -> Result<String, std::io::Error>,
+    mut resolve: impl FnMut(&str, &str) -> Result<String, CliError>,
+) -> Result<TxRequest, CliError> {
     let (name, matches) = matches
         .subcommand()
         .ok_or_else(|| CliError::input("missing weights command"))?;
+    if name == "delegate" {
+        let (action, leaf) = matches
+            .subcommand()
+            .ok_or_else(|| CliError::input("missing weights delegate command"))?;
+        let delegate = match action {
+            "set" => Some(resolve("delegate", text(leaf, "delegate")?)?),
+            "revoke" => None,
+            _ => return Err(CliError::input("expected a weights delegate transaction")),
+        };
+        return transaction(
+            "set_mech_weight_delegate",
+            Map::from_iter([("delegate".into(), json!(delegate))]),
+            leaf,
+        );
+    }
     // Check the complete inline input before splitting, allocating converted
     // arrays, looking up public keys or making any transport request.
     let mut inline_bytes = 0usize;
@@ -280,24 +449,28 @@ pub fn request_with_reader(
                 ("salt".into(), integers(text(matches, "salt")?)?),
             ]),
         ),
+        "hash" => (
+            "commit_weight_hash",
+            Map::from_iter([("commit_hash".into(), json!(text(matches, "commit_hash")?))]),
+        ),
         _ => return Err(CliError::input("unknown weights command")),
     };
-    args.insert(
-        "netuid".into(),
-        json!(
-            matches
-                .get_one::<u16>("netuid")
-                .ok_or_else(|| CliError::input("missing --netuid"))?
-        ),
-    );
-    args.insert(
-        "version_key".into(),
-        json!(matches.get_one::<u64>("version_key").copied().unwrap_or(0)),
-    );
-    args.insert(
-        "mechid".into(),
-        json!(matches.get_one::<u8>("mechid").copied().unwrap_or(0)),
-    );
+    if let Some(version) = matches.try_get_one::<u64>("version_key").ok().flatten() {
+        args.insert("version_key".into(), json!(version));
+    }
+    if let Some(target) = matches.get_one::<String>("for_hotkey") {
+        args.insert("for_hotkey".into(), json!(resolve("for_hotkey", target)?));
+    }
+    transaction(op, args, matches)
+}
+
+fn transaction(
+    op: &'static str,
+    mut args: Map<String, Value>,
+    matches: &ArgMatches,
+) -> Result<TxRequest, CliError> {
+    args.insert("netuid".into(), json!(netuid(matches)?));
+    args.insert("mechid".into(), json!(mechid(matches)));
     let request = TxRequest {
         op,
         args,

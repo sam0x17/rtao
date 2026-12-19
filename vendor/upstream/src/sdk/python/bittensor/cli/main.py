@@ -26,6 +26,7 @@ from .._generated.errors import ERRORS
 from ..config import config_path
 from ..config import get as config_default
 from ..error_descriptions import DESCRIPTIONS
+from ..error_descriptions.lending import GUIDES_BY_CODE, lending_guide
 from ..error_map import DISPATCH_ERRORS
 from ..intents import list_tools
 from ..result import EXPLANATIONS, REMEDIATION, ChainError, ErrorCode, classify_error
@@ -43,11 +44,13 @@ from .commands import (
     evm,
     extension,
     gamma,
+    lending,
     lock,
     misc,
     multisig,
     proxy,
     root,
+    services,
     stake,
     subnets,
     sudo,
@@ -57,7 +60,7 @@ from .commands import (
     weights,
 )
 from .context import AppContext
-from .logs import setup_logging
+from .logs import cli_logging
 from .output import Output
 from .prompt import run_app
 from .query import build_query_app
@@ -81,6 +84,7 @@ app = typer.Typer(
     cls=_GroupsFirstTyperGroup,
     no_args_is_help=True,
     add_completion=True,
+    pretty_exceptions_show_locals=False,
     # Typer renders help through rich markup, so the URL carries an OSC-8
     # hyperlink: clickable in modern terminals, plain text everywhere else.
     help=(
@@ -98,11 +102,13 @@ PANEL_CHAIN = "Raw chain access & agents"
 PANEL_ADDITIONAL = "Additional"
 
 # Primary commands, most-used first: everyday wallet, staking, and gamma deposit
-# operations, then subnet inspection, conviction locking, and hyperparameters.
+# operations, then lending, subnet inspection, conviction locking, and hyperparameters.
 app.add_typer(wallet.app, name="wallet")
 app.add_typer(stake.app, name="stake")
 app.add_typer(gamma.app, name="gamma")
+app.add_typer(services.app, name="service")
 app.add_typer(root.app, name="root")
+app.add_typer(lending.app, name="lending")
 app.add_typer(subnets.app, name="subnets")
 app.add_typer(lock.app, name="conviction")
 app.add_typer(sudo.app, name="hparams")
@@ -193,6 +199,8 @@ def main_callback(
     wallet_name: str = typer.Option(
         config_default("wallet", "default"),
         "--wallet",
+        "--wallet.name",
+        "--wallet-name",
         "-w",
         envvar="BT_WALLET",
         help="Coldkey wallet name.",
@@ -317,7 +325,7 @@ def main_callback(
         None, "--version", callback=_version, is_eager=True, help="Show version and exit."
     ),
 ):
-    setup_logging(verbosity=verbosity, quiet=quiet)
+    ctx.with_resource(cli_logging(verbosity=verbosity, quiet=quiet))
     wallet_source = ctx.get_parameter_source("wallet_name")
     hotkey_source = ctx.get_parameter_source("hotkey_name")
     ctx.obj = AppContext(
@@ -337,7 +345,7 @@ def main_callback(
         dry_run=dry_run,
         mev_shield=mev_shield,
         verbosity=verbosity,
-        output=Output(json_mode=json_output, quiet=quiet, network=network),
+        output=_output(json_output, quiet, network, verbosity),
         signer_backend=signer_backend,
         signer_address=signer_address,
         extension_source=extension_source,
@@ -346,10 +354,22 @@ def main_callback(
     )
 
 
+# `btcli overview`: every UID the local wallets' hotkeys hold, with its
+# metrics (the v9 `wallet overview` neuron table). Defined with the wallet
+# commands whose wallet selection and registration reads it shares.
+app.command("overview")(wallet.neuron_overview)
+
+
 @app.command("tools", rich_help_panel=PANEL_CHAIN)
 def tools():
     """Print the machine-readable operation catalog (JSON) for agents."""
     typer.echo(json.dumps(list_tools(), indent=2))
+
+
+def _output(json_mode: bool, quiet: bool, network: Optional[str], verbosity: int) -> Output:
+    output = Output(json_mode=json_mode, quiet=quiet, network=network)
+    output.verbosity = verbosity
+    return output
 
 
 def _chain_error_matches(query: str) -> list[dict[str, str]]:
@@ -385,8 +405,12 @@ def _chain_error_matches(query: str) -> list[dict[str, str]]:
         if pallet_filter and info.pallet.lower() != pallet_filter.lower():
             continue
         code = classify_error(info.docs, info.name)
+        guide = lending_guide(info.name, pallet=info.pallet)
         matches.append(
             {
+                # The plain-language guide of a Lending error (stable LEND-E code,
+                # what happened, why, what to do next). Lending errors only.
+                **({"guide": guide.to_dict()} if guide else {}),
                 "pallet": info.pallet,
                 "name": info.name,
                 "code": code.value,
@@ -435,8 +459,8 @@ def explain(
     ctx: typer.Context,
     code: Optional[str] = typer.Argument(
         None,
-        help="Error code from a diagnostic (e.g. insufficient_balance) or an exact "
-        "chain error name (e.g. SettingWeightsTooFast). With --chain: a pallet filter.",
+        help="Error code from a diagnostic (e.g. insufficient_balance or LEND-E003) or an "
+        "exact chain error name (e.g. SettingWeightsTooFast). With --chain: a pallet filter.",
     ),
     chain: bool = typer.Option(
         False,
@@ -458,6 +482,9 @@ def explain(
         )
         return
     query = code.strip()
+    if guide := GUIDES_BY_CODE.get(query.upper()):
+        # A lending code (`LEND-E003`) names exactly one Lending error.
+        query = f"Lending.{guide.name}"
     try:
         error_code = ErrorCode(query.lower())
     except ValueError:

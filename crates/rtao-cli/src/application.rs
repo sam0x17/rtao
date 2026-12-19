@@ -152,6 +152,7 @@ pub fn compatibility_aliases(mut root: Command) -> Command {
             ("timelock", &["timelock"][..]),
             ("axon", &["axon"][..]),
             ("collateral", &["collateral"][..]),
+            ("commitments", &["commitments", "commitment"][..]),
             ("upgrade", &["upgrade"][..]),
         ] {
             if let Some(group) = misc.find_subcommand(name) {
@@ -247,7 +248,8 @@ mod tests {
         let root = command_tree([
             Command::new("misc")
                 .subcommand(Command::new("weights").subcommand(Command::new("set")))
-                .subcommand(Command::new("crowd").subcommand(Command::new("list"))),
+                .subcommand(Command::new("crowd").subcommand(Command::new("list")))
+                .subcommand(Command::new("commitments").subcommand(Command::new("commit"))),
             Command::new("weights").subcommand(Command::new("inspect")),
             Command::new("utils").subcommand(Command::new("inspect")),
         ]);
@@ -260,6 +262,14 @@ mod tests {
             (
                 vec!["rtao", "crowdloan", "list"],
                 vec!["misc", "crowd", "list"],
+            ),
+            (
+                vec!["rtao", "commitments", "commit"],
+                vec!["misc", "commitments", "commit"],
+            ),
+            (
+                vec!["rtao", "commitment", "commit"],
+                vec!["misc", "commitments", "commit"],
             ),
             (
                 vec!["rtao", "weights", "inspect"],
@@ -469,10 +479,10 @@ fn parse_required(
     let mut selected_matches = &parsed;
     let context = effective_prompt_context(context, &parsed);
     loop {
-        for arg in selected_command
-            .get_arguments()
-            .filter(|arg| arg.is_required_set() || doubled_positional(selected_command, arg))
-        {
+        for arg in selected_command.get_arguments().filter(|arg| {
+            required_for_prompt(&path, arg, selected_matches)
+                || doubled_positional(selected_command, arg)
+        }) {
             if selected_matches
                 .value_source(arg.get_id().as_str())
                 .is_some()
@@ -725,7 +735,10 @@ fn required_address_fields(path: &[String]) -> &'static [(&'static str, bool)] {
             &[("ss58", false)]
         }
         ["wallet", "swap-hotkey"] => &[("new_hotkey_ss58", true)],
-        ["wallet", "swap-coldkey" | "announce-coldkey-swap"] => &[("new_coldkey_ss58", false)],
+        [
+            "wallet",
+            "swap-coldkey" | "swap-coldkey-announced" | "announce-coldkey-swap",
+        ] => &[("new_coldkey_ss58", false)],
         ["proxy", "add"] => &[("delegate_ss58", false)],
         ["proxy", "execute"] => &[("delegate_ss58", false), ("real_ss58", false)],
         ["proxy", "book", "add"] => &[("address", false)],
@@ -756,7 +769,7 @@ fn required_wallet_tier(path: &[String]) -> Option<&'static str> {
         ["wallet", "sign" | "decrypt"] => Some("unlock"),
         [
             "wallet",
-            "swap-hotkey" | "swap-coldkey" | "announce-coldkey-swap",
+            "swap-hotkey" | "swap-coldkey" | "swap-coldkey-announced" | "announce-coldkey-swap",
         ]
         | ["proxy", "add" | "execute"]
         | ["call"]
@@ -798,8 +811,11 @@ pub fn pending_prompt_matches(
             .ok_or_else(|| crate::error::CliError::input("unknown command path"))?;
         selected_matches = child;
     }
+    if is_proxy_execute(&path) && !crate::commands::proxy::is_explicit_execution(selected_matches) {
+        return Ok(None);
+    }
     let missing_address = selected_command.get_arguments().any(|arg| {
-        arg.is_required_set()
+        required_for_prompt(&path, arg, selected_matches)
             && selected_matches
                 .value_source(arg.get_id().as_str())
                 .is_none()
@@ -925,6 +941,19 @@ fn required_boolean_switch(path: &[String]) -> Option<(&'static str, &'static st
         ["conviction", "accept"] => Some(("allow", "reject")),
         _ => None,
     }
+}
+
+// Clap exposes unconditional requirements on Arg. Proxy execution adds its
+// conditional fields only when the caller has omitted the saved index.
+fn required_for_prompt(path: &[String], arg: &Arg, matches: &clap::ArgMatches) -> bool {
+    arg.is_required_set()
+        || (is_proxy_execute(path)
+            && crate::commands::proxy::EXPLICIT_EXECUTE_FIELDS.contains(&arg.get_id().as_str())
+            && crate::commands::proxy::is_explicit_execution(matches))
+}
+
+fn is_proxy_execute(path: &[String]) -> bool {
+    matches!(path, [family, operation] if family == "proxy" && operation == "execute")
 }
 
 // Describe the concrete value parser that validates and ultimately constructs

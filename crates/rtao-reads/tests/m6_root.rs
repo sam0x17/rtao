@@ -75,7 +75,7 @@ fn seed() -> FakeState {
         (
             "TimelockedWeightCommits",
             vec![json!(4097), json!(9)],
-            json!([[HOT, u64::MAX, "0xff0001", 0], [OTHER, 90, "0x", 1]]),
+            json!([[HOT, u64::MAX, "0xff0001", 1], [OTHER, 90, "0x", 2]]),
         ),
         (
             "TimelockedWeightCommits",
@@ -678,7 +678,7 @@ async fn mechanism_bonds_scale_each_element_and_keep_empty_rows_and_last_duplica
 }
 
 #[tokio::test]
-async fn pending_weight_commits_keep_empty_epochs_order_ciphertext_and_round_zero_time() {
+async fn pending_weight_commits_keep_empty_epochs_order_ciphertext_and_check_round_time() {
     let (client, chain) = client(seed()).await;
     let commits = reads::timelocked_weight_commits(&client, NetUid(1), MechId::new(1).unwrap())
         .await
@@ -688,13 +688,13 @@ async fn pending_weight_commits_keep_empty_epochs_order_ciphertext_and_round_zer
     assert_eq!(commits[&9][0].hotkey, HOT);
     assert_eq!(commits[&9][0].commit_block, u64::MAX);
     assert_eq!(commits[&9][0].ciphertext, "0xff0001");
-    assert_eq!(commits[&9][0].reveals_at.timestamp(), 1692803364);
+    assert_eq!(commits[&9][0].reveals_at.unix_timestamp(), 1692803367);
     assert_eq!(commits[&9][1].hotkey, OTHER);
     assert_eq!(commits[&9][1].ciphertext, "0x");
-    assert_eq!(commits[&9][1].reveals_at.timestamp(), 1692803367);
+    assert_eq!(commits[&9][1].reveals_at.unix_timestamp(), 1692803370);
     assert_eq!(
         serde_json::to_value(&commits[&9][1]).unwrap()["reveals_at"],
-        json!("2023-08-23T15:09:27+00:00")
+        json!("2023-08-23T15:09:30+00:00")
     );
     assert!(
         reads::timelocked_weight_commits(&client, NetUid(2), MechId::new(1).unwrap())
@@ -702,19 +702,21 @@ async fn pending_weight_commits_keep_empty_epochs_order_ciphertext_and_round_zer
             .unwrap()
             .is_empty()
     );
-    chain.mutate_state(|state| {
-        state
-            .seed_python(
-                "SubtensorModule",
-                "TimelockedWeightCommits",
-                &[json!(4097), json!(9)],
-                json!([[HOT, 1, "0xff", u64::MAX]]),
-            )
-            .unwrap()
-    });
-    let error = reads::timelocked_weight_commits(&client, NetUid(1), MechId::new(1).unwrap())
-        .await
-        .unwrap_err();
-    assert!(error.to_string().contains("range"));
+    for (round, diagnostic) in [(0, "round must be positive"), (u64::MAX, "range")] {
+        chain.mutate_state(|state| {
+            state
+                .seed_python(
+                    "SubtensorModule",
+                    "TimelockedWeightCommits",
+                    &[json!(4097), json!(9)],
+                    json!([[HOT, 1, "0xff", round]]),
+                )
+                .unwrap()
+        });
+        let error = reads::timelocked_weight_commits(&client, NetUid(1), MechId::new(1).unwrap())
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains(diagnostic));
+    }
     client.close().await;
 }

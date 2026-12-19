@@ -5,12 +5,13 @@
 use rtao_client::{Client, ClientConfig, Network, View, ViewExt};
 use rtao_core::value_ext::ValueExt;
 use rtao_primitives::{AccountId, CryptoType};
+use rtao_runtime::models::MultisigTimepoint;
 use rtao_signer::{
     BoxFuture, DynKeySource, KeyView, KeypairSigner, Signer, SignerError, SignerRole,
 };
 use rtao_testkit::rpc::RpcClient;
 use rtao_testkit::{FakeChain, FakeState, Reply};
-use rtao_tx::{ApproveOptions, Executor, Multisig, Policy, TxError};
+use rtao_tx::{ApproveOptions, Executor, Multisig, Policy, TxError, multisig::ReviewedOperation};
 use serde_json::{Value, json};
 use std::sync::{
     Arc,
@@ -420,6 +421,100 @@ async fn subsequent_approval_uses_pending_timepoint_and_charges_fee_without_depo
         &json!({"height":12,"index":3})
     );
     assert_eq!(outer["call_function"], "as_multi");
+}
+
+#[tokio::test]
+async fn reviewed_approval_refuses_missing_replaced_and_already_approved_operations() {
+    let (executor, fake, keys, call) = fixture(1_000_000_000).await;
+    let multisig = group(&executor, &keys, 2).await;
+    let opening = MultisigTimepoint {
+        height: 12,
+        index: 3,
+    };
+    let expected = ApproveOptions {
+        reviewed_operation: Some(ReviewedOperation::Continue(opening.clone())),
+        ..Default::default()
+    };
+    let error = multisig
+        .approve(&executor, call.clone(), &keys, &expected)
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("absent"));
+
+    let depositor = AccountId([9; 32]);
+    let seed_pending = |when, approvals| {
+        fake.mutate_state(|state| state.seed_python(
+        "Multisig",
+        "Multisigs",
+        &[json!(multisig.address), json!(format!("0x{}", hex::encode(call.hash())))],
+        json!({"when": when, "deposit": 280_800_000, "depositor": depositor, "approvals": approvals}),
+    )).unwrap()
+    };
+    seed_pending(
+        MultisigTimepoint {
+            height: 13,
+            index: 3,
+        },
+        vec![depositor],
+    );
+    let error = multisig
+        .approve(&executor, call.clone(), &keys, &expected)
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("replaced"));
+
+    let open = ApproveOptions {
+        reviewed_operation: Some(ReviewedOperation::Open),
+        ..Default::default()
+    };
+    let error = multisig
+        .approve(&executor, call.clone(), &keys, &open)
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("already open"));
+
+    seed_pending(opening.clone(), vec![keys.key.account()]);
+    let error = multisig
+        .approve(&executor, call.clone(), &keys, &expected)
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("already approved"));
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+
+    seed_pending(opening.clone(), vec![depositor]);
+    let receipt = multisig
+        .approve(&executor, call, &keys, &expected)
+        .await
+        .unwrap();
+    assert!(receipt.success);
+    assert_eq!(
+        arg(&submitted_call(&executor, &fake).await, "maybe_timepoint"),
+        &json!(opening)
+    );
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 1);
+    executor.client().close().await;
+}
+
+#[tokio::test]
+async fn reviewed_opening_signs_an_explicit_null_timepoint() {
+    let (executor, fake, keys, call) = fixture(1_000_000_000).await;
+    let multisig = group(&executor, &keys, 2).await;
+    let receipt = multisig
+        .approve(
+            &executor,
+            call,
+            &keys,
+            &ApproveOptions {
+                reviewed_operation: Some(ReviewedOperation::Open),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(receipt.success);
+    assert!(arg(&submitted_call(&executor, &fake).await, "maybe_timepoint").is_null());
+    executor.client().close().await;
 }
 
 #[tokio::test]

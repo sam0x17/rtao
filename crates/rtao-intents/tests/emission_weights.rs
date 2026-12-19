@@ -433,13 +433,28 @@ async fn intent_plan_blocks_a_signer_who_is_not_the_owner() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+async fn zero_miner_share_passes_current_preflight_with_global_scope() -> Result<()> {
+    let (client, _) = client(state()?).await?;
+    let set = intent(json!({
+        "netuid": SUBNET.0,
+        "slots": ["burn", "recycle", "owner", "validator", "miner"],
+        "values": ["40%", "10%", "10%", ONE - share("40%") - share("10%") * 2, 0],
+    }));
+    assert!(set.safety()?.affects_all_subnets);
+    let plan = plan(&client, &set).await;
+    assert!(plan.ok(), "{:?}", plan.violations);
+    client.close().await;
+    Ok(())
+}
+
 // pyt: unit/test_emission_weights.py::test_intent_plan_names_a_missing_subnet
 #[tokio::test]
 async fn intent_plan_names_a_missing_subnet() -> Result<()> {
     let mut state = state()?;
     state.seed_runtime(
         "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
+        "get_subnet_emission_weights_v2",
         Value::Null,
     )?;
     let (client, _) = client(state).await?;
@@ -548,11 +563,11 @@ fn seed_gamma_share(state: &mut FakeState) -> Result<()> {
     let mut info = emission_weights_info(SUBNET);
     info["weights"] = json!(weights);
     info["validator"] = json!(weights[ew::VALIDATOR]);
-    state.seed_runtime("SubnetInfoRuntimeApi", "get_subnet_emission_weights", info)?;
-    state.seed(
-        &st::SUBNET_GAMMA_EMISSION,
-        (SUBNET,),
-        vec![(NetUid(2), gamma_share())],
+    info["gamma_shares"] = json!([[2, gamma_share()]]);
+    state.seed_runtime(
+        "SubnetInfoRuntimeApi",
+        "get_subnet_emission_weights_v2",
+        info,
     )?;
     state.seed(&st::SUBNET_GAMMA_EMISSION_WHITELISTED, (NetUid(2),), true)?;
     state.seed(&st::SUBNET_GAMMA_ENABLED, (NetUid(2),), true)?;
@@ -724,9 +739,14 @@ async fn intent_preflight_rejects_a_split_changed_after_build() -> Result<()> {
     let mut info = emission_weights_info(SUBNET);
     info["weights"] = json!(changed);
     info["validator"] = json!(changed[ew::VALIDATOR]);
+    info["gamma_shares"] = json!([]);
     fake.mutate_state(|state| {
         state
-            .seed_runtime("SubnetInfoRuntimeApi", "get_subnet_emission_weights", info)
+            .seed_runtime(
+                "SubnetInfoRuntimeApi",
+                "get_subnet_emission_weights_v2",
+                info,
+            )
             .unwrap();
     });
     let snapshot = client.at(BlockRef::Finalized).await?;

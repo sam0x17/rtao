@@ -315,6 +315,30 @@ pub async fn run(
     run_local(ctx, name, leaf, history).await
 }
 
+/// The top-level view of neuron registrations and their metrics.
+pub fn neuron_overview_command() -> Command {
+    with_globals(
+        Command::new("overview")
+            .about("Show the UIDs held by wallet hotkeys, with stake, emission and activity.")
+            .arg(flag("all", "all", "Show every wallet on disk.").short('a'))
+            .arg(
+                option("netuid", "netuid", "Show only this subnet.")
+                    .value_parser(clap::value_parser!(u16)),
+            ),
+        Tier::Read,
+    )
+}
+
+/// Render the neuron overview with an already connected client.
+pub async fn neuron_overview(
+    ctx: &mut AppContext,
+    client: &Client,
+    matches: &ArgMatches,
+    history: &mut PromptHistory,
+) -> Result<(), CliError> {
+    chain::neuron_overview(ctx, client, matches, history).await
+}
+
 /// Inject a connected client for fake-transport tests and embedded commands.
 /// Local commands keep using only the explicit wallet directory.
 pub async fn run_with_client(
@@ -2207,6 +2231,7 @@ mod chain {
     use std::collections::{BTreeMap, BTreeSet};
 
     include!("wallet_m8/views.rs");
+    include!("wallet_m8/neuron_overview.rs");
 
     const BASIS: &str = "spot price; excludes slippage/fees of an actual unstake";
     const STAKE_TITLE: &str = "stake (per-subnet currency: TAO on netuid 0, alpha elsewhere)";

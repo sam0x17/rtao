@@ -2,8 +2,8 @@
 //! Catalog chain reads.
 
 use crate::ReadError;
-use chrono::{DateTime, SecondsFormat, Utc};
 use rtao_client::{View, ViewExt};
+use rtao_primitives::datetime;
 use serde::Serialize;
 use std::time::{Duration, SystemTime};
 
@@ -59,33 +59,14 @@ pub async fn timestamp<V: View + ?Sized>(view: &V) -> Result<Timestamp, ReadErro
     // fractional second to microseconds with ties to even. At distant dates
     // this differs from formatting the original exact millisecond integer.
     let floating = timestamp_seconds(duration)?;
-    let mut whole = floating.floor() as i64;
-    let mut micros = ((floating - floating.floor()) * 1_000_000.0).round_ties_even() as u32;
-    if micros == 1_000_000 {
-        whole += 1;
-        micros = 0;
-    }
-    let stamp = DateTime::<Utc>::from_timestamp(whole, micros * 1000)
-        .filter(|stamp| (1..=9999).contains(&chrono::Datelike::year(stamp)))
-        .ok_or_else(|| ReadError::SurfaceChanged {
+    let stamp =
+        datetime::from_python_seconds(floating).ok_or_else(|| ReadError::SurfaceChanged {
             descriptor: "Timestamp.Now",
             detail: "timestamp exceeds Python datetime range".into(),
         })?;
-    let precision = if stamp.timestamp_subsec_micros() == 0 {
-        SecondsFormat::Secs
-    } else {
-        SecondsFormat::Micros
-    };
     Ok(Timestamp {
         block: snapshot.block().number,
-        unix: rtao_primitives::ratio::integer_division(
-            i128::from(whole) * 1_000_000 + i128::from(micros),
-            1_000_000,
-        )
-        .ok_or_else(|| ReadError::SurfaceChanged {
-            descriptor: "Timestamp.Now",
-            detail: "timestamp conversion failed".into(),
-        })?,
-        iso: stamp.to_rfc3339_opts(precision, false),
+        unix: datetime::python_seconds(stamp),
+        iso: datetime::isoformat_utc(stamp),
     })
 }

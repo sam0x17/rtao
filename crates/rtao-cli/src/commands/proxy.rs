@@ -1,6 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/proxy.py @ 8cf229f8ef969389d054a4c161b53ffd164a041f (Apache-2.0); modified by rtao.
 // Additional source at the same commit/license: sdk/python/bittensor/config.py.
-//! Proxy delegation commands and pure-account creation/retirement bookkeeping.
+//! Proxy delegation, saved announcements and pure-account bookkeeping.
 
 use super::{
     generated::{self, TxRequest},
@@ -23,6 +23,10 @@ use rtao_primitives::{AccountId, pyfmt};
 use rtao_tx::ExtrinsicResult;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
+
+mod journal;
+mod protected;
+pub(super) use protected::pow_registration_context;
 
 fn failure(error: impl std::fmt::Display) -> CliError {
     CliError::failure(error.to_string())
@@ -50,7 +54,18 @@ fn proxy_choices(command: Command, field: &str) -> Command {
     })
 }
 
-/// Build create/add/remove/kill/list/execute with the pinned Python defaults.
+pub(crate) const EXPLICIT_EXECUTE_FIELDS: [&str; 3] = ["delegate_ss58", "real_ss58", "inner_op"];
+
+pub(crate) fn is_explicit_execution(matches: &ArgMatches) -> bool {
+    matches
+        .try_get_one::<u64>("execute_index")
+        .is_ok_and(|index| index.is_none())
+        && matches
+            .try_get_one::<String>("fee_payer")
+            .is_ok_and(|payer| payer.is_none())
+}
+
+/// Build proxy lifecycle, execution and local inspection commands.
 pub fn command() -> Result<Command, CliError> {
     let create = proxy_choices(
         generated::intent_command("create_pure_proxy")?,
@@ -88,20 +103,93 @@ pub fn command() -> Result<Command, CliError> {
             ),
         Tier::Read,
     );
-    let execute = proxy_choices(
+    let mut execute = proxy_choices(
         generated::intent_command("execute_proxy_announced")?,
         "force_proxy_type",
     )
     .name("execute")
-    .mut_arg("delegate_ss58", |arg| arg.required(true))
-    .mut_arg("real_ss58", |arg| arg.required(true))
-    .mut_arg("inner_op", |arg| arg.required(true))
-    .mut_arg("inner_args", |arg| arg.default_value("{}"));
+    .mut_arg("inner_args", |arg| arg.default_value("{}"))
+    .arg(
+        Arg::new("execute_index")
+            .long("index")
+            .value_name("NUMBER")
+            .value_parser(clap::value_parser!(u64).range(1..))
+            .conflicts_with_all(EXPLICIT_EXECUTE_FIELDS)
+            .conflicts_with_all([
+                "inner_args",
+                "force_proxy_type",
+                "announced_call_data",
+                "expected_call_hash",
+                "announced_spec_version",
+                "announced_call_semantics",
+            ])
+            .help("Execute one saved protected-account announcement."),
+    )
+    .arg(
+        Arg::new("fee_payer")
+            .long("fee-payer")
+            .requires("execute_index")
+            .conflicts_with_all(EXPLICIT_EXECUTE_FIELDS)
+            .help("Local single-key wallet that signs and pays for execution."),
+    );
+    for field in EXPLICIT_EXECUTE_FIELDS {
+        execute = execute.mut_arg(field, |arg| arg.required_unless_present("execute_index"));
+    }
+    let journal = with_globals(
+        Command::new("journal")
+            .about("Inspect saved delayed proxy announcements for the selected wallet and chain.")
+            .arg(
+                Arg::new("journal_index")
+                    .long("index")
+                    .value_name("NUMBER")
+                    .value_parser(clap::value_parser!(u64).range(1..))
+                    .help("Inspect one saved announcement and check its call bytes."),
+            ),
+        Tier::Read,
+    );
     Ok(Command::new("proxy")
         .about("On-chain proxy management and the local proxy book.")
         .subcommand_required(true)
         .arg_required_else_help(true)
-        .subcommands([create, add, remove, kill, list, execute, book_command()]))
+        .subcommands([
+            create,
+            add,
+            remove,
+            kill,
+            list,
+            execute,
+            with_globals(
+                Command::new("cancel")
+                    .about("Cancel saved ordinary protected-account announcements as their controller.")
+                    .arg(
+                        Arg::new("cancel_index")
+                            .long("index")
+                            .value_name("NUMBER")
+                            .value_parser(clap::value_parser!(u64).range(1..))
+                            .help("Cancel one saved announcement by index. Omit to review the selected protected account's entire pending queue."),
+                    )
+                    .arg(
+                        Arg::new("__period")
+                            .long("period")
+                            .value_parser(clap::value_parser!(u32)),
+                    ),
+                Tier::Tx,
+            ),
+            journal,
+            with_globals(
+                Command::new("show")
+                    .about("Show a protected account and pending announcements at finalized state.")
+                    .arg(
+                        Arg::new("show_index")
+                            .long("index")
+                            .value_name("NUMBER")
+                            .value_parser(clap::value_parser!(u64).range(1..))
+                            .help("Show chain evidence for one saved announcement."),
+                    ),
+                Tier::Read,
+            ),
+            book_command(),
+        ]))
 }
 
 /// Reserve command fields so execute's inner force type stays an intent input.
@@ -127,7 +215,14 @@ pub fn reserved(matches: &ArgMatches) -> Result<Vec<&'static str>, CliError> {
             Ok(names)
         }
         "list" => Ok(vec!["coldkey_ss58"]),
-        "execute" => generated::intent_reserved("execute_proxy_announced"),
+        "execute" => {
+            let mut names = generated::intent_reserved("execute_proxy_announced")?;
+            names.extend(["execute_index", "fee_payer"]);
+            Ok(names)
+        }
+        "journal" => Ok(vec!["journal_index"]),
+        "cancel" => Ok(vec!["cancel_index"]),
+        "show" => Ok(vec!["show_index"]),
         "book" => Ok(Vec::new()),
         _ => Err(CliError::input(format!("unknown proxy command {name:?}"))),
     }
@@ -147,6 +242,17 @@ enum RequestKind {
         proxy_override: Option<String>,
     },
     List(AccountId),
+    Journal(Option<u64>),
+    ShowProtected(Option<u64>),
+    ExecuteSaved {
+        index: u64,
+        fee_payer: Option<String>,
+        period: Option<u32>,
+    },
+    CancelSaved {
+        index: Option<u64>,
+        period: Option<u32>,
+    },
 }
 
 /// Prepared command, including the pure-account lifecycle metadata.
@@ -164,6 +270,35 @@ impl Request {
         let (name, leaf) = matches
             .subcommand()
             .ok_or_else(|| CliError::input("missing proxy command"))?;
+        if name == "journal" {
+            return Ok(Self {
+                kind: RequestKind::Journal(leaf.get_one::<u64>("journal_index").copied()),
+            });
+        }
+        if name == "show" {
+            return Ok(Self {
+                kind: RequestKind::ShowProtected(leaf.get_one::<u64>("show_index").copied()),
+            });
+        }
+        if name == "cancel" {
+            return Ok(Self {
+                kind: RequestKind::CancelSaved {
+                    index: leaf.get_one::<u64>("cancel_index").copied(),
+                    period: period(leaf),
+                },
+            });
+        }
+        if name == "execute"
+            && let Some(index) = leaf.get_one::<u64>("execute_index")
+        {
+            return Ok(Self {
+                kind: RequestKind::ExecuteSaved {
+                    index: *index,
+                    fee_payer: text(leaf, "fee_payer").map(str::to_owned),
+                    period: period(leaf),
+                },
+            });
+        }
         if name == "list" {
             return Ok(Self {
                 kind: RequestKind::List(
@@ -483,9 +618,53 @@ pub async fn execute(
     history: &mut PromptHistory,
 ) -> Result<Option<ExtrinsicResult>, CliError> {
     match &request.kind {
+        RequestKind::Journal(index) => {
+            let paths = context_paths(ctx)?;
+            journal::show(ctx, paths.proxy_announcements(), client.genesis(), *index).await?;
+            Ok(None)
+        }
+        RequestKind::ShowProtected(index) => {
+            protected::show(ctx, client, context_paths(ctx)?, *index).await?;
+            Ok(None)
+        }
         RequestKind::List(owner) => {
             list(ctx, client, *owner).await?;
             Ok(None)
+        }
+        RequestKind::ExecuteSaved {
+            index,
+            fee_payer,
+            period,
+        } => {
+            let paths = context_paths(ctx)?;
+            let saved =
+                protected::prepare_saved_execution(ctx, client, &paths, *index, *period).await?;
+            protected::execute_saved(
+                ctx,
+                client,
+                &saved,
+                fee_payer.as_deref(),
+                options,
+                external,
+                history,
+            )
+            .await
+        }
+        RequestKind::CancelSaved { index, period } => {
+            let paths = context_paths(ctx)?;
+            protected::cancel_saved(
+                ctx,
+                client,
+                &paths,
+                *index,
+                SubmissionOptions {
+                    period: period.or(options.period),
+                    ..options
+                },
+                external,
+                history,
+            )
+            .await
         }
         RequestKind::Transaction {
             tx,
@@ -622,11 +801,15 @@ async fn list(ctx: &AppContext, client: &Client, owner: AccountId) -> Result<(),
         .map_err(failure)
 }
 
-fn context_book(ctx: &AppContext) -> Result<ProxyBook, CliError> {
+fn context_paths(ctx: &AppContext) -> Result<Paths, CliError> {
     match &ctx.config_store {
-        Some(store) => Ok(ProxyBook::new(store.paths())),
-        None => Ok(ProxyBook::new(&Paths::from_process().map_err(failure)?)),
+        Some(store) => Ok(store.paths().clone()),
+        None => Paths::from_process().map_err(failure),
     }
+}
+
+fn context_book(ctx: &AppContext) -> Result<ProxyBook, CliError> {
+    Ok(ProxyBook::new(&context_paths(ctx)?))
 }
 
 fn book_command() -> Command {
@@ -754,7 +937,7 @@ pub async fn book_execute(
                 }
             }
             let stored = book.add(entry).await.map_err(failure)?;
-            book_detail(
+            show_detail(
                 ctx,
                 "added proxy",
                 json!({"entry":stored,"path":book.path()}),
@@ -780,7 +963,7 @@ pub async fn book_execute(
         "remove" => {
             let name = name_arg()?;
             let existed = book.remove(name).await.map_err(failure)?;
-            book_detail(ctx, "removed proxy", json!({"name":name,"existed":existed}))
+            show_detail(ctx, "removed proxy", json!({"name":name,"existed":existed}))
         }
         "update" => {
             let name = name_arg()?;
@@ -793,11 +976,11 @@ pub async fn book_execute(
                 .await
                 .map_err(failure)?
                 .ok_or_else(|| failure(format!("proxy {} not found", pyfmt::string_repr(name))))?;
-            book_detail(ctx, "updated proxy", entry)
+            show_detail(ctx, "updated proxy", entry)
         }
         "clear" => {
             let count = book.clear().await.map_err(failure)?;
-            book_detail(
+            show_detail(
                 ctx,
                 "cleared proxies",
                 json!({"removed":count,"path":book.path()}),
@@ -809,7 +992,7 @@ pub async fn book_execute(
     }
 }
 
-fn book_detail(ctx: &AppContext, title: &str, payload: Value) -> Result<(), CliError> {
+fn show_detail(ctx: &AppContext, title: &str, payload: Value) -> Result<(), CliError> {
     let fields = payload
         .as_object()
         .map(|object| {
@@ -1035,11 +1218,11 @@ mod tests {
         output::{MemorySink, Output, OutputOptions, Stream},
     };
     use rtao_client::{ClientConfig, Network, config::ConfigFile};
-    use rtao_primitives::CryptoType;
+    use rtao_primitives::{CryptoType, IntoCoreValue};
     use rtao_signer::{
         BoxFuture, DynKeySource, KeyView, KeypairSigner, Signer, SignerError, SignerRole,
     };
-    use rtao_testkit::{FakeChain, FakeState, SubmitScript, rpc::RpcClient};
+    use rtao_testkit::{FakeChain, FakeState, Reply, SubmitScript, rpc::RpcClient};
     use std::{
         collections::VecDeque,
         path::{Path, PathBuf},
@@ -1404,6 +1587,929 @@ mod tests {
             }
             assert_eq!(reads.load(Ordering::SeqCst), 0);
         }
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn journal_uses_override_and_checks_exact_scoped_call_bytes() -> TestResult {
+        let chain = FakeChain::from_state(FakeState::try_default()?);
+        let client = client(chain.clone()).await?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let fixture = Files::new()?;
+        let path = fixture.root.join("selected-journal.json");
+        let paths = Paths::new(&fixture.root, |name| {
+            (name == "BTCLI_PROXY_ANNOUNCEMENTS_PATH").then(|| path.clone().into_os_string())
+        });
+        let expected_hash = "0x01cf79da4945c370c68b265ef70641aaa65eaa8f5953e3900d97724c2c5aa095";
+        let document = json!({"version":1,"announcements":[
+            {"index":9, "controller_wallet":"owner", "genesis_hash":genesis,
+             "call_data":"0x0002", "call_hash":expected_hash},
+            {"index":"7", "controller_wallet":"owner", "genesis_hash":genesis.to_uppercase(),
+             "call_data":"0x0001", "call_hash":expected_hash, "status":"pending"},
+            {"index":7, "controller_wallet":"other", "genesis_hash":genesis},
+            {"index":7, "controller_wallet":"owner", "genesis_hash":format!("0x{}", "24".repeat(32))},
+            {"index":7, "controller_wallet":"owner"},
+            null
+        ]});
+        let original = serde_json::to_vec(&document)?;
+        std::fs::write(&path, &original)?;
+        for index in [None, Some("7"), Some("9"), Some("8")] {
+            let mut args = vec!["rtao", "proxy", "journal", "--wallet", "owner", "--json"];
+            if let Some(index) = index {
+                args.extend(["--index", index]);
+            }
+            let parsed = parse(&args)?;
+            let (mut ctx, sink, reads) = context(&parsed, Books::default(), false, &[])?;
+            ctx.config_store = Some(rtao_client::config::Store::new(paths.clone()));
+            let mut history = PromptHistory::default();
+            let request = Request::from_matches(
+                &mut ctx,
+                parsed.subcommand().ok_or("proxy")?.1,
+                &mut history,
+            )?;
+            let result = execute(
+                &mut ctx,
+                &client,
+                &request,
+                SubmissionOptions::default(),
+                None,
+                &mut history,
+            )
+            .await;
+            if index == Some("8") {
+                assert!(
+                    result
+                        .err()
+                        .ok_or("expected an absent row")?
+                        .message
+                        .contains("#8")
+                );
+                continue;
+            }
+            assert!(result?.is_none());
+            let output: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            match index {
+                None => {
+                    assert_eq!(output[0]["index"], 7);
+                    assert_eq!(output[1]["index"], 9);
+                    assert_eq!(output.as_array().ok_or("rows")?.len(), 2);
+                    assert!(output[0].get("call_data").is_none());
+                }
+                Some("7") => assert_eq!(output["hash_match"], true),
+                Some("9") => assert_eq!(output["hash_match"], false),
+                _ => unreachable!(),
+            }
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+        }
+        assert_eq!(std::fs::read(path)?, original);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn saved_cancellation_requires_the_delegate_and_finalized_queue_removal() -> TestResult {
+        let files = Files::new()?;
+        let delegate = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let delegate_account = delegate.key.account();
+        let other = Keys {
+            key: KeypairSigner::from_seed(&[20; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let mut state = FakeState::try_default()?;
+        for account in [delegate_account, other.key.account()] {
+            state.seed_python(
+                "System",
+                "Account",
+                &[json!(account)],
+                json!({"data":{"free":10_000_000_000u64}}),
+            )?;
+        }
+        let announced_at = state.block;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let snapshot = client.at(rtao_client::BlockRef::Finalized).await?;
+        let call = rtao_runtime::calls::system::remark_with_event(vec![3, 4])
+            .compose(&snapshot.block().runtime)?;
+        let hash = format!("0x{}", hex::encode(call.hash()));
+        let item = json!({"real":PURE,"call_hash":hash,"height":announced_at});
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Proxy",
+                "Announcements",
+                &[json!(delegate_account)],
+                json!([[item], 420]),
+            )
+        })?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let binding = files.paths.protected_accounts();
+        std::fs::create_dir_all(binding.parent().ok_or("binding directory")?)?;
+        std::fs::write(
+            binding,
+            serde_json::to_vec(&json!([
+                {"controller_wallet":"owner","genesis_hash":genesis,"protected_ss58":PURE,
+                 "controller_ss58":delegate_account,"setup":{"status":"ready"}}
+            ]))?,
+        )?;
+        let journal = files.paths.proxy_announcements();
+        std::fs::create_dir_all(journal.parent().ok_or("journal directory")?)?;
+        let document = serde_json::to_vec(&json!({"version":1,"announcements":[
+            {"index":7,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
+             "real_ss58":PURE,"delegate_ss58":delegate_account,"call_hash":hash,
+             "announced_at_block":announced_at,"delay_blocks":20,
+             "call_data":format!("0x{}",hex::encode(call.as_bytes()))}
+        ]}))?;
+        std::fs::write(journal, &document)?;
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "cancel",
+            "--index",
+            "7",
+            "--wallet",
+            "owner",
+            "--signer",
+            "vault",
+            "--yes",
+            "--json",
+            "--no-mev-shield",
+        ])?;
+        let (mut ctx, _, _) = context(&parsed, Books::default(), false, &[])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut history = PromptHistory::default();
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut history,
+        )?;
+        let wrong_signer = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&Factory(other.clone())),
+            &mut history,
+        )
+        .await;
+        assert!(
+            wrong_signer
+                .err()
+                .ok_or("wrong signer must fail")?
+                .message
+                .contains("account that announced it")
+        );
+        assert_eq!(other.unlocks.load(Ordering::SeqCst), 0);
+
+        let factory = Factory(delegate.clone());
+        let still_live = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            still_live
+                .err()
+                .ok_or("an unchanged queue must fail")?
+                .message
+                .contains("remains in the finalized proxy queue")
+        );
+        assert_eq!(
+            journal::scoped_rows(journal, "owner", &genesis).await?[0]["status"],
+            "pending"
+        );
+
+        chain.mutate_state(|state| {
+            state.set_handler("author_submitAndWatchExtrinsic", move |state, request| {
+                let reply = state.dispatch(request);
+                if let Err(error) = state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate_account)],
+                    json!([[], 0]),
+                ) {
+                    return Reply::error(-32602, error.to_string(), None);
+                }
+                reply
+            });
+        });
+        let receipt = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?
+        .ok_or("missing cancellation receipt")?;
+        assert!(receipt.success);
+        let expected = rtao_runtime::calls::proxy::remove_announcement(
+            rtao_core::DynValue::new((&PURE).into_core_value()),
+            rtao_primitives::H256(call.hash()),
+        )
+        .compose(&snapshot.block().runtime)?;
+        let submissions = chain.mutate_state(|state| state.submissions.clone());
+        assert_eq!(submissions.len(), 2);
+        assert!(submissions[1].ends_with(expected.as_bytes()));
+        let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(rows[0]["status"], "cancelled");
+        assert_eq!(
+            rows[0]["cancellation_receipt"]["extrinsic_id"],
+            json!(receipt.extrinsic_id)
+        );
+        assert_eq!(std::fs::read(journal)?, document);
+
+        let repeat = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            repeat
+                .err()
+                .ok_or("saved cancellation must prevent repeat dispatch")?
+                .message
+                .contains("no longer pending")
+        );
+        assert_eq!(delegate.unlocks.load(Ordering::SeqCst), 2);
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn bulk_cancellation_preflights_the_queue_and_preserves_partial_progress() -> TestResult {
+        let files = Files::new()?;
+        let keys = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let delegate = keys.key.account();
+        let mut state = FakeState::try_default()?;
+        state.seed_python(
+            "System",
+            "Account",
+            &[json!(delegate)],
+            json!({"data":{"free":10_000_000_000u64}}),
+        )?;
+        let announced_at = state.block;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let snapshot = client.at(rtao_client::BlockRef::Finalized).await?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let binding = files.paths.protected_accounts();
+        std::fs::create_dir_all(binding.parent().ok_or("binding directory")?)?;
+        std::fs::write(
+            binding,
+            serde_json::to_vec(&json!([
+                {"controller_wallet":"owner","genesis_hash":genesis,"protected_ss58":PURE,
+                 "controller_ss58":delegate}
+            ]))?,
+        )?;
+        let journal = files.paths.proxy_announcements();
+        std::fs::create_dir_all(journal.parent().ok_or("journal directory")?)?;
+        let mut rows = Vec::new();
+        let mut queue = Vec::new();
+        for index in [8u8, 7] {
+            let call = rtao_runtime::calls::system::remark_with_event(vec![index])
+                .compose(&snapshot.block().runtime)?;
+            let hash = format!("0x{}", hex::encode(call.hash()));
+            queue.push(json!({"real":PURE,"call_hash":hash,"height":announced_at}));
+            rows.push(json!({
+                "index":index,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
+                "real_ss58":PURE,"delegate_ss58":delegate,"call_hash":hash,
+                "announced_at_block":announced_at,"announcement_ordinal":null,
+                "call_data":format!("0x{}",hex::encode(call.as_bytes()))
+            }));
+        }
+        let foreign =
+            json!({"real":SPAWNER,"call_hash":queue[0]["call_hash"],"height":announced_at});
+        queue.push(foreign.clone());
+        let write_rows = |rows: &[Value]| -> TestResult {
+            std::fs::write(
+                journal,
+                serde_json::to_vec(&json!({"version":1,"announcements":rows}))?,
+            )?;
+            Ok(())
+        };
+        let seed_queue = |queue: &[Value]| {
+            chain.mutate_state(|state| {
+                state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate)],
+                    json!([queue, 420]),
+                )
+            })
+        };
+        write_rows(&rows)?;
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "cancel",
+            "--wallet",
+            "owner",
+            "--signer",
+            "vault",
+            "--no-mev-shield",
+        ])?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), true, &["n"])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut history = PromptHistory::default();
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut history,
+        )?;
+        let factory = Factory(keys.clone());
+
+        let mut unsaved = queue.clone();
+        unsaved.push(json!({
+            "real":PURE,"call_hash":format!("0x{}", "ab".repeat(32)),"height":announced_at
+        }));
+        seed_queue(&unsaved)?;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("an unsaved live commitment must stop preflight")?;
+        assert!(issue.message.contains("unsaved announcement"));
+        let mut duplicate = queue.clone();
+        duplicate.push(queue[1].clone());
+        seed_queue(&duplicate)?;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("duplicate live hashes must stop preflight")?;
+        assert!(issue.message.contains("ambiguous"));
+        seed_queue(&queue)?;
+        let mut lifecycle = rows.clone();
+        lifecycle[0]["category"] = json!("rotate-controller");
+        write_rows(&lifecycle)?;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("lifecycle work must stop ordinary bulk cancellation")?;
+        assert!(issue.message.contains("lifecycle command"));
+        write_rows(&rows)?;
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("declining bulk cancellation must abort")?;
+        assert_eq!(issue.message, "aborted.");
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+
+        let remaining = vec![queue[0].clone(), foreign.clone()];
+        chain.mutate_state(|state| {
+            state.set_handler("author_submitAndWatchExtrinsic", move |state, request| {
+                let reply = state.dispatch(request);
+                let queue: &[Value] = match state.submissions.len() {
+                    1 => &remaining,
+                    3 => std::slice::from_ref(&foreign),
+                    _ => return reply,
+                };
+                if let Err(error) = state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate)],
+                    json!([queue, 420]),
+                ) {
+                    return Reply::error(-32602, error.to_string(), None);
+                }
+                reply
+            });
+        });
+        ctx.globals.assume_yes = true;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("the second removal was not finalized")?;
+        assert!(issue.message.contains("stopped at #8 after 1 of 2"));
+        assert!(
+            issue
+                .message
+                .contains("remains in the finalized proxy queue")
+        );
+        let saved = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(saved[0]["status"], "pending");
+        assert_eq!(saved[1]["status"], "cancelled");
+
+        execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?;
+        execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?;
+        assert_eq!(chain.mutate_state(|state| state.submissions.len()), 3);
+        let saved = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert!(saved.iter().all(|row| row["status"] == "cancelled"));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn saved_execution_waits_for_live_delay_and_records_finalized_execution() -> TestResult {
+        let files = Files::new()?;
+        let keys = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let mut state = FakeState::try_default()?;
+        state.seed_python(
+            "System",
+            "Account",
+            &[json!(keys.key.account())],
+            json!({"data":{"free":10_000_000_000u64}}),
+        )?;
+        state.seed_python(
+            "Proxy",
+            "Proxies",
+            &[json!(PURE)],
+            json!([[{"delegate":SPAWNER,"proxy_type":"Any","delay":5}],0]),
+        )?;
+        let announced_at = state.block - 4;
+        state.queue_submit(SubmitScript::InBlockThenFinalized { events: json!([
+            {"phase":"ApplyExtrinsic","extrinsic_idx":0,"module_id":"System","event_id":"ExtrinsicSuccess","attributes":{"dispatch_info":{"weight":{"ref_time":1000,"proof_size":0},"class":"Normal","pays_fee":"Yes"}},"topics":[]},
+            {"phase":"ApplyExtrinsic","extrinsic_idx":0,"module_id":"Proxy","event_id":"ProxyExecuted","attributes":{"result":{"Ok":[]}},"topics":[]}
+        ]) });
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let snapshot = client.at(rtao_client::BlockRef::Finalized).await?;
+        let runtime = &snapshot.block().runtime;
+        let call = rtao_runtime::calls::system::remark_with_event(b"committed text".to_vec())
+            .compose(runtime)?;
+        let hash = format!("0x{}", hex::encode(call.hash()));
+        let announcement = json!({"real":PURE,"call_hash":hash,"height":announced_at});
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Proxy",
+                "Announcements",
+                &[json!(SPAWNER)],
+                json!([[announcement], 0]),
+            )
+        })?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let binding = files.paths.protected_accounts();
+        std::fs::create_dir_all(binding.parent().ok_or("binding directory")?)?;
+        std::fs::write(
+            binding,
+            serde_json::to_vec(&json!([
+                {"controller_wallet":"owner","genesis_hash":genesis,"protected_ss58":PURE,
+                 "controller_ss58":SPAWNER,"setup":{"status":"ready"}}
+            ]))?,
+        )?;
+        let journal = files.paths.proxy_announcements();
+        std::fs::create_dir_all(journal.parent().ok_or("journal directory")?)?;
+        let document = serde_json::to_vec(&json!({"version":1,"announcements":[
+            {"index":7,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
+             "real_ss58":PURE,"delegate_ss58":SPAWNER,"call_hash":hash,
+             "announced_at_block":announced_at,"delay_blocks":2,"force_proxy_type":"Any",
+             "inner_op":"remark","inner_args":{"remark":"do not rebuild"},
+             "call_data":format!("0x{}",hex::encode(call.as_bytes())),
+             "runtime_spec_version":runtime.spec_version()}
+        ]}))?;
+        std::fs::write(journal, &document)?;
+        let args = [
+            "rtao",
+            "proxy",
+            "execute",
+            "--index",
+            "7",
+            "--wallet",
+            "owner",
+            "--signer",
+            "vault",
+            "--yes",
+            "--json",
+            "--no-mev-shield",
+        ];
+        let mut conflicting = args.to_vec();
+        let delegate = SPAWNER.to_string();
+        conflicting.extend(["--delegate", &delegate]);
+        assert!(parse(&conflicting).is_err());
+        let parsed = parse(&args)?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), false, &[])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut history = PromptHistory::default();
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut history,
+        )?;
+        let factory = Factory(keys.clone());
+        let early = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            early
+                .err()
+                .ok_or("must wait for live delay")?
+                .message
+                .contains("ready at finalized block")
+        );
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+
+        chain.mutate_state(|state| state.advance(1));
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Proxy",
+                "Announcements",
+                &[json!(SPAWNER)],
+                json!([[announcement, announcement], 0]),
+            )
+        })?;
+        let duplicate = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            duplicate
+                .err()
+                .ok_or("must refuse duplicate commitments")?
+                .message
+                .contains("ambiguous")
+        );
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Proxy",
+                "Announcements",
+                &[json!(SPAWNER)],
+                json!([[announcement], 0]),
+            )
+        })?;
+        let receipt = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?
+        .ok_or("missing execution receipt")?;
+        assert!(receipt.success, "{}", receipt.message);
+        let calls = chain.mutate_state(|state| state.submissions.clone());
+        assert_eq!(calls.len(), 1);
+        assert!(
+            calls[0]
+                .windows(call.as_bytes().len())
+                .any(|bytes| bytes == call.as_bytes())
+        );
+        assert!(
+            !calls[0]
+                .windows(b"do not rebuild".len())
+                .any(|bytes| bytes == b"do not rebuild")
+        );
+
+        let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(rows[0]["status"], "executed");
+        assert_eq!(
+            rows[0]["execution_receipt"]["extrinsic_id"],
+            json!(receipt.extrinsic_id)
+        );
+        let repeat = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            repeat
+                .err()
+                .ok_or("must refuse a completed commitment")?
+                .message
+                .contains("no longer pending")
+        );
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 1);
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        assert_eq!(std::fs::read(journal)?, document);
+
+        let filtered = files.root.join("receipt-filter.json");
+        std::fs::write(&filtered, &document)?;
+        let id = journal::AnnouncementId::from_row(&rows[0]).ok_or("announcement identity")?;
+        let mut in_block = receipt.clone();
+        in_block.inclusion = rtao_client::Inclusion::InBlock;
+        journal::record_execution(&filtered, &id, &in_block).await?;
+        let mut outer_failure = receipt.clone();
+        outer_failure.success = false;
+        outer_failure.events.clear();
+        journal::record_execution(&filtered, &id, &outer_failure).await?;
+        let waiting = journal::scoped_rows(&filtered, "owner", &genesis).await?;
+        assert_eq!(waiting[0]["status"], "pending");
+
+        let mut inner_failure = receipt.clone();
+        inner_failure.success = false;
+        journal::record_execution(&filtered, &id, &inner_failure).await?;
+        journal::record_execution(&filtered, &id, &inner_failure).await?;
+        let failed = journal::scoped_rows(&filtered, "owner", &genesis).await?;
+        assert_eq!(failed[0]["status"], "execution_failed");
+        assert_eq!(std::fs::read(&filtered)?, document);
+
+        let competing = files.root.join("competing-receipts.json");
+        std::fs::write(&competing, &document)?;
+        let (execution, cancellation) = tokio::join!(
+            journal::record_execution(&competing, &id, &receipt),
+            journal::record_cancellation(&competing, &id, &receipt),
+        );
+        assert_ne!(execution.is_ok(), cancellation.is_ok());
+        let rows = journal::scoped_rows(&competing, "owner", &genesis).await?;
+        assert_eq!(
+            rows[0]["status"],
+            if execution.is_ok() {
+                "executed"
+            } else {
+                "cancelled"
+            }
+        );
+        assert_eq!(std::fs::read(&competing)?, document);
+
+        let mut reannounced: Value = serde_json::from_slice(&document)?;
+        reannounced["announcements"][0]["announced_at_block"] = json!(announced_at + 1);
+        std::fs::write(journal, serde_json::to_vec(&reannounced)?)?;
+        let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(rows[0]["status"], "pending");
+        assert!(rows[0].get("execution_receipt").is_none());
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn protected_pow_uses_only_the_selected_controllers_live_instant_registration_grant()
+    -> TestResult {
+        let parsed = parse(&["rtao", "proxy", "show", "--wallet", "owner", "--json"])?;
+        let files = Files::new()?;
+        let wallet_path = files.root.join("wallets");
+        let owner_wallet = wallet_path.join("owner");
+        std::fs::create_dir_all(&owner_wallet)?;
+        std::fs::write(
+            owner_wallet.join("coldkeypub.txt"),
+            serde_json::to_vec(&json!({"ss58Address":SPAWNER,"cryptoType":1}))?,
+        )?;
+        let path = files.paths.protected_accounts();
+        std::fs::create_dir_all(path.parent().ok_or("protected binding directory")?)?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), false, &[])?;
+        ctx.globals.wallet_path = wallet_path;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+
+        for (delegate, kind, delay, ready, allowed) in [
+            (SPAWNER, "Registration", 0, true, true),
+            (SPAWNER, "Registration", 6, true, false),
+            (SPAWNER, "Any", 0, true, false),
+            (PURE, "Registration", 0, true, false),
+            (SPAWNER, "Registration", 0, false, false),
+        ] {
+            let mut state = FakeState::try_default()?;
+            state.seed_python(
+                "Proxy",
+                "Proxies",
+                &[json!(PURE)],
+                json!([[{"delegate":delegate, "proxy_type":kind,"delay":delay}],0]),
+            )?;
+            let chain = FakeChain::from_state(state);
+            let client = client(chain.clone()).await?;
+            let genesis = format!("0x{}", hex::encode(client.genesis().0));
+            let record = json!([{"controller_wallet":"owner", "controller_ss58":SPAWNER,
+                                 "protected_ss58":PURE, "genesis_hash":genesis,
+                                 "allows":["Registration"],
+                                 "setup":{"status": if ready {"ready"} else {"pending"}}}]);
+            std::fs::write(path, serde_json::to_vec(&record)?)?;
+            let routed = pow_registration_context(&ctx, &client).await;
+            if allowed {
+                let routed = routed?.ok_or("expected protected registration route")?;
+                assert_eq!(routed.dispatch_proxy(None)?, Some(PURE));
+                assert_eq!(
+                    routed.globals.force_proxy_type.as_deref(),
+                    Some("Registration")
+                );
+            } else {
+                assert_eq!(
+                    routed.err().ok_or("unsafe route should be refused")?.code,
+                    2
+                );
+            }
+            assert!(ctx.globals.proxy_for.is_none());
+            assert!(ctx.globals.force_proxy_type.is_none());
+            let before = chain.requests().len();
+            ctx.globals.proxy_for = Some("self".into());
+            assert!(pow_registration_context(&ctx, &client).await?.is_none());
+            ctx.globals.proxy_for = None;
+            assert_eq!(chain.requests().len(), before);
+            assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+            client.close().await;
+        }
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn protected_show_reconciles_exact_rows_at_one_finalized_block() -> TestResult {
+        let mut state = FakeState::try_default()?;
+        let hash = "0x01cf79da4945c370c68b265ef70641aaa65eaa8f5953e3900d97724c2c5aa095";
+        let unknown_hash = format!("0x{}", "ab".repeat(32));
+        state.seed_python(
+            "Proxy",
+            "Proxies",
+            &[json!(PURE)],
+            json!([
+                [{"delegate":SPAWNER,"proxy_type":"Any","delay":9},
+                 {"delegate":SPAWNER,"proxy_type":"Any","delay":4},
+                 {"delegate":PURE,"proxy_type":"Any","delay":1}], 0
+            ]),
+        )?;
+        state.seed_python(
+            "Proxy",
+            "Announcements",
+            &[json!(SPAWNER)],
+            json!([
+                [{"real":PURE,"call_hash":hash,"height":1},
+                 {"real":SPAWNER,"call_hash":hash,"height":1},
+                 {"real":PURE,"call_hash":hash,"height":1},
+                 {"real":PURE,"call_hash":unknown_hash,"height":2}], 0
+            ]),
+        )?;
+        let current = state.block;
+        state.advance(2);
+        state.set_finalized(current)?;
+        state.seed_python("Proxy", "Proxies", &[json!(PURE)], json!([[], 0]))?;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let fixture = Files::new()?;
+        let bindings = fixture.root.join("selected-bindings.json");
+        let announcements = fixture.root.join("selected-announcements.json");
+        let paths = Paths::new(&fixture.root, |name| match name {
+            "BTCLI_PROTECTED_PATH" => Some(bindings.clone().into_os_string()),
+            "BTCLI_PROXY_ANNOUNCEMENTS_PATH" => Some(announcements.clone().into_os_string()),
+            _ => None,
+        });
+        let bindings_data = serde_json::to_vec(&json!([
+            {"controller_wallet":"owner","controller_ss58":SPAWNER,"protected_ss58":SPAWNER},
+            {"controller_wallet":"legacy","controller_ss58":SPAWNER,"protected_ss58":PURE},
+            {"controller_wallet":"owner","genesis_hash":format!("0x{}", "23".repeat(32)),
+             "controller_ss58":SPAWNER,"protected_ss58":SPAWNER},
+            {"controller_wallet":"owner","genesis_hash":genesis.to_uppercase(),
+             "controller_ss58":SPAWNER,"protected_ss58":PURE,"delay_blocks":99}
+        ]))?;
+        let mut saved = Vec::new();
+        for (index, height, ordinal, status, real) in [
+            (7, 1, 0, "pending", PURE),
+            (8, 1, 1, "pending", PURE),
+            (9, 2, 0, "awaiting_approval", PURE),
+            (10, 1, 0, "pending", SPAWNER),
+        ] {
+            saved.push(json!({
+                "index":index, "controller_wallet":"owner", "genesis_hash":genesis,
+                "status":status, "delegate_ss58":SPAWNER, "real_ss58":real, "call_hash":hash,
+                "announcement_ordinal":ordinal, "announced_at_block":height, "call_data":"0x0001",
+            }));
+        }
+        let announcements_data = serde_json::to_vec(&json!({"version":1,"announcements":saved}))?;
+        std::fs::write(&bindings, &bindings_data)?;
+        std::fs::write(&announcements, &announcements_data)?;
+
+        for (wallet, index) in [
+            ("owner", None),
+            ("owner", Some("8")),
+            ("owner", Some("9")),
+            ("legacy", None),
+        ] {
+            let mut args = vec!["rtao", "proxy", "show", "--wallet", wallet, "--json"];
+            if let Some(index) = index {
+                args.extend(["--index", index]);
+            }
+            let parsed = parse(&args)?;
+            let (mut ctx, sink, reads) = context(&parsed, Books::default(), false, &[])?;
+            ctx.config_store = Some(rtao_client::config::Store::new(paths.clone()));
+            let mut history = PromptHistory::default();
+            let request = Request::from_matches(
+                &mut ctx,
+                parsed.subcommand().ok_or("proxy")?.1,
+                &mut history,
+            )?;
+            let result = execute(
+                &mut ctx,
+                &client,
+                &request,
+                SubmissionOptions::default(),
+                None,
+                &mut history,
+            )
+            .await;
+            if wallet == "legacy" {
+                assert!(
+                    result
+                        .err()
+                        .ok_or("expected a genesis binding error")?
+                        .message
+                        .contains("has no chain genesis")
+                );
+                continue;
+            }
+            assert!(result?.is_none());
+            let output: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            assert_eq!(output["current_block"], current);
+            assert_eq!(output["protected"]["protected_ss58"], json!(PURE));
+            assert_eq!(output["protected"]["saved_delay_blocks"], 99);
+            assert_eq!(output["protected"]["live_any_delay_blocks"], 4);
+            match index {
+                None => {
+                    let rows = output["pending"].as_array().ok_or("announcements")?;
+                    assert_eq!(rows.len(), 3);
+                    assert_eq!(rows[0]["index"], 7);
+                    assert_eq!(rows[1]["index"], 8);
+                    assert_eq!(rows[1]["executable_at_block"], 5);
+                    assert!(rows[2]["index"].is_null());
+                    let saved_only = output["saved_only"].as_array().ok_or("saved-only rows")?;
+                    assert_eq!(saved_only.len(), 1);
+                    assert_eq!(saved_only[0]["index"], 9);
+                }
+                Some("8") => {
+                    assert_eq!(output["hash_match"], true);
+                    assert_eq!(output["on_chain"]["announcement_ordinal"], 1);
+                }
+                Some("9") => assert!(output["on_chain"].is_null()),
+                _ => unreachable!(),
+            }
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+        }
+        assert_eq!(std::fs::read(bindings)?, bindings_data);
+        assert_eq!(std::fs::read(announcements)?, announcements_data);
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;
         Ok(())

@@ -1,8 +1,8 @@
 {
   "format": 1,
   "parity": {
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
-    "tag": "v497"
+    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "tag": "v600"
   },
   "reads": [
     {
@@ -19,9 +19,9 @@
       "name": "accepts_locked_alpha",
       "pinning": "single",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
       },
       "render": null
     },
@@ -139,9 +139,9 @@
       "name": "balance",
       "pinning": "single",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
       },
       "render": null
     },
@@ -159,9 +159,9 @@
       "name": "balances",
       "pinning": "pinned",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
       },
       "render": null
     },
@@ -246,9 +246,9 @@
       "name": "blocks_since_last_step",
       "pinning": "single",
       "provenance": {
-        "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
+        "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
         "path": "sdk/python/bittensor/reads/epochs.py",
-        "sha256": "ae900241e1370e98ed568cdcca08bbc5dea5ee25435a48e51b4cbe7ec403a627"
+        "sha256": "cc49b29a540c5bee85c845aac419549bc9e66baea8f0577d4b58c4fdf0ca14a8"
       },
       "render": null
     },
@@ -266,9 +266,9 @@
       "name": "blocks_since_last_update",
       "pinning": "pinned",
       "provenance": {
-        "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
+        "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
         "path": "sdk/python/bittensor/reads/epochs.py",
-        "sha256": "ae900241e1370e98ed568cdcca08bbc5dea5ee25435a48e51b4cbe7ec403a627"
+        "sha256": "cc49b29a540c5bee85c845aac419549bc9e66baea8f0577d4b58c4fdf0ca14a8"
       },
       "render": null
     },
@@ -286,9 +286,9 @@
       "name": "blocks_until_next_epoch",
       "pinning": "pinned",
       "provenance": {
-        "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
+        "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
         "path": "sdk/python/bittensor/reads/epochs.py",
-        "sha256": "ae900241e1370e98ed568cdcca08bbc5dea5ee25435a48e51b4cbe7ec403a627"
+        "sha256": "cc49b29a540c5bee85c845aac419549bc9e66baea8f0577d4b58c4fdf0ca14a8"
       },
       "render": null
     },
@@ -334,9 +334,53 @@
       "name": "burn",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_long_record",
+        "buy_long_position",
+        "lending_runtime"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "buy_long_position"
+        }
+      ],
+      "name": "buy_long_position",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_long_record",
+        "buy_long_positions",
+        "lending_runtime"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "buy_longs_of"
+        }
+      ],
+      "name": "buy_long_positions",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
       },
       "render": null
     },
@@ -362,9 +406,9 @@
       "name": "channel_commitment",
       "pinning": "pinned",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -433,9 +477,9 @@
       "name": "coldkey_lock",
       "pinning": "pinned",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
       },
       "render": null
     },
@@ -463,9 +507,9 @@
       "name": "coldkey_swap_announcement",
       "pinning": "pinned",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
       },
       "render": null
     },
@@ -489,9 +533,9 @@
       "name": "collateral_policy",
       "pinning": "pinned",
       "provenance": {
-        "blob": "f7a5449605500afba96822a45704397d06f90d5e",
+        "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
         "path": "sdk/python/bittensor/reads/collateral.py",
-        "sha256": "ed07a3f6ddfb2ced63c54d75a182cf9fdac7855a49f67e0926cf79031bbb7a01"
+        "sha256": "17940bb49b94a0b5ba8ea4b5046174840b24545393e5c205ce1aeee5cee5e1b1"
       },
       "render": null
     },
@@ -506,9 +550,9 @@
       "name": "commit_burn",
       "pinning": "pinned",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -526,9 +570,9 @@
       "name": "commit_reveal_enabled",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -547,9 +591,9 @@
       "name": "commitment",
       "pinning": "single",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -562,9 +606,9 @@
       "name": "commitments",
       "pinning": "single",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -784,9 +828,9 @@
       "name": "epoch_status",
       "pinning": "pinned",
       "provenance": {
-        "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
+        "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
         "path": "sdk/python/bittensor/reads/epochs.py",
-        "sha256": "ae900241e1370e98ed568cdcca08bbc5dea5ee25435a48e51b4cbe7ec403a627"
+        "sha256": "cc49b29a540c5bee85c845aac419549bc9e66baea8f0577d4b58c4fdf0ca14a8"
       },
       "render": null
     },
@@ -804,9 +848,29 @@
       "name": "existential_deposit",
       "pinning": "single",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "gamma_balances"
+      ],
+      "hits": [
+        {
+          "container": "GammaRuntimeApi",
+          "kind": "runtime",
+          "name": "get_gamma_balances"
+        }
+      ],
+      "name": "gamma_balances",
+      "pinning": "single",
+      "provenance": {
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
+        "path": "sdk/python/bittensor/reads/gamma.py",
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
       },
       "render": null
     },
@@ -825,9 +889,9 @@
       "name": "gamma_deposit",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
       },
       "render": null
     },
@@ -846,9 +910,9 @@
       "name": "gamma_deposits",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
       },
       "render": null
     },
@@ -866,9 +930,9 @@
       "name": "gamma_spent",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
       },
       "render": null
     },
@@ -886,9 +950,9 @@
       "name": "hotkey_conviction",
       "pinning": "single",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
       },
       "render": null
     },
@@ -911,9 +975,9 @@
       "name": "hotkey_identities",
       "pinning": "pinned",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -951,9 +1015,9 @@
       "name": "identity",
       "pinning": "single",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -1055,6 +1119,79 @@
     },
     {
       "helpers": [
+        "_spot_price",
+        "lending_market",
+        "lending_runtime"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "market"
+        },
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "market_v2"
+        }
+      ],
+      "name": "lending_market",
+      "pinning": "pinned",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_ints",
+        "_lending_group",
+        "_short_funding",
+        "_short_kind",
+        "_yield_multiplier",
+        "lending_params",
+        "lending_runtime"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "long_params"
+        },
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "params"
+        },
+        {
+          "container": "Lending",
+          "kind": "storage",
+          "name": "LongYieldPerRootProportion"
+        },
+        {
+          "container": "Lending",
+          "kind": "storage",
+          "name": "ShortFunding"
+        },
+        {
+          "container": "Lending",
+          "kind": "storage",
+          "name": "ShortYieldPerRootProportion"
+        }
+      ],
+      "name": "lending_params",
+      "pinning": "pinned",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
         "_lock_record",
         "locks_for_coldkey"
       ],
@@ -1078,9 +1215,9 @@
       "name": "locks_for_coldkey",
       "pinning": "pinned",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
       },
       "render": null
     },
@@ -1109,9 +1246,53 @@
       "name": "locks_for_hotkey",
       "pinning": "pinned",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_long_record",
+        "lending_runtime",
+        "long_position"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "long_position"
+        }
+      ],
+      "name": "long_position",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_long_record",
+        "lending_runtime",
+        "long_positions"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "longs_of"
+        }
+      ],
+      "name": "long_positions",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
       },
       "render": null
     },
@@ -1143,9 +1324,9 @@
       "name": "mech_weight_delegate",
       "pinning": "single",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -1163,9 +1344,9 @@
       "name": "mechanism_count",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -1183,9 +1364,9 @@
       "name": "mechanism_emission_split",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -1203,9 +1384,9 @@
       "name": "metagraph",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -1252,7 +1433,6 @@
     {
       "helpers": [
         "_collateral_record",
-        "_fixed_to_float",
         "miner_collateral"
       ],
       "hits": [
@@ -1270,9 +1450,9 @@
       "name": "miner_collateral",
       "pinning": "pinned",
       "provenance": {
-        "blob": "f7a5449605500afba96822a45704397d06f90d5e",
+        "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
         "path": "sdk/python/bittensor/reads/collateral.py",
-        "sha256": "ed07a3f6ddfb2ced63c54d75a182cf9fdac7855a49f67e0926cf79031bbb7a01"
+        "sha256": "17940bb49b94a0b5ba8ea4b5046174840b24545393e5c205ce1aeee5cee5e1b1"
       },
       "render": null
     },
@@ -1290,9 +1470,9 @@
       "name": "most_convicted_hotkey",
       "pinning": "single",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
       },
       "render": null
     },
@@ -1310,9 +1490,9 @@
       "name": "multisig",
       "pinning": "single",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
       },
       "render": null
     },
@@ -1375,9 +1555,9 @@
       "name": "next_epoch_start_block",
       "pinning": "single",
       "provenance": {
-        "blob": "125105e8d176ccee4aabbd6c74adfda43586868e",
+        "blob": "65837cfeedd7967f36dd0fe7f4f08f4566e4a070",
         "path": "sdk/python/bittensor/reads/epochs.py",
-        "sha256": "ae900241e1370e98ed568cdcca08bbc5dea5ee25435a48e51b4cbe7ec403a627"
+        "sha256": "cc49b29a540c5bee85c845aac419549bc9e66baea8f0577d4b58c4fdf0ca14a8"
       },
       "render": null
     },
@@ -1455,9 +1635,9 @@
       "name": "proxies",
       "pinning": "single",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
       },
       "render": null
     },
@@ -1475,9 +1655,75 @@
       "name": "proxy_announcements",
       "pinning": "single",
       "provenance": {
-        "blob": "665adc2de520915afb8c48b6236116313c31b944",
+        "blob": "945ede54e39473e5838672c3cf5e02029e87ed8d",
         "path": "sdk/python/bittensor/reads/accounts.py",
-        "sha256": "3d178267fff7ceac9aa4888d0893331989d12aac0d9cb9e4246c6b419f2d40ea"
+        "sha256": "ee07f0c40021f3ad6b5a17479d89942a7612e39b87c3138d1eb752817b9160f6"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "lending_runtime",
+        "quote_close_buy_long",
+        "quote_or_raise"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "quote_close_buy_long"
+        }
+      ],
+      "name": "quote_close_buy_long",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "lending_runtime",
+        "quote_close_long",
+        "quote_or_raise"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "quote_close_long"
+        }
+      ],
+      "name": "quote_close_long",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "lending_runtime",
+        "quote_close_short",
+        "quote_or_raise"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "quote_close_short"
+        }
+      ],
+      "name": "quote_close_short",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
       },
       "render": null
     },
@@ -1496,9 +1742,9 @@
       "name": "quote_mint_gamma",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
       },
       "render": null
     },
@@ -1517,9 +1763,75 @@
       "name": "quote_mint_gamma_with_stake",
       "pinning": "single",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "lending_runtime",
+        "quote_open_buy_long",
+        "quote_or_raise"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "quote_open_buy_long"
+        }
+      ],
+      "name": "quote_open_buy_long",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "lending_runtime",
+        "quote_open_long",
+        "quote_or_raise"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "quote_open_long"
+        }
+      ],
+      "name": "quote_open_long",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "lending_runtime",
+        "quote_open_short",
+        "quote_or_raise"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "quote_open_short"
+        }
+      ],
+      "name": "quote_open_short",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
       },
       "render": null
     },
@@ -1599,9 +1911,9 @@
       "name": "revealed_commitment",
       "pinning": "single",
       "provenance": {
-        "blob": "4b21f21cd483c73ab1926d1d30dc56f252d5679c",
+        "blob": "2378fd9ede9f9325f06afb1c18aacb3b874cb98b",
         "path": "sdk/python/bittensor/reads/identity.py",
-        "sha256": "c2947accdbef2658171457f10fc53f170f36a8ce23f441ae8143ea03affff754"
+        "sha256": "0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772"
       },
       "render": null
     },
@@ -1772,9 +2084,55 @@
       "name": "services",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_short_kind",
+        "_short_record",
+        "lending_runtime",
+        "short_position"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "position"
+        }
+      ],
+      "name": "short_position",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "_short_kind",
+        "_short_record",
+        "lending_runtime",
+        "short_positions"
+      ],
+      "hits": [
+        {
+          "container": "LendingRuntimeApi",
+          "kind": "runtime",
+          "name": "positions_of"
+        }
+      ],
+      "name": "short_positions",
+      "pinning": "single",
+      "provenance": {
+        "blob": "5f6c8aa2f5b343757bc0317465e71a63194f06ff",
+        "path": "sdk/python/bittensor/reads/lending.py",
+        "sha256": "f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1"
       },
       "render": null
     },
@@ -2006,16 +2364,15 @@
       "name": "subnet",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
     {
       "helpers": [
         "_collateral_record",
-        "_fixed_to_float",
         "subnet_collateral"
       ],
       "hits": [
@@ -2033,19 +2390,16 @@
       "name": "subnet_collateral",
       "pinning": "pinned",
       "provenance": {
-        "blob": "f7a5449605500afba96822a45704397d06f90d5e",
+        "blob": "65013f2e9cf2d416792ff22112a072b07440f303",
         "path": "sdk/python/bittensor/reads/collateral.py",
-        "sha256": "ed07a3f6ddfb2ced63c54d75a182cf9fdac7855a49f67e0926cf79031bbb7a01"
+        "sha256": "17940bb49b94a0b5ba8ea4b5046174840b24545393e5c205ce1aeee5cee5e1b1"
       },
       "render": null
     },
     {
       "helpers": [
         "_blocks_until_conviction",
-        "_clears_ownership_gate",
-        "_conviction_at",
         "_eligible_alpha",
-        "_exp_decay",
         "_lock_state_parts",
         "_owner_locks",
         "_project_lock",
@@ -2101,9 +2455,9 @@
       "name": "subnet_convictions",
       "pinning": "pinned",
       "provenance": {
-        "blob": "7a1a26c5777153d8004baa46c1b361dc85fda4db",
+        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "01b9f0cd82027fa73dd064cf279855aa488aed1b7a500a6a5c18c626bca56438"
+        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
       },
       "render": null
     },
@@ -2129,6 +2483,7 @@
     },
     {
       "helpers": [
+        "emission_weights_info_v1",
         "emission_weights_rate_limit_blocks",
         "emission_weights_rate_limit_key",
         "gamma_emission_shares",
@@ -2141,6 +2496,11 @@
           "container": "SubnetInfoRuntimeApi",
           "kind": "runtime",
           "name": "get_subnet_emission_weights"
+        },
+        {
+          "container": "SubnetInfoRuntimeApi",
+          "kind": "runtime",
+          "name": "get_subnet_emission_weights_v2"
         },
         {
           "container": "SubtensorModule",
@@ -2201,9 +2561,9 @@
       "name": "subnet_emission_weights",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2242,9 +2602,9 @@
       "name": "subnet_hyperparameters",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2262,9 +2622,9 @@
       "name": "subnet_identity",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2282,9 +2642,9 @@
       "name": "subnet_names",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2302,9 +2662,9 @@
       "name": "subnet_registration_cost",
       "pinning": "single",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2327,9 +2687,9 @@
       "name": "subnet_start_schedule",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2374,9 +2734,9 @@
       "name": "subnet_state",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2421,9 +2781,9 @@
       "name": "subnet_states",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2442,9 +2802,9 @@
       "name": "subnet_tao_flows",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2510,9 +2870,9 @@
       "name": "subnets",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },
@@ -2536,9 +2896,9 @@
       "name": "tao_usd_price",
       "pinning": "pinned",
       "provenance": {
-        "blob": "26a8280ef6b3beebdea1b204f46a9fde7a6d324e",
+        "blob": "c8c83b3d3a62d4eeeef8bc1bd398ae955df2a876",
         "path": "sdk/python/bittensor/reads/gamma.py",
-        "sha256": "e149dc6dde4320c48e118d6521b1d3d0fa54717bd43d3fb517d91fe6c7e5c17f"
+        "sha256": "0aac3d4891c2a3a012cad9db6f6160ff450c3a90f0e311da7f4d6e05bf9546aa"
       },
       "render": null
     },
@@ -2596,9 +2956,9 @@
       "name": "token_symbols",
       "pinning": "pinned",
       "provenance": {
-        "blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d",
+        "blob": "7516d6a43033529be4f54b5060ada89c41a9bb59",
         "path": "sdk/python/bittensor/reads/subnets.py",
-        "sha256": "fb0631aa614319ba578220e34aa29a34e01a2e706477dcd956d1f3fc66931b48"
+        "sha256": "43d862008d06e2006c0551bfaedd8163340aa6b79e01daf8b8579100d1a6d4ac"
       },
       "render": null
     },

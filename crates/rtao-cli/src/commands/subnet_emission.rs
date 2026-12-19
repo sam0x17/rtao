@@ -99,7 +99,7 @@ pub fn command() -> Command {
             "Subnet emission weights: how a subnet splits its alpha emission between burn, recycle, the owner, validators, miners and gamma shares to other subnets.",
         )
         .long_about(format!(
-            "Subnet emission weights: how a subnet splits its alpha emission between burn, recycle, the owner, validators, miners and gamma shares to other subnets.\n\nOnly the subnet owner coldkey can change the vector, subject to the configured per-subnet rate limit (360 blocks by default). Root is paid its baseline share of emission off the top of the validator slot every block, whatever the subnet sets. Burn + recycle together may be at most 33%. Add --dry-run to any write to preview the before/after vector and what root and validators keep; --json for machine-readable output. A write prints its receipt at inclusion, then waits up to 3 minutes for that block to finalize, reads the stored vector back there and checks it equals the vector the extrinsic applied; if finality does not arrive in time or the read fails, the read-back is skipped with the reason. With --json the receipt and the {{\"readback\": ...}} result are two documents.\n\n{EXIT_CODES}\n\nGuide: {}/guides/subnets",
+            "Subnet emission weights: how a subnet splits its alpha emission between burn, recycle, the owner, validators, miners and gamma shares to other subnets.\n\nOnly the subnet owner coldkey can change the vector, subject to the configured per-subnet rate limit (360 blocks by default). Root is paid its baseline share of emission off the top of the validator slot every block, whatever the subnet sets. On runtime 505 and later, burn, recycle and miner can each take any share within the total. Add --dry-run to any write to preview the before/after vector and what root and validators keep; --json for machine-readable output. A write prints its receipt at inclusion, then waits up to 3 minutes for that block to finalize, reads the stored vector back there and checks it equals the vector the extrinsic applied; if finality does not arrive in time or the read fails, the read-back is skipped with the reason. With --json the receipt and the {{\"readback\": ...}} result are two documents.\n\n{EXIT_CODES}\n\nGuide: {}/guides/subnets",
             rtao_catalog::py::DOCS_URL
         ))
         .subcommand_required(true)
@@ -114,7 +114,7 @@ pub fn command() -> Command {
         .subcommand(with_globals(
             Command::new("set")
                 .about("Set all five slots in one go; gamma shares not named are kept.")
-                .long_about("Set all five slots in one go; gamma shares not named are kept.\n\nBurn + recycle together may be at most 33%. Root stakers always keep their baseline share: it is paid off the top of the validator slot every block, so the validator share must stay above it (a share at or below the baseline is rejected) and alpha validators share what is left.")
+                .long_about("Set all five slots in one go; gamma shares not named are kept.\n\nOn runtime 505 and later, burn, recycle and miner can each take any share within the total. Root stakers always keep their baseline share: it is paid off the top of the validator slot every block, so the validator share must stay above it (a share at or below the baseline is rejected) and alpha validators share what is left.")
                 .after_help(format!("Example: rtao subnets emission set --netuid 4 --owner 18% --validator 20% --miner 62% --dry-run\nExample with burn: rtao subnets emission set --netuid 4 --burn 5% --owner 10% --validator 40% --miner 45%\nExample with gamma: rtao subnets emission set --netuid 4 --owner 18% --validator 31% --miner 46% --gamma 3=5%\n\n{EXIT_CODES}"))
                 .arg(netuid_arg())
                 .arg(text_arg("owner", format!("Owner share. {SHARE_HELP}")))
@@ -339,7 +339,7 @@ pub fn record(info: &SubnetEmissionWeights) -> Value {
         "shares": info.shares,
         "gamma_share": info.gamma_share,
         "gamma_shares": info.gamma_shares,
-        "gamma_targets": info.gamma_targets,
+        "gamma_targets": info.gamma_targets.as_ref().map_or_else(|| json!({}), |targets| json!(targets)),
         "global_tao_weight": info.global_tao_weight,
         "root_share": info.root_share,
         "baseline_root_share": info.baseline_root_share,

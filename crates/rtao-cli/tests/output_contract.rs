@@ -1376,6 +1376,48 @@ fn transfer_history_refuses_native_overflow_without_partial_human_output_but_kee
 }
 
 #[test]
+fn lending_diagnostics_use_decoded_pallet_and_keep_existing_receipt_fields() -> TestResult {
+    let lending = ChainError::new("balance fixture", Some("InsufficientBalance".into()))
+        .with_pallet(Some("Lending".into()));
+    let balances = lending.clone().with_pallet(Some("Balances".into()));
+    let ambiguous = ChainError::new("balance fixture", Some("InsufficientBalance".into()));
+    let mut lending_json = lending.to_json();
+    lending_json
+        .as_object_mut()
+        .ok_or("chain error JSON object")?
+        .remove("guide")
+        .ok_or("Lending JSON guide")?;
+    assert_eq!(lending_json, balances.to_json());
+    for (error, code) in [
+        (&lending, Some("LEND-E012")),
+        (&balances, None),
+        (&ambiguous, None),
+    ] {
+        let sink = MemorySink::default();
+        let out = Output::with_sink(
+            OutputOptions {
+                json_mode: true,
+                ..Default::default()
+            },
+            Arc::new(sink.clone()),
+        );
+        out.chain_error(error, None)?;
+        let payload: Value = serde_json::from_slice(&sink.bytes(Stream::Stderr)?)?;
+        assert_eq!(payload["guide"]["code"].as_str(), code);
+        assert_eq!(payload["code"], "insufficient_balance");
+    }
+    let sink = MemorySink::default();
+    let out = Output::with_sink(OutputOptions::default(), Arc::new(sink.clone()));
+    out.chain_error(&lending, None)?;
+    let human = sink.text(Stream::Stderr)?;
+    assert!(human.contains("error[LEND-E012]"));
+    assert!(human.contains("why:"));
+    assert!(human.contains("next:"));
+    assert!(human.contains("rtao explain LEND-E012"));
+    Ok(())
+}
+
+#[test]
 fn chain_error_explain_tip_prefers_catalog_membership_then_non_unknown_code() -> TestResult {
     use rtao_catalog::ErrorCode;
     for (name, code, target) in [

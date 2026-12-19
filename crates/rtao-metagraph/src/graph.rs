@@ -50,6 +50,8 @@ pub enum DecodePreference {
 pub struct MetagraphOptions {
     /// Include live and revealed commitments at the metagraph's block.
     pub commitments: bool,
+    /// Encoding to use for decrypted commitment bytes, which default to raw plaintext.
+    pub revealed_encoding: crate::RevealEncoding,
     /// Allow the borrowed parser, subject to the client and environment opt-outs.
     pub view: bool,
     /// Explicit decoder selection; requesting a disabled view is an error.
@@ -59,6 +61,7 @@ impl Default for MetagraphOptions {
     fn default() -> Self {
         Self {
             commitments: true,
+            revealed_encoding: crate::RevealEncoding::Raw,
             view: std::env::var("RTAO_METAGRAPH_VIEW").as_deref() != Ok("0"),
             decoder: DecodePreference::Auto,
         }

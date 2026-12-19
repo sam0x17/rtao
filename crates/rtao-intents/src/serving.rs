@@ -5,6 +5,7 @@
 use std::net::IpAddr;
 
 use rtao_client::View;
+use rtao_primitives::axon::Url;
 use rtao_runtime::{Call, calls::subtensor_module as calls};
 use rtao_tx::{BuildCx, Built, Intent, IntentError};
 
@@ -13,40 +14,8 @@ pub use crate::{ResetAxon, ServeAxon, ServeAxonTls, ServePrometheus, SetService}
 /// Longest service url the chain stores, in UTF-8 bytes.
 pub const MAX_SERVICE_URL_LEN: usize = 256;
 
-// Python's urlsplit: leading C0 controls and spaces are stripped, tab, CR and
-// LF removed; the scheme is a letter then letters, digits, `+`, `-` or `.`,
-// lowercased; the netloc follows `//` up to the first `/`, `?` or `#`.
-fn http_url(url: &str) -> Result<bool, String> {
-    let url: String = url
-        .trim_start_matches(|c: char| c <= ' ')
-        .chars()
-        .filter(|c| !matches!(c, '\t' | '\r' | '\n'))
-        .collect();
-    let Some((scheme, rest)) = url.split_once(':') else {
-        return Ok(false);
-    };
-    let valid_scheme = scheme
-        .chars()
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic())
-        && scheme
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
-    if !valid_scheme || !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") {
-        return Ok(false);
-    }
-    let Some(rest) = rest.strip_prefix("//") else {
-        return Ok(false);
-    };
-    let netloc = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    if netloc.contains('[') != netloc.contains(']') {
-        return Err("Invalid IPv6 URL".into());
-    }
-    Ok(!netloc.is_empty())
-}
-
 impl SetService {
-    // py: sdk/python/bittensor/intents/serving.py:194-202
+    // v508 financial.gamma.arguments/set_service
     fn check(&self) -> Result<(), IntentError> {
         let bytes = self.url.len();
         if bytes > MAX_SERVICE_URL_LEN {
@@ -54,7 +23,10 @@ impl SetService {
                 "set_service: the url is {bytes} bytes, at most {MAX_SERVICE_URL_LEN} are allowed"
             )));
         }
-        if !self.url.is_empty() && !http_url(&self.url).map_err(IntentError::validation)? {
+        if !self.url.is_empty()
+            && !Url::parse(&self.url)
+                .is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.has_host())
+        {
             return Err(IntentError::validation(format!(
                 "set_service: {} is not an http(s) url",
                 rtao_primitives::pyfmt::string_repr(&self.url)
@@ -137,9 +109,14 @@ impl Intent for ServeAxonTls {
 
 impl ServeAxonTls {
     fn chain_call(&self) -> Result<Call, IntentError> {
-        // Python validates the address before decoding the certificate.
-        let (ip, ip_type) = address(&self.ip)?;
+        // Python decodes the hex before the serving policy checks IP and length.
         let certificate = certificate_bytes(&self.certificate)?;
+        let (ip, ip_type) = address(&self.ip)?;
+        if !(1..=65).contains(&certificate.len()) {
+            return Err(IntentError::validation(
+                "neuron certificate must have one algorithm byte and at most 64 key bytes",
+            ));
+        }
         Ok(calls::serve_axon_tls(
             self.netuid,
             self.version,
@@ -198,29 +175,17 @@ impl ResetAxon {
     }
 }
 
-// CPython 3.12.11 Lib/ipaddress.py: ip_address, IPv6Address._split_scope_id.
-// A scope is valid only on IPv6, must be nonempty, and cannot contain `%`.
-// int(IPv6Address) deliberately discards the scope identifier.
+// v508 transaction.serving parses bare IPv4 and IPv6 addresses.
 fn address(input: &str) -> Result<(u128, u8), IntentError> {
-    let invalid = || {
+    let ip = input.parse::<IpAddr>().map_err(|_| {
         IntentError::Validation(format!(
             "{} does not appear to be an IPv4 or IPv6 address",
             rtao_primitives::pyfmt::string_repr(input)
         ))
-    };
-    // IPv6Address rejects a prefix slash even when it occurs in the scope.
-    if input.contains('/') {
-        return Err(invalid());
-    }
-    let (host, scoped) = match input.split_once('%') {
-        Some((host, scope)) if !scope.is_empty() && !scope.contains('%') => (host, true),
-        Some(_) => return Err(invalid()),
-        None => (input, false),
-    };
-    match host.parse::<IpAddr>().map_err(|_| invalid())? {
-        IpAddr::V4(ip) if !scoped => Ok((u128::from(u32::from(ip)), 4)),
+    })?;
+    match ip {
+        IpAddr::V4(ip) => Ok((u128::from(u32::from(ip)), 4)),
         IpAddr::V6(ip) => Ok((u128::from(ip), 6)),
-        IpAddr::V4(_) => Err(invalid()),
     }
 }
 
@@ -260,13 +225,6 @@ fn certificate_bytes(input: &str) -> Result<Vec<u8>, IntentError> {
         offset += 1;
         bytes.push((upper << 4) | lower);
     }
-    // D-017: NeuronCertificate permits one algorithm byte and at most 64 key
-    // bytes. Check after decoding so Python's fromhex diagnostics keep priority.
-    if bytes.len() > 65 {
-        return Err(IntentError::Validation(
-            "TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it".into(),
-        ));
-    }
     Ok(bytes)
 }
 
@@ -303,6 +261,7 @@ mod tests {
             "",
             long.as_str(),
             "HTTP://a.example/x?y#z",
+            "https:a.example",
             " \x01https://a.example",
         ] {
             assert!(service(url).validate().is_ok(), "{url:?}");
@@ -313,7 +272,8 @@ mod tests {
             "not a url at all",
             "ftp://a.example",
             "https://",
-            "https:a.example",
+            "https://[invalid]/",
+            "https://a.example:abc",
             "1http://a.example",
             too_long.as_str(),
             wide.as_str(),
@@ -351,7 +311,7 @@ mod tests {
     }
 
     #[test]
-    fn ip_integer_and_version_match_both_families_and_scopes() {
+    fn ip_integer_and_version_match_both_families() {
         for (text, integer, family) in [
             ("0.0.0.0", 0, 4),
             ("203.0.113.9", 0xcb00_7109, 4),
@@ -360,9 +320,6 @@ mod tests {
             ("::1", 1, 6),
             ("2001:db8::1", 0x2001_0db8_0000_0000_0000_0000_0000_0001, 6),
             ("::ffff:192.0.2.1", 0xffff_c000_0201, 6),
-            ("fe80::1%eth0", 0xfe80_0000_0000_0000_0000_0000_0000_0001, 6),
-            ("::1% ", 1, 6),
-            ("::1%é", 1, 6),
         ] {
             assert_eq!(address(text).unwrap(), (integer, family), "{text}");
         }
@@ -379,6 +336,8 @@ mod tests {
             " 127.0.0.1",
             "[::1]",
             "::1/128",
+            "fe80::1%eth0",
+            "::1%é",
             "::1%",
             "::1%eth0%x",
             "::1%eth0/64",
@@ -440,12 +399,12 @@ mod tests {
         tls.certificate.push_str("ab");
         assert_eq!(
             tls.chain_call().unwrap_err().to_string(),
-            "TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it"
+            "neuron certificate must have one algorithm byte and at most 64 key bytes"
         );
     }
 
     #[test]
-    fn tls_validation_orders_ip_then_hex_syntax_then_certificate_length() {
+    fn tls_validation_checks_hex_syntax_then_ip_then_certificate_length() {
         let long_hex = "ab".repeat(66);
         let mut tls = ServeAxonTls {
             netuid: NetUid(1),
@@ -460,7 +419,6 @@ mod tests {
             "'not an address' does not appear to be an IPv4 or IPv6 address"
         );
 
-        tls.ip = "::1".into();
         for (text, position) in [
             (format!("0x{long_hex}0g"), 133),
             (format!("{long_hex}0"), 133),
@@ -472,10 +430,11 @@ mod tests {
                 format!("non-hexadecimal number found in fromhex() arg at position {position}")
             );
         }
+        tls.ip = "::1".into();
         tls.certificate = long_hex;
         assert_eq!(
             tls.chain_call().unwrap_err().to_string(),
-            "TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it"
+            "neuron certificate must have one algorithm byte and at most 64 key bytes"
         );
     }
 
@@ -543,7 +502,7 @@ mod tests {
         let runtime = runtime();
         let tls = ServeAxonTls {
             netuid: NetUid(3),
-            ip: "::1%eth0".into(),
+            ip: "::1".into(),
             port: 443,
             certificate: "0x01 ab".into(),
             protocol: 9,
@@ -560,7 +519,7 @@ mod tests {
                 .as_bytes(),
             expected.as_bytes()
         );
-        assert_eq!(tls.summary(), "serve TLS axon ::1%eth0:443 on netuid 3");
+        assert_eq!(tls.summary(), "serve TLS axon ::1:443 on netuid 3");
         let metrics = ServePrometheus {
             netuid: NetUid(3),
             ip: "::1".into(),
@@ -583,7 +542,7 @@ mod tests {
     }
 
     #[test]
-    fn validation_happens_at_build_with_ip_before_certificate() {
+    fn validation_happens_at_build_and_requires_a_certificate() {
         let mut tls = ServeAxonTls {
             netuid: NetUid(1),
             ip: "not an address".into(),
@@ -597,17 +556,24 @@ mod tests {
             tls.chain_call()
                 .unwrap_err()
                 .to_string()
-                .contains("IPv4 or IPv6")
+                .contains("fromhex()")
         );
-        tls.ip = "0.0.0.0".into();
+        tls.certificate = "01".into();
         assert!(
             tls.chain_call()
                 .unwrap_err()
                 .to_string()
-                .contains("fromhex()")
+                .contains("IPv4 or IPv6")
         );
-        tls.certificate.clear();
+        tls.ip = "0.0.0.0".into();
         assert!(tls.chain_call().is_ok());
+        tls.certificate.clear();
+        assert!(
+            tls.chain_call()
+                .unwrap_err()
+                .to_string()
+                .contains("one algorithm byte")
+        );
     }
 
     #[test]

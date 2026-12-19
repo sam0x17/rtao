@@ -561,14 +561,13 @@ mod tests {
         Ok(())
     }
 
-    fn pinned_runtime() -> rtao_core::runtime::Runtime {
-        rtao_core::runtime::Runtime::parse(
-            include_bytes!("../../vendor/metadata/finney/488.v15.scale"),
-            488,
-            1,
-            42,
-        )
-        .unwrap()
+    fn pinned_runtime(root: &Path) -> rtao_core::runtime::Runtime {
+        let pins = super::super::read_document(root, "upstream.toml").unwrap();
+        crate::metadata_pin::verify(root, &pins).unwrap();
+        let pin = crate::metadata_pin::pinned_metadata(&pins).unwrap();
+        let spec = u32::try_from(pin["spec"].as_integer().unwrap()).unwrap();
+        let bytes = fs::read(root.join(pin["v15"].as_str().unwrap())).unwrap();
+        rtao_core::runtime::Runtime::parse(&bytes, spec, 1, 42).unwrap()
     }
     fn pinned_mapper(runtime: &rtao_core::runtime::Runtime) -> TypeMapper<'_> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -588,9 +587,9 @@ mod tests {
     }
     #[test]
     fn complete_hand_models_and_exact_enums_match_pinned_metadata() {
-        let runtime = pinned_runtime();
-        let mapper = pinned_mapper(&runtime);
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let runtime = pinned_runtime(root);
+        let mapper = pinned_mapper(&runtime);
         check(root, &mapper).unwrap();
         assert_eq!(mapper.models.len(), 31);
         assert_eq!(mapper.enums.len(), 4);
@@ -599,8 +598,31 @@ mod tests {
     fn exact_enum_contracts_refuse_new_variants_retyping_and_raw_family_drift() {
         use scale_info::{TypeDef, TypeDefPrimitive};
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        for mutation in 0..4 {
-            let mut runtime = pinned_runtime();
+        let runtime = pinned_runtime(root);
+        let models = pinned_mapper(&runtime)
+            .configured_model_projections()
+            .unwrap();
+        for (mutation, (enum_name, expected_error)) in [
+            ("ProxyType", "enum ProxyType metadata variant count changed"),
+            ("HyperparamValue", "enum HyperparamValue.U64 Rust payload"),
+            ("Data", "enum Data.Raw128 SCALE index changed"),
+            ("Data", "Data.Raw128 must be a fixed byte array"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let type_id = models
+                .iter()
+                .find(|model| model.path.rsplit("::").next() == Some(enum_name))
+                .unwrap()
+                .type_id;
+            let mut runtime = rtao_core::runtime::Runtime::parse(
+                &runtime.metadata_bytes,
+                runtime.spec_version,
+                runtime.transaction_version,
+                runtime.ss58_format,
+            )
+            .unwrap();
             let boolean = runtime
                 .types
                 .types
@@ -608,24 +630,11 @@ mod tests {
                 .find(|ty| matches!(ty.ty.type_def, TypeDef::Primitive(TypeDefPrimitive::Bool)))
                 .unwrap()
                 .id;
-            let enum_name = if mutation == 0 {
-                "ProxyType"
-            } else if mutation == 1 {
-                "HyperparamValue"
-            } else {
-                "Data"
-            };
             let ty = runtime
                 .types
                 .types
                 .iter_mut()
-                .find(|ty| {
-                    ty.ty
-                        .path
-                        .segments
-                        .last()
-                        .is_some_and(|name| name == enum_name)
-                })
+                .find(|ty| ty.id == type_id)
                 .unwrap();
             let TypeDef::Variant(variants) = &mut ty.ty.type_def else {
                 unreachable!()
@@ -666,10 +675,8 @@ mod tests {
             }
             let mapper = pinned_mapper(&runtime);
             let models = mapper.configured_model_projections().unwrap();
-            assert!(
-                check_enums(root, &mapper, &models).is_err(),
-                "mutation {mutation} passed"
-            );
+            let error = check_enums(root, &mapper, &models).unwrap_err();
+            assert!(error.to_string().contains(expected_error), "{error:#}");
         }
     }
     #[test]

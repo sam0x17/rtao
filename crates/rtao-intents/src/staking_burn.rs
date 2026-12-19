@@ -3,6 +3,7 @@
 //! TAO-funded subnet alpha buybacks with an explicit or spot-derived limit.
 
 use rtao_client::{View, ViewExt};
+use rtao_primitives::ratio::buy_price_limit;
 use rtao_primitives::{Amount, Balance, NetUid, PriceRao, Spend, Tao, UnitError, pyfmt};
 use rtao_runtime::{calls::subtensor_module, runtime_apis::swap_runtime_api};
 use rtao_tx::{BuildCx, Built, Intent, IntentError};
@@ -26,17 +27,6 @@ fn check_tolerance(tolerance: f64) -> Result<(), IntentError> {
         )));
     }
     Ok(())
-}
-
-fn derived_limit(price: u64, tolerance: f64) -> Result<PriceRao, IntentError> {
-    // Python converts the integer to binary64 before multiplying, then
-    // truncates. Check the exclusive native limit before Rust's float cast,
-    // which would otherwise saturate 2^64 to u64::MAX.
-    let limit = (price as f64 * (1.0 + tolerance)).trunc();
-    if limit >= 18_446_744_073_709_551_616.0 {
-        return Err(UnitError::Overflow.into());
-    }
-    Ok(PriceRao(limit as u64))
 }
 
 impl Intent for StakeBurn {
@@ -69,7 +59,7 @@ impl Intent for StakeBurn {
                                 .view
                                 .call(&swap_runtime_api::CURRENT_ALPHA_PRICE, (self.netuid,))
                                 .await?;
-                            Ok(derived_limit(price, self.rate_tolerance.get())?.0)
+                            Ok(buy_price_limit(price, self.rate_tolerance)?.0)
                         })
                         .await?,
                     ),
@@ -218,8 +208,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn omitted_burn_limit_reads_spot_and_checks_python_float_rounding_before_encoding()
-    -> anyhow::Result<()> {
+    async fn omitted_burn_limit_reads_spot_and_floors_the_exact_price() -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture().await?;
         let runtime = &snapshot.block().runtime;
         let recorded = RecordingView::new(&snapshot);
@@ -227,9 +216,11 @@ mod tests {
             (0_u64, 0.05, 0_u64),
             (19, 0.05, 19),
             (20, 0.05, 21),
+            (100, 0.13, 113),
             (1_000_000_001, 0.05, 1_050_000_001),
-            (9_007_199_254_740_993, 0.0, 9_007_199_254_740_992),
-            (9_007_199_254_740_995, 0.0, 9_007_199_254_740_996),
+            (9_007_199_254_740_993, 0.0, 9_007_199_254_740_993),
+            (9_007_199_254_740_995, 0.0, 9_007_199_254_740_995),
+            (u64::MAX, 0.0, u64::MAX),
         ] {
             chain.mutate_state(|state| {
                 state.seed_runtime_encoded(
@@ -267,7 +258,7 @@ mod tests {
             );
         });
         let mut overflowing = intent(1, None)?;
-        overflowing.rate_tolerance = Ratio::new(0.0)?;
+        overflowing.rate_tolerance = Ratio::new(0.05)?;
         assert!(matches!(
             overflowing
                 .build(&BuildCx {

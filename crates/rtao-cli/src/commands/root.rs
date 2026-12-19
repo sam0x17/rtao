@@ -128,7 +128,7 @@ pub fn command() -> Result<Command, CliError> {
             Command::new("swap")
                 .about("Rebalance a validator basket between subnet holdings.")
                 .long_about(
-                    "Rebalance a validator basket between subnet holdings. Each AMM leg must fill within the configured band of its price reference. TAO traded between the sell and buy legs counts against the fund's turnover budget, and the destination holding must stay within the concentration cap.",
+                    "Rebalance a validator basket between subnet holdings. A positive output quote is required. Each AMM leg must fill within the configured band of its price reference. TAO traded between the sell and buy legs counts against the fund's turnover budget, and the destination holding must stay within the concentration cap.",
                 )
                 .arg(hotkey())
                 .arg(
@@ -1295,9 +1295,17 @@ async fn prepare_transaction_inner(
                 ResolvedAmount::All => "ALL free TAO".into(),
                 ResolvedAmount::Exact(value) => value.to_string(),
             };
-            let mut label = short_hotkey(hotkey);
-            let mut summary_rate = None;
-            let mut summary_receive = None;
+            // The picker already has the selected fund's name and mint rate.
+            let (name, beta_price_tao) = if let Some(fund) = picked {
+                (fund.name, fund.beta_price_tao)
+            } else {
+                let summary = owner::validator_basket_summary(client, hotkey)
+                    .await
+                    .map_err(CliError::from)?;
+                let name = names(ctx, client, &[hotkey]).await?.remove(&hotkey);
+                (name, summary.beta_price_tao)
+            };
+            let label = name.clone().unwrap_or_else(|| short_hotkey(hotkey));
             let mut rows = vec![
                 ("validator", json!(hotkey)),
                 ("amount", json!(amount_display)),
@@ -1308,35 +1316,17 @@ async fn prepare_transaction_inner(
                     ),
                 ),
             ];
-            // The interactive picker already holds Python's selected record.
-            // Keep its name and raw mint rate without another display-only RPC.
-            // Explicit targets retain their best-effort individual quote.
-            let context = if let Some(fund) = picked {
-                Some((fund.name, fund.beta_price_tao))
-            } else if let Ok(summary) = owner::validator_basket_summary(client, hotkey).await {
-                let name = names(ctx, client, &[hotkey])
-                    .await
-                    .ok()
-                    .and_then(|names| names.get(&hotkey).cloned());
-                Some((name, summary.beta_price_tao))
-            } else {
-                None
-            };
-            if let Some((name, beta_price_tao)) = context {
-                if let Some(name) = name {
-                    label = name.clone();
-                    rows.insert(0, ("name", json!(name)));
-                }
-                if beta_price_tao > 0.0 {
-                    summary_rate = Some(beta_price_tao);
-                    rows.push(("rate", json!(format!("{beta_price_tao:.4} τ/β"))));
-                    if let Ok(ResolvedAmount::Exact(amount)) =
-                        Amount::parse(&amount).and_then(|amount| amount.resolve(NetUid::ROOT, true))
-                    {
-                        let receive = comma_fixed(amount.amount() / beta_price_tao, 4);
-                        rows.push(("receive", json!(format!("~{receive} β"))));
-                        summary_receive = Some(receive);
-                    }
+            if let Some(name) = name {
+                rows.insert(0, ("name", json!(name)));
+            }
+            let mut summary = format!("allocate {amount_display} into {label}'s fund");
+            if beta_price_tao > 0.0 {
+                rows.push(("rate", json!(format!("{beta_price_tao:.4} τ/β"))));
+                summary.push_str(&format!(" at {beta_price_tao:.4} τ/β"));
+                if let ResolvedAmount::Exact(amount) = resolved_amount {
+                    let receive = comma_fixed(amount.amount() / beta_price_tao, 4);
+                    rows.push(("receive", json!(format!("~{receive} β"))));
+                    summary.push_str(&format!(" for ~{receive} β"));
                 }
             }
             ctx.confirm_wallet(
@@ -1349,13 +1339,6 @@ async fn prepare_transaction_inner(
             )?;
             if let Some(wallet) = signing_wallet_row(ctx) {
                 rows.insert(0, ("wallet", wallet));
-            }
-            let mut summary = format!("allocate {amount_display} into {label}'s fund");
-            if let Some(rate) = summary_rate {
-                summary.push_str(&format!(" at {rate:.4} τ/β"));
-                if let Some(receive) = summary_receive {
-                    summary.push_str(&format!(" for ~{receive} β"));
-                }
             }
             review(ctx, pending, summary, "Allocate", rows)?;
             tx(
@@ -1479,67 +1462,51 @@ async fn prepare_transaction_inner(
             amount,
             max_slippage,
         } => {
-            let context = async {
-                let holdings = m6_root::validator_basket(client, *hotkey)
-                    .await
-                    .map_err(failure)?;
-                let status = m6_root::basket_trading_status(client, *hotkey)
-                    .await
-                    .map_err(failure)?;
-                let sell = match Amount::parse(amount)
-                    .and_then(|amount| amount.resolve(*origin, true))
-                    .map_err(failure)?
-                {
-                    ResolvedAmount::Exact(amount) => Some(amount),
-                    ResolvedAmount::All => holdings
+            let resolved = Amount::parse(amount)
+                .and_then(|amount| amount.resolve(*origin, true))
+                .map_err(|error| CliError::input(error.to_string()))?;
+            let holdings = m6_root::validator_basket(client, *hotkey)
+                .await
+                .map_err(failure)?;
+            let status = m6_root::basket_trading_status(client, *hotkey)
+                .await
+                .map_err(failure)?;
+            let (sell, amount_display) = match resolved {
+                ResolvedAmount::All => (
+                    holdings
                         .iter()
                         .find(|row| row.netuid == *origin)
                         .map(|row| row.alpha.clone()),
-                };
-                let expected = if let Some(sell) = sell.filter(|amount| amount.rao > 0) {
-                    let quote = async {
-                        let tao = if *origin == NetUid::ROOT {
-                            sell
-                        } else {
-                            m6_staking::quote_unstake(client, *origin, sell.amount())
-                                .await
-                                .map_err(failure)?
-                                .tao
-                        };
-                        if *dest == NetUid::ROOT {
-                            Ok::<_, CliError>(tao)
-                        } else {
-                            Ok(m6_staking::quote_stake(client, *dest, tao.amount())
-                                .await
-                                .map_err(failure)?
-                                .alpha)
-                        }
-                    }
+                    "the whole holding".into(),
+                ),
+                ResolvedAmount::Exact(value) => {
+                    let display = value.to_string();
+                    (Some(value), display)
+                }
+            };
+            let no_quote =
+                || failure("no quote for this swap: nothing to sell, or the pools cannot fill it");
+            let sell = sell.filter(|amount| amount.rao > 0).ok_or_else(no_quote)?;
+            let tao = if *origin == NetUid::ROOT {
+                sell
+            } else {
+                m6_staking::quote_unstake(client, *origin, sell.amount())
                     .await
-                    .ok();
-                    quote.filter(|amount| amount.rao > 0)
-                } else {
-                    None
-                };
-                Ok::<_, CliError>((holdings, status, expected))
+                    .map_err(failure)?
+                    .tao
+            };
+            let expected = if *dest == NetUid::ROOT {
+                tao
+            } else {
+                m6_staking::quote_stake(client, *dest, tao.amount())
+                    .await
+                    .map_err(failure)?
+                    .alpha
+            };
+            if expected.rao == 0 {
+                return Err(no_quote());
             }
-            .await;
-            let (holdings, status, expected) = match context {
-                Ok((holdings, status, expected)) => (holdings, Some(status), expected),
-                Err(_) => (Vec::new(), None, None),
-            };
-            let floor = expected
-                .as_ref()
-                .map(|expected| minimum_out(expected.rao, *max_slippage))
-                .transpose()?
-                .unwrap_or(0);
-            let amount_display = match Amount::parse(amount)
-                .and_then(|amount| amount.resolve(*origin, true))
-                .map_err(|error| CliError::input(error.to_string()))?
-            {
-                ResolvedAmount::All => "the whole holding".into(),
-                ResolvedAmount::Exact(value) => value.to_string(),
-            };
+            let floor = minimum_out(expected.rao, *max_slippage)?;
             let mut rows = vec![
                 ("validator", json!(hotkey)),
                 ("sell", json!(format!("{amount_display} (netuid {origin})"))),
@@ -1550,39 +1517,30 @@ async fn prepare_transaction_inner(
                     rows.push((key, json!(format!("{} worth {}", row.alpha, row.value_tao))));
                 }
             }
-            if let Some(expected) = expected {
-                rows.push((
-                    "expected out",
-                    json!(format!("~{expected} (quoted now, after fees)")),
-                ));
-                rows.push((
-                    "minimum out",
-                    json!(format!(
-                        "{} (expected less {}% max slippage; the trade rolls back below this)",
-                        DynBalance::from_rao(floor, *dest),
-                        rtao_primitives::pyfmt::fmt_g(*max_slippage)
-                    )),
-                ));
-            } else {
-                rows.push((
-                    "warning",
-                    json!("No quote available. The minimum output is 0 and the configured protocol price band still applies."),
-                ));
+            rows.push((
+                "expected out",
+                json!(format!("~{expected} (quoted now, after fees)")),
+            ));
+            rows.push((
+                "minimum out",
+                json!(format!(
+                    "{} (expected less {}% max slippage; the trade rolls back below this)",
+                    DynBalance::from_rao(floor, *dest),
+                    rtao_primitives::pyfmt::fmt_g(*max_slippage)
+                )),
+            ));
+            rows.push((
+                "turnover budget",
+                json!(format!(
+                    "{} of {} available (refills {} per block)",
+                    status.remaining_tao, status.budget_tao, status.refill_per_block_tao
+                )),
+            ));
+            if !status.enabled {
+                rows.push(("warning", json!("basket trading is disabled network-wide")));
             }
-            if let Some(status) = status {
-                rows.push((
-                    "turnover budget",
-                    json!(format!(
-                        "{} of {} available (refills {} per block)",
-                        status.remaining_tao, status.budget_tao, status.refill_per_block_tao
-                    )),
-                ));
-                if !status.enabled {
-                    rows.push(("warning", json!("basket trading is disabled network-wide")));
-                }
-                if status.frozen {
-                    rows.push(("warning", json!("trading is frozen for this validator")));
-                }
+            if status.frozen {
+                rows.push(("warning", json!("trading is frozen for this validator")));
             }
             rows.push((
                 "note",
@@ -1623,6 +1581,18 @@ fn table(
     records: Value,
     footer: Option<String>,
 ) -> Result<(), CliError> {
+    output
+        .table(&table_spec(title, columns, rows, records, footer))
+        .map_err(failure)
+}
+
+fn table_spec(
+    title: &str,
+    columns: &[&str],
+    rows: Vec<Vec<Value>>,
+    records: Value,
+    footer: Option<String>,
+) -> TableSpec {
     let mut spec = TableSpec::new(
         title,
         columns.iter().map(|column| (*column).into()).collect(),
@@ -1658,7 +1628,7 @@ fn table(
     }.into_iter().map(|(key,value)|(key.into(),value.into())).collect();
     spec.records = Some(records);
     spec.footer = footer;
-    output.table(&spec).map_err(failure)
+    spec
 }
 
 fn comma_fixed(value: f64, precision: usize) -> String {
@@ -1897,10 +1867,13 @@ async fn execute_list(
             .iter()
             .map(|row| {
                 vec![
-                    json!(ctx.output.subnet_text(row.netuid, true)),
-                    json!(row.alpha.to_string()),
+                    json!(ctx.output.subnet_text(row.netuid, false)),
+                    json!(rtao_primitives::pyfmt::fmt_comma_9f(
+                        rtao_primitives::pyfmt::rao_to_f64(row.alpha.rao)
+                    )),
                     json!(row.realizable_tao.to_string()),
                     json!(row.spot_tao.to_string()),
+                    json!(row.alpha.unit()),
                 ]
             })
             .collect();
@@ -1917,14 +1890,16 @@ async fn execute_list(
         if summary.holdings.is_empty() {
             ctx.output.message(&footer).map_err(failure)?;
         } else {
-            table(
-                &ctx.output,
+            let spec = table_spec(
                 &format!("fund holdings of {hotkey}"),
-                &["subnet", "holding", "realizable (τ)", "spot (τ)"],
+                &["subnet", "holding", "realizable (τ)", "spot (τ)", "unit"],
                 rows,
                 json!(summary.holdings),
                 Some(footer),
-            )?;
+            );
+            ctx.output
+                .table_with_isolated_unit(&spec)
+                .map_err(failure)?;
         }
         if validator != &hotkey.to_string() {
             // Upstream uses a separate stderr console for this canonical hint,

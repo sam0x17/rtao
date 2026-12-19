@@ -223,7 +223,10 @@ fn hyperparam_catalog_preserves_raw_u64_max_and_human_rounding() -> TestResult {
         TABLE.to_raw("adjustment_alpha", u64::MAX)?,
         RawInteger::Unsigned(u128::from(u64::MAX))
     );
-    assert!(TABLE.to_raw("adjustment_alpha", 1.0).is_err());
+    assert_eq!(
+        TABLE.to_raw("adjustment_alpha", 1.0)?,
+        RawInteger::Unsigned(u128::from(u64::MAX))
+    );
     assert_eq!(
         TABLE.to_raw("collateral_drain_ratio", "10.0")?,
         RawInteger::Unsigned(184467440737095516160)

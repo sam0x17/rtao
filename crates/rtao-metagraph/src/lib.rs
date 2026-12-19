@@ -17,6 +17,7 @@ pub use graph::{
     DecodePath, DecodePreference, Metagraph, MetagraphHeader, MetagraphNeuron, MetagraphOptions,
     NeuronRef, SnapshotInfo,
 };
+pub use rtao_reads::commitments::RevealEncoding;
 pub use sync::{
     MetagraphDiff, MetagraphHandle, MetagraphSync, Preset, SyncCadence, SyncError, SyncHealth,
     SyncPolicy,

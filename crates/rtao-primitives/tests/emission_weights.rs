@@ -104,7 +104,10 @@ fn parse_share_forms() {
     assert_eq!(ew::parse_share(12345u64).unwrap(), 12345);
     assert_eq!(share("12345"), 12345);
     assert_eq!(share("1_000"), 1000);
+    assert_eq!(share("+1"), 1);
+    assert_eq!(share("+5"), 5);
     assert_eq!(share("1.0"), ONE);
+    assert_eq!(share("+1.0"), ONE);
     assert_eq!(share("100%"), ONE);
     assert_eq!(share("0"), 0);
     assert_eq!(share("0%"), 0);
@@ -205,6 +208,16 @@ fn format_share_rounds_like_python() {
     // 0.125 is an exact binary tie; Python's format rounds it to even.
     assert_eq!(format!("{:.2}", 0.125), "0.12");
     assert_eq!(format!("{:.0}", 2.5), "2");
+}
+
+#[test]
+fn emission_display_matches_v600_above_the_exact_binary64_integer_range() {
+    let parts = (1u64 << 53) + 1;
+    let expected = 0.000_488_281_25_f64;
+    assert_eq!(ew::share_to_float(parts).to_bits(), expected.to_bits());
+    assert_eq!(ew::format_share(parts, 24), "0.048828125000000000000000%");
+    let weights = [parts, 0, 0, 0, ONE - parts];
+    assert_eq!(ew::shares(&weights).burn.to_bits(), expected.to_bits());
 }
 
 #[test]
@@ -441,6 +454,7 @@ fn renormalize_splits_evenly_when_free_slots_are_zero() {
 #[test]
 fn validate_accepts_default_and_names_each_rule() {
     let rules = Rules {
+        policy: ew::EmissionPolicy::for_spec(502),
         min_validator: Some(share("2.2%")),
         ..Rules::default()
     };
@@ -472,6 +486,13 @@ fn validate_accepts_default_and_names_each_rule() {
         ONE - share("20%") - share("14%") - share("33%"),
     ];
     assert!(errors(split_over, &rules).contains(&"BurnRecycleEmissionAboveMaximum"));
+    let current = Rules {
+        policy: ew::EmissionPolicy::for_spec(505),
+        ..rules.clone()
+    };
+    assert!(errors(split_over, &current).is_empty());
+    assert!(errors([ONE - MAX_VALIDATOR, 0, 0, MAX_VALIDATOR, 0], &current).is_empty());
+    assert_eq!(current.policy, Rules::default().policy);
     let at_cap = [
         share("20%"),
         share("13%"),
@@ -652,6 +673,7 @@ fn rate_limit_status() {
 #[test]
 fn rules_limits_and_table_cover_every_slot() {
     let rules = Rules {
+        policy: ew::EmissionPolicy::Legacy,
         min_validator: Some(share("2.2%")),
         min_owner: DEFAULT_OWNER,
         created_via_lease: true,
@@ -687,6 +709,10 @@ fn rules_limits_and_table_cover_every_slot() {
     assert_eq!(table["sum"], "= 100%");
     assert_eq!(limits.burn.max_parts, MAX_BURN_RECYCLE);
     let table = rows(&Rules::default());
+    assert_eq!(table["burn"], "0.00% to 100.00%");
+    assert_eq!(table["recycle"], "0.00% to 100.00%");
+    assert_eq!(table["miner"], "0.00% to 100.00%");
+    assert!(!table.contains_key("burn+recycle"));
     assert_eq!(table["validator"], "<= 50.0000%");
     assert_eq!(table["owner"], "0.00% to 33.00%");
     assert_eq!(Rules::default().limits().validator.min, None);

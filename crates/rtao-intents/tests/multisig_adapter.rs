@@ -482,6 +482,8 @@ async fn unbounded_multisig_policy_checks_match_the_semantic_plan_before_unlock(
     let semantic = rtao_intents::BurnedRegister {
         netuid: NetUid(7),
         hotkey_ss58: Some(hotkey.into()),
+        max_burn_tao: None,
+        rate_tolerance: rtao_primitives::Ratio::new(0.05).expect("valid registration tolerance"),
     };
     let adapter = MultisigThreshold1Adapter::new(
         semantic,
@@ -524,7 +526,7 @@ async fn unbounded_multisig_policy_checks_match_the_semantic_plan_before_unlock(
     let outer = decode(&runtime, plan.call());
     assert_eq!(outer["call_module"], "Multisig");
     assert_eq!(outer["call_function"], "as_multi_threshold_1");
-    let inner = rtao_runtime::calls::subtensor_module::burned_register(NetUid(7), hotkey)
+    let inner = rtao_runtime::calls::subtensor_module::register_limit(NetUid(7), hotkey, 2_100_000)
         .compose(&runtime)
         .unwrap();
     assert_eq!(arg(&outer, "call"), &decode(&runtime, &inner));

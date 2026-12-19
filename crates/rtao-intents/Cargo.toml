@@ -41,14 +41,18 @@ governance = ["hyperparameters"]
 hyperparameters = ["dep:futures", "dep:tokio", "dep:tokio-util"]
 identity = []
 proxy = ["crowdloan"]
-multisig = ["dep:tokio"]
+multisig = ["dep:tokio", "dep:futures"]
 collateral = ["dep:tokio"]
 pow = ["rtao-core/host", "dep:tokio", "dep:tokio-util"]
 pow-gpu = ["pow"]
 # Runtime 487/488 catalog categories; their intents are pending ports (D-128).
 gamma = ["dep:rtao-reads", "dep:futures"]
 limit_orders = []
-all = ["association", "batch", "children", "coldkey", "commitments", "collateral", "crowdloan", "emission_weights", "evm", "gamma", "governance", "hyperparameters", "identity", "leasing", "limit_orders", "lock", "multisig", "proxy", "registration", "root", "serving", "staking", "transfer", "weights"]
+# Runtime 508 catalog categories.
+lending = ["dep:rtao-reads"]
+lending_admin = []
+remark = []
+all = ["association", "batch", "children", "coldkey", "commitments", "collateral", "crowdloan", "emission_weights", "evm", "gamma", "governance", "hyperparameters", "identity", "leasing", "lending", "lending_admin", "limit_orders", "lock", "multisig", "proxy", "registration", "remark", "root", "serving", "staking", "transfer", "weights"]
 
 [dependencies]
 rtao-tx = { workspace = true }

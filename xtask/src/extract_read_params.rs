@@ -274,6 +274,33 @@ fn literal_string(resolver: &mut Resolver<'_>, expr: &ast::Expr, path: &str) -> 
     }
 }
 
+fn read_category(resolver: &mut Resolver<'_>, source: &Source, expr: &ast::Expr) -> Result<String> {
+    let ast::Expr::Name(name) = expr else {
+        return literal_string(resolver, expr, &source.path);
+    };
+    let name = name.id.as_str();
+    source.unique_binding(name)?;
+    let value = source.suite.iter().find_map(|statement| match statement {
+        ast::Stmt::Assign(assign)
+            if assign.end() <= expr.start()
+                && matches!(assign.targets.as_slice(), [ast::Expr::Name(target)] if target.id.as_str() == name) =>
+        {
+            Some(&*assign.value)
+        }
+        _ => None,
+    });
+    let Some(ast::Expr::Constant(literal)) = value else {
+        bail!(
+            "{}: read category {name} must be a literal assigned before registration",
+            source.path
+        );
+    };
+    let ast::Constant::Str(category) = &literal.value else {
+        bail!("{}: read category {name} must be a string", source.path);
+    };
+    Ok(category.clone())
+}
+
 fn keyword<'a>(call: &'a ast::ExprCall, name: &str) -> Result<&'a ast::Expr> {
     let found = call
         .keywords
@@ -696,7 +723,7 @@ fn extract_module(
                 keywords(call, &["category", "param_docs", "render"])?;
                 let name = literal_string(resolver, &call.args[0], &source.path)?;
                 let declared = dictionary(resolver, &call.args[1], &source.path)?;
-                let category = literal_string(resolver, keyword(call, "category")?, &source.path)?;
+                let category = read_category(resolver, source, keyword(call, "category")?)?;
                 let params =
                     parameters(resolver, source, &function.args, &declared, own_key, false)?;
                 insert_read(
@@ -753,7 +780,7 @@ fn extract_module(
                     keyword(call, "doc")?;
                     (
                         per_netuid,
-                        literal_string(resolver, keyword(call, "category")?, &source.path)?,
+                        read_category(resolver, source, keyword(call, "category")?)?,
                     )
                 };
                 let declared = if per_netuid {
@@ -902,6 +929,45 @@ mod tests {
             .parent()
             .context("workspace root missing")?
             .to_path_buf())
+    }
+
+    #[test]
+    fn read_category_requires_one_earlier_literal_string() -> Result<()> {
+        let root = root()?;
+        let mut resolver = Resolver::new(&root)?;
+        let context = |text: &str| -> Result<Source> {
+            Ok(Source {
+                path: "reads_fixture.py".into(),
+                blob: String::new(),
+                text: text.into(),
+                suite: ast::Suite::parse(text, "reads_fixture.py")?,
+            })
+        };
+        fn category_use(source: &Source) -> Result<&ast::Expr> {
+            source
+                .suite
+                .iter()
+                .find_map(|statement| match statement {
+                    ast::Stmt::Expr(expression) => Some(&*expression.value),
+                    _ => None,
+                })
+                .context("missing category reference")
+        }
+        let valid = context("CATEGORY = 'Lending'\nCATEGORY")?;
+        assert_eq!(
+            read_category(&mut resolver, &valid, category_use(&valid)?)?,
+            "Lending"
+        );
+        for text in [
+            "CATEGORY\nCATEGORY = 'Lending'",
+            "CATEGORY = 'Lending'\nCATEGORY = 'Other'\nCATEGORY",
+            "CATEGORY = from_runtime()\nCATEGORY",
+            "CATEGORY = 123\nCATEGORY",
+        ] {
+            let changed = context(text)?;
+            assert!(read_category(&mut resolver, &changed, category_use(&changed)?).is_err());
+        }
+        Ok(())
     }
 
     #[test]

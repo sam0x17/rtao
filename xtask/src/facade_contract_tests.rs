@@ -42,10 +42,16 @@ impl Parse for Contract {
                 "snapshot_contract" => "SyncSnapshot",
                 _ => return Err(fail("unknown facade contract")),
             };
+            let name_value = name.value();
+            // Python's two names share the native typed preparation entry point.
+            let native_method = match (class, name_value.as_str()) {
+                ("SyncClient", "prepare_mldsa_call") => "prepare_pq_call",
+                _ => &name_value,
+            };
             if method.qself.is_some()
                 || method.path.segments.len() != 2
                 || method.path.segments[0].ident != class
-                || method.path.segments[1].ident != name.value()
+                || method.path.segments[1].ident != native_method
             {
                 return Err(fail(
                     "contract must use the matching native blocking method",
@@ -121,12 +127,15 @@ fn python_surface(source: &str, class_name: &str) -> Result<BTreeMap<String, Vec
     Ok(methods)
 }
 
-/// Python `Client` methods added by runtime 487/488 and not ported:
-/// `register_wallet`, `prepare_mldsa_call` and `prepare_pq_call` are new.
-/// (`preflight`'s `shielded` and `period` are `PlanOptions` fields, D-137, and
-/// `multisig`'s `account_mode` is a parameter, D-143.)
-const PENDING_CLIENT_METHODS: &[&str] =
-    &["prepare_mldsa_call", "prepare_pq_call", "register_wallet"];
+// The native fee quote currently covers a direct Shield carrier. Proxy-carrier
+// pricing is part of the pending client.py port in parity/port_due.toml.
+const PENDING_CLIENT_PARAMETERS: &[(&str, &[&str])] = &[
+    (
+        "estimate_shielded_carrier_fee",
+        &["carrier_real", "carrier_proxy_type"],
+    ),
+    ("preflight", &["proxied_carrier"]),
+];
 
 // pyt: unit/test_facades.py::test_sync_facade_mirrors_async_surface
 #[test]
@@ -161,18 +170,30 @@ fn every_pinned_async_operation_has_a_typed_blocking_witness() -> Result<()> {
             &format!("sdk/python/bittensor/{file}"),
         )?)?;
         let mut expected = python_surface(&source, class)?;
-        let mut actual = contracts.get(contract).cloned().unwrap_or_default();
-        // Runtime 487/488 Python Client methods whose hashed and post-quantum
-        // behavior is a due port (D-128; `parity/port_due.toml` lists
-        // client.py). Their witnesses keep the last ported signature.
-        for name in PENDING_CLIENT_METHODS.iter().filter(|_| class == "Client") {
-            expected.remove(*name);
-            actual.remove(*name);
+        let actual = contracts.get(contract).context("facade contract missing")?;
+        if class == "Client" {
+            for &(name, pending) in PENDING_CLIENT_PARAMETERS {
+                let params = expected
+                    .get_mut(name)
+                    .context("pending client method missing")?;
+                ensure!(
+                    params
+                        .iter()
+                        .rev()
+                        .take(pending.len())
+                        .map(String::as_str)
+                        .eq(pending.iter().rev().copied()),
+                    "{class}.{name} pending parameters changed"
+                );
+                params.truncate(params.len() - pending.len());
+            }
         }
-        ensure!(
-            actual == expected,
-            "{class} async surface differs from its typed blocking witnesses"
-        );
+        for name in expected.keys().chain(actual.keys()) {
+            ensure!(
+                actual.get(name) == expected.get(name),
+                "{class}.{name} async signature differs from its typed blocking witness"
+            );
+        }
     }
     Ok(())
 }

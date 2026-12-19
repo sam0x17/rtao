@@ -1,29 +1,86 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/coldkey.py @ 8cf229f8ef969389d054a4c161b53ffd164a041f (Apache-2.0); modified by rtao.
-//! Coldkey migration announcements, execution, cancellation, disputes and
-//! destination reservations.
-//!
-//! Announcing publishes the cleartext destination through
-//! `announce_coldkey_swap_v2`, which the chain validates and reserves before
-//! charging the swap cost. The chain commits both the destination and its
-//! policy-import eligibility at announcement time; the client does not compute
-//! that commitment. The legacy hash-only `announce_coldkey_swap`
-//! extrinsic stays raw-only for callers that must keep the destination secret.
+//! Move coldkey ownership or manage a previously announced swap.
 
-use rtao_client::View;
-use rtao_tx::{BuildCx, Built, Intent, IntentError, PreflightCx};
+use rtao_client::{View, ViewExt};
+use rtao_core::{codec::Value, value_ext::ValueExt};
+use rtao_primitives::{DynBalance, NetUid, Spend};
+use rtao_runtime::{calls::subtensor_module, constants, models::ProxyType, storage};
+use rtao_tx::{BuildCx, Built, Intent, IntentError, IntentPreflight, PreflightCx};
 
 pub use crate::{
-    AnnounceColdkeySwap, ClearColdkeySwapAnnouncement, DisputeColdkeySwap,
-    ReleaseOwnColdkeySwapDestinationReservation, SwapColdkeyAnnounced,
+    ClearColdkeySwapAnnouncement, DisputeColdkeySwap, ReleaseOwnColdkeySwapDestinationReservation,
+    SwapColdkey, SwapColdkeyAnnounced,
 };
 
-impl Intent for AnnounceColdkeySwap {
+impl Intent for SwapColdkey {
     fn summary(&self) -> String {
-        format!("announce coldkey swap to {}", self.new_coldkey_ss58)
+        format!(
+            "SWAP coldkey to {} (moves all ownership)",
+            self.new_coldkey_ss58
+        )
     }
 
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
-        crate::generated::passthrough::announce_coldkey_swap(self, cx).await
+        let call = subtensor_module::swap_coldkey(self.new_coldkey_ss58.account());
+        Ok(Built::new(call.compose(cx.runtime)?))
+    }
+
+    async fn preflight<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<IntentPreflight, IntentError> {
+        let account = cx
+            .view
+            .storage(
+                &storage::system::ACCOUNT,
+                (self.new_coldkey_ss58.account(),),
+            )
+            .await?;
+        let cost = cx
+            .view
+            .constant(&constants::subtensor_module::KEY_SWAP_COST)
+            .await?;
+        let balance = |field| {
+            account
+                .as_core()
+                .field("data")
+                .and_then(|data| data.field(field))
+                .and_then(Value::as_u128)
+                .and_then(|value| u64::try_from(value).ok())
+                .map(|rao| DynBalance::from_rao(rao, NetUid::ROOT))
+                .ok_or_else(|| {
+                    IntentError::validation(format!(
+                        "System.Account.data.{field} is not native u64"
+                    ))
+                })
+        };
+        let facts = vec![
+            (
+                "Key swap cost".into(),
+                format!(
+                    "{} recycled on success",
+                    DynBalance::from_rao(cost.0, NetUid::ROOT).to_python_string()
+                ),
+            ),
+            (
+                "Destination free TAO".into(),
+                balance("free")?.to_python_string(),
+            ),
+            (
+                "Destination reserved TAO".into(),
+                balance("reserved")?.to_python_string(),
+            ),
+        ];
+        let effects = std::iter::once(self.summary())
+            .chain(facts.iter().map(|(key, value)| format!("{key}: {value}")))
+            .collect();
+        Ok(IntentPreflight {
+            facts,
+            effects,
+            warnings: self.warnings(cx).await?,
+            blocks: self.blocks(cx).await?,
+            ..Default::default()
+        })
     }
 
     async fn warnings<V: View + ?Sized>(
@@ -31,14 +88,43 @@ impl Intent for AnnounceColdkeySwap {
         _cx: &PreflightCx<'_, V>,
     ) -> Result<Vec<String>, IntentError> {
         Ok(vec![
-            "after the announcement delay, swap_coldkey_announced will move EVERYTHING this coldkey owns (balance, stake, subnets) to the new coldkey".into(),
+            "irreversible: balance, stake, and subnet ownership move to the new coldkey".into(),
             "make sure you control the new coldkey and have its mnemonic backed up".into(),
             "if the destination already holds assets, the swap merges into it".into(),
         ])
     }
-    fn validate(&self) -> Result<(), IntentError> {
-        crate::account_modes::check_hashed_descriptor(self.hashed_descriptor.as_ref())?;
-        Ok(())
+
+    async fn blocks<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<Vec<String>, IntentError> {
+        if cx.fee_payer == cx.dispatch_origin {
+            return Ok(vec![]);
+        }
+        let (grants, _) = cx
+            .view
+            .storage(&storage::proxy::PROXIES, (cx.dispatch_origin,))
+            .await?;
+        let mut applicable = grants
+            .iter()
+            .filter(|grant| grant.delegate == cx.fee_payer)
+            .peekable();
+        if applicable.peek().is_some()
+            && !applicable.any(|grant| grant.proxy_type == ProxyType::Any && grant.delay == 0)
+        {
+            return Ok(vec![
+                "a proxied coldkey swap needs an Any proxy grant with delay 0".into(),
+            ]);
+        }
+        Ok(vec![])
+    }
+
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
+    }
+
+    fn affects_all_subnets(&self) -> bool {
+        true
     }
 }
 
@@ -62,6 +148,10 @@ impl Intent for SwapColdkeyAnnounced {
             "irreversible: balance, stake, and subnet ownership move to the new coldkey".into(),
             "the new coldkey must match the announced hash exactly".into(),
         ])
+    }
+
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
     }
 
     fn affects_all_subnets(&self) -> bool {
@@ -141,77 +231,144 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn immediate_swap_uses_pinned_balances_and_requires_a_zero_delay_any_grant()
+    -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture().await?;
+        let runtime = &snapshot.block().runtime;
+        let destination = AccountId([10; 32]);
+        let delegate = AccountId([11; 32]);
+        let intent = SwapColdkey {
+            new_coldkey_ss58: destination.to_string().parse()?,
+            hashed_descriptor: None,
+        };
+        let intent = &intent as &dyn DynIntent;
+        let call = intent
+            .build_dyn(&BuildCx {
+                view: &snapshot as &dyn DynView,
+                origin: OriginView::Account(ORIGIN),
+                runtime,
+                clock: &SystemClock,
+                spec: intent.spec(),
+            })
+            .await?
+            .call;
+        let decoded = decode(&call, runtime)?;
+        assert_eq!(decoded["call_function"], "swap_coldkey");
+        assert_eq!(decoded["call_args"][0]["name"], "destination_coldkey");
+        assert_eq!(decoded["call_args"][0]["value"], json!(destination));
+        assert_eq!(intent.spend_dyn(), Spend::Unbounded);
+        assert!(intent.affects_all_subnets_dyn());
+
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "System",
+                "Account",
+                &[json!(destination)],
+                json!({"data":{"free":1_000_000_000_u64,"reserved":2_000_000_000_u64}}),
+            )
+        })?;
+        for (grant, delay, permitted) in [
+            ("NonTransfer", 0, false),
+            ("Any", 1, false),
+            ("Any", 0, true),
+        ] {
+            chain.mutate_state(|state| {
+                state.seed_python(
+                    "Proxy",
+                    "Proxies",
+                    &[json!(ORIGIN)],
+                    json!([[{"delegate":delegate,"proxy_type":grant,"delay":delay}],0]),
+                )
+            })?;
+            let preview = intent
+                .preflight_dyn(&PreflightCx {
+                    view: &snapshot as &dyn DynView,
+                    runtime,
+                    clock: &SystemClock,
+                    spec: intent.spec(),
+                    client: &client,
+                    dispatch_origin: ORIGIN,
+                    fee_payer: delegate,
+                    call: &call,
+                })
+                .await?;
+            assert_eq!(preview.blocks.is_empty(), permitted);
+            assert_eq!(
+                preview.facts,
+                vec![
+                    (
+                        "Key swap cost".into(),
+                        "τ0.100000000 recycled on success".into()
+                    ),
+                    ("Destination free TAO".into(), "τ1.000000000".into()),
+                    ("Destination reserved TAO".into(), "τ2.000000000".into()),
+                ]
+            );
+            assert_eq!(preview.effects.len(), 4);
+        }
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn coldkey_swaps_keep_ss58_spelling_but_encode_one_account_across_prefixes()
     -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture().await?;
         let runtime = &snapshot.block().runtime;
         let requests = chain.requests().len();
         let account = AccountId::ZERO;
-        // Announce publishes the cleartext key through announce_coldkey_swap_v2
-        // (index 155); the chain derives its stored commitment itself.
-        let mut announced = vec![7, 155];
-        announced.extend_from_slice(account.as_bytes());
         let mut swapped = vec![7, 126];
         swapped.extend_from_slice(account.as_bytes());
         // The pinned core accepts registered network formats; arbitrary custom
         // prefixes can be rendered but are refused by its SS58 parser.
         for prefix in [0, 2, 42, 110] {
             let spelling = account.to_ss58(prefix);
-            let announce = AnnounceColdkeySwap {
-                hashed_descriptor: None,
-                new_coldkey_ss58: spelling.parse()?,
-            };
             let swap = SwapColdkeyAnnounced {
                 new_coldkey_ss58: spelling.parse()?,
             };
-            for (intent, summary, bytes, function) in [
-                (
-                    &announce as &dyn DynIntent,
-                    format!("announce coldkey swap to {spelling}"),
-                    announced.as_slice(),
-                    "announce_coldkey_swap_v2",
-                ),
-                (
-                    &swap as &dyn DynIntent,
-                    format!("SWAP coldkey to {spelling} (moves all ownership)"),
-                    swapped.as_slice(),
-                    "swap_coldkey_announced",
-                ),
-            ] {
-                assert_eq!(intent.summary_dyn(), summary);
-                assert_eq!(intent.to_json_dyn()["new_coldkey_ss58"], spelling);
-                assert_eq!(
-                    crate::AnyIntent::from_tool(intent.spec().name, intent.to_json_dyn())?
-                        .to_json(),
-                    intent.to_json_dyn()
-                );
-                let built = intent
-                    .build_dyn(&BuildCx {
-                        view: &snapshot as &dyn DynView,
-                        origin: OriginView::Account(ORIGIN),
-                        runtime,
-                        clock: &SystemClock,
-                        spec: intent.spec(),
-                    })
-                    .await?;
-                assert_eq!(built.call.as_bytes(), bytes);
-                assert_eq!(CallBytes::decode(bytes, runtime)?, built.call);
-                assert!(built.extras.is_empty());
-                let decoded = decode(&built.call, runtime)?;
-                assert_eq!(decoded["call_module"], "SubtensorModule");
-                assert_eq!(decoded["call_function"], function);
-                assert_eq!(decoded["call_args"][0]["name"], "new_coldkey");
-                assert_eq!(decoded["call_args"][0]["value"], json!(account.to_string()));
-            }
+            let intent = &swap as &dyn DynIntent;
+            let summary = format!("SWAP coldkey to {spelling} (moves all ownership)");
+            let bytes = swapped.as_slice();
+            assert_eq!(intent.summary_dyn(), summary);
+            assert_eq!(intent.to_json_dyn()["new_coldkey_ss58"], spelling);
+            assert_eq!(
+                crate::AnyIntent::from_tool(intent.spec().name, intent.to_json_dyn())?.to_json(),
+                intent.to_json_dyn()
+            );
+            let built = intent
+                .build_dyn(&BuildCx {
+                    view: &snapshot as &dyn DynView,
+                    origin: OriginView::Account(ORIGIN),
+                    runtime,
+                    clock: &SystemClock,
+                    spec: intent.spec(),
+                })
+                .await?;
+            assert_eq!(built.call.as_bytes(), bytes);
+            assert_eq!(CallBytes::decode(bytes, runtime)?, built.call);
+            assert!(built.extras.is_empty());
+            let decoded = decode(&built.call, runtime)?;
+            assert_eq!(decoded["call_module"], "SubtensorModule");
+            assert_eq!(decoded["call_function"], "swap_coldkey_announced");
+            assert_eq!(decoded["call_args"][0]["name"], "new_coldkey");
+            assert_eq!(decoded["call_args"][0]["value"], json!(account.to_string()));
         }
         let unknown_format = account.to_ss58(1000);
         assert!(unknown_format.parse::<Ss58Address>().is_err());
-        for op in ["announce_coldkey_swap", "swap_coldkey_announced"] {
-            assert!(
-                crate::AnyIntent::from_tool(op, json!({"new_coldkey_ss58":unknown_format}))
-                    .is_err()
-            );
-        }
+        assert!(
+            crate::AnyIntent::from_tool(
+                "swap_coldkey_announced",
+                json!({"new_coldkey_ss58":unknown_format}),
+            )
+            .is_err()
+        );
+        assert!(
+            crate::AnyIntent::from_tool(
+                "announce_coldkey_swap",
+                json!({"new_coldkey_ss58":account.to_ss58(42)}),
+            )
+            .is_err()
+        );
         assert_eq!(chain.requests().len(), requests);
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;
@@ -262,10 +419,6 @@ mod tests {
         let runtime = &snapshot.block().runtime;
         let requests = chain.requests().len();
         let address: Ss58Address = AccountId::ZERO.into();
-        let announce = AnnounceColdkeySwap {
-            hashed_descriptor: None,
-            new_coldkey_ss58: address.clone(),
-        };
         let swap = SwapColdkeyAnnounced {
             new_coldkey_ss58: address.clone(),
         };
@@ -273,16 +426,6 @@ mod tests {
         let dispute = DisputeColdkeySwap {};
         let release = ReleaseOwnColdkeySwapDestinationReservation {};
         for (intent, summary, warnings, all_subnets) in [
-            (
-                &announce as &dyn DynIntent,
-                format!("announce coldkey swap to {address}"),
-                vec![
-                    "after the announcement delay, swap_coldkey_announced will move EVERYTHING this coldkey owns (balance, stake, subnets) to the new coldkey",
-                    "make sure you control the new coldkey and have its mnemonic backed up",
-                    "if the destination already holds assets, the swap merges into it",
-                ],
-                false,
-            ),
             (
                 &swap as &dyn DynIntent,
                 format!("SWAP coldkey to {address} (moves all ownership)"),
@@ -340,7 +483,14 @@ mod tests {
             assert!(preview.available_free.is_none());
             assert!(preview.estimated_fee.is_none());
             assert!(preview.facts.is_empty());
-            assert_eq!(intent.spend_dyn(), Spend::None);
+            assert_eq!(
+                intent.spend_dyn(),
+                if all_subnets {
+                    Spend::Unbounded
+                } else {
+                    Spend::None
+                }
+            );
             assert_eq!(intent.affects_all_subnets_dyn(), all_subnets);
             assert!(intent.touches_netuids_dyn().is_empty());
             assert_eq!(intent.spec().signer, "coldkey");

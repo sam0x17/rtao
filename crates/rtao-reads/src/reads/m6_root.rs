@@ -6,10 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::{DateTime, SecondsFormat, Utc};
 use futures::TryStreamExt;
 use rtao_client::{ReadPlan, View, ViewExt};
 use rtao_core::{DynValue, codec::Value};
+use rtao_primitives::datetime::{OffsetDateTime, isoformat_utc};
 use rtao_primitives::{AccountId, DynBalance, MechId, NetUid, NetUidStorageIndex, Uid};
 use rtao_runtime::{models, runtime_apis as api, storage::subtensor_module as st};
 use serde::{Deserialize, Serialize, Serializer, de::DeserializeOwned};
@@ -778,18 +778,18 @@ pub struct TimelockedWeightCommit {
     pub commit_block: u64,
     /// Native drand reveal round.
     pub reveal_round: u64,
-    /// UTC time of that round; round zero is one period before genesis.
+    /// UTC publication time of the positive reveal round.
     #[serde(serialize_with = "serialize_reveal_time")]
-    pub reveals_at: DateTime<Utc>,
+    pub reveals_at: OffsetDateTime,
     /// Python-compatible `0x` ciphertext string.
     pub ciphertext: String,
 }
 
 fn serialize_reveal_time<S: Serializer>(
-    value: &DateTime<Utc>,
+    value: &OffsetDateTime,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    serializer.serialize_str(&value.to_rfc3339_opts(SecondsFormat::Secs, false))
+    serializer.serialize_str(&isoformat_utc(*value))
 }
 
 /// Pending commit rows grouped by sorted epoch, preserving commit order within each row.

@@ -252,6 +252,14 @@ fn collateral_required_options_and_owner_default_help_match_curated_commands() -
         "{}/guides/mining/collateral",
         rtao_catalog::py::DOCS_URL
     )));
+    let add = group.find_subcommand("add").ok_or("add command")?;
+    let all_help = add
+        .get_arguments()
+        .find(|arg| arg.get_long() == Some("all"))
+        .and_then(clap::Arg::get_help)
+        .ok_or("collateral all help")?
+        .to_string();
+    assert!(all_help.contains("excludes miner collateral and conviction-locked stake"));
     let show = group.find_subcommand("show").ok_or("show command")?;
     let coldkey_help = show
         .get_arguments()

@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/subnets.py @ d967d13588834f4f5aaa8ef4c8fc1a865d581462 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/base.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/base.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Subnet catalog reads over pinned client views.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,8 +10,8 @@ use num_traits::ToPrimitive;
 use rtao_client::{ClientError, Snapshot, View, ViewExt};
 use rtao_core::{DynValue, codec::Value};
 use rtao_primitives::{NetUid, emission_weights as ew};
-use rtao_runtime::{runtime_apis as api, storage as st};
-use serde::Serialize;
+use rtao_runtime::storage as st;
+use serde::{Serialize, Serializer};
 use serde_json::Value as JsonValue;
 
 use crate::ReadError;
@@ -187,15 +188,23 @@ pub async fn gamma_emission_shares<V: View + ?Sized>(
         )
         .await?
         .to_json();
+    if value.is_null() {
+        return Ok(BTreeMap::new());
+    }
+    parse_gamma_shares(&value, ITEM)
+}
+
+fn parse_gamma_shares(
+    value: &JsonValue,
+    descriptor: &'static str,
+) -> Result<BTreeMap<u16, u64>, ReadError> {
     let surface = |detail: &str| ReadError::SurfaceChanged {
-        descriptor: ITEM,
+        descriptor,
         detail: detail.to_owned(),
     };
-    let shares = match &value {
-        JsonValue::Null => return Ok(Default::default()),
-        JsonValue::Array(shares) => shares,
-        _ => return Err(surface("gamma shares are not a list")),
-    };
+    let shares = value
+        .as_array()
+        .ok_or_else(|| surface("gamma shares are not a list"))?;
     let mut result = std::collections::BTreeMap::new();
     for entry in shares {
         let pair = entry
@@ -292,6 +301,8 @@ pub struct SubnetEmissionWeights {
     /// Gamma shares by target netuid in exact parts.
     pub gamma_shares: BTreeMap<u16, u64>,
     /// Whitelisted gamma targets and their enabled state, or unavailable on older runtimes.
+    /// Machine output uses an empty map when the runtime predates gamma targets.
+    #[serde(serialize_with = "serialize_gamma_targets")]
     pub gamma_targets: Option<BTreeMap<u16, bool>>,
     /// Whether this subnet is leased now.
     pub leased: bool,
@@ -321,12 +332,26 @@ pub struct SubnetEmissionWeights {
     pub last_change_block: u64,
     /// The chain's limit between owner changes in blocks, or zero to disable it.
     pub rate_limit_blocks: u64,
+    /// Emission limits at the pinned runtime.
+    #[serde(skip)]
+    pub policy: ew::EmissionPolicy,
+}
+
+fn serialize_gamma_targets<S: Serializer>(
+    targets: &Option<BTreeMap<u16, bool>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    targets
+        .as_ref()
+        .unwrap_or(&BTreeMap::new())
+        .serialize(serializer)
 }
 
 impl SubnetEmissionWeights {
     /// The rule inputs the chain applies to a change at this block.
     pub fn rules(&self) -> ew::Rules {
         ew::Rules {
+            policy: self.policy,
             min_validator: Some(self.min_validator),
             min_owner: ew::DEFAULT_OWNER,
             created_via_lease: self.created_via_lease,
@@ -352,7 +377,7 @@ impl SubnetEmissionWeights {
     }
 }
 
-/// The decoded `get_subnet_emission_weights` runtime record.
+/// The runtime emission vector and its exact gamma shares.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SubnetEmissionWeightsInfo {
     /// Subnet identity.
@@ -375,18 +400,27 @@ pub struct SubnetEmissionWeightsInfo {
     pub root_share: u64,
     /// Whether the subnet was created through a lease.
     pub created_via_lease: bool,
+    /// Gamma shares by target netuid in exact parts.
+    pub gamma_shares: BTreeMap<u16, u64>,
 }
 
 const EMISSION_API: &str = "SubnetInfoRuntimeApi.get_subnet_emission_weights";
+const EMISSION_API_V2: &str = "SubnetInfoRuntimeApi.get_subnet_emission_weights_v2";
 
 impl SubnetEmissionWeightsInfo {
     /// Decode the runtime record from its dynamic value.
     pub fn decode(value: &DynValue) -> Result<Self, ReadError> {
         let record = value.to_json();
-        let surface = |detail: String| ReadError::SurfaceChanged {
-            descriptor: EMISSION_API,
-            detail,
+        let descriptor = if record.get("gamma_shares").is_some() {
+            EMISSION_API_V2
+        } else {
+            EMISSION_API
         };
+        Self::decode_record(&record, descriptor)
+    }
+
+    fn decode_record(record: &JsonValue, descriptor: &'static str) -> Result<Self, ReadError> {
+        let surface = |detail: String| ReadError::SurfaceChanged { descriptor, detail };
         let parts = |name: &str| {
             record
                 .get(name)
@@ -420,6 +454,11 @@ impl SubnetEmissionWeightsInfo {
                 .get("created_via_lease")
                 .and_then(JsonValue::as_bool)
                 .ok_or_else(|| surface("created_via_lease is not a boolean".into()))?,
+            gamma_shares: if descriptor == EMISSION_API_V2 {
+                parse_gamma_shares(&record["gamma_shares"], descriptor)?
+            } else {
+                BTreeMap::new()
+            },
         })
     }
 }
@@ -429,14 +468,42 @@ pub async fn subnet_emission_weights_info<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
 ) -> Result<Option<SubnetEmissionWeightsInfo>, ReadError> {
-    view.call(
-        &api::subnet_info_runtime_api::GET_SUBNET_EMISSION_WEIGHTS,
-        (netuid,),
-    )
-    .await?
-    .as_ref()
-    .map(SubnetEmissionWeightsInfo::decode)
-    .transpose()
+    let snapshot = view.pin().await?;
+    // The method first appeared at trait version 4, before the generated
+    // descriptor's version 5. Decode against the pinned runtime metadata.
+    match snapshot
+        .call_dyn(
+            "SubnetInfoRuntimeApi",
+            "get_subnet_emission_weights_v2",
+            &[Value::Uint(u128::from(netuid.0))],
+        )
+        .await
+    {
+        Ok(value) => {
+            let record = value.to_json();
+            if record.is_null() {
+                return Ok(None);
+            }
+            SubnetEmissionWeightsInfo::decode_record(&record, EMISSION_API_V2).map(Some)
+        }
+        Err(ClientError::RuntimeApiUnavailable { .. }) => {
+            let record = snapshot
+                .call_dyn(
+                    "SubnetInfoRuntimeApi",
+                    "get_subnet_emission_weights",
+                    &[Value::Uint(u128::from(netuid.0))],
+                )
+                .await?
+                .to_json();
+            if record.is_null() {
+                return Ok(None);
+            }
+            let mut info = SubnetEmissionWeightsInfo::decode_record(&record, EMISSION_API)?;
+            info.gamma_shares = gamma_emission_shares(&snapshot, netuid).await?;
+            Ok(Some(info))
+        }
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// The subnet's emission weight vector with the bounds that apply to it.
@@ -457,7 +524,7 @@ pub async fn subnet_emission_weights<V: View + ?Sized>(
         return Ok(None);
     };
     let inputs = root_preservation_inputs(&snapshot, netuid).await?;
-    let gamma_shares = gamma_emission_shares(&snapshot, netuid).await?;
+    let gamma_shares = info.gamma_shares;
     let gamma_share = u64::try_from(
         gamma_shares
             .values()
@@ -518,17 +585,22 @@ pub async fn subnet_emission_weights<V: View + ?Sized>(
         block: snapshot.block().number,
         last_change_block: last_change,
         rate_limit_blocks,
+        policy: ew::EmissionPolicy::for_spec(snapshot.block().runtime.spec_version()),
     }))
 }
 
-// py: sdk/python/bittensor/reads/base.py:169-184
+// py: sdk/python/bittensor/reads/base.py:174-195
 pub(crate) fn utf8_text(value: JsonValue) -> Result<JsonValue, ReadError> {
     let bytes = match &value {
         // The core decoder renders a byte string as UTF-8 text when it is
-        // valid and as 0x-hex otherwise, so "0x" text that is not hex (a subnet
-        // named "0xgrizz") is already decoded and stays as it is (D-079).
-        JsonValue::String(text) if text.starts_with("0x") => {
-            match rtao_primitives::pyfmt::bytes_fromhex(&text[2..]) {
+        // valid. A prefixed string with an odd body or invalid hex keeps
+        // its original text, including the spelling of its prefix.
+        JsonValue::String(text) if text.starts_with("0x") || text.starts_with("0X") => {
+            let body = &text[2..];
+            if !body.len().is_multiple_of(2) {
+                return Ok(value);
+            }
+            match rtao_primitives::pyfmt::bytes_fromhex(body) {
                 Ok(bytes) => Some(bytes),
                 Err(_) => return Ok(value),
             }
@@ -637,6 +709,17 @@ mod tests {
         for input in ["0xggé", "0x6\u{b}1"] {
             assert_eq!(utf8_text(json!(input)).unwrap(), json!(input));
         }
+    }
+
+    #[test]
+    fn utf8_text_decodes_both_hex_prefixes_only_with_even_bodies() {
+        for input in ["0x6162", "0X6162", "0X61  62"] {
+            assert_eq!(utf8_text(json!(input)).unwrap(), json!("ab"));
+        }
+        for input in ["0x61 62", "0X61 62", "0Xabc", "0Xzz"] {
+            assert_eq!(utf8_text(json!(input)).unwrap(), json!(input));
+        }
+        assert_eq!(utf8_text(json!("0XFF")).unwrap(), json!("0xff"));
     }
 
     #[test]

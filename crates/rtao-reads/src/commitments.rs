@@ -5,10 +5,10 @@
 
 use std::{collections::HashMap, fmt, time::Duration};
 
-use chrono::{DateTime, SecondsFormat, Utc};
 use futures::TryStreamExt;
 use rtao_client::{View, view::ViewExt};
 use rtao_core::{DynValue, codec::Value};
+use rtao_primitives::datetime::{OffsetDateTime, isoformat_utc};
 use rtao_primitives::{Balance, NetUid, Tao, Uid, drand};
 use serde::{Serialize, ser::SerializeMap};
 use serde_json::{Value as JsonValue, json};
@@ -153,7 +153,7 @@ impl NeuronCommitment {
     }
 
     /// UTC drand publication time, absent after decryption or when no round is pending.
-    pub fn reveals_at(&self) -> Result<Option<DateTime<Utc>>, drand::TimelockError> {
+    pub fn reveals_at(&self) -> Result<Option<OffsetDateTime>, drand::TimelockError> {
         if self.decrypted() {
             Ok(None)
         } else {
@@ -169,7 +169,7 @@ impl NeuronCommitment {
         Ok(json!({
             "hotkey": self.hotkey, "uid": self.uid, "commitment": self.value(), "block": self.block,
             "duration": age_text(self.duration()?.as_secs()), "is_revealed": self.is_revealed(),
-            "status": self.status(), "reveals_at": moment.map(|moment| moment.to_rfc3339_opts(SecondsFormat::Secs, false)),
+            "status": self.status(), "reveals_at": moment.map(isoformat_utc),
         }))
     }
 }
@@ -258,13 +258,26 @@ pub fn decode_commitments(
     revealed: &[(String, JsonValue)],
     queried_block: u64,
 ) -> Result<CommitmentMap, CommitmentError> {
+    decode_commitments_with(
+        netuid,
+        committed,
+        revealed,
+        queried_block,
+        decode_revealed_entry,
+    )
+}
+
+fn decode_commitments_with(
+    netuid: NetUid,
+    committed: &[(String, JsonValue)],
+    revealed: &[(String, JsonValue)],
+    queried_block: u64,
+    decode: impl Fn(&JsonValue) -> Result<(u64, String), CommitmentError>,
+) -> Result<CommitmentMap, CommitmentError> {
     let mut history: Vec<(String, Vec<(u64, String)>)> = Vec::new();
     for (hotkey, entries) in revealed {
         let entries = sequence_or_empty(entries, "revealed")?;
-        let decoded = entries
-            .iter()
-            .map(decode_revealed_entry)
-            .collect::<Result<Vec<_>, _>>()?;
+        let decoded = entries.iter().map(&decode).collect::<Result<Vec<_>, _>>()?;
         if let Some((_, old)) = history.iter_mut().find(|(key, _)| key == hotkey) {
             *old = decoded;
         } else {
@@ -405,22 +418,38 @@ fn field_round(fields: &[JsonValue], variant_name: &str) -> Result<Option<u64>, 
     Ok(round)
 }
 
-/// Concatenate Raw fields and render non-timelock string payloads as hashes.
-// py: sdk/python/bittensor/metagraph.py:489-510 (_decode_fields)
+/// Concatenate raw commitment fields and append the rendered hashes.
+// py: sdk/python/bittensor/metagraph.py:529-553 (_decode_fields)
 pub fn decode_fields(fields: &[JsonValue]) -> Result<String, CommitmentError> {
     let mut raw = Vec::new();
     let mut hashes = Vec::new();
     for (variant, value) in fields.iter().flat_map(field_items) {
-        let Some(value) = value.and_then(JsonValue::as_str) else {
-            continue;
-        };
-        if variant.starts_with("Raw") {
-            raw.extend(python_fromhex(
-                value.strip_prefix("0x").unwrap_or(value),
-                variant,
-            )?);
-        } else if variant != "TimelockEncrypted" {
-            hashes.push(format!("{}:{value}", variant.to_lowercase()));
+        let Some(value) = value else { continue };
+        if variant.starts_with("Raw") || variant == "BigRaw" {
+            if let Some(text) = value.as_str() {
+                let bytes = text
+                    .strip_prefix("0x")
+                    .or_else(|| text.strip_prefix("0X"))
+                    .filter(|body| body.len() % 2 == 0)
+                    .and_then(|body| rtao_primitives::pyfmt::bytes_fromhex(body).ok());
+                raw.extend(bytes.as_deref().unwrap_or(text.as_bytes()));
+            } else if let Some(bytes) = rtao_primitives::receiving::raw_bytes(value) {
+                raw.extend(bytes);
+            }
+        } else if !matches!(
+            variant,
+            "None" | "TimelockEncrypted" | "TimelockRevealFailed" | "ResetBondsFlag"
+        ) {
+            let encoded = match value {
+                JsonValue::String(text) => text.clone(),
+                JsonValue::Array(_) => {
+                    let bytes = rtao_primitives::receiving::raw_bytes(value)
+                        .ok_or_else(|| invalid(variant, "expected hash bytes"))?;
+                    format!("0x{}", hex::encode(bytes))
+                }
+                _ => continue,
+            };
+            hashes.push(format!("{}:{encoded}", variant.to_lowercase()));
         }
     }
     let mut parts = Vec::new();
@@ -460,6 +489,75 @@ pub fn decode_revealed_entry(entry: &JsonValue) -> Result<(u64, String), Commitm
         native_integer(&entry[1], "reveal_block")?,
         utf8_or_hex(plaintext),
     ))
+}
+
+/// Encoding of decrypted on-chain commitment bytes.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum RevealEncoding {
+    /// Preserve decrypted plaintext, rendering non-UTF-8 bytes as hex.
+    #[default]
+    Raw,
+    /// Decode a known legacy SCALE-encoded byte vector.
+    Scale,
+}
+
+/// Render the decrypted bytes as plaintext, or decode a known legacy SCALE vector.
+pub fn decode_revealed_commitment(
+    bytes: &[u8],
+    encoding: RevealEncoding,
+) -> Result<String, CommitmentError> {
+    let payload = match encoding {
+        RevealEncoding::Raw => bytes,
+        RevealEncoding::Scale => {
+            let mut cursor = rtao_core::codec::decode::Cursor::new(bytes);
+            cursor.strict = true;
+            rtao_core::codec::decode::compact_len(&mut cursor)
+                .ok()
+                .and_then(|length| {
+                    bytes
+                        .get(cursor.offset..)
+                        .filter(|bytes| bytes.len() == length)
+                })
+                .ok_or_else(|| {
+                    invalid(
+                        "revealed.data",
+                        "invalid or non-canonical SCALE commitment length",
+                    )
+                })?
+        }
+    };
+    Ok(utf8_or_hex(payload.to_vec()))
+}
+
+fn decode_revealed_with(
+    entry: &JsonValue,
+    encoding: RevealEncoding,
+) -> Result<(u64, String), CommitmentError> {
+    let pair = entry
+        .as_array()
+        .filter(|pair| pair.len() == 2)
+        .ok_or_else(|| invalid("revealed", "expected (data, reveal_block) pair"))?;
+    let text = pair[0]
+        .as_str()
+        .ok_or_else(|| invalid("revealed.data", "expected core corpus bytes or text"))?;
+    let value = match encoding {
+        RevealEncoding::Raw => text
+            .strip_prefix("0x")
+            .and_then(|text| hex::decode(text).ok())
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .filter(|decoded| decoded.starts_with("0x"))
+            .unwrap_or_else(|| text.to_owned()),
+        RevealEncoding::Scale => {
+            decode_revealed_commitment(text.as_bytes(), encoding).or_else(|error| {
+                let bytes = text
+                    .strip_prefix("0x")
+                    .and_then(|text| hex::decode(text).ok())
+                    .ok_or(error)?;
+                decode_revealed_commitment(&bytes, encoding)
+            })?
+        }
+    };
+    Ok((native_integer(&pair[1], "reveal_block")?, value))
 }
 
 fn utf8_or_hex(raw: Vec<u8>) -> String {
@@ -542,6 +640,16 @@ pub async fn fetch_commitment_map<V: View + ?Sized>(
     netuid: NetUid,
     with_uids: bool,
 ) -> Result<CommitmentMap, ReadError> {
+    fetch_commitment_map_with_encoding(view, netuid, with_uids, RevealEncoding::Raw).await
+}
+
+/// Scan both commitment maps using the requested encoding at one immutable block.
+pub async fn fetch_commitment_map_with_encoding<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    with_uids: bool,
+    encoding: RevealEncoding,
+) -> Result<CommitmentMap, ReadError> {
     let snapshot = view.pin().await?;
     let uid_scan = async {
         if with_uids {
@@ -564,7 +672,10 @@ pub async fn fetch_commitment_map<V: View + ?Sized>(
             > 64 * 1024;
     let queried_block = snapshot.block().number;
     let project = move || {
-        let mut commitments = decode_commitments(netuid, &committed, &revealed, queried_block)?;
+        let mut commitments =
+            decode_commitments_with(netuid, &committed, &revealed, queried_block, |entry| {
+                decode_revealed_with(entry, encoding)
+            })?;
         for (hotkey, uid) in uid_rows {
             let uid = integer_or_zero(Some(&uid), "uid")?;
             let uid = u16::try_from(uid).map_err(|_| invalid("uid", "UID exceeds native u16"))?;
@@ -615,7 +726,16 @@ pub async fn fetch_commitments<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
 ) -> Result<CommitmentMap, ReadError> {
-    let mut commitments = fetch_commitment_map(view, netuid, true).await?;
+    fetch_commitments_with_encoding(view, netuid, RevealEncoding::Raw).await
+}
+
+/// List live and revealed-only commitments newest first using the requested encoding.
+pub async fn fetch_commitments_with_encoding<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    encoding: RevealEncoding,
+) -> Result<CommitmentMap, ReadError> {
+    let mut commitments = fetch_commitment_map_with_encoding(view, netuid, true, encoding).await?;
     commitments.newest_first();
     Ok(commitments)
 }
@@ -627,6 +747,30 @@ mod tests {
 
     fn record(block: u64, fields: JsonValue) -> JsonValue {
         json!({"block": block, "deposit": 7, "info": {"fields": fields}})
+    }
+
+    #[test]
+    fn revealed_commitments_do_not_infer_scale_from_raw_bytes() {
+        let framed = json!(["0x1064617461", 42]);
+        assert_eq!(
+            decode_revealed_with(&framed, RevealEncoding::Raw)
+                .unwrap()
+                .1,
+            "0x1064617461"
+        );
+        assert_eq!(
+            decode_revealed_with(&framed, RevealEncoding::Scale)
+                .unwrap()
+                .1,
+            "data"
+        );
+        assert!(decode_revealed_with(&json!(["0x1064", 42]), RevealEncoding::Scale).is_err());
+        assert_eq!(
+            decode_revealed_with(&json!(["0x30786666", 42]), RevealEncoding::Raw)
+                .unwrap()
+                .1,
+            "0xff"
+        );
     }
 
     // pyt: sdk/python/tests/unit/test_v446_accounting_and_commitments.py::test_failed_timelock_commitment_is_terminal_and_not_revealed
@@ -729,9 +873,10 @@ mod tests {
         assert_eq!(
             decode_fields(&[
                 json!({"Raw1": "0xcf"}),
-                json!({"Raw1": "0x84"}),
-                json!({"Sha256": "0xab"}),
-                json!("ResetBondsFlag"),
+                json!({"BigRaw": [132]}),
+                json!({"Sha256": [171]}),
+                json!({"ResetBondsFlag": "0xff"}),
+                json!({"TimelockRevealFailed": "0x01"}),
                 json!("None")
             ])?,
             "τ\nsha256:0xab"
@@ -740,20 +885,15 @@ mod tests {
             decode_fields(&[json!({"Raw2": "0xff00"}), json!({"BlakeTwo256": "0x12"})])?,
             "0xff00\nblaketwo256:0x12"
         );
-        assert_eq!(decode_fields(&[json!({"Raw3": "61 62\t63"})])?, "abc");
+        assert_eq!(decode_fields(&[json!({"Raw3": "61 62\t63"})])?, "61 62\t63");
+        assert_eq!(decode_fields(&[json!({"BigRaw": "0xz"})])?, "0xz");
+        assert_eq!(decode_fields(&[json!({"BigRaw": "0X6162"})])?, "ab");
+        assert_eq!(decode_fields(&[json!({"BigRaw": [256]})])?, "");
         assert_eq!(
-            decode_fields(&[json!({"Raw1": "a"})]).unwrap_err().message,
-            "non-hexadecimal number found in fromhex() arg at position 1"
-        );
-        assert_eq!(
-            decode_fields(&[json!({"Raw1": "a b"})])
+            decode_fields(&[json!({"Sha256": [256]})])
                 .unwrap_err()
-                .message,
-            "non-hexadecimal number found in fromhex() arg at position 1"
-        );
-        assert_eq!(
-            decode_fields(&[json!({"Raw1": "zz"})]).unwrap_err().field,
-            "Raw1"
+                .field,
+            "Sha256"
         );
         Ok(())
     }
@@ -763,7 +903,7 @@ mod tests {
     -> Result<(), CommitmentError> {
         for separator in [' ', '\t', '\n', '\u{b}', '\u{c}', '\r'] {
             let field = format!("{separator}61{separator}62{separator}63{separator}");
-            assert_eq!(decode_fields(&[json!({"Raw3": field})])?, "abc");
+            assert_eq!(python_fromhex(&field, "Raw3")?, b"abc");
             let malformed = format!("6{separator}1");
             let error = python_fromhex(&malformed, "Raw1").unwrap_err();
             assert_eq!(error.field, "Raw1");
@@ -856,11 +996,7 @@ mod tests {
         )?;
         let commitment = map.get("alice").unwrap();
         let mut expected = json!({"hotkey": "alice", "uid": null, "commitment": null, "block": 10, "duration": "1m", "is_revealed": false, "status": "sealed", "reveals_at": null});
-        expected["reveals_at"] = json!(
-            drand::reveal_time(1)
-                .unwrap()
-                .to_rfc3339_opts(SecondsFormat::Secs, false)
-        );
+        expected["reveals_at"] = json!("2023-08-23T15:09:27+00:00");
         assert_eq!(commitment.to_read_json()?, expected);
         let json = serde_json::to_value(commitment).unwrap();
         assert_eq!(

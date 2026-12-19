@@ -106,9 +106,8 @@ impl std::error::Error for ProportionError {}
 // py: sdk/python/bittensor/hyperparams.py:581-621 (proportion_to_raw)
 /// Convert a fraction or raw input using the default `"proportion"` label.
 ///
-/// Float multiplication and rounding follow Python, including half to even.
-/// The result uses `u128`: `1.0 * u64::MAX` rounds to `2**64` in Python. Chain
-/// callers must check the final field width when encoding the result.
+/// Fractions scale from the float's shortest decimal form and round half to
+/// even. A fraction of `1.0` yields the exact denominator.
 pub fn proportion_to_raw<'a>(
     value: impl Into<ProportionInput<'a>>,
     denominator: u64,
@@ -161,13 +160,70 @@ pub fn proportion_to_raw_with_label<'a>(
                     crate::pyfmt::float_repr(value)
                 )));
             }
-            (value * denominator as f64)
-                .round_ties_even()
-                .to_u128()
+            round_fraction(value, denominator)
+                .map(u128::from)
                 .ok_or_else(|| ProportionError(format!("{label} value is out of range")))
         }
         ProportionInput::Text(_) => unreachable!("text input normalized above"),
     }
+}
+
+fn round_fraction(value: f64, denominator: u64) -> Option<u64> {
+    let decimal = crate::python::parse_decimal(&crate::pyfmt::float_repr(value))?;
+    // The caller has bounded the fraction to 0..=1. A shortest decimal in
+    // that interval has a nonpositive exponent and fits in a binary64's scale.
+    let places = u64::try_from(decimal.exponent.checked_neg()?).ok()?;
+    let divisor = crate::python::ten_pow(places)?;
+    let scaled = decimal.coefficient * denominator;
+    let integer = &scaled / &divisor;
+    let twice_remainder = (scaled % &divisor) << 1usize;
+    let increment = twice_remainder > divisor || (twice_remainder == divisor && integer.bit(0));
+    integer.to_u64()?.checked_add(u64::from(increment))
+}
+
+/// Convert raw parts, a decimal fraction or a percentage using the shared
+/// financial policy's exact floor. Plain integers are raw chain parts.
+pub fn floor_proportion(text: &str, maximum: u64) -> Result<u64, ProportionError> {
+    let text = text.trim();
+    let raw = text.strip_prefix('+').unwrap_or(text);
+    let out_of_range = || ProportionError("proportion out of range".into());
+    if !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit()) {
+        return raw
+            .parse::<u64>()
+            .ok()
+            .filter(|parts| *parts <= maximum)
+            .ok_or_else(out_of_range);
+    }
+
+    let (value, percent) = raw
+        .strip_suffix('%')
+        .map_or((raw, false), |value| (value, true));
+    let invalid = || ProportionError("invalid decimal value".into());
+    if value.contains('_') {
+        return Err(invalid());
+    }
+    let decimal = crate::python::parse_decimal(value).ok_or_else(invalid)?;
+    if decimal.exponent.unsigned_abs() > 1000 {
+        return Err(ProportionError("decimal exponent out of range".into()));
+    }
+    if decimal.coefficient.sign() == num_bigint::Sign::Minus {
+        return Err(ProportionError(
+            "value must be a nonnegative finite decimal".into(),
+        ));
+    }
+    let exponent = decimal.exponent - if percent { 2 } else { 0 };
+    let scale = crate::python::ten_pow(exponent.unsigned_abs()).ok_or_else(out_of_range)?;
+    let (numerator, denominator) = if exponent < 0 {
+        (decimal.coefficient, scale)
+    } else {
+        (decimal.coefficient * scale, BigInt::from(1u8))
+    };
+    if numerator > denominator {
+        return Err(ProportionError("proportion exceeds 1".into()));
+    }
+    (numerator * maximum / denominator)
+        .to_u64()
+        .ok_or_else(out_of_range)
 }
 
 #[cfg(test)]
@@ -193,9 +249,9 @@ mod tests {
     fn full_native_denominator_preserves_python_rounding() -> Result<(), ProportionError> {
         assert_eq!(proportion_to_raw(u64::MAX, u64::MAX)?, u128::from(u64::MAX));
         assert_eq!(proportion_to_raw(0.5, u64::MAX)?, 1u128 << 63);
-        assert_eq!(proportion_to_raw(1.0, u64::MAX)?, 1u128 << 64);
-        assert_eq!(proportion_to_raw("1.0", u64::MAX)?, 1u128 << 64);
-        assert!(u64::try_from(proportion_to_raw(1.0, u64::MAX)?).is_err());
+        assert_eq!(proportion_to_raw(1.0, u64::MAX)?, u128::from(u64::MAX));
+        assert_eq!(proportion_to_raw("1.0", u64::MAX)?, u128::from(u64::MAX));
+        assert_eq!(proportion_to_raw(0.1, u64::MAX)?, 1_844_674_407_370_955_162);
         Ok(())
     }
 

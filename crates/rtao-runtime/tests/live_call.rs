@@ -22,9 +22,9 @@ const PROXY: &str = "call:Proxy.proxy";
 
 fn pinned() -> Runtime {
     Runtime::parse(
-        include_bytes!("../../../vendor/metadata/finney/488.v15.scale"),
-        488,
-        1,
+        include_bytes!("../../../vendor/metadata/finney/508.v15.scale"),
+        508,
+        3,
         42,
     )
     .unwrap()

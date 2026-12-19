@@ -45,6 +45,50 @@ fn gamma_disabled() -> Value {
     json!({"Module": {"index": error.pallet_index, "error": [error.error_index, 0, 0, 0]}})
 }
 
+#[tokio::test]
+async fn direct_gamma_balances_keep_runtime_order_and_exact_decimal_units() {
+    let mut state = FakeState::default();
+    state
+        .seed_runtime(
+            "GammaRuntimeApi",
+            "get_gamma_balances",
+            json!([[3, (1u64 << 53) + 1], [1, 1273]]),
+        )
+        .unwrap();
+    let (client, _) = client(state).await;
+    let balances = rtao_reads::generated::interfaces::gamma_balances(&client, account(1))
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::to_value(balances).unwrap(),
+        json!([{ "netuid": 3, "balance_gamma": "9007199.254740993" },
+               { "netuid": 1, "balance_gamma": "0.000001273" }]),
+    );
+    client.close().await;
+}
+
+#[tokio::test]
+async fn direct_gamma_balances_are_empty_before_the_runtime_api_exists() {
+    let runtime = rtao_core::runtime::Runtime::parse(
+        include_bytes!("../../../vendor/metadata/finney/488.v15.scale"),
+        488,
+        1,
+        42,
+    )
+    .unwrap();
+    let (client, chain) = client(FakeState::new(std::sync::Arc::new(runtime))).await;
+    let view = client.at(BlockRef::Finalized).await.unwrap();
+    let before = chain.requests().len();
+    assert!(
+        gamma::gamma_balances(&view, account(1))
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(chain.requests().len(), before);
+    client.close().await;
+}
+
 // pyt: unit/test_gamma.py::TestGammaReads::test_spent_is_exact_and_zero_before_a_spend
 #[tokio::test]
 async fn gamma_spent_is_exact_and_keyed_by_subnet_service_and_payer() {

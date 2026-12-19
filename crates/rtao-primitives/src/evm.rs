@@ -1,10 +1,9 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/addresses.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Portable address helpers for EVM clients and native funding intents.
 //!
-//! The pinned Python helpers check forty text characters, including permitted
-//! whitespace between hex byte pairs. This historical shape can decode to fewer
-//! than twenty bytes. Ethereum wire encoders must additionally enforce their
-//! twenty-byte address requirement before constructing a typed address.
+//! The normalization helpers follow Python's forty-character rule, including
+//! permitted whitespace between hex byte pairs. Mirror derivation and Ethereum
+//! wire encoders require exactly twenty decoded bytes.
 
 use std::fmt;
 
@@ -113,11 +112,15 @@ pub fn decode_h160(value: &str) -> Result<Vec<u8>, AddressError> {
 }
 
 /// Derive Frontier's native mirror as `blake2_256(b"evm:" || decoded_address)`.
+///
+/// The decoded address must contain exactly twenty bytes.
 pub fn mirror_account(evm_address: &str) -> Result<AccountId, AddressError> {
-    let bytes = decode_h160(evm_address)?;
-    let mut payload = Vec::with_capacity(4 + bytes.len());
-    payload.extend_from_slice(b"evm:");
-    payload.extend_from_slice(&bytes);
+    let address: [u8; 20] = decode_h160(evm_address)?
+        .try_into()
+        .map_err(|_| AddressError::Invalid("expected a 20-byte EVM address".into()))?;
+    let mut payload = [0; 24];
+    payload[..4].copy_from_slice(b"evm:");
+    payload[4..].copy_from_slice(&address);
     let hash = rtao_core::codec::storage::hash_param("Blake2_256", &payload)
         .map_err(rtao_core::CoreError::from)
         .map_err(AddressError::Core)?;
@@ -224,8 +227,12 @@ mod tests {
                 decode_h160(&address)?,
                 [vec![0x11], vec![0xab; 18]].concat()
             );
-            let equivalent = format!("0x11ab  {}", "ab".repeat(17));
-            assert_eq!(mirror_account(&address)?, mirror_account(&equivalent)?);
+            assert_eq!(
+                mirror_account(&address)
+                    .err()
+                    .map(|error| error.to_string()),
+                Some("expected a 20-byte EVM address".into())
+            );
             let split_nibble = format!("0x1{whitespace}{whitespace}1{}", "ab".repeat(18));
             assert!(!is_h160(&split_nibble));
             assert!(normalize_h160(&split_nibble).is_err());

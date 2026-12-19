@@ -7,6 +7,7 @@ use rustpython_parser::{
     lexer,
 };
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use toml_edit::DocumentMut;
 
@@ -14,6 +15,12 @@ use super::{Resolver, document, line};
 
 const DIRECTORY: &str = "sdk/python/bittensor/error_descriptions/";
 const AGGREGATOR: &str = "sdk/python/bittensor/error_descriptions/__init__.py";
+const LENDING: &str = "sdk/python/bittensor/error_descriptions/lending.py";
+// v508's lending guides are built from their own data and generated error
+// metadata. They do not write to DESCRIPTIONS, whose literal entries still
+// have to match the catalog. Further guide changes need their own review.
+const V508_LENDING_SHA256: &str =
+    "db01c10ba9ac0c5481b4455f4afc39a7bae7dd7ca8473eb552804fa7a8af5093";
 
 fn tokens(source: &str) -> Result<Vec<Tok>> {
     lexer::lex(source, Mode::Module)
@@ -150,6 +157,51 @@ fn compare(descriptions: &Value, catalog: &Value) -> Result<()> {
     Ok(())
 }
 
+fn description_assignment<'a>(
+    path: &str,
+    source: &str,
+    suite: &'a [ast::Stmt],
+) -> Result<&'a ast::StmtAnnAssign> {
+    let body = if matches!(suite.first(),Some(ast::Stmt::Expr(expr)) if matches!(&*expr.value,ast::Expr::Constant(value) if matches!(value.value,ast::Constant::Str(_))))
+    {
+        &suite[1..]
+    } else {
+        suite
+    };
+    if path == LENDING && format!("{:x}", Sha256::digest(source.as_bytes())) == V508_LENDING_SHA256
+    {
+        let mut tables = body.iter().filter_map(|statement| match statement {
+            ast::Stmt::AnnAssign(assign)
+                if matches!(&*assign.target, ast::Expr::Name(name) if name.id.as_str() == "DESCRIPTIONS") =>
+            {
+                Some(assign)
+            }
+            _ => None,
+        });
+        let table = tables
+            .next()
+            .context("lending description table is missing")?;
+        ensure!(
+            tables.next().is_none(),
+            "multiple lending description tables"
+        );
+        return Ok(table);
+    }
+    // The future import is optional (v488's hashed_accounts.py has none).
+    let statement = match body {
+        [statement] => statement,
+        [future, statement] => {
+            exact(source, future, "from __future__ import annotations")?;
+            statement
+        }
+        _ => bail!("{path}: description leaf must remain one annotation and literal table"),
+    };
+    let ast::Stmt::AnnAssign(assign) = statement else {
+        bail!("{path}: description leaf annotation missing");
+    };
+    Ok(assign)
+}
+
 pub(super) fn checked(
     resolver: &mut Resolver<'_>,
     pins: &DocumentMut,
@@ -163,24 +215,7 @@ pub(super) fn checked(
         let leaf_source = resolver.source(&path)?;
         let suite =
             ast::Suite::parse(&leaf_source, &path).map_err(|error| anyhow::anyhow!("{error}"))?;
-        let body = if matches!(suite.first(),Some(ast::Stmt::Expr(expr)) if matches!(&*expr.value,ast::Expr::Constant(value) if matches!(value.value,ast::Constant::Str(_))))
-        {
-            &suite[1..]
-        } else {
-            suite.as_slice()
-        };
-        // The future import is optional (v488's hashed_accounts.py has
-        // none); the annotation evaluates the same either way.
-        ensure!(
-            matches!(body.len(), 1 | 2),
-            "{path}: description leaf must remain one annotation and literal table"
-        );
-        if body.len() == 2 {
-            exact(&leaf_source, &body[0], "from __future__ import annotations")?;
-        }
-        let ast::Stmt::AnnAssign(assign) = &body[body.len() - 1] else {
-            bail!("{path}: description leaf annotation missing")
-        };
+        let assign = description_assignment(&path, &leaf_source, &suite)?;
         ensure!(
             matches!(&*assign.target,ast::Expr::Name(name) if name.id.as_str()=="DESCRIPTIONS"),
             "{path}: description assignment target changed"
@@ -288,6 +323,15 @@ mod tests {
             let mut resolver = Resolver::new(root)?;
             resolver.sources.insert(leaf.into(), changed);
             assert!(checked(&mut resolver, &pins, &catalog).is_err());
+        }
+        if resolver.tree.contains_key(LENDING) {
+            let source = resolver.source(LENDING)?;
+            assert!(descriptions["descriptions"]["ShortingDisabled"]["description"].is_string());
+            let mut changed = Resolver::new(root)?;
+            changed
+                .sources
+                .insert(LENDING.into(), format!("{source}\nDESCRIPTIONS.clear()\n"));
+            assert!(checked(&mut changed, &pins, &catalog).is_err());
         }
         let mut changed = catalog.clone();
         changed["chain_errors"]["SlippageTooHigh"]["description"] = json!("changed");

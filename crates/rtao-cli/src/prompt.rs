@@ -580,12 +580,21 @@ pub fn fill_missing(
         } else {
             let (value, raw) =
                 ask_with(context, terminal, &spec, |raw| resolver.parse(&spec, raw))?;
-            answers.insert(spec.field.clone(), value);
-            history.record_answers(if spec.positional {
+            let tokens = if spec.positional {
                 vec![raw]
+            } else if let (Some(enabled), Some(name)) =
+                (value.as_bool(), spec.flag.strip_prefix("--"))
+            {
+                vec![if enabled {
+                    spec.flag
+                } else {
+                    format!("--no-{name}")
+                }]
             } else {
                 vec![spec.flag, raw]
-            });
+            };
+            answers.insert(spec.field.clone(), value);
+            history.record_answers(tokens);
         }
     }
     Ok(())
@@ -958,6 +967,15 @@ fn booked_address(books: &crate::books::Books, name: &str) -> Option<String> {
         .map(String::from)
 }
 
+fn explicit_target_address(raw: &str) -> Result<Option<String>, PromptValidation> {
+    if rtao_primitives::receiving::is_receiving_address(raw) {
+        return rtao_primitives::receiving::parse_recipient(raw)
+            .map(|recipient| Some(recipient.address))
+            .map_err(|error| validation(format!("invalid receiving address: {error}")));
+    }
+    Ok(crate::books::is_bittensor_address(raw).then(|| raw.to_owned()))
+}
+
 /// Resolve a hotkey target without demanding a locally owned signing key.
 pub fn parse_target_hotkey(
     selection: &mut WalletSelection,
@@ -975,8 +993,8 @@ pub fn parse_target_hotkey(
     if known.iter().any(|name| name == raw) {
         return parse_hotkey(selection, lookup, raw, true);
     }
-    if crate::books::is_bittensor_address(raw) {
-        return Ok(raw.into());
+    if let Some(address) = explicit_target_address(raw)? {
+        return Ok(address);
     }
     if let Some(address) = booked_address(books, raw) {
         selection
@@ -1023,8 +1041,8 @@ pub fn parse_target_wallet(
     require_coldkey: bool,
     allow_multisig: bool,
 ) -> Result<String, PromptValidation> {
-    if crate::books::is_bittensor_address(raw) {
-        return Ok(raw.into());
+    if let Some(address) = explicit_target_address(raw)? {
+        return Ok(address);
     }
     if let Some(address) = booked_address(books, raw) {
         selection
@@ -1239,7 +1257,8 @@ pub fn confirm_wallet(
     if options.accept_address {
         for field in ["wallet_hotkey", "wallet"] {
             if let Some(address) = answers.get(field).and_then(Value::as_str)
-                && crate::books::is_bittensor_address(address)
+                && (crate::books::is_bittensor_address(address)
+                    || rtao_primitives::receiving::is_receiving_address(address))
             {
                 return Ok(Some(address.into()));
             }
@@ -1608,6 +1627,33 @@ mod tests {
         );
         terminal.message(hostile).unwrap();
         assert_eq!(*seen.lock().unwrap(), vec![expected, expected, expected]);
+    }
+
+    #[test]
+    fn paired_boolean_prompts_record_only_the_selected_flag() {
+        struct Boolean;
+        impl PromptResolver for Boolean {
+            fn parse(&mut self, _: &PromptSpec, raw: &str) -> Result<Value, PromptValidation> {
+                Ok(Value::Bool(raw == "y"))
+            }
+        }
+
+        let spec = PromptSpec::new("allow", "--allow");
+        for (answer, expected) in [("y", "--allow"), ("n", "--no-allow")] {
+            let mut terminal = FakeTerminal::interactive();
+            terminal.lines.push_back(Ok(answer.into()));
+            let mut history = PromptHistory::default();
+            fill_missing(
+                &PromptContext::default(),
+                &mut terminal,
+                std::slice::from_ref(&spec),
+                &mut Map::new(),
+                &mut Boolean,
+                &mut history,
+            )
+            .unwrap();
+            assert_eq!(history.entered_tokens, [expected]);
+        }
     }
 
     #[test]
@@ -2431,6 +2477,38 @@ mod tests {
             error,
             PromptError::MissingRequired(vec!["--wallet-hotkey".into()])
         );
+    }
+
+    #[test]
+    fn target_confirmation_preserves_valid_receiving_addresses() {
+        let key =
+            rtao_core::keys::Keypair::from_seed(&[31; 32], rtao_core::keys::CRYPTO_HASHED_ED25519)
+                .unwrap();
+        let address = key.hashed_receiving_address().unwrap();
+        let books = prompt_books();
+        for hotkey in [false, true] {
+            let mut state = selection();
+            state.wallet_given = hotkey;
+            let mut terminal = FakeTerminal::interactive();
+            terminal.lines.push_back(Ok("tao_invalid".into()));
+            terminal.lines.push_back(Ok(address.clone()));
+            let destination = confirm_wallet(
+                &PromptContext::default(),
+                &mut terminal,
+                &mut state,
+                &books,
+                &WalletLookup,
+                &WalletConfirmation {
+                    accept_address: true,
+                    hotkey_help: hotkey.then(|| "Target".into()),
+                    ..Default::default()
+                },
+                &mut PromptHistory::default(),
+            )
+            .unwrap();
+            assert_eq!(destination.as_deref(), Some(address.as_str()));
+            assert!(terminal.lines.is_empty());
+        }
     }
 
     #[test]

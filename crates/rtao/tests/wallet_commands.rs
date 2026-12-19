@@ -175,6 +175,7 @@ fn wallet_surface_exposes_wallet_commands_and_supports_compatibility_aliases() -
             "associate-hotkey",
             "swap-hotkey",
             "swap-coldkey",
+            "swap-coldkey-announced",
             "swap-check",
             "announce-coldkey-swap",
         ]

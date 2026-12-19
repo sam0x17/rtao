@@ -5,15 +5,15 @@
 
 use futures::TryStreamExt;
 use rtao_client::{View, ViewExt};
-use rtao_core::{codec::Value, value_ext::ValueExt};
+use rtao_core::value_ext::ValueExt;
 use rtao_primitives::{
     AccountId, AlphaBalance, Amount, DynBalance, NetUid, PriceRao, ResolvedAmount, Spend,
-    Ss58Address, UnitError,
+    Ss58Address,
 };
 use rtao_runtime::{
     CallBytes,
     calls::{subtensor_module as calls, utility},
-    runtime_apis::{beta_basket_runtime_api as basket, stake_info_runtime_api as stake},
+    runtime_apis::beta_basket_runtime_api as basket,
     storage::subtensor_module as st,
 };
 use rtao_tx::{
@@ -21,6 +21,7 @@ use rtao_tx::{
 };
 use smallvec::{SmallVec, smallvec};
 
+use crate::stake_availability::availability_rao;
 use crate::staking_trades::{
     QuoteInput, check_rate_tolerance, pinned_staked_rao, stake_limit_price_rao, staked_rao,
     swap_limit_price_rao, swap_quote_facts,
@@ -553,53 +554,6 @@ impl Intent for UnstakeAll {
     }
 }
 
-fn row_truthy(value: &Value) -> bool {
-    !matches!(value, Value::Null) && !matches!(value,Value::Dict(values) if values.is_empty())
-}
-
-fn availability_row(
-    raw: &Value,
-    coldkey: &str,
-    netuid: NetUid,
-) -> Result<(u64, u64, u64), IntentError> {
-    let row = raw.field(coldkey).and_then(|rows| {
-        let Value::Dict(entries) = rows else {
-            return None;
-        };
-        entries
-            .iter()
-            .find(|(key, _)| key.as_u128() == Some(u128::from(netuid.0)))
-            .map(|(_, row)| row)
-            .filter(|row| row_truthy(row))
-            .or_else(|| rows.field(&netuid.to_string()))
-    });
-    let get = |field: &str| -> Result<u64, IntentError> {
-        match row.and_then(|row| row.field(field)) {
-            None | Some(Value::Null) => Ok(0),
-            Some(amount) => amount
-                .as_u128()
-                .and_then(|amount| u64::try_from(amount).ok())
-                .ok_or_else(|| UnitError::Overflow.into()),
-        }
-    };
-    Ok((get("total")?, get("locked")?, get("available")?))
-}
-
-async fn availability_rao<V: View + ?Sized>(
-    view: &V,
-    coldkey: AccountId,
-    netuid: NetUid,
-    prefix: u16,
-) -> Result<(u64, u64, u64), IntentError> {
-    let raw = view
-        .call(
-            &stake::GET_STAKE_AVAILABILITY_FOR_COLDKEYS,
-            (vec![coldkey], Some(vec![netuid])),
-        )
-        .await?;
-    availability_row(raw.as_core(), &coldkey.to_ss58(prefix), netuid)
-}
-
 async fn lock_hotkey<V: View + ?Sized>(
     view: &V,
     coldkey: AccountId,
@@ -773,8 +727,10 @@ impl Intent for TransferStake {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::stake_availability::availability_row;
     use rtao_client::{BlockRef, Client, ClientConfig, DynView, Network, Snapshot};
-    use rtao_core::{DynValue, runtime::TypeSpec};
+    use rtao_core::{DynValue, codec::Value, runtime::TypeSpec};
+    use rtao_primitives::UnitError;
     use rtao_primitives::{Alpha, Balance, Ratio, Tao};
     use rtao_runtime::{RuntimeHandle, calls::proxy};
     use rtao_signer::{BoxFuture, DynKeySource, KeyView, Signer, SignerError, SignerRole};

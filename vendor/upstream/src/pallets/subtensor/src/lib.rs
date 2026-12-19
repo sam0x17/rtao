@@ -50,6 +50,7 @@ use macros::{config, dispatches, errors, events, genesis, hooks};
 
 pub use extensions::*;
 pub use guards::*;
+pub use staking::lending::{DestinationHoldsLendingPositions, LendingInterface};
 pub use subnets::emission_weights::{
     EMISSION_WEIGHT_ONE, EMISSION_WEIGHT_SLOTS, EMISSION_WEIGHTS_VIEW_READS, EmissionIndex,
     EmissionSlot, EmissionSplit, EmissionWeights, EmissionWeightsVec, EmissionWeightsView,
@@ -58,13 +59,40 @@ pub use subnets::emission_weights::{
     emission_fraction, emission_share_to_parts, normalize_tao_weight, root_emission_share,
 };
 
-/// Prevent an owner relationship from weakening a hotkey's authorization.
-/// `allows_coldkey_swap` must preserve the invariant established by
-/// `allows_owner`: swapping a coldkey must not weaken any of its hotkeys.
+/// Ownership and coldkey-swap policy for hotkeys.
+/// `allows_owner` gates associating or assigning a hotkey to a coldkey.
+/// `allows_coldkey_swap` gates moving an existing coldkey's relationships to a
+/// new coldkey and must not weaken protected accounts.
 pub trait HotkeyOwnerPolicy<AccountId> {
     fn allows_owner(coldkey: &AccountId, hotkey: &AccountId) -> bool;
     fn allows_coldkey_swap(old: &AccountId, new: &AccountId) -> bool;
     fn weight() -> Weight;
+
+    /// Whether a classical Ethereum ECDSA address is still allowed to authorize
+    /// EIP-191 identity operations such as `associate_evm_key`.
+    fn allows_ethereum_authority(_address: &sp_core::H160) -> bool {
+        true
+    }
+
+    /// Require a bound H160 account and hotkey to jointly authorize this origin.
+    fn allows_pq_evm_association(_: &AccountId, _: &AccountId, _: sp_core::H160) -> bool {
+        false
+    }
+
+    /// Cost of checking the H160 binding and its native mirror.
+    fn pq_evm_association_weight() -> Weight {
+        Weight::zero()
+    }
+
+    #[cfg(feature = "runtime-benchmarks")]
+    fn benchmark_pq_evm_account(_: sp_core::H160) -> Option<AccountId> {
+        None
+    }
+
+    /// Fee-preserving weight for checking Ethereum authority eligibility.
+    fn ethereum_authority_weight() -> Weight {
+        Weight::zero()
+    }
 }
 
 impl<AccountId> HotkeyOwnerPolicy<AccountId> for () {
@@ -273,10 +301,11 @@ where
     <T as pallet_balances::Config>::Balance: Into<TaoBalance> + Copy,
 {
     fn on_nonzero_unbalanced(dust: pallet_balances::CreditOf<T, ()>) {
+        // Credit drop already lowers Balances issuance; route Subtensor TI + counters
+        // through the global burn/recycle switch (counted once).
         let amount: TaoBalance = frame_support::traits::Imbalance::peek(&dust).into();
-        TotalIssuance::<T>::mutate(|total| {
-            *total = total.saturating_sub(amount);
-        });
+        Pallet::<T>::note_tao_removal(amount);
+        drop(dust);
     }
 }
 
@@ -300,14 +329,20 @@ pub const MAX_COLDKEY_COLLATERAL_HOTKEYS: u32 = 32;
 /// Maximum number of gamma deposits one coldkey holds on a single subnet.
 pub const MAX_GAMMA_DEPOSITS: u32 = 64;
 
+/// Most deposits across subnets that other coldkeys may leave behind on a coldkey by opening
+/// deposits for it through transfers. Half of [`MAX_GAMMA_DEPOSITS`], so the coldkey keeps as
+/// many on every subnet for its own, and deposits others opened on both coldkeys of a swap fit
+/// within [`MAX_COLDKEY_SWAP_GAMMA_DEPOSITS`].
+pub const MAX_THIRD_PARTY_GAMMA_DEPOSITS: u32 = MAX_GAMMA_DEPOSITS / 2;
+
 /// Maximum number of gamma deposits one coldkey swap admits, counting both coldkeys.
 pub const MAX_COLDKEY_SWAP_GAMMA_DEPOSITS: u32 = 128;
 
 /// Blocks over which a daily spend cap refills in full: one day.
 pub const GAMMA_REFILL_BLOCKS: u64 = 7200;
 
-/// Smallest gamma a mint credits, and a spend or move takes, or a move leaves, unless it empties
-/// the deposit: 0.1 gamma.
+/// Smallest gamma a mint or transfer credits, and a spend, move, deposit or withdrawal takes, or
+/// a move, deposit, withdrawal or transfer leaves, unless it empties its source: 0.1 gamma.
 pub const MIN_GAMMA_AMOUNT: u64 = 100_000_000;
 
 /// How far a gamma emission trade may fill from its pool's fast moving and spot prices: 2%.
@@ -637,6 +672,39 @@ pub mod pallet {
         Recycle,
     }
 
+    /// Global mode for every TAO removal that goes through [`Pallet::recycle_or_burn_tao`] /
+    /// [`Pallet::recycle_or_burn_credit`] (fees, dust, swaps, lending custody, pool tax TAO
+    /// side, root registration, leftover emission credit, …). Distinct from
+    /// [`RecycleOrBurnEnum`], which only controls alpha emission to burn/recycle UIDs.
+    ///
+    /// - [`Self::Burn`] (default): destroy the coins — Balances total issuance falls, but
+    ///   [`TotalIssuance`] does **not**, so the emission schedule never re-mints them and
+    ///   the 21M cap still counts them as issued.
+    /// - [`Self::Recycle`]: destroy the coins and also lower [`TotalIssuance`], so they
+    ///   can be minted again later (legacy recycle behaviour).
+    #[derive(
+        TypeInfo,
+        Encode,
+        Decode,
+        DecodeWithMemTracking,
+        Clone,
+        Copy,
+        PartialEq,
+        Eq,
+        Debug,
+        Default,
+        MaxEncodedLen,
+    )]
+    pub enum TaoRemovalMode {
+        /// Destroy TAO without lowering Subtensor [`TotalIssuance`].
+        #[default]
+        #[codec(index = 0)]
+        Burn,
+        /// Destroy TAO and lower Subtensor [`TotalIssuance`] (re-mintable).
+        #[codec(index = 1)]
+        Recycle,
+    }
+
     /// Selects the subnet's epoch reward algorithm.
     #[derive(
         Encode,
@@ -954,6 +1022,11 @@ pub mod pallet {
     #[pallet::type_value]
     pub fn DefaultZeroI96F32<T: Config>() -> I96F32 {
         I96F32::saturating_from_num(0)
+    }
+    /// Default zero for U64F64 accumulators (additive identity).
+    #[pallet::type_value]
+    pub fn DefaultZeroU64F64<T: Config>() -> U64F64 {
+        U64F64::saturating_from_num(0)
     }
     /// Default one for U64F64 accumulators (multiplicative identity).
     #[pallet::type_value]
@@ -1432,6 +1505,13 @@ pub mod pallet {
         0
     }
 
+    /// Default pool liquidity tax: 0 (off). Root sets it via
+    /// `AdminUtils::sudo_set_pool_liquidity_tax_bps` (max 5_000).
+    #[pallet::type_value]
+    pub fn DefaultPoolLiquidityTaxBps<T: Config>() -> u16 {
+        crate::coinbase::pool_liquidity_tax::DEFAULT_POOL_LIQUIDITY_TAX_BPS
+    }
+
     /// Default Reveal Period Epochs
     #[pallet::type_value]
     pub fn DefaultRevealPeriodEpochs<T: Config>() -> u64 {
@@ -1569,7 +1649,8 @@ pub mod pallet {
         T::InitialColdkeySwapReannouncementDelay::get()
     }
 
-    /// Default value for applying pending items (e.g. childkeys).
+    /// Default ceiling for pending-item cooldowns (legacy childkey cooldown storage).
+    /// Childkey scheduling uses `min(PendingChildKeyCooldown, subnet tempo)`.
     #[pallet::type_value]
     pub fn DefaultPendingCooldown<T: Config>() -> u64 {
         prod_or_fast!(7_200, 15)
@@ -2062,15 +2143,15 @@ pub mod pallet {
         DefaultZeroAlpha<T>,
     >;
     // Staking Counters
-    /// The Subtensor [`TotalIssuance`] represents the total issuance of tokens on the Bittensor network.
+    /// The Subtensor [`TotalIssuance`] tracks cumulative TAO ever issued for the emission
+    /// schedule (the 21M hard cap).
     ///
-    /// It is comprised of three parts:
-    /// * The total amount of issued tokens, tracked in the TotalIssuance of the Balances pallet
-    /// * The total amount of tokens staked in the system, tracked in [`TotalStake`]
-    /// * The total amount of tokens locked up for subnet reg, tracked in [`TotalSubnetLocked`] attained by iterating over subnet lock.
+    /// Under [`TaoRemovalMode::Burn`] it intentionally diverges from
+    /// `Balances::total_issuance`: burned TAO leaves Balances but stays counted here so it
+    /// is never re-minted. Invariant after
+    /// `migrate_tao_removal_accounting`:
+    /// `TotalIssuance == Balances::total_issuance + TotalTaoBurned + IssuanceAccountingGap`.
     ///
-    /// Eventually, Bittensor should migrate to using Holds afterwhich time we will not require this
-    /// separate accounting.
     /// ITEM ( maximum_number_of_networks )
     #[pallet::storage]
     pub type SubnetLimit<T> = StorageValue<_, u16, ValueQuery, DefaultSubnetLimit<T>>;
@@ -2078,6 +2159,48 @@ pub mod pallet {
     /// ITEM ( total_issuance )
     #[pallet::storage]
     pub type TotalIssuance<T> = StorageValue<_, TaoBalance, ValueQuery, DefaultTotalIssuance<T>>;
+
+    /// Global burn-vs-recycle switch for all TAO removals that go through
+    /// [`Pallet::recycle_or_burn_tao`] / [`Pallet::recycle_or_burn_credit`]. Default
+    /// [`TaoRemovalMode::Burn`]. Root sets it via
+    /// `AdminUtils::sudo_set_tao_removal_mode`.
+    #[pallet::storage]
+    pub type RemovalMode<T: Config> = StorageValue<_, TaoRemovalMode, ValueQuery>;
+
+    /// Cumulative TAO destroyed under burn mode since the accounting upgrade
+    /// (Balances issuance down; [`TotalIssuance`] unchanged). Starts at 0; no backfill.
+    #[pallet::storage]
+    pub type TotalTaoBurned<T: Config> = StorageValue<_, TaoBalance, ValueQuery>;
+
+    /// Cumulative TAO recycled under recycle mode since the accounting upgrade
+    /// (both Balances issuance and [`TotalIssuance`] down). Starts at 0; no backfill.
+    #[pallet::storage]
+    pub type TotalTaoRecycled<T: Config> = StorageValue<_, TaoBalance, ValueQuery>;
+
+    /// Finalized TAO burned during the previous block (readable rate).
+    #[pallet::storage]
+    pub type TaoBurnedLastBlock<T: Config> = StorageValue<_, TaoBalance, ValueQuery>;
+
+    /// Finalized TAO recycled during the previous block (readable rate).
+    #[pallet::storage]
+    pub type TaoRecycledLastBlock<T: Config> = StorageValue<_, TaoBalance, ValueQuery>;
+
+    /// TAO burned so far in the current block; rolled into [`TaoBurnedLastBlock`] at
+    /// `on_initialize`.
+    #[pallet::storage]
+    pub type TaoBurnedThisBlock<T: Config> = StorageValue<_, TaoBalance, ValueQuery>;
+
+    /// TAO recycled so far in the current block; rolled into [`TaoRecycledLastBlock`] at
+    /// `on_initialize`.
+    #[pallet::storage]
+    pub type TaoRecycledThisBlock<T: Config> = StorageValue<_, TaoBalance, ValueQuery>;
+
+    /// Frozen at `migrate_tao_removal_accounting`:
+    /// `Subtensor TotalIssuance − Balances::total_issuance` at that moment (signed so a
+    /// pre-existing Balances surplus is negative). Lets the invariant hold when the two
+    /// ledgers already disagreed before burn accounting.
+    #[pallet::storage]
+    pub type IssuanceAccountingGap<T: Config> = StorageValue<_, i128, ValueQuery>;
 
     /// ITEM ( total_stake )
     #[pallet::storage]
@@ -2149,6 +2272,64 @@ pub mod pallet {
     #[pallet::storage]
     pub type SubnetExcessTao<T: Config> =
         StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
+
+    /// MAP ( netuid ) --> cumulative pool-side TAO emission | Running sum of each block's
+    /// `SubnetTaoInEmission + SubnetExcessTao` (inflation TAO injected into the subnet).
+    /// Starts at 0 for every subnet (never seeded from [`SubnetTAO`]) and grows only from
+    /// forward inflation. Observability companion to the live-holdings sell-rate index
+    /// [`SubnetBasketSellRate`].
+    #[pallet::storage]
+    pub type SubnetCumulativeTaoEmission<T: Config> =
+        StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
+
+    /// MAP ( netuid ) --> cumulative sell-allowance TAO per unit of live basket alpha (`R`).
+    /// Bumped each coinbase block by `ΔT / SubnetBasketLiveAlpha` when live alpha > 0.
+    /// Funds settle `live_holding × (R − R_last)` into [`BasketSellAllowance`].
+    #[pallet::storage]
+    pub type SubnetBasketSellRate<T: Config> =
+        StorageMap<_, Identity, NetUid, U64F64, ValueQuery, DefaultZeroU64F64<T>>;
+
+    /// MAP ( netuid ) --> sum of all funds' live escrow alpha on that subnet. Kept in sync
+    /// on every holding change.
+    #[pallet::storage]
+    pub type SubnetBasketLiveAlpha<T: Config> = StorageMap<_, Identity, NetUid, u64, ValueQuery>;
+
+    /// MAP ( validator_hotkey, netuid ) --> banked TAO this fund may still extract by
+    /// `swap_basket`-selling that subnet's basket alpha. Settled from
+    /// [`SubnetBasketSellRate`] before holding changes and before sells; decreased by
+    /// realized extraction (including uncapped staker claims, saturating at 0).
+    #[pallet::storage]
+    pub type BasketSellAllowance<T: Config> = StorageDoubleMap<
+        _,
+        Blake2_128Concat,
+        T::AccountId,
+        Identity,
+        NetUid,
+        TaoBalance,
+        ValueQuery,
+        DefaultZeroTao<T>,
+    >;
+
+    /// MAP ( validator_hotkey, netuid ) --> this fund's tracked live alpha (escrow + pending).
+    /// Mutated only in lockstep with [`SubnetBasketLiveAlpha`]. Settle uses this watermark,
+    /// never a re-read of escrow+pending, so dividends cannot desync fund holdings from the
+    /// subnet total.
+    #[pallet::storage]
+    pub type BasketLiveAlpha<T: Config> =
+        StorageDoubleMap<_, Blake2_128Concat, T::AccountId, Identity, NetUid, u64, ValueQuery>;
+
+    /// MAP ( validator_hotkey, netuid ) --> last settled [`SubnetBasketSellRate`] (`R_last`).
+    #[pallet::storage]
+    pub type BasketSellRateLast<T: Config> = StorageDoubleMap<
+        _,
+        Blake2_128Concat,
+        T::AccountId,
+        Identity,
+        NetUid,
+        U64F64,
+        ValueQuery,
+        DefaultZeroU64F64<T>,
+    >;
 
     /// MAP ( netuid ) --> root_sell_tao | Returns the TAO received from root dividend sells on this subnet on the last block.
     #[pallet::storage]
@@ -2396,7 +2577,10 @@ pub mod pallet {
     pub type OwnerCutAutoLockEnabled<T: Config> =
         StorageMap<_, Identity, NetUid, bool, ValueQuery, DefaultOwnerCutAutoLockEnabled<T>>;
 
-    /// Default unlock timescale: 50% lock back in ~90 days.
+    /// Thirty days at twelve seconds per block.
+    pub const MONTH_BLOCKS: u64 = 216_000;
+
+    /// Default locked mass e-folding time.
     #[pallet::type_value]
     pub fn DefaultUnlockRate<T: Config>() -> u64 {
         934_866
@@ -2517,6 +2701,134 @@ pub mod pallet {
     /// same EMA-price shares that drive emission. Zero means "not yet computed"
     /// and disables the gate.
     pub type EmissionGateBar<T: Config> = StorageValue<_, U64F64, ValueQuery>;
+
+    /// First block of forward-only flow accounting.
+    #[pallet::storage]
+    pub type FlowStartBlock<T: Config> = StorageValue<_, u64>;
+    /// Root-controlled cutover. Collection is independent of this flag.
+    #[pallet::storage]
+    pub type FlowGateEnabled<T: Config> = StorageValue<_, bool, ValueQuery>;
+    #[pallet::type_value]
+    /// Default time constant for forgetting credited flow.
+    pub fn DefaultFlowDecayRate<T: Config>() -> u64 {
+        432_000
+    }
+
+    /// Credited flow forgetting time constant, in blocks.
+    #[pallet::storage]
+    pub type FlowDecayRate<T: Config> = StorageValue<_, u64, ValueQuery, DefaultFlowDecayRate<T>>;
+
+    /// Block and cumulative elapsed time in decay periods at the last rate change.
+    #[pallet::storage]
+    pub type FlowDecayCheckpoint<T: Config> = StorageValue<_, (u64, U64F64), ValueQuery>;
+
+    /// Block and integrated maturity periods at the last rate change.
+    #[pallet::storage]
+    pub type FlowMaturityCheckpoint<T: Config> = StorageValue<_, (u64, U64F64), ValueQuery>;
+    /// Default temperature of the credited-flow rank sigmoid: 50 ranks.
+    #[pallet::type_value]
+    pub fn DefaultFlowGateTemperature<T: Config>() -> U64F64 {
+        U64F64::from_num(50)
+    }
+
+    /// Temperature of the credited-flow sigmoid, in ranks.
+    #[pallet::storage]
+    pub type FlowGateTemperature<T: Config> =
+        StorageValue<_, U64F64, ValueQuery, DefaultFlowGateTemperature<T>>;
+
+    /// Initial value of PriceGateEnabled (true for 508 parity).
+    #[pallet::type_value]
+    pub fn DefaultPriceGateEnabled<T: Config>() -> bool {
+        true
+    }
+
+    /// Stage 2 of the emission gate pipeline: when true, applies the 508 Hill price gate.
+    #[pallet::storage]
+    pub type PriceGateEnabled<T: Config> =
+        StorageValue<_, bool, ValueQuery, DefaultPriceGateEnabled<T>>;
+
+    /// Maturity discount strength on EMA prices in `get_shares_price_ema` (0 = dormant).
+    #[pallet::storage]
+    pub type FlowPriceMaturityLambda<T: Config> = StorageValue<_, U64F64, ValueQuery>;
+
+    /// Price-only pending initial pool funding recorded at subnet registration:
+    /// `(amount_rao, (decay_clock, maturity_clock))`. Never enters CreditedFlow.
+    #[pallet::storage]
+    pub type SubnetInitialFunding<T: Config> =
+        StorageMap<_, Identity, NetUid, (u64, (U64F64, U64F64)), OptionQuery>;
+
+    /// Initial value of FlowMaturityRate.
+    #[pallet::type_value]
+    pub fn DefaultFlowMaturityRate<T: Config>() -> u64 {
+        216_000
+    }
+    /// Liquid purchase maturity period in blocks.
+    #[pallet::storage]
+    pub type FlowMaturityRate<T: Config> =
+        StorageValue<_, u64, ValueQuery, DefaultFlowMaturityRate<T>>;
+
+    /// Scale of the surviving opening debit eligible for cover.
+    #[pallet::type_value]
+    pub fn DefaultFlowCoverCapBps<T: Config>() -> u64 {
+        10_000
+    }
+    /// Scale of the surviving opening debit eligible for cover.
+    #[pallet::storage]
+    pub type FlowCoverCapBps<T: Config> =
+        StorageValue<_, u64, ValueQuery, DefaultFlowCoverCapBps<T>>;
+
+    /// Minimum interest duration in blocks on voluntary short close.
+    #[pallet::type_value]
+    pub fn DefaultFlowShortMinHold<T: Config>() -> u64 {
+        50_400
+    }
+    /// Minimum interest duration in blocks on voluntary short close.
+    #[pallet::storage]
+    pub type FlowShortMinHold<T: Config> =
+        StorageValue<_, u64, ValueQuery, DefaultFlowShortMinHold<T>>;
+
+    /// Weight of pending short covers against open interest.
+    #[pallet::type_value]
+    pub fn DefaultFlowPendingCoverBps<T: Config>() -> u64 {
+        10_000
+    }
+    /// Weight of pending short covers against open interest.
+    #[pallet::storage]
+    pub type FlowPendingCoverBps<T: Config> =
+        StorageValue<_, u64, ValueQuery, DefaultFlowPendingCoverBps<T>>;
+
+    /// Bonus for gamma, registration burns, alpha burns and recycling in basis points.
+    #[pallet::type_value]
+    pub fn DefaultFlowBurnBonusBps<T: Config>() -> u64 {
+        0
+    }
+    /// Bonus for gamma, registration burns, alpha burns and recycling in basis points.
+    #[pallet::storage]
+    pub type FlowBurnBonusBps<T: Config> =
+        StorageValue<_, u64, ValueQuery, DefaultFlowBurnBonusBps<T>>;
+
+    /// Bonus in basis points for TAO atomically bought and locked via `add_stake_and_lock`.
+    #[pallet::type_value]
+    pub fn DefaultFlowLockBonusBps<T: Config>() -> u64 {
+        0
+    }
+    /// Bonus in basis points for TAO atomically bought and locked via `add_stake_and_lock`.
+    #[pallet::storage]
+    pub type FlowLockBonusBps<T: Config> =
+        StorageValue<_, u64, ValueQuery, DefaultFlowLockBonusBps<T>>;
+
+    /// Cumulative decay periods when the signed net was last written.
+    #[pallet::storage]
+    pub type FlowNetLast<T: Config> = StorageMap<_, Identity, NetUid, U64F64, ValueQuery>;
+
+    /// Signed decaying net traded RAO at the last update.
+    #[pallet::storage]
+    pub type FlowNet<T: Config> = StorageMap<_, Identity, NetUid, i128, ValueQuery>;
+    /// Aggregate unmatured RAO, projected lazily.
+    #[pallet::storage]
+    #[pallet::unbounded]
+    pub type FlowUnmatured<T: Config> =
+        StorageMap<_, Identity, NetUid, crate::coinbase::credited_flow::Unmatured, ValueQuery>;
     #[pallet::type_value]
     /// Default value for flow EMA smoothing.
     pub fn DefaultFlowEmaSmoothingFactor<T: Config>() -> u64 {
@@ -2603,7 +2915,7 @@ pub mod pallet {
     }
 
     /// MAP ( netuid ) --> `[burn, recycle, owner, validator, miner]` in `u64::MAX` parts,
-    /// summing to exactly one. See `subnets::emission_weights`.
+    /// summing to one less the subnet's gamma shares. See `subnets::emission_weights`.
     #[pallet::storage]
     pub type SubnetEmissionWeights<T: Config> = StorageMap<
         _,
@@ -2817,10 +3129,26 @@ pub mod pallet {
     /// (incentive) emission that was withheld from miners during emission distribution
     /// because the recipient hotkey is owned by the subnet owner (immune key). Counts
     /// emission that is either recycled or burned, so the value is independent of the
-    /// subnet's RecycleOrBurn configuration.
+    /// subnet's RecycleOrBurn configuration. Observational only: coinbase already
+    /// withholds once in payout and must **not** mutate live
+    /// [`SubnetEmissionWeights`] from this value. It does **not** scale the
+    /// subnet's share of chain emission.
     #[pallet::storage]
     pub type MinerBurned<T> =
         StorageMap<_, Identity, NetUid, U96F32, ValueQuery, DefaultMinerBurned<T>>;
+
+    /// Parts of `u64::MAX` last moved from the miner slot into the burn slot by
+    /// the historical `sync_emission_weights_from_miner_withheld` helper. Coinbase
+    /// no longer calls that sync; these rows remain for dissolution cleanup of
+    /// any pre-fix state.
+    #[pallet::storage]
+    pub type MinerBurnedAutoBurn<T> = StorageMap<_, Identity, NetUid, u64, ValueQuery>;
+
+    /// Parts of `u64::MAX` last moved from the miner slot into the recycle slot
+    /// by the historical `sync_emission_weights_from_miner_withheld` helper. Same
+    /// coinbase rule as `MinerBurnedAutoBurn`.
+    #[pallet::storage]
+    pub type MinerBurnedAutoRecycle<T> = StorageMap<_, Identity, NetUid, u64, ValueQuery>;
 
     /// MAP ( netuid ) --> blocks_since_last_step, capped at the subnet's `tempo + 1`
     #[pallet::storage]
@@ -3397,6 +3725,48 @@ pub mod pallet {
     #[pallet::storage]
     pub type StakeThreshold<T> = StorageValue<_, u64, ValueQuery, DefaultStakeThreshold<T>>;
 
+    /// Annual pool liquidity tax in basis points (default 0 = off). Applied each
+    /// block to every non-root subnet's `SubnetTAO` and `SubnetAlphaIn` at a matched
+    /// fraction so the pool price does not change. Root sets it via
+    /// `AdminUtils::sudo_set_pool_liquidity_tax_bps` (max 5_000).
+    #[pallet::storage]
+    pub type PoolLiquidityTaxBps<T> =
+        StorageValue<_, u16, ValueQuery, DefaultPoolLiquidityTaxBps<T>>;
+
+    /// Accumulated per-block pool liquidity tax per subnet awaiting epoch or
+    /// dissolution summary emission: `(start_block, tao_burned, alpha_recycled)`.
+    #[pallet::storage]
+    pub type PendingPoolLiquidityTax<T> =
+        StorageMap<_, Identity, NetUid, (u64, TaoBalance, AlphaBalance), OptionQuery>;
+
+    /// Exact EMA half-life (blocks) for the measured alpha-staker yield used by lending
+    /// shorts: blend weight `a = 1 − 2^(−elapsed/H)`. Default 50_400 = 7 days. Root sets
+    /// it via `AdminUtils::sudo_set_staker_yield_half_life_blocks`.
+    #[pallet::type_value]
+    pub fn DefaultStakerYieldHalfLifeBlocks<T: Config>() -> u64 {
+        crate::coinbase::staker_yield::DEFAULT_STAKER_YIELD_HALF_LIFE_BLOCKS
+    }
+
+    #[pallet::storage]
+    pub type StakerYieldHalfLifeBlocks<T> =
+        StorageValue<_, u64, ValueQuery, DefaultStakerYieldHalfLifeBlocks<T>>;
+
+    /// MAP (netuid) --> nano-bps | High-precision EMA of measured alpha-staker yield.
+    /// Updated once per subnet epoch from nominator dividends after take over the
+    /// tempo's peak stake. Values are whole-bps × [`crate::coinbase::staker_yield::YIELD_EMA_SCALE`];
+    /// readers convert with [`Pallet::measured_staker_yield_bps`]. `OptionQuery`: when
+    /// absent, readers fall back to `2 × root_proportion`, and the first sample
+    /// EMA-blends into that seed (Jacob 2026-12-16). Replaces the former whole-bps
+    /// `SubnetStakerYieldBps` map (see `migrate_staker_yield_ema_precision`).
+    #[pallet::storage]
+    pub type SubnetStakerYieldEma<T: Config> = StorageMap<_, Identity, NetUid, u64, OptionQuery>;
+
+    /// MAP (netuid) --> rao | Peak of [`TotalAlphaStaked`] over the current tempo, for the
+    /// measured-yield denominator (resists unstake-before-epoch inflation).
+    #[pallet::storage]
+    pub type SubnetStakerYieldStakePeak<T: Config> =
+        StorageMap<_, Identity, NetUid, u64, ValueQuery>;
+
     /// MAP (netuid, who) --> VecDeque<(hash, commit_epoch, commit_block, _unused)>
     /// Stores a queue of commit-reveal-v2 commits for an account on a given netuid.
     #[pallet::storage]
@@ -3667,11 +4037,11 @@ pub mod pallet {
         StorageMap<_, Blake2_128Concat, T::AccountId, (u64, u64), OptionQuery>;
 
     /// --- MAP ( validator_hotkey ) --> `(block, extrinsic_index)` of the last transaction
-    /// in which the fund got a row that its single-hotkey claim weight had not counted: by
-    /// a `swap_basket` buy, a hotkey swap, or a coldkey swap into the escrow account.
-    /// `claim_root_with_hotkey` declares its weight from the fund's rows before the
-    /// transaction runs, so a claim later in that same transaction is refused
-    /// (`RootClaimTooHeavy`). A hotkey swap removes the record of the old hotkey.
+    /// in which a `swap_basket` buy or a hotkey swap gave the fund a row that its
+    /// single-hotkey claim weight had not counted. `claim_root_with_hotkey` declares its
+    /// weight from the fund's rows before the transaction runs, so a claim later in that
+    /// same transaction is refused (`RootClaimTooHeavy`). A hotkey swap removes the record
+    /// of the old hotkey.
     #[pallet::storage]
     pub type BasketRowsOpenedAt<T: Config> =
         StorageMap<_, Blake2_128Concat, T::AccountId, (u64, u32), OptionQuery>;
@@ -4270,6 +4640,18 @@ pub mod pallet {
         ValueQuery,
     >;
 
+    /// DMAP ( netuid, coldkey ) --> gamma | The coldkey's gamma on the subnet held at no hotkey.
+    #[pallet::storage]
+    pub type GammaBalances<T: Config> = StorageDoubleMap<
+        _,
+        Identity,
+        NetUid,
+        Blake2_128Concat,
+        T::AccountId,
+        GammaBalance,
+        ValueQuery,
+    >;
+
     /// MAP ( netuid ) --> gamma_price | The highest price a subnet's alpha mints gamma at: set to the
     /// median subnet alpha price at registration, each block it falls to the spot price at once
     /// and rises toward it by [`SubnetFastMovingPrice`]'s weight of the gap, at most of itself.
@@ -4337,14 +4719,20 @@ pub mod pallet {
     #[pallet::storage]
     pub type HasMigrationRun<T: Config> = StorageMap<_, Identity, Vec<u8>, bool, ValueQuery>;
 
-    /// Default value for pending childkey cooldown (settable by root).
-    /// Uses the same value as DefaultPendingCooldown for consistency.
+    /// Default for `PendingChildKeyCooldown`.
+    ///
+    /// Scheduling uses `min(PendingChildKeyCooldown, get_tempo(netuid))`, so this
+    /// default (typically 7_200) yields a one-tempo delay unless root shortens it.
     #[pallet::type_value]
     pub fn DefaultPendingChildKeyCooldown<T: Config>() -> u64 {
         DefaultPendingCooldown::<T>::get()
     }
 
-    /// Storage value for pending childkey cooldown, settable by root.
+    /// Pending-childkey cooldown ceiling (blocks), settable by root.
+    ///
+    /// Still readable via RPC / EVM. Scheduling delay is
+    /// `min(this value, subnet tempo)` so production (7_200) tracks one tempo,
+    /// while root can shorten the delay (including to 0 for tests).
     #[pallet::storage]
     pub type PendingChildKeyCooldown<T: Config> =
         StorageValue<_, u64, ValueQuery, DefaultPendingChildKeyCooldown<T>>;
@@ -4356,6 +4744,13 @@ pub mod pallet {
     #[pallet::storage]
     pub type ColdkeySwapV2PolicySnapshots<T: Config> =
         StorageMap<_, Twox64Concat, T::AccountId, bool, OptionQuery>;
+
+    /// MAP ( hotkey ) --> block_number | Last block at which `hotkey` was disassociated
+    /// from its coldkey. Used at pending-child activation to invalidate any incoming
+    /// `PendingChildKeys` entry scheduled before the release.
+    #[pallet::storage]
+    pub type HotkeyDisassociatedAt<T: Config> =
+        StorageMap<_, Blake2_128Concat, T::AccountId, u64, OptionQuery>;
 
     #[pallet::genesis_config]
     pub struct GenesisConfig<T: Config> {

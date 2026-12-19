@@ -10,11 +10,9 @@
 
 use ed25519_zebra::{SigningKey, VerificationKey};
 #[cfg(feature = "host")]
-use sodiumoxide::crypto::box_;
+use libsodium_rs::crypto_box as box_;
 #[cfg(feature = "host")]
-use sodiumoxide::crypto::sealedbox;
-#[cfg(feature = "host")]
-use sodiumoxide::crypto::sign::ed25519 as sign_ed25519;
+use libsodium_rs::crypto_sign as sign_ed25519;
 use sp_core::crypto::{
     AccountId32, CryptoType, DeriveError, DeriveJunction, Pair as PairT, SecretStringError,
     Ss58Codec,
@@ -160,8 +158,7 @@ fn crypto_err(msg: impl Into<String>) -> CoreError {
 
 #[cfg(feature = "host")]
 pub(crate) fn ensure_sodium() -> Result<(), CoreError> {
-    sodiumoxide::init().map_err(|_| crypto_err("failed to initialize libsodium"))?;
-    Ok(())
+    libsodium_rs::ensure_init().map_err(|_| crypto_err("failed to initialize libsodium"))
 }
 
 // sp-core's CryptoBytes has several AsRef impls; pin down the byte view.
@@ -258,9 +255,10 @@ fn verify_with_crypto(
 #[cfg(feature = "host")]
 fn ed25519_to_x25519_pk(public_key: &[u8; 32]) -> Result<box_::PublicKey, CoreError> {
     ensure_sodium()?;
-    let ed25519_pk = sign_ed25519::PublicKey::from_slice(public_key)
-        .ok_or_else(|| crypto_err("invalid ed25519 public key"))?;
-    sign_ed25519::to_curve25519_pk(&ed25519_pk)
+    let ed25519_pk = sign_ed25519::PublicKey::from_bytes(public_key)
+        .map_err(|_| crypto_err("invalid ed25519 public key"))?;
+    sign_ed25519::ed25519_pk_to_curve25519(&ed25519_pk)
+        .and_then(|key| box_::PublicKey::from_bytes(&key))
         .map_err(|_| crypto_err("failed to convert ed25519 public key to x25519"))
 }
 
@@ -279,13 +277,15 @@ fn ed25519_x25519_from_pair(
     pair: &Zeroizing<SigningKey>,
 ) -> Result<(box_::PublicKey, box_::SecretKey), CoreError> {
     ensure_sodium()?;
-    let seed = sign_ed25519::Seed::from_slice(ed25519_seed(pair))
-        .ok_or_else(|| crypto_err("failed to derive x25519 keypair for decryption"))?;
-    let (pk, sk) = sign_ed25519::keypair_from_seed(&seed);
-    let x25519_pk = sign_ed25519::to_curve25519_pk(&pk)
-        .map_err(|_| crypto_err("failed to derive x25519 keypair for decryption"))?;
-    let x25519_sk = sign_ed25519::to_curve25519_sk(&sk)
-        .map_err(|_| crypto_err("failed to derive x25519 keypair for decryption"))?;
+    let derive_error = |_| crypto_err("failed to derive x25519 keypair for decryption");
+    let keypair = sign_ed25519::KeyPair::from_seed(ed25519_seed(pair)).map_err(derive_error)?;
+    let x25519_pk = sign_ed25519::ed25519_pk_to_curve25519(&keypair.public_key)
+        .and_then(|key| box_::PublicKey::from_bytes(&key))
+        .map_err(derive_error)?;
+    let secret = Zeroizing::new(
+        sign_ed25519::ed25519_sk_to_curve25519(&keypair.secret_key).map_err(derive_error)?,
+    );
+    let x25519_sk = box_::SecretKey::from_bytes(secret.as_ref()).map_err(derive_error)?;
     Ok((x25519_pk, x25519_sk))
 }
 
@@ -792,7 +792,7 @@ impl Keypair {
         }
         ensure_sodium()?;
         let x25519_pk = ed25519_to_x25519_pk(&self.public_key_bytes())?;
-        Ok(sealedbox::seal(message, &x25519_pk))
+        box_::seal_box(message, &x25519_pk).map_err(|_| crypto_err("encryption failed"))
     }
 
     /// Decrypt a sealed-box ciphertext with this ed25519 keypair's private key.
@@ -810,7 +810,7 @@ impl Keypair {
         };
         ensure_sodium()?;
         let (x25519_pk, x25519_sk) = ed25519_x25519_from_pair(pair)?;
-        sealedbox::open(ciphertext, &x25519_pk, &x25519_sk)
+        box_::open_sealed_box(ciphertext, &x25519_pk, &x25519_sk)
             .map_err(|_| crypto_err("decryption failed: invalid ciphertext or wrong key"))
     }
 

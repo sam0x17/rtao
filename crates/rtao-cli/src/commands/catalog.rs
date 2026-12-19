@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/main.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Additional sources at the same commit/license: sdk/python/bittensor/intents/registry.py; sdk/python/bittensor/cli/output.py.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/error_descriptions/lending.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! Full operation discovery and semantic or chain-error explanations.
 
 use crate::{
@@ -8,7 +9,7 @@ use crate::{
     output::{HumanView, Output, OutputError},
 };
 use clap::{Arg, ArgAction, ArgMatches, Command};
-use rtao_catalog::{ErrorCode, errors};
+use rtao_catalog::{ErrorCode, errors, lending};
 use rtao_tx::{ChainError, ToolSpec};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -51,7 +52,7 @@ pub fn explain_command() -> Command {
         Command::new("explain")
             .about("Long-form explanation of an error code (like `rustc --explain`).")
             .arg(Arg::new("code").help(
-                "Error code from a diagnostic (e.g. insufficient_balance) or an exact chain error name (e.g. SettingWeightsTooFast). With --chain: a pallet filter."
+                "Error code from a diagnostic (e.g. insufficient_balance or LEND-E003) or an exact chain error name (e.g. SettingWeightsTooFast). With --chain: a pallet filter."
             ))
             .arg(Arg::new("chain").long("chain").action(ArgAction::SetTrue).help("List every chain error with its code and description.")),
         Tier::Read,
@@ -236,10 +237,14 @@ pub fn chain_catalog(pallet: Option<&str>) -> Result<Value, CliError> {
 
 /// Explain an exact chain or dispatch variant, accepting pallet-qualified names.
 ///
+/// Stable lending codes select their exact Lending variant.
 /// Comparisons are case-insensitive; duplicate names retain one record for each
 /// matching pallet. An unknown name returns an empty array.
 pub fn chain_matches(query: &str) -> Result<Vec<Value>, CliError> {
-    let (pallet, name) = query.rsplit_once('.').unwrap_or(("", query));
+    let (pallet, name) = lending::by_code(query).map_or_else(
+        || query.rsplit_once('.').unwrap_or(("", query)),
+        |guide| ("Lending", guide.name),
+    );
     let mut matches = Vec::new();
     for (dispatch_name, code) in errors::DISPATCH_ERRORS {
         if dispatch_name.to_lowercase() != name.to_lowercase()
@@ -265,12 +270,16 @@ pub fn chain_matches(query: &str) -> Result<Vec<Value>, CliError> {
             continue;
         }
         let code = errors::classify_error(&info.docs, Some(&info.name));
-        matches.push(json!({
+        let mut record = json!({
             "pallet":info.pallet,"name":info.name,"code":code.as_str(),"docs":info.docs,
             "description":description(&info.name).unwrap_or(""),
             "help":ChainError::new("",Some(info.name.clone())).remediation(),
             "docs_url":if description(&info.name).is_some(){chain_docs(&info.name)}else{error_docs(code)},
-        }));
+        });
+        if let Some(guide) = lending::for_error(&info.name, Some(&info.pallet), false) {
+            record["guide"] = json!(guide.render(None, None));
+        }
+        matches.push(record);
     }
     Ok(matches)
 }
@@ -319,14 +328,22 @@ pub fn run_explain(output: &Output, matches: &ArgMatches) -> Result<(), CliError
                 .filter(|text| !text.is_empty())
                 .or_else(|| record["docs"].as_str().filter(|text| !text.is_empty()))
                 .unwrap_or_else(|| record["name"].as_str().unwrap_or_default());
-            format!(
-                "error[{}]: {}.{}\n\n{body}\n\n  help: {}\n  see: {}",
-                field(record, "code"),
-                field(record, "pallet"),
-                field(record, "name"),
-                field(record, "help"),
-                field(record, "docs_url")
-            )
+            let pallet = field(record, "pallet");
+            let name = field(record, "name");
+            let code = field(record, "code");
+            let help = field(record, "help");
+            let docs = field(record, "docs_url");
+            if let Some(guide) = record.get("guide") {
+                format!(
+                    "error[{}]: {pallet}.{name} ({code})\n\n{}\n\n{}\n\nWhat to do next: {}\n\nTechnical details:\n{body}\n\n  help: {help}\n  see: {docs}",
+                    field(guide, "code"),
+                    field(guide, "what"),
+                    field(guide, "why"),
+                    field(guide, "next"),
+                )
+            } else {
+                format!("error[{code}]: {pallet}.{name}\n\n{body}\n\n  help: {help}\n  see: {docs}")
+            }
         })
         .collect::<Vec<_>>()
         .join("\n\n");

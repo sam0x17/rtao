@@ -353,8 +353,7 @@ async fn show_json_has_stable_fields_and_human_output_names_every_range() -> Tes
         "next owner change  now".into(),
         "Allowed".into(),
         format!("validator  {lowest} to 50.0000%"),
-        "miner  >= 33.00%".into(),
-        "burn+recycle  <= 33.00%".into(),
+        "miner  0.00% to 100.00%".into(),
         "sum  = 100%".into(),
         format!("set-value --netuid {netuid}"),
     ] {
@@ -386,9 +385,10 @@ async fn show_reports_a_capped_root_share_and_a_closed_window() -> TestResult {
     capped["miner"] = json!(low[ew::MINER]);
     capped["root_baseline_share"] = json!(ew::parse_share("6%")?);
     capped["root_share"] = json!(low[ew::VALIDATOR]);
+    capped["gamma_shares"] = json!([]);
     state.seed_runtime(
         "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
+        "get_subnet_emission_weights_v2",
         capped,
     )?;
     state.seed(
@@ -445,7 +445,7 @@ async fn show_missing_subnet_exits_1() -> TestResult {
     let mut state = state()?;
     state.seed_runtime(
         "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
+        "get_subnet_emission_weights_v2",
         Value::Null,
     )?;
     let (client, _) = client(state).await?;
@@ -663,15 +663,12 @@ async fn gamma_shares_count_in_the_sum() -> TestResult {
     let mut weights = ew::default_weights(ew::DEFAULT_OWNER);
     weights[ew::VALIDATOR] -= gamma;
     let mut state = state()?;
+    let mut info = emission_info(weights);
+    info["gamma_shares"] = json!([[2, gamma]]);
     state.seed_runtime(
         "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
-        emission_info(weights),
-    )?;
-    state.seed(
-        &st::SUBNET_GAMMA_EMISSION,
-        (SUBNET,),
-        vec![(NetUid(2), gamma)],
+        "get_subnet_emission_weights_v2",
+        info,
     )?;
     state.seed(&st::SUBNET_GAMMA_EMISSION_WHITELISTED, (NetUid(2),), true)?;
     state.seed(&st::SUBNET_GAMMA_ENABLED, (NetUid(2),), true)?;
@@ -785,15 +782,12 @@ fn gamma_state() -> Result<FakeState, Box<dyn std::error::Error>> {
     let mut weights = ew::default_weights(DEFAULT_OWNER);
     weights[ew::VALIDATOR] -= gamma;
     let mut state = state()?;
+    let mut info = emission_info(weights);
+    info["gamma_shares"] = json!([[2, gamma]]);
     state.seed_runtime(
         "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
-        emission_info(weights),
-    )?;
-    state.seed(
-        &st::SUBNET_GAMMA_EMISSION,
-        (SUBNET,),
-        vec![(NetUid(2), gamma)],
+        "get_subnet_emission_weights_v2",
+        info,
     )?;
     for (target, enabled) in [(NetUid(2), true), (NetUid(3), true), (NetUid(4), false)] {
         state.seed(&st::SUBNET_GAMMA_EMISSION_WHITELISTED, (target,), true)?;
@@ -1280,10 +1274,12 @@ async fn rule_violations_and_bad_inputs_exit_2_before_planning() -> TestResult {
         ))
     );
 
-    let over_burn = run(
+    let high_burn = run(
         &client,
         wallet.path(),
         &[
+            "--json",
+            "--dry-run",
             "subnets",
             "emission",
             "set-value",
@@ -1296,16 +1292,11 @@ async fn rule_violations_and_bad_inputs_exit_2_before_planning() -> TestResult {
         ],
     )
     .await?;
-    assert_eq!(code(&over_burn), 2, "{}", over_burn.stderr);
-    assert!(
-        over_burn.stderr.contains("BurnRecycleEmissionAboveMaximum"),
-        "{}",
-        over_burn.stderr
-    );
-    assert!(
-        over_burn.stderr.contains("burn+recycle <= 33.00%"),
-        "{}",
-        over_burn.stderr
+    assert_eq!(code(&high_burn), 0, "{}", high_burn.stderr);
+    let preview: Value = serde_json::from_str(&high_burn.stdout)?;
+    assert_eq!(
+        preview["preview"]["after"]["weights"][ew::BURN],
+        json!(ew::parse_share("40%")?)
     );
 
     let burn_ok = run(
@@ -1509,6 +1500,9 @@ fn owned_state(owner: AccountId) -> Result<FakeState, Box<dyn std::error::Error>
 fn emission_info(weights: ew::Weights) -> Value {
     let mut info = emission_weights_info(SUBNET);
     info["weights"] = json!(weights);
+    info["gamma_shares"] = json!([]);
+    info["burn"] = json!(weights[ew::BURN]);
+    info["recycle"] = json!(weights[ew::RECYCLE]);
     info["owner"] = json!(weights[ew::OWNER]);
     info["validator"] = json!(weights[ew::VALIDATOR]);
     info["miner"] = json!(weights[ew::MINER]);
@@ -1524,8 +1518,6 @@ struct Landed {
     stored: ew::Weights,
     /// Fail every emission read once the extrinsic is included.
     fail_reads: bool,
-    /// Remove the source subnet's gamma entries in the inclusion block.
-    clear_gamma: bool,
 }
 
 /// Inclusion blocks of the writes, as (number, hash).
@@ -1553,33 +1545,10 @@ fn land_on_submit(state: &mut FakeState, landed: Landed) -> Inclusions {
         let Some(hash) = state.block_hash(number) else {
             return Reply::error(-32602, "no inclusion block", None);
         };
-        if landed.clear_gamma {
-            let Some(info) = state
-                .runtime
-                .storage_entry("SubtensorModule", "SubnetGammaEmission")
-            else {
-                return Reply::error(-32602, "gamma storage absent", None);
-            };
-            let key = match state.runtime.storage_key(
-                info,
-                &[rtao_core::codec::Value::Uint(u128::from(SUBNET.0))],
-            ) {
-                Ok(key) => key,
-                Err(error) => return Reply::error(-32602, error.to_string(), None),
-            };
-            let value = match state.runtime.encode_spec(
-                &rtao_core::runtime::TypeSpec::Id(info.value_type),
-                &rtao_core::codec::Value::List(Vec::new()),
-            ) {
-                Ok(value) => value,
-                Err(error) => return Reply::error(-32602, error.to_string(), None),
-            };
-            state.seed_at(hash.clone(), key, Some(value));
-        }
         if let Err(error) = state.seed_runtime_at(
             hash.clone(),
             "SubnetInfoRuntimeApi",
-            "get_subnet_emission_weights",
+            "get_subnet_emission_weights_v2",
             emission_info(landed.stored),
         ) {
             return Reply::error(-32602, error.to_string(), None);
@@ -1587,7 +1556,7 @@ fn land_on_submit(state: &mut FakeState, landed: Landed) -> Inclusions {
         state.advance(1);
         if landed.fail_reads {
             state.set_handler("state_call", |state, request| {
-                if request.params[0] == "SubnetInfoRuntimeApi_get_subnet_emission_weights" {
+                if request.params[0] == "SubnetInfoRuntimeApi_get_subnet_emission_weights_v2" {
                     Reply::error(-32000, "emission read unavailable", None)
                 } else {
                     state.dispatch(request)
@@ -1607,7 +1576,6 @@ fn landed(applied: ew::Weights) -> Landed {
         applied: Some(applied),
         stored: applied,
         fail_reads: false,
-        clear_gamma: false,
     }
 }
 
@@ -1784,13 +1752,7 @@ async fn finalized_gamma_removal_submits_only_five_slots_and_reads_back() -> Tes
         (SUBNET,),
         DefaultAccount::from(signer.account()),
     )?;
-    let inclusions = land_on_submit(
-        &mut state,
-        Landed {
-            clear_gamma: true,
-            ..landed(expected)
-        },
-    );
+    let inclusions = land_on_submit(&mut state, landed(expected));
     let (client, chain) = client(state).await?;
     let netuid = netuid();
     let write = [
@@ -1855,7 +1817,6 @@ async fn read_back_mismatch_after_finality_exits_1_and_names_the_slots() -> Test
             applied: Some(submitted),
             stored,
             fail_reads: false,
-            clear_gamma: false,
         },
     );
     let (client, chain) = client(state).await?;
@@ -1969,7 +1930,6 @@ async fn read_back_compares_with_the_applied_event_and_reports_a_base_change_apa
                 applied: None,
                 stored,
                 fail_reads: false,
-                clear_gamma: false,
             },
         );
         let (client, _) = crate::client(state).await?;
@@ -2045,7 +2005,7 @@ async fn lagging_read_endpoint_reads_back_through_the_submit_endpoint() -> TestR
     assert!(
         node.requests().iter().any(|request| {
             request.method == "state_call"
-                && request.params[0] == "SubnetInfoRuntimeApi_get_subnet_emission_weights"
+                && request.params[0] == "SubnetInfoRuntimeApi_get_subnet_emission_weights_v2"
                 && request.params[2] == json!(hash)
         }),
         "the inclusion-block read reached the submission endpoint"

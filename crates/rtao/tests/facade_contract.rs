@@ -12,7 +12,8 @@
 //! wallet/keyword arguments. Native results, references and error types remain
 //! explicit below. Zero-argument Python properties are Rust methods. `blocks`
 //! returns an Iterator, and optional PoW exposes the native solver configuration.
-//! Native-only helpers are outside the pinned Python reflection assertion.
+//! Client query block numbers and hashes use `at(BlockRef)` and the snapshot's
+//! `query` method. Native-only helpers are outside the Python assertion.
 
 #![cfg(feature = "blocking")]
 
@@ -32,6 +33,7 @@ use rtao_signer::{Coldkey, KeypairSigner, MultiSignature};
 use rtao_tx::{
     ExecuteOptions, ExtrinsicResult, IntentPreflight, Plan, PlanOptions, PrepareOptions,
     ShieldOptions,
+    wallet_registration::{WalletRegistrationOptions, WalletRegistrationResult},
 };
 
 type FacadeResult<T> = Result<T, Error>;
@@ -42,7 +44,8 @@ type JsonArguments = serde_json::Map<String, serde_json::Value>;
 type DynamicKeys = Arc<dyn rtao_signer::DynKeySource>;
 
 // The source signature and the typed witness share one row. Keep the native
-// method's name equal to the Python name; xtask rejects omissions/duplicates.
+// method's name equal to the Python name, with an explicit alias for
+// prepare_mldsa_call. xtask rejects omissions and duplicates.
 macro_rules! facade_contract {
     ($test:ident; $( $(#[$attr:meta])* $name:literal [$($param:literal),*] => $method:path : $signature:ty; )*) => {
         #[test]
@@ -55,7 +58,7 @@ macro_rules! facade_contract {
 // pyt: unit/test_facades.py::test_sync_facade_mirrors_async_surface[client]
 facade_contract! {
     client_contract;
-    "query" ["item", "params", "block"] => SyncClient::query : fn(&SyncClient, String, String, Vec<Value>) -> FacadeResult<DynValue>;
+    "query" ["item", "params", "block", "block_hash"] => SyncClient::query : fn(&SyncClient, String, String, Vec<Value>) -> FacadeResult<DynValue>;
     "query_map" ["item", "params", "block"] => SyncClient::query_map : fn(&SyncClient, String, String, Vec<Value>) -> FacadeResult<MapRows>;
     "query_batch" ["item", "param_sets", "block"] => SyncClient::query_batch : fn(&SyncClient, String, String, ParamSets) -> FacadeResult<Vec<DynValue>>;
     "runtime" ["method", "params", "block"] => SyncClient::runtime : fn(&SyncClient, String, String, Vec<Value>) -> FacadeResult<DynValue>;
@@ -80,7 +83,10 @@ facade_contract! {
     "execute_tool" ["op", "args", "wallet", "kwargs"] => SyncClient::execute_tool : fn(&SyncClient, String, serde_json::Value, DynamicKeys, ExecuteOptions) -> FacadeResult<ExtrinsicResult>;
     "submit_shielded" ["intent", "wallet", "kwargs"] => SyncClient::submit_shielded::<Transfer, KeypairSigner> : fn(&SyncClient, Transfer, Arc<KeypairSigner>, ShieldOptions) -> FacadeResult<ExtrinsicResult>;
     "submit_call" ["call", "wallet", "kwargs"] => SyncClient::submit_call::<Coldkey, KeypairSigner> : fn(&SyncClient, CallBytes, Arc<KeypairSigner>, ExecuteOptions) -> FacadeResult<ExtrinsicResult>;
+    "register_wallet" ["wallet", "payer", "roles", "max_registration_deposit", "on_registration_sponsorship"] => SyncClient::register_wallet : fn(&SyncClient, Arc<dyn rtao_signer::KeyView>, DynamicKeys, WalletRegistrationOptions) -> FacadeResult<WalletRegistrationResult>;
     "prepare_call" ["call", "address", "kwargs"] => SyncClient::prepare_call : fn(&SyncClient, CallBytes, AccountId, PrepareOptions) -> FacadeResult<UnsignedExtrinsic>;
+    "prepare_mldsa_call" ["call", "descriptor", "kwargs"] => SyncClient::prepare_pq_call : fn(&SyncClient, CallBytes, Vec<u8>, rtao_client::SubmitOptions) -> FacadeResult<rtao_client::PreparedPqExtrinsic>;
+    "prepare_pq_call" ["call", "descriptor", "kwargs"] => SyncClient::prepare_pq_call : fn(&SyncClient, CallBytes, Vec<u8>, rtao_client::SubmitOptions) -> FacadeResult<rtao_client::PreparedPqExtrinsic>;
     "submit_signature" ["unsigned", "signature", "kwargs"] => SyncClient::submit_signature : fn(&SyncClient, UnsignedExtrinsic, MultiSignature, ExecuteOptions) -> FacadeResult<ExtrinsicResult>;
     "compose" ["call"] => SyncClient::compose : fn(&SyncClient, rtao_runtime::Call) -> FacadeResult<CallBytes>;
     "estimate_weight" ["call", "address"] => SyncClient::estimate_weight : fn(&SyncClient, CallBytes, AccountId, CryptoType) -> FacadeResult<rtao_core::ops::fee::FeeEstimate>;

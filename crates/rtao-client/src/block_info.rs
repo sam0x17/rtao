@@ -4,8 +4,8 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/_transport/contract.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Pinned block contents, metadata-directed extrinsics and UTC timestamps.
 
-use chrono::{DateTime, Datelike, Utc};
 use rtao_core::{CoreError, DynValue};
+use rtao_primitives::datetime::{OffsetDateTime, from_python_seconds};
 use serde_json::{Value, json};
 
 use crate::{BlockHeader, BlockRef, Client, ClientError, Snapshot, ViewExt, hash_hex, parse_hash};
@@ -18,7 +18,7 @@ pub struct BlockInfo {
     /// Resolved Substrate block hash, rendered as 0x hex.
     pub hash: Option<String>,
     /// UTC timestamp from its Timestamp inherent, or pinned storage fallback.
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: OffsetDateTime,
     /// Block explorer URL on networks indexed by the pinned Python settings.
     pub explorer_url: Option<String>,
     /// Original header fields with Python's numeric number and resolved hash.
@@ -193,16 +193,8 @@ fn protocol(detail: impl Into<String>) -> ClientError {
 
 // CPython first divides the integer milliseconds into binary64 seconds, then
 // rounds the fractional second to microseconds with ties to even.
-fn timestamp(millis: u64) -> Result<DateTime<Utc>, ClientError> {
+fn timestamp(millis: u64) -> Result<OffsetDateTime, ClientError> {
     let seconds = rtao_primitives::ratio::integer_division(i128::from(millis), 1000)
         .ok_or_else(|| protocol("timestamp division failed"))?;
-    let mut whole = seconds.floor() as i64;
-    let mut micros = ((seconds - seconds.floor()) * 1_000_000.0).round_ties_even() as u32;
-    if micros == 1_000_000 {
-        whole += 1;
-        micros = 0;
-    }
-    DateTime::<Utc>::from_timestamp(whole, micros * 1000)
-        .filter(|timestamp| (1..=9999).contains(&timestamp.year()))
-        .ok_or_else(|| protocol("timestamp exceeds Python datetime range"))
+    from_python_seconds(seconds).ok_or_else(|| protocol("timestamp exceeds Python datetime range"))
 }

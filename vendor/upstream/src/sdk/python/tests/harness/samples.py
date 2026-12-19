@@ -168,7 +168,7 @@ INTENT_SAMPLES: dict[str, dict] = {
             {"op": "add_stake", "hotkey_ss58": BOB_HOT, "netuid": 1, "amount_tao": 1.0},
         ]
     },
-    "announce_coldkey_swap": {"new_coldkey_ss58": BOB},
+    "swap_coldkey": {"new_coldkey_ss58": BOB},
     "swap_coldkey_announced": {"new_coldkey_ss58": BOB},
     "clear_coldkey_swap_announcement": {},
     "release_own_coldkey_swap_destination_reservation": {},
@@ -208,6 +208,27 @@ INTENT_SAMPLES: dict[str, dict] = {
     },
     "add_collateral": {"netuid": 1, "amount_alpha": 1.0},
     "set_min_collateral": {"netuid": 1, "min_alpha": 1.0},
+    # Lending: sized to the quotes FakeSubstrate answers (see DEFAULT_RUNTIME).
+    "open_short": {"netuid": 1, "alpha": 1.0},
+    "open_short_with_root_stake": {
+        "netuid": 1,
+        "alpha": 1.0,
+        "hotkey_ss58": BOB_HOT,
+    },
+    "close_short": {"netuid": 1},
+    "open_long": {"netuid": 1, "tao": 1.0, "hotkey_ss58": BOB_HOT},
+    "close_long": {"netuid": 1},
+    "open_buy_long": {"netuid": 1, "tao": 1.0, "hotkey_ss58": BOB_HOT},
+    "close_buy_long": {"netuid": 1},
+    "set_shorting_enabled": {"enabled": True},
+    "set_longing_enabled": {"enabled": True},
+    "set_buy_longing_enabled": {"enabled": True},
+    "set_short_funding": {"kind": "mint"},
+    "set_short_yield_per_root_proportion": {"multiplier": 2},
+    "set_long_yield_per_root_proportion": {"multiplier": 2},
+    "set_short_params": {"cover_bps": 50_000},
+    "set_long_params": {"dump_cover_bps": 20_000, "apr_bps": 2_000, "rate_cap_bps": 20_000},
+    "set_lending_params": {"apr_bps": 1_000},
     "mint_gamma": {"netuid": 1, "hotkey_ss58": BOB_HOT, "amount_tao": 1.0},
     "mint_gamma_with_stake": {
         "netuid": 1,
@@ -228,6 +249,14 @@ INTENT_SAMPLES: dict[str, dict] = {
         "daily_spend_cap_gamma": 10,
     },
     "spend_gamma": {"netuid": 1, "service_hotkey_ss58": BOB_HOT, "amount_gamma": 0.5},
+    "deposit_gamma": {"netuid": 1, "hotkey_ss58": ALICE_HOT, "amount_gamma": 0.5},
+    "withdraw_gamma": {"netuid": 1, "hotkey_ss58": ALICE_HOT, "amount_gamma": "all"},
+    "transfer_gamma": {
+        "netuid": 1,
+        "dest_coldkey_ss58": BOB,
+        "amount_gamma": 0.5,
+        "origin_hotkey_ss58": ALICE_HOT,
+    },
     "create_crowdloan": {
         "deposit_tao": 100,
         "min_contribution_tao": 1,
@@ -263,10 +292,13 @@ INTENT_SAMPLES: dict[str, dict] = {
         "other_signatories": [BOB],
         "call": {"op": "transfer", "dest_ss58": BOB, "amount_tao": 0.1},
         "timepoint": {"height": 1, "index": 0},
+        "call_hash": "0x" + "11" * 32,
     },
     "fund_evm_key": {"evm_address": "0x" + "11" * 20, "amount_tao": 1.0},
     "evm_withdraw": {"amount_tao": 1.0},
     "associate_hotkey": {"hotkey_ss58": BOB_HOT},
+    "disassociate_hotkey": {"hotkey_ss58": BOB_HOT},
+    "remark": {"remark": "subnet 1 channel claim"},
     "associate_evm_key": {
         "netuid": 1,
         "evm_key": "0x" + "11" * 20,
@@ -302,6 +334,7 @@ READ_SAMPLES: dict[str, dict] = {
     "subnet_collateral": {"netuid": 1},
     "gamma_deposit": {"netuid": 1, "hotkey_ss58": BOB_HOT},
     "gamma_deposits": {"coldkey_ss58": ALICE},
+    "gamma_balances": {"coldkey_ss58": ALICE},
     "gamma_spent": {"netuid": 1, "service_hotkey_ss58": BOB_HOT, "hotkey_ss58": ALICE_HOT},
     "quote_mint_gamma": {"netuid": 1, "amount_tao": 1.0},
     "quote_mint_gamma_with_stake": {"netuid": 1, "amount_alpha": 1.0},
@@ -333,6 +366,20 @@ READ_SAMPLES: dict[str, dict] = {
     "is_fast_blocks": {},
     "lease": {"lease_id": 0},
     "leases": {},
+    "lending_market": {"netuid": 1},
+    "lending_params": {},
+    "long_position": {"netuid": 1, "coldkey_ss58": ALICE},
+    "long_positions": {"coldkey_ss58": ALICE},
+    "buy_long_position": {"netuid": 1, "coldkey_ss58": ALICE},
+    "buy_long_positions": {"coldkey_ss58": ALICE},
+    "quote_close_buy_long": {"netuid": 1, "coldkey_ss58": ALICE},
+    "quote_open_buy_long": {"netuid": 1, "amount_tao": 1.0},
+    "quote_close_long": {"netuid": 1, "coldkey_ss58": ALICE},
+    "quote_close_short": {"netuid": 1, "coldkey_ss58": ALICE},
+    "quote_open_long": {"netuid": 1, "amount_tao": 1.0},
+    "quote_open_short": {"netuid": 1, "amount_alpha": 1.0},
+    "short_position": {"netuid": 1, "coldkey_ss58": ALICE},
+    "short_positions": {"coldkey_ss58": ALICE},
     "locks_for_coldkey": {"coldkey_ss58": ALICE},
     "locks_for_hotkey": {"hotkey_ss58": ALICE_HOT, "netuid": 1},
     "max_weight_limit": {"netuid": 1},
@@ -437,13 +484,14 @@ INTENT_SAMPLES["execute_batched_orders"] = {**INTENT_SAMPLES["execute_orders"], 
 
 def seed_gamma(substrate, owner: str, signer_hotkey: str = ALICE_HOT) -> None:
     """Gamma deposits of ``owner`` at the samples' hotkeys (the one at ``BOB_HOT`` empty, so it
-    can close) and at ``signer_hotkey``, which signs the spend sample, and a service at
-    ``BOB_HOT`` to spend at."""
+    can close) and at ``signer_hotkey``, which signs the spend sample, a service at
+    ``BOB_HOT`` to spend at, and a gamma balance of ``owner``."""
     deposits = {}
     for hotkey, balance in ((ALICE_HOT, 10**9), (signer_hotkey, 10**9), (BOB_HOT, 0)):
         deposits[hotkey] = {"coldkey": owner, "balance": balance, "daily_spend_cap": None}
         substrate.seed("SubtensorModule", "GammaDeposits", [1, hotkey], deposits[hotkey])
     substrate.seed("SubtensorModule", "Services", [1, BOB_HOT], {"url": "https://a.example"})
+    substrate.seed("SubtensorModule", "GammaBalances", [1, owner], 10**9)
 
     def info(params):
         deposit = deposits.get(params[1])

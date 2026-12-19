@@ -10,7 +10,7 @@ use rtao_core::{
 };
 use rtao_metagraph::{DecodePath, DecodePreference, MetagraphOptions, SubnetsMetagraphExt};
 use rtao_primitives::{AccountId, NetUid, Uid};
-use rtao_reads::{Namespaces, ReadError};
+use rtao_reads::{Namespaces, ReadError, commitments::RevealEncoding};
 use rtao_testkit::rpc::RpcClient;
 use rtao_testkit::{FakeChain, FakeState};
 use serde_json::json;
@@ -76,6 +76,44 @@ fn seed() -> (FakeChain, AccountId, AccountId) {
             .unwrap();
     }
     (FakeChain::from_state(state), registered, unregistered)
+}
+
+#[tokio::test]
+async fn curated_metagraph_preserves_raw_reveals_and_decodes_known_legacy_payloads() {
+    let (chain, registered, _) = seed();
+    chain.mutate_state(|state| {
+        state
+            .seed_python(
+                "Commitments",
+                "RevealedCommitments",
+                &[json!(1), json!(registered.to_string())],
+                json!([["0x1064617461", 0]]),
+            )
+            .unwrap();
+    });
+    let client = Client::from_rpc(RpcClient::new(chain), config())
+        .await
+        .unwrap();
+    let view = client.subnets();
+    for (encoding, content) in [
+        (MetagraphOptions::default().revealed_encoding, "\u{10}data"),
+        (RevealEncoding::Scale, "data"),
+    ] {
+        let graph = view
+            .metagraph_with(
+                NetUid(1),
+                MetagraphOptions {
+                    revealed_encoding: encoding,
+                    ..MetagraphOptions::default()
+                },
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        let commitments = graph.commitments.as_ref().unwrap();
+        assert_eq!(commitments.get(&Uid(0)).unwrap().value(), Some(content));
+    }
+    client.close().await;
 }
 
 #[tokio::test]
@@ -233,6 +271,7 @@ async fn client_view_opt_out_uses_typed_decode_for_client_and_snapshot() {
         commitments: false,
         view: true,
         decoder: DecodePreference::Auto,
+        ..MetagraphOptions::default()
     };
     let graph = client
         .subnets()
@@ -299,6 +338,7 @@ async fn per_call_view_opt_out_uses_typed_decode_and_refuses_forced_view() {
         commitments: false,
         view: false,
         decoder: DecodePreference::Auto,
+        ..MetagraphOptions::default()
     };
     let graph = client
         .subnets()
@@ -347,6 +387,7 @@ async fn environment_view_opt_out_overrides_explicit_options() {
         commitments: false,
         view: true,
         decoder: DecodePreference::Auto,
+        ..MetagraphOptions::default()
     };
     let graph = client
         .subnets()

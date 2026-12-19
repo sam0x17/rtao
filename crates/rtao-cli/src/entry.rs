@@ -12,11 +12,13 @@ use crate::commands::extension;
 use crate::{
     application,
     commands::{
-        addresses, axon, catalog, collateral, config, conviction, crowd, gamma, generated, hparams,
-        misc, multisig, proxy, root, stake, subnets, timelock, upgrade, wallet, weights,
+        addresses, axon, catalog, collateral, commitments, config, conviction, crowd, gamma,
+        generated, hparams, misc, multisig, proxy, root, stake, subnets, timelock, upgrade, wallet,
+        weights,
     },
     context::AppContext,
     error::CliError,
+    logs::{self, LogPolicy, LoggingController},
     output::{DiagnosticContext, Output, OutputOptions, terminal_text},
     prompt::{CancellableTerminal, PromptContext, SharedTerminal, TerminalCancel},
 };
@@ -104,7 +106,11 @@ impl Drop for InterruptWatcher {
     }
 }
 
-async fn run(cancel: TerminalCancel, final_output: &mut Output) -> Result<(), CliError> {
+async fn run(
+    cancel: TerminalCancel,
+    final_output: &mut Output,
+    logging: &LoggingController,
+) -> Result<(), CliError> {
     let mut argv = env::args_os().collect::<Vec<_>>();
     #[allow(deprecated)]
     if let Some(home) = env::home_dir() {
@@ -343,8 +349,14 @@ async fn run(cancel: TerminalCancel, final_output: &mut Output) -> Result<(), Cl
     if cancel.is_cancelled() {
         return Err(CliError::aborted());
     }
-    crate::logs::setup_logging(app.globals.verbosity, app.globals.quiet)
-        .map_err(|e| CliError::failure(e.to_string()))?;
+    let log_environment = env::var(logs::ENV_VAR).ok();
+    logging
+        .configure(LogPolicy::resolve(
+            app.globals.verbosity,
+            app.globals.quiet,
+            log_environment.as_deref(),
+        ))
+        .map_err(|error| CliError::failure(error.to_string()))?;
     let replay = invocation.history.replay_command(&replay_args);
     let result = Box::pin(async {
         // Async handlers borrow argv; final success guidance still needs it.
@@ -356,10 +368,24 @@ async fn run(cancel: TerminalCancel, final_output: &mut Output) -> Result<(), Cl
             "tools" => catalog::run_tools(&app.output, &generated::rust_tools()?),
             "explain" => catalog::run_explain(&app.output, matches),
             "wallet" => wallet::run(&mut app, matches, &mut invocation.history).await,
+            "overview" => {
+                let mut runner = app.clone();
+                runner.track_heads = false;
+                let context = &mut app;
+                let history = &mut invocation.history;
+                runner
+                    .run(|client| async move {
+                        wallet::neuron_overview(context, &client, matches, history).await
+                    })
+                    .await
+            }
             "addr" => addresses::run(&app, store.paths(), matches).await,
             "convert" | "latency" => {
                 misc::validate_before_connect(name, matches)?;
                 misc::run(&app, name, matches).await
+            }
+            "commitments" => {
+                commitments::run(&mut app, matches, replay_args, &mut invocation.history).await
             }
             "upgrade" => upgrade::run(&mut app, matches, &mut invocation.history).await,
             "crowd" => {
@@ -589,13 +615,24 @@ async fn run(cancel: TerminalCancel, final_output: &mut Output) -> Result<(), Cl
             }
             "weights" | "axon" => {
                 let request = if name == "weights" {
-                    weights::request(matches)?
+                    if let Some(read) =
+                        weights::prepare_read(&mut app, matches, &mut invocation.history)?
+                    {
+                        let ctx = &app;
+                        return app
+                            .run(|client| async move {
+                                weights::execute_prepared_read(ctx, &client, read).await
+                            })
+                            .await;
+                    }
+                    weights::request_with_context(&mut app, matches, &mut invocation.history)?
                 } else {
                     axon::request(matches)?
                 };
                 let runner = app.clone();
                 let app_ref = &mut app;
                 let history = &mut invocation.history;
+                let replay = history.replay_command(replay_args);
                 runner
                     .run(|client| async move {
                         generated::execute_tx(
@@ -795,8 +832,7 @@ fn truthy(value: &serde_json::Value) -> bool {
 
 /// Run the `rtao` command line application on the process's argv and
 /// return its exit status.
-#[tokio::main]
-pub async fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     let cancel = TerminalCancel::default();
     let argv = env::args_os().collect::<Vec<_>>();
     let mut output = Output::process(OutputOptions {
@@ -804,7 +840,16 @@ pub async fn main() -> ExitCode {
         quiet: argv.iter().any(|arg| arg == "--quiet" || arg == "-q"),
         network: None,
     });
-    let result = Box::pin(run(cancel.clone(), &mut output)).await;
+    let (subscriber, logging) = logs::subscriber(
+        LogPolicy::resolve(0, false, None),
+        Arc::new(crate::output::ProcessSink),
+    );
+    let result = logs::run_invocation(
+        tracing::Dispatch::new(subscriber),
+        Box::pin(run(cancel.clone(), &mut output, &logging)),
+    )
+    .map_err(|error| CliError::failure(error.to_string()))
+    .and_then(|result| result);
     if cancel.is_cancelled() {
         // Human chatter only. Keep any primary recovery diagnostic below;
         // neither this notice nor final disposition replaces the result.

@@ -45,7 +45,7 @@ fn typed(field: &'static str, before: &'static str) -> Rule {
     }
 }
 
-/// A gamma deposit's hotkey, typed on a terminal: it is an API key, never a
+/// A gamma deposit's hotkey, typed on a terminal: it is kept for spending, never a
 /// stake position or the wallet's own hotkey.
 fn deposit_hotkey() -> Rule {
     Rule {
@@ -56,7 +56,7 @@ fn deposit_hotkey() -> Rule {
 }
 
 /// Fields an operation requires after prompting instead of falling back to
-/// the wallet's own key: a gamma deposit's hotkey is an API key, never the
+/// the wallet's own key: a gamma deposit uses a spending hotkey, never the
 /// wallet's own hotkey.
 fn required_after_prompt(op: &str) -> &'static [&'static str] {
     match op {
@@ -64,7 +64,10 @@ fn required_after_prompt(op: &str) -> &'static [&'static str] {
         | "mint_gamma"
         | "mint_gamma_with_stake"
         | "close_gamma_deposit"
-        | "set_gamma_deposit_daily_spend_cap" => &["hotkey_ss58"],
+        | "set_gamma_deposit_daily_spend_cap"
+        | "deposit_gamma"
+        | "withdraw_gamma"
+        | "open_short_with_root_stake" => &["hotkey_ss58"],
         _ => &[],
     }
 }
@@ -95,6 +98,9 @@ fn rules(op: &str) -> Vec<Rule> {
         }],
         "add_stake" | "add_stake_limit" => vec![target("hotkey_ss58", "amount_tao")],
         "transfer" | "transfer_all" => vec![destination("dest_ss58")],
+        "transfer_gamma" => vec![destination("dest_coldkey_ss58")],
+        "open_long" | "open_buy_long" => vec![source("hotkey_ss58", Some("netuid"))],
+        "open_short_with_root_stake" => vec![source("hotkey_ss58", None)],
         "mint_gamma" | "close_gamma_deposit" | "set_gamma_deposit_daily_spend_cap" => {
             vec![deposit_hotkey()]
         }
@@ -441,6 +447,8 @@ mod tests {
             "mint_gamma_with_stake",
             "close_gamma_deposit",
             "set_gamma_deposit_daily_spend_cap",
+            "deposit_gamma",
+            "withdraw_gamma",
             "claim_root_with_hotkey",
         ] {
             assert!(!falls_back_to_wallet(op, "hotkey_ss58"), "{op}");
@@ -507,6 +515,9 @@ mod tests {
             ("unstake_all", "hotkey_ss58", None),
             ("unstake_all_alpha", "hotkey_ss58", None),
             ("swap_stake", "hotkey_ss58", Some("origin_netuid")),
+            ("open_long", "hotkey_ss58", Some("netuid")),
+            ("open_buy_long", "hotkey_ss58", Some("netuid")),
+            ("open_short_with_root_stake", "hotkey_ss58", None),
             (
                 "move_swap_stake",
                 "origin_hotkey_ss58",
@@ -529,6 +540,10 @@ mod tests {
                 }
             );
         }
+        assert!(!falls_back_to_wallet(
+            "open_short_with_root_stake",
+            "hotkey_ss58"
+        ));
         let transfer = apply_intent_prompt_policy(
             &PromptContext::default(),
             &mut terminal,
@@ -561,7 +576,7 @@ mod tests {
                     .free_balance
             );
         }
-        for op in ["transfer", "transfer_all"] {
+        for op in ["transfer", "transfer_all", "transfer_gamma"] {
             let result = apply_intent_prompt_policy(
                 &PromptContext::default(),
                 &mut terminal,
@@ -571,6 +586,9 @@ mod tests {
             )
             .unwrap();
             assert_eq!(result[0].flow, PromptFlow::DestinationAccount);
+            if op == "transfer_gamma" {
+                assert_eq!(result[0].field, "dest_coldkey_ss58");
+            }
         }
     }
 

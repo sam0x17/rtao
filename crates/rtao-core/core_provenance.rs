@@ -133,6 +133,7 @@ fn patch_identity<'a>(
                 "sdk/bittensor-core/src/keys/mod.rs",
                 "sdk/bittensor-core/src/keys/encrypted_json.rs",
                 "sdk/bittensor-core/src/keys/hashed.rs",
+                "sdk/bittensor-core/src/keyfiles/mod.rs",
             ][..],
         ),
         (

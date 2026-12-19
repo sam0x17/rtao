@@ -678,7 +678,7 @@ impl Intent for SetMechWeightDelegate {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
+#[allow(clippy::panic, clippy::unwrap_used)]
 mod tests {
     use super::*;
     use rtao_client::{BlockRef, Client, ClientConfig, Network, ReadKind};

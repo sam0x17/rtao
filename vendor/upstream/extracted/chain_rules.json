@@ -2,10 +2,10 @@
   "fee_contract": {
     "format": 1,
     "provenance": {
-      "blob": "8e346aa779ece7d4d9cd4b15906e4a2b263bab23",
-      "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+      "blob": "6df5ed4f413dfa14ff0630b7848b68aae358f889",
+      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
       "path": "runtime/src/transaction_payment_wrapper.rs",
-      "tag": "v497"
+      "tag": "v600"
     },
     "scope": "Reviewed validate-time payer/priority/tip policy and fee-dispatch projection only. Concrete priority values, discount implementations, preparation, account debits/refunds and runtime admission are runtime-owned and unexecuted; the client's any-leaf coldkey warning is not a payer resolver.",
     "values": {
@@ -32,17 +32,23 @@
           "Utility.batch_all",
           "Utility.force_batch"
         ],
-        "batch_members": "all direct proxies with the same real and shared opt-in",
+        "batch_members": "all direct proxies with the same real, forced proxy type and shared opt-in, each permitted by the shared proxy definition",
         "batch_nonempty": true,
         "batch_position": "final level only; items are never descended",
         "call": "Proxy.proxy",
         "every_hop_opt_in_required": true,
+        "every_hop_requires_permitted_inner_call": true,
+        "every_hop_requires_zero_delay": true,
+        "honors_forced_proxy_type": true,
         "maximum_layers": 3,
         "outer_opt_in_required": true,
         "payer": "deepest consecutively opted-in real",
-        "proxy_announced": false
+        "proxy_announced": false,
+        "unwraps_top_level_registration_deposit_guard": true,
+        "utility_child_filter_maximum_depth": 4
       },
       "tip": {
+        "classical_freeze_nonzero_tip_error": "Payment",
         "no_payer_override": "signer_selected",
         "payer_override": 0
       }
@@ -52,10 +58,10 @@
   "mortality": {
     "format": 1,
     "provenance": {
-      "blob": "535ff1c7eb0d68d15e37ad5bd17687f97401eb2e",
-      "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+      "blob": "a45553611d5d4467aa815044aecc53f12fca3e66",
+      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
       "path": "runtime/src/check_mortality.rs",
-      "tag": "v497"
+      "tag": "v600"
     },
     "values": {
       "MAX_SHIELD_ERA_PERIOD": {
@@ -66,27 +72,27 @@
     }
   },
   "provenance": {
-    "blob": "a997c386bdcc9c90b1fe910fd1bfdb0b1a5ada3f",
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+    "blob": "fee5b9975920484b1cba5f7945dc2756e1961467",
+    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
     "path": "pallets/subtensor/src/lib.rs",
-    "sha256": "97766003f95fc421299527b4484887837e3d69d80c3cf6221f68b47cd9d7897e",
-    "tag": "v497"
+    "sha256": "17493e3211419f9b023a6e3fb4182a2b106952dc73fb4195a7e7bdc3810756b4",
+    "tag": "v600"
   },
   "proxy_contract": {
     "format": 1,
     "provenance": {
-      "blob": "ce35043235674087ad344109893d8e615d8ced1d",
-      "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+      "blob": "4cd3a42653da334145d23c71f1f1f9c7646b9a2e",
+      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
       "path": "common/src/proxy.rs",
-      "tag": "v497"
+      "tag": "v600"
     },
     "python_mirror": {
       "path": "sdk/python/bittensor/intents/proxy.py",
       "provenance": {
-        "blob": "781f7a8f14261edc31e4ef11f248cbcec7cbb997",
-        "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+        "blob": "85a4e152c55dc5ad95220db8d164ca7c884b22c8",
+        "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
         "path": "sdk/python/bittensor/intents/proxy.py",
-        "tag": "v497"
+        "tag": "v600"
       },
       "table": "PROXY_TYPES"
     },
@@ -184,29 +190,33 @@
         {
           "index": 22,
           "name": "GammaSpend"
+        },
+        {
+          "index": 23,
+          "name": "Lending"
         }
       ]
     }
   },
   "rate_limiting_provenance": {
-    "blob": "65a59f5487b5e26d82ec1869184ffeed3084d283",
-    "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+    "blob": "f500eb5e957248e633178e94707fbe93a09aad65",
+    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
     "path": "pallets/subtensor/src/utils/rate_limiting.rs",
-    "tag": "v497"
+    "tag": "v600"
   },
   "reveal_contract": {
     "core_provenance": {
-      "blob": "aec057443ad430fdc96db518cfea5aacdacf9a51",
-      "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+      "blob": "0ca4d78662ea8e685aa02fff4426ab30c2d62f65",
+      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
       "path": "sdk/bittensor-core/src/timelock/mod.rs",
-      "tag": "v497"
+      "tag": "v600"
     },
     "format": 1,
     "provenance": {
       "blob": "32b0f98a75e383a2e34d3328561761ee506084d9",
-      "commit": "24e1fc7b12ea7ce9d390925dac602ba961997824",
+      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
       "path": "pallets/subtensor/src/coinbase/reveal_commits.rs",
-      "tag": "v497"
+      "tag": "v600"
     },
     "scope": "SCALE payload fields and first three reveal-epoch bindings only; runtime reveal/decryption/dispatch acceptance is not certified",
     "values": {
@@ -425,7 +435,7 @@
         "signature": "fn last_block_on_subnet < T : Config > (& self , hotkey : & T :: AccountId , netuid : NetUid) -> u64"
       },
       "rate_limit": {
-        "body": "{ match self { Self :: SetChildren => 150 , Self :: SetChildkeyTake => TxChildkeyTakeRateLimit :: < T > :: get () , Self :: RegisterNetwork => NetworkRateLimit :: < T > :: get () , Self :: MechanismCountUpdate => MechanismCountSetRateLimit :: < T > :: get () , Self :: MechanismEmission => MechanismEmissionRateLimit :: < T > :: get () , Self :: MaxUidsTrimming => MaxUidsTrimmingRateLimit :: < T > :: get () , Self :: Unknown => 0 , _ => 0 , } }",
+        "body": "{ match self { Self :: SetChildren => 0 , Self :: SetChildkeyTake => TxChildkeyTakeRateLimit :: < T > :: get () , Self :: RegisterNetwork => NetworkRateLimit :: < T > :: get () , Self :: MechanismCountUpdate => MechanismCountSetRateLimit :: < T > :: get () , Self :: MechanismEmission => MechanismEmissionRateLimit :: < T > :: get () , Self :: MaxUidsTrimming => MaxUidsTrimmingRateLimit :: < T > :: get () , Self :: Unknown => 0 , _ => 0 , } }",
         "signature": "fn rate_limit < T : Config > (& self) -> u64"
       },
       "rate_limit_on_subnet": {

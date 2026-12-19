@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/{accounts,chain,identity,neurons}.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/accounts.py @ 8cf229f8ef969389d054a4c161b53ffd164a041f (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/accounts.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/identity.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/identity.py @ a68c6e8c65411a842fbf69269dc385aa13041391 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/neurons.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
@@ -34,8 +35,8 @@ fn surface(descriptor: &'static str, detail: impl Into<String>) -> ReadError {
 /// A coldkey's swap state: a pending migration, its dispute and the recovery lock.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ColdkeySwapAnnouncement {
-    /// Earliest block at which the announced migration can execute; `None`
-    /// when the coldkey is recovery-locked without an announcement.
+    /// Earliest block at which the announced migration can execute, if an
+    /// announcement exists.
     pub execute_block: Option<u32>,
     /// The stored announcement commitment, as 0x hex. Announcements through
     /// `announce_coldkey_swap_v2` commit to the destination and its policy,
@@ -51,13 +52,13 @@ pub struct ColdkeySwapAnnouncement {
     /// Dispute block; zero has the same absent meaning as Python's false value.
     pub dispute_block: Option<u32>,
     /// Whether root's `reset_coldkey_swap_keep_locked` left the coldkey
-    /// recovery-locked (stored dispute block 0): it can only make swap calls
-    /// until a successful swap or a full reset, even with no announcement.
+    /// recovery-locked (stored dispute block 0). The coldkey stays locked
+    /// until root fully resets it.
     pub recovery_locked: bool,
 }
 
 /// Read an announcement, dispute and available V2 policy at one block (D-002, D-204).
-// py: sdk/python/bittensor/reads/accounts.py:104-142 @ be3a11b1a5300bb58d6fbad3c629e4a926bb2f44
+// py: sdk/python/bittensor/reads/accounts.py:104-142 @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a
 pub async fn coldkey_swap_announcement<V: View + ?Sized>(
     view: &V,
     coldkey_ss58: AccountId,
@@ -70,32 +71,31 @@ pub async fn coldkey_swap_announcement<V: View + ?Sized>(
         .any(|hit| {
             hit.container == "SubtensorModule" && hit.name == "ColdkeySwapV2PolicySnapshots"
         });
-    let policy_in_runtime = policy_in_catalog
-        && snapshot
-            .runtime()
-            .await?
-            .storage_entry("SubtensorModule", "ColdkeySwapV2PolicySnapshots")
-            .is_some();
-    let (announcement, dispute, import_source_policies) = if policy_in_runtime {
-        let (announcement, dispute, policy) = snapshot
-            .fetch((
-                st::subtensor_module::COLDKEY_SWAP_ANNOUNCEMENTS.at((coldkey_ss58,)),
-                st::subtensor_module::COLDKEY_SWAP_DISPUTES.at((coldkey_ss58,)),
-                st::subtensor_module::COLDKEY_SWAP_V2_POLICY_SNAPSHOTS.at((coldkey_ss58,)),
-            ))
-            .await?;
-        (announcement, dispute, Some(policy))
-    } else {
-        let (announcement, dispute) = snapshot
-            .fetch((
-                st::subtensor_module::COLDKEY_SWAP_ANNOUNCEMENTS.at((coldkey_ss58,)),
-                st::subtensor_module::COLDKEY_SWAP_DISPUTES.at((coldkey_ss58,)),
-            ))
-            .await?;
-        (announcement, dispute, policy_in_catalog.then_some(None))
-    };
+    let (announcement, dispute, policy) = tokio::try_join!(
+        snapshot.storage_in_state(
+            &st::subtensor_module::COLDKEY_SWAP_ANNOUNCEMENTS,
+            (coldkey_ss58,),
+        ),
+        snapshot.storage_in_state(
+            &st::subtensor_module::COLDKEY_SWAP_DISPUTES,
+            (coldkey_ss58,),
+        ),
+        async {
+            if policy_in_catalog {
+                snapshot
+                    .storage_in_state(
+                        &st::subtensor_module::COLDKEY_SWAP_V2_POLICY_SNAPSHOTS,
+                        (coldkey_ss58,),
+                    )
+                    .await
+            } else {
+                Ok(None)
+            }
+        },
+    )?;
+    let (announcement, dispute) = (announcement.flatten(), dispute.flatten());
     let recovery_locked = dispute == Some(0);
-    if announcement.is_none() && !recovery_locked {
+    if announcement.is_none() && dispute.is_none() {
         return Ok(None);
     }
     let dispute_block = dispute.filter(|block| *block != 0);
@@ -105,7 +105,7 @@ pub async fn coldkey_swap_announcement<V: View + ?Sized>(
             .map(|(execute_block, _)| *execute_block),
         new_coldkey_hash: announcement
             .map(|(_, new_coldkey_hash)| format!("0x{}", hex::encode(new_coldkey_hash.0))),
-        import_source_policies,
+        import_source_policies: policy_in_catalog.then_some(policy.flatten()),
         disputed: dispute_block.is_some(),
         dispute_block,
         recovery_locked,
@@ -200,11 +200,6 @@ pub async fn block_info<V: View + ?Sized>(
 }
 
 fn block_summary(info: rtao_client::BlockInfo) -> BlockSummary {
-    let precision = if info.timestamp.timestamp_subsec_micros() == 0 {
-        chrono::SecondsFormat::Secs
-    } else {
-        chrono::SecondsFormat::Micros
-    };
     let extrinsics = info
         .extrinsics
         .iter()
@@ -217,7 +212,7 @@ fn block_summary(info: rtao_client::BlockInfo) -> BlockSummary {
     BlockSummary {
         number: info.number,
         hash: info.hash,
-        timestamp: info.timestamp.to_rfc3339_opts(precision, false),
+        timestamp: rtao_primitives::datetime::isoformat_utc(info.timestamp),
         extrinsics,
         explorer_url: info.explorer_url,
     }
@@ -512,7 +507,26 @@ pub async fn commitments<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
 ) -> Result<Vec<JsonValue>, ReadError> {
-    commitments::fetch_commitments(view, netuid)
+    commitments_with_encoding(view, netuid, "raw".into()).await
+}
+
+/// List commitments with raw plaintext or strict legacy SCALE payload decoding.
+pub async fn commitments_with_encoding<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    revealed_encoding: String,
+) -> Result<Vec<JsonValue>, ReadError> {
+    let encoding = match revealed_encoding.as_str() {
+        "raw" => commitments::RevealEncoding::Raw,
+        "scale" => commitments::RevealEncoding::Scale,
+        _ => {
+            return Err(ReadError::InvalidParam {
+                name: "revealed_encoding".into(),
+                reason: "commitment encoding must be raw or scale".into(),
+            });
+        }
+    };
+    commitments::fetch_commitments_with_encoding(view, netuid, encoding)
         .await?
         .values()
         .map(|record| record.to_read_json().map_err(ReadError::from))
@@ -742,7 +756,7 @@ mod tests {
 
     #[test]
     fn block_summary_keeps_python_call_and_missing_value_projection() {
-        let timestamp = chrono::DateTime::from_timestamp(1700000000, 123000000).unwrap();
+        let timestamp = rtao_primitives::datetime::from_python_seconds(1_700_000_000.123).unwrap();
         let summary = block_summary(rtao_client::BlockInfo {
             number: 100,
             hash: Some("0xabc".into()),

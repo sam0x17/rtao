@@ -226,6 +226,25 @@ fn every_visible_installed_command_and_group_help_exits_zero() -> TestResult {
 }
 
 #[test]
+fn commitment_help_keeps_the_public_flags_on_each_route() -> TestResult {
+    let root = Root::new()?;
+    for route in [
+        &["misc", "commitments", "commit"][..],
+        &["commitments", "commit"][..],
+        &["commitment", "commit"][..],
+    ] {
+        let result = root.command().args(route).arg("--help").output()?;
+        assert_eq!(result.status.code(), Some(0), "{route:?}");
+        let help = String::from_utf8(result.stdout)?;
+        for flag in ["--mechid", "--channel", "--max-burn", "--data"] {
+            assert!(help.contains(flag), "{route:?} omits {flag}");
+        }
+        assert!(result.stderr.is_empty(), "{route:?}");
+    }
+    Ok(())
+}
+
+#[test]
 fn malformed_input_and_missing_required_leaf_values_still_exit_two() -> TestResult {
     let root = Root::new()?;
     for args in [

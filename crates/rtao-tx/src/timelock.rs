@@ -13,8 +13,8 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use chrono::{DateTime, SecondsFormat, Utc};
 use rtao_core::timelock as crypto;
+use rtao_primitives::datetime::{OffsetDateTime, isoformat_utc};
 use tokio::time::{Instant, sleep, timeout_at};
 use zeroize::Zeroizing;
 
@@ -99,7 +99,7 @@ pub enum TimelockError {
         /// Quicknet round needed for decryption.
         reveal_round: u64,
         /// Its UTC publication time.
-        reveal_at: DateTime<Utc>,
+        reveal_at: OffsetDateTime,
         /// Time remaining according to the supplied wall clock.
         remaining: Duration,
     },
@@ -142,7 +142,7 @@ impl fmt::Display for TimelockError {
                 write!(
                     formatter,
                     "not decryptable yet: reveals at {} (round {reveal_round}, {duration} from now)",
-                    reveal_at.to_rfc3339_opts(SecondsFormat::Secs, false)
+                    isoformat_utc(*reveal_at)
                 )
             }
             Self::Deadline { reveal_round } => {
@@ -289,7 +289,7 @@ impl Timelocked {
     }
 
     /// UTC publication time of the required beacon round.
-    pub fn reveal_at(&self) -> Result<DateTime<Utc>, TimelockError> {
+    pub fn reveal_at(&self) -> Result<OffsetDateTime, TimelockError> {
         Ok(reveal_time(self.reveal_round)?)
     }
 

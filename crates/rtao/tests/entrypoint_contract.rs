@@ -111,6 +111,10 @@ fn m5_families_and_hidden_aliases_are_registered_by_the_real_binary()
     let root = Root::new()?;
     for (args, expected) in [
         (
+            vec!["overview", "--help"],
+            vec!["--all", "--netuid", "--wallet"],
+        ),
+        (
             vec!["stake", "--help"],
             vec!["move-swap", "transfer", "burn"],
         ),

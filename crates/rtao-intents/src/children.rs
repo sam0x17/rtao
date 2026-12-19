@@ -66,157 +66,53 @@ pub(crate) fn take_json(op: &str, intent: &impl serde::Serialize, take: &Value) 
     value
 }
 
-// Refusal diagnostics have bounded recursion and work even for programmatic
-// invalid JSON. Ordinary short entries retain Python's repr punctuation.
-fn entry_repr(value: &Value, budget: &mut usize, depth: usize) -> String {
-    if *budget == 0 || depth == 8 {
-        return "...".into();
-    }
-    *budget -= 1;
-    match value {
-        Value::Null => "None".into(),
-        Value::Bool(value) => if *value { "True" } else { "False" }.into(),
-        Value::String(value) if value.len() <= 2048 => pyfmt::string_repr(value),
-        Value::String(_) => "'...'".into(),
-        Value::Number(value) => value.to_string(),
-        Value::Array(values) => {
-            let mut rendered = Vec::new();
-            for value in values {
-                rendered.push(entry_repr(value, budget, depth + 1));
-                if *budget == 0 {
-                    break;
-                }
-            }
-            format!("[{}]", rendered.join(", "))
-        }
-        Value::Object(values) => {
-            let mut rendered = Vec::new();
-            for (key, value) in values {
-                let key = if key.len() <= 2048 {
-                    pyfmt::string_repr(key)
-                } else {
-                    "'...'".into()
-                };
-                rendered.push(format!("{key}: {}", entry_repr(value, budget, depth + 1)));
-                if *budget == 0 {
-                    break;
-                }
-            }
-            format!("{{{}}}", rendered.join(", "))
-        }
-    }
+fn child_pair(entry: &Value) -> Result<&[Value; 2], IntentError> {
+    entry
+        .as_array()
+        .and_then(|values| values.as_slice().try_into().ok())
+        .ok_or_else(|| IntentError::validation("child must be a [proportion, address] pair"))
 }
 
-#[derive(Clone, Copy)]
-enum ChildPart<'a> {
-    Json(&'a Value),
-    Text(&'a str),
-}
-
-impl ChildPart<'_> {
-    fn proportion(self) -> Result<u128, IntentError> {
-        match self {
-            Self::Json(value) => proportion(value, u64::MAX, "child proportion"),
-            Self::Text(value) => {
-                hyperparams::proportion_to_raw_with_label(value, u64::MAX, "child proportion")
-                    .map_err(|error| IntentError::validation(error.to_string()))
-            }
-        }
+fn child_account(value: &Value) -> Result<AccountId, IntentError> {
+    let text = value.as_str().ok_or_else(|| {
+        rtao_core::CoreError::Codec(format!("cannot interpret {value} as an account id"))
+    })?;
+    if text.starts_with("0x") {
+        let raw = hex::decode(text.trim_start_matches("0x"))
+            .map_err(|error| rtao_core::CoreError::Codec(format!("bad hex account id: {error}")))?;
+        let bytes = raw
+            .as_slice()
+            .try_into()
+            .map_err(|_| rtao_core::CoreError::Codec("account id must be 32 bytes".into()))?;
+        Ok(AccountId(bytes))
+    } else {
+        Ok(text.parse::<Ss58Address>()?.account())
     }
-
-    fn account(self) -> Result<AccountId, IntentError> {
-        let text = match self {
-            Self::Json(Value::String(value)) => value.as_str(),
-            Self::Text(value) => value,
-            Self::Json(value) => {
-                return Err(rtao_core::CoreError::Codec(format!(
-                    "cannot interpret {value} as an account id"
-                ))
-                .into());
-            }
-        };
-        // The pinned native AccountId32 encoder accepts SS58 and 0x-hex
-        // strings. Its raw Bytes alternative has no serde_json carrier;
-        // Python lists remain native Lists and are not accepted as accounts.
-        if text.starts_with("0x") {
-            let raw = hex::decode(text.trim_start_matches("0x")).map_err(|error| {
-                rtao_core::CoreError::Codec(format!("bad hex account id: {error}"))
-            })?;
-            let bytes = raw
-                .as_slice()
-                .try_into()
-                .map_err(|_| rtao_core::CoreError::Codec("account id must be 32 bytes".into()))?;
-            Ok(AccountId(bytes))
-        } else {
-            Ok(text.parse::<Ss58Address>()?.account())
-        }
-    }
-}
-
-fn child_pair(entry: &Value) -> Result<[ChildPart<'_>; 2], IntentError> {
-    // Python unpacks each iterable rather than requiring a list or tuple.
-    // serde_json maps expose their retained key order; any insertion order
-    // discarded before this function cannot be reconstructed here.
-    let pair = match entry {
-        Value::Array(pair) if pair.len() == 2 => {
-            Some([ChildPart::Json(&pair[0]), ChildPart::Json(&pair[1])])
-        }
-        Value::Object(map) if map.len() == 2 => {
-            let mut keys = map.keys();
-            match (keys.next(), keys.next()) {
-                (Some(first), Some(second)) => {
-                    Some([ChildPart::Text(first), ChildPart::Text(second)])
-                }
-                _ => None,
-            }
-        }
-        Value::String(text) => {
-            let mut characters = text.char_indices();
-            match (characters.next(), characters.next(), characters.next()) {
-                (Some(_), Some((boundary, _)), None) => Some([
-                    ChildPart::Text(&text[..boundary]),
-                    ChildPart::Text(&text[boundary..]),
-                ]),
-                _ => None,
-            }
-        }
-        _ => None,
-    };
-    pair.ok_or_else(|| {
-        IntentError::validation(format!(
-            "each child entry must be a [proportion, hotkey_ss58] pair; got {}",
-            entry_repr(entry, &mut 32, 0)
-        ))
-    })
 }
 
 fn normalized_proportions(values: &[Value]) -> Result<Vec<u64>, IntentError> {
     let mut normalized = Vec::with_capacity(values.len());
     let mut total = 0u128;
     for entry in values {
-        let raw = child_pair(entry)?[0].proportion()?;
-        total = total
-            .checked_add(raw)
-            .ok_or_else(|| IntentError::validation("child proportion total is out of range"))?;
+        let raw = match &child_pair(entry)?[0] {
+            Value::String(value) => hyperparams::floor_proportion(value, u64::MAX),
+            Value::Number(value) => hyperparams::floor_proportion(&value.to_string(), u64::MAX),
+            _ => {
+                return Err(IntentError::validation(
+                    "child proportion must be a number or string",
+                ));
+            }
+        }
+        .map_err(|error| IntentError::validation(error.to_string()))?;
+        total += u128::from(raw);
         normalized.push(raw);
     }
     if total > u128::from(u64::MAX) {
-        let numerator = pyfmt::parse_integer(&total.to_string())
-            .ok_or_else(|| IntentError::validation("child proportion total is out of range"))?;
-        let ratio = rtao_primitives::ratio::integer_division_big(&numerator, u128::from(u64::MAX))
-            .ok_or_else(|| IntentError::validation("child proportion total is out of range"))?;
-        return Err(IntentError::validation(format!(
-            "child proportions sum to {} of the parent's stake weight; together they must not exceed 1.0",
-            pyfmt::fmt_g4(ratio)
-        )));
+        return Err(IntentError::validation(
+            "child proportions sum exceeds 1; together they must not exceed 1.0",
+        ));
     }
-    normalized
-        .into_iter()
-        .map(|raw| {
-            u64::try_from(raw)
-                .map_err(|_| IntentError::validation("child proportion is out of range"))
-        })
-        .collect()
+    Ok(normalized)
 }
 
 /// Runtime conversion, retaining input ordering and duplicate child accounts.
@@ -224,28 +120,15 @@ pub(crate) fn children(values: &[Value]) -> Result<Vec<(u64, AccountId)>, Intent
     normalized_proportions(values)?
         .into_iter()
         .zip(values)
-        .map(|(raw, entry)| Ok((raw, child_pair(entry)?[1].account()?)))
+        .map(|(raw, entry)| Ok((raw, child_account(&child_pair(entry)?[1])?)))
         .collect()
 }
 
-/// Normalize Python's iterable entries without changing child account values.
+/// Normalize share pairs without resolving the child accounts before composition.
 pub(crate) fn canonical_children(values: &mut [Value]) -> Result<(), IntentError> {
     let normalized = normalized_proportions(values)?;
     for (entry, raw) in values.iter_mut().zip(normalized) {
-        // All entries have been checked, so an invalid later share cannot
-        // leave earlier entries normalized. Move the child instead of cloning
-        // arbitrary JSON that Python defers to runtime account validation.
-        let child = match std::mem::take(entry) {
-            Value::Array(mut pair) => pair.pop(),
-            Value::Object(map) => map.into_iter().nth(1).map(|(key, _)| Value::String(key)),
-            Value::String(text) => text
-                .chars()
-                .nth(1)
-                .map(|character| Value::String(character.to_string())),
-            _ => None,
-        }
-        .ok_or_else(|| IntentError::validation("child entry lost its second item"))?;
-        *entry = Value::Array(vec![json!(raw), child]);
+        entry[0] = json!(raw);
     }
     Ok(())
 }
@@ -594,19 +477,19 @@ mod tests {
     // pyt: unit/test_intents_table.py::TestProportionInputs::test_children_reject_oversum
     // pyt: unit/test_intents_table.py::TestProportionInputs::test_children_roundtrip_after_normalization
     #[test]
-    fn child_shares_keep_native_boundaries_python_rounding_and_input_order() -> anyhow::Result<()> {
+    fn child_shares_floor_exactly_and_keep_input_order() -> anyhow::Result<()> {
         let spelling = CHILD.to_ss58(110);
         let mut values = vec![json!([0.5, spelling]), json!([0.25, HOTKEY.to_string()])];
         assert_eq!(
             children(&values)?,
-            vec![(1u64 << 63, CHILD), (1u64 << 62, HOTKEY)]
+            vec![(u64::MAX / 2, CHILD), (u64::MAX / 4, HOTKEY)]
         );
         canonical_children(&mut values)?;
         assert_eq!(
             values,
             vec![
-                json!([1u64 << 63, spelling]),
-                json!([1u64 << 62, HOTKEY.to_string()])
+                json!([u64::MAX / 2, spelling]),
+                json!([u64::MAX / 4, HOTKEY.to_string()])
             ]
         );
         let intent =
@@ -617,21 +500,24 @@ mod tests {
             crate::AnyIntent::from_tool("set_children", intent.to_json())?.to_json(),
             intent.to_json()
         );
-        assert_eq!(
-            children(&[json!([u64::MAX, spelling])])?,
-            vec![(u64::MAX, CHILD)]
-        );
+        for full in [json!(u64::MAX), json!(1.0), json!("1.0")] {
+            assert_eq!(
+                children(&[json!([full, spelling])])?,
+                vec![(u64::MAX, CHILD)]
+            );
+        }
         assert!(children(&[])?.is_empty());
         let repeated = vec![json!([0, spelling]); 6];
         assert_eq!(children(&repeated)?, vec![(0, CHILD); 6]);
-        for values in [
-            vec![json!([1.0, spelling])],
-            vec![json!([0.5, spelling]), json!([0.5, spelling])],
-            vec![json!([u64::MAX, spelling]), json!([1, spelling])],
-        ] {
-            assert_eq!(children(&values).err().map(|error|error.to_string()),
-                Some("child proportions sum to 1 of the parent's stake weight; together they must not exceed 1.0".into()));
-        }
+        assert_eq!(
+            children(&[json!([0.5, spelling]), json!(["50%", spelling])])?,
+            vec![(u64::MAX / 2, CHILD); 2]
+        );
+        let oversum = [json!([u64::MAX, spelling]), json!([1, spelling])];
+        assert_eq!(
+            children(&oversum).err().map(|error| error.to_string()),
+            Some("child proportions sum exceeds 1; together they must not exceed 1.0".into())
+        );
         for bad in [
             json!(null),
             json!(17),
@@ -641,13 +527,16 @@ mod tests {
             json!([true, spelling]),
             json!([-1, spelling]),
             json!(["18446744073709551616", spelling]),
+            json!(["1_0", spelling]),
+            json!(["0e1001", spelling]),
+            json!(["100.01%", spelling]),
             json!([0, "invalid child"]),
         ] {
             assert!(children(&[bad]).is_err());
         }
         assert_eq!(
             children(&[json!([1])]).err().map(|error| error.to_string()),
-            Some("each child entry must be a [proportion, hotkey_ss58] pair; got [1]".into())
+            Some("child must be a [proportion, address] pair".into())
         );
         let mut deferred = vec![json!([0.5, "invalid child"])];
         canonical_children(&mut deferred)?;
@@ -659,129 +548,33 @@ mod tests {
         deferred.validate()?;
         assert_eq!(
             deferred.to_json()["children"],
-            json!([[1u64 << 63, "invalid child"]])
+            json!([[u64::MAX / 2, "invalid child"]])
         );
         assert!(children(&deferred.children).is_err());
         Ok(())
     }
 
     #[test]
-    fn child_constructor_unpacks_strings_and_object_keys_before_account_validation()
-    -> anyhow::Result<()> {
+    fn child_constructor_requires_pairs_before_account_validation() -> anyhow::Result<()> {
         let address = CHILD.to_ss58(110);
-        let mut object = serde_json::Map::new();
-        object.insert("0.5".into(), json!({"ignored": [false, null]}));
-        object.insert(address.clone(), json!({"also_ignored": -1}));
-        let mut values = vec![
-            json!("1a"),
-            json!("１🦀"),
-            Value::Object(object),
-            json!([0, {"deferred": "not an account"}]),
-        ];
-        let expected = json!([
-            [1, "a"],
-            [1, "🦀"],
-            [1u64 << 63, address],
-            [0, {"deferred": "not an account"}]
-        ]);
-        let typed = SetChildren {
-            netuid: NetUid(3),
-            children: values.clone(),
-            hotkey_ss58: None,
-        };
-        typed.validate()?;
-        assert_eq!(typed.to_json()["children"], expected);
-        let imported =
-            crate::AnyIntent::from_tool("set_children", json!({"netuid":3,"children":values}))?;
-        assert_eq!(imported.to_json()["children"], expected);
-        assert_eq!(
-            crate::AnyIntent::from_tool("set_children", imported.to_json())?.to_json(),
-            imported.to_json()
-        );
-        canonical_children(&mut values)?;
-        assert_eq!(json!(values), expected);
-        // The single-character account from the first string is rejected only
-        // at call building, after constructor share normalization succeeds.
-        assert!(children(&values).is_err());
-        let object_only = vec![json!({"0.5": false, address.clone(): null})];
-        assert_eq!(children(&object_only)?, vec![(1u64 << 63, CHILD)]);
-        // Python iterates dictionaries by insertion order, including when
-        // the resulting first key is an invalid proportion. Parsing from text
-        // pins the public JSON boundary rather than an already sorted map.
-        let forward =
-            serde_json::from_str::<Value>(&format!(r#"{{"0.5":false,"{address}":null}}"#))?;
-        assert_eq!(
-            children(std::slice::from_ref(&forward))?,
-            vec![(1u64 << 63, CHILD)]
-        );
-        assert_eq!(
-            crate::AnyIntent::from_tool("set_children", json!({"netuid":3,"children":[forward]}),)?
-                .to_json()["children"],
-            json!([[1u64 << 63, address]])
-        );
-        let reversed =
-            serde_json::from_str::<Value>(&format!(r#"{{"{address}":null,"0.5":false}}"#))?;
-        let expected = proportion(&json!(address), u64::MAX, "child proportion")
-            .err()
-            .ok_or_else(|| anyhow::anyhow!("account parsed as a child proportion"))?
-            .to_string();
-        assert_eq!(
-            normalized_proportions(std::slice::from_ref(&reversed))
-                .err()
-                .map(|error| error.to_string()),
-            Some(expected.clone())
-        );
-        assert_eq!(
-            crate::AnyIntent::from_tool("set_children", json!({"netuid":3,"children":[reversed]}),)
-                .err()
-                .map(|error| error.to_string()),
-            Some(expected)
-        );
-        for entry in [
-            json!(""),
-            json!("1"),
-            json!("1ab"),
-            json!("🦀"),
-            json!("1🦀x"),
-            json!({}),
-            json!({"1": null}),
-            json!({"1": null, "a": false, "b": []}),
-        ] {
-            let error = normalized_proportions(&[entry])
-                .err()
-                .ok_or_else(|| anyhow::anyhow!("malformed child iterable was accepted"))?;
+        for entry in [json!("1a"), json!({"0.5": false, address.clone(): null})] {
             assert!(
-                error
-                    .to_string()
-                    .starts_with("each child entry must be a [proportion, hotkey_ss58] pair; got ")
+                crate::AnyIntent::from_tool("set_children", json!({"netuid":3,"children":[entry]}))
+                    .is_err()
             );
         }
+        let mut deferred = vec![json!(["50%", {"unresolved": "address"}])];
+        canonical_children(&mut deferred)?;
         assert_eq!(
-            normalized_proportions(&[json!({"1":null})])
-                .err()
-                .map(|error| error.to_string()),
-            Some(
-                "each child entry must be a [proportion, hotkey_ss58] pair; got {'1': None}".into()
-            )
+            deferred,
+            vec![json!([u64::MAX / 2, {"unresolved": "address"}])]
         );
-        assert_eq!(
-            normalized_proportions(&[json!("éa")])
-                .err()
-                .map(|error| error.to_string()),
-            proportion(&json!("é"), u64::MAX, "child proportion")
-                .err()
-                .map(|error| error.to_string())
-        );
-        let original = vec![json!("1a"), json!([true, "ignored"])];
+        assert!(children(&deferred).is_err());
+
+        let original = vec![json!(["50%", address]), json!([true, "ignored"])];
         let mut invalid = original.clone();
         assert!(canonical_children(&mut invalid).is_err());
         assert_eq!(invalid, original);
-        assert_eq!(
-            children(&[json!([1, "invalid account"]), json!([1])])
-                .err()
-                .map(|error| error.to_string()),
-            Some("each child entry must be a [proportion, hotkey_ss58] pair; got [1]".into())
-        );
         Ok(())
     }
 

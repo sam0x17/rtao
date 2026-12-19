@@ -75,6 +75,8 @@ use super::{
 
 const SETTINGS: &str = "sdk/python/bittensor/settings.py";
 const RPC: &str = "sdk/python/bittensor/_transport/rpc.py";
+const LENDING_ADMIN: &str = "sdk/python/bittensor/intents/lending_admin.py";
+const LENDING_RANGE_HELP: &str = "bittensor.intents.lending_admin._range_help";
 const SETTINGS_NAMES: &[&str] = &[
     "SS58_FORMAT",
     "TAO_SYMBOL",
@@ -868,6 +870,57 @@ fn sample_producer_static_surface(path: &str, source: &str, suite: &[ast::Stmt])
 /// The refusal reason of an accepted opaque backend constant table.
 const OPAQUE_BACKEND_TABLE: &str = "opaque backend constant table";
 
+const SAMPLE_CORE: &str = "sdk/python/bittensor/sp_core.py";
+// The v508 module still re-exports the native Keypair. Its new import-time
+// work consists of reading a literal policy catalog, building profile tables
+// from it, and computing fixed curve constants. The policy adapter checks
+// that a native function exists without calling it on import.
+const V508_SAMPLE_CORE_SHA256: &str =
+    "bb88ae14f29d532438b0c4b148b7cf3300801c61ab4e9f02ed6850c28f453fef";
+const SAMPLE_POLICY_ADAPTER: &str = "sdk/python/bittensor/_policy.py";
+const SAMPLE_POLICY_CATALOG: &str = "sdk/python/bittensor/_policy_catalog.py";
+// Reviewed (adapter, catalog) pairs. v509 changes the adapter's minimum-core
+// diagnostic and the catalog's literal lending policy data.
+const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 2] = [
+    [
+        "fc8c6c60e0b42b45ba977fe1492614bdd742c6d0337989d780ab12ca154ffc36",
+        "2149780e6b5c9d6b7d2a0d0950f971e0a5beb0c0facdc2b2c5e9b24c47f78c96",
+    ],
+    [
+        "49376f154d08c281c4677d1620ecdce883f8de87d7452f6c77e1ca7c88aee85a",
+        "2d349adb63a69b5268eb67c0ad09264606b598561bd9629581dc258587b813db",
+    ],
+];
+
+fn decimal_with_grouping(decimal: &str) -> String {
+    let mut result = String::new();
+    if decimal.starts_with('-') {
+        result.push('-');
+    }
+    let digits = decimal.trim_start_matches('-');
+    for (offset, digit) in digits.bytes().enumerate() {
+        if offset > 0 && (digits.len() - offset).is_multiple_of(3) {
+            result.push(',');
+        }
+        result.push(char::from(digit));
+    }
+    result
+}
+
+fn reviewed_v508_sample_core(path: &str, source: &str) -> bool {
+    path == SAMPLE_CORE
+        && format!("{:x}", Sha256::digest(source.as_bytes())) == V508_SAMPLE_CORE_SHA256
+}
+
+fn v508_opaque_initializer(target: &ast::Expr, path: &str, source: &str) -> bool {
+    matches!(target, ast::Expr::Name(name) if matches!(name.id.as_str(),
+        "_PROFILES" | "CLASSICAL_HASHED_CRYPTO_TYPES" | "MLDSA_CRYPTO_TYPES"
+        | "FALCON512_CRYPTO_TYPES" | "FALCON1024_CRYPTO_TYPES" | "FALCON_CRYPTO_TYPES"
+        | "PQ_CRYPTO_TYPES" | "FIXED_PQ_CRYPTO_TYPES" | "HASHED_CRYPTO_TYPES"
+        | "REGISTERED_CRYPTO_TYPES" | "PQ_PROFILES" | "_CURVE25519_SQRT_M1" | "_CURVE25519_D"
+    )) && reviewed_v508_sample_core(path, source)
+}
+
 struct Module {
     bindings: Bindings,
     locations: BTreeMap<String, (usize, usize)>,
@@ -1071,29 +1124,36 @@ impl<'a> Resolver<'a> {
                     Ok((path.to_owned(), blob.to_owned()))
                 })
                 .collect::<Result<_>>()?;
-        // import-upstream retains this bounded extra input outside the watched
-        // Python tree. Its artifact SHA binds the bytes to the parity pin.
-        let extra = "pallets/subtensor/src/lib.rs";
+        // The artifact digests authenticate the extra inputs outside the
+        // watched tree, including EVM validation on releases that have it.
+        const PALLET: &str = "pallets/subtensor/src/lib.rs";
         let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
-        let artifact = pins["artifacts"]
-            .get(extra)
-            .context("pallet source artifact pin missing")?;
-        let destination = format!("vendor/upstream/src/{extra}");
-        ensure!(
-            artifact.get("to").and_then(toml_edit::Item::as_str) == Some(destination.as_str()),
-            "pallet artifact destination differs from source input"
-        );
-        let bytes = fs::read(root.join(destination))?;
-        ensure!(
-            bytes.len() <= MAX_SOURCE_BYTES,
-            "pallet source exceeds extraction byte limit"
-        );
-        ensure!(
-            artifact.get("sha256").and_then(toml_edit::Item::as_str)
-                == Some(format!("{:x}", Sha256::digest(&bytes)).as_str()),
-            "pallet source differs from pinned artifact SHA256"
-        );
-        tree.insert(extra.into(), git_blob(&bytes));
+        for extra in [
+            PALLET,
+            crate::import_upstream::EVM_ORIGIN,
+            crate::import_upstream::HASHED_EXTRINSIC,
+        ] {
+            let Some(artifact) = pins["artifacts"].get(extra) else {
+                ensure!(extra != PALLET, "pallet source artifact pin missing");
+                continue;
+            };
+            let destination = format!("vendor/upstream/src/{extra}");
+            ensure!(
+                artifact.get("to").and_then(toml_edit::Item::as_str) == Some(destination.as_str()),
+                "{extra}: artifact destination differs from source input"
+            );
+            let bytes = fs::read(root.join(destination))?;
+            ensure!(
+                bytes.len() <= MAX_SOURCE_BYTES,
+                "{extra}: source exceeds extraction byte limit"
+            );
+            ensure!(
+                artifact.get("sha256").and_then(toml_edit::Item::as_str)
+                    == Some(format!("{:x}", Sha256::digest(&bytes)).as_str()),
+                "{extra}: source differs from pinned artifact SHA256"
+            );
+            tree.insert(extra.into(), git_blob(&bytes));
+        }
         Ok(Self {
             root,
             tree,
@@ -1250,10 +1310,20 @@ impl<'a> Resolver<'a> {
                         &source,
                         path,
                     )?;
-                    module.bindings.insert(
-                        function.name.to_string(),
-                        Binding::Refused("function values require a hand port".into()),
-                    );
+                    let declaration = &source[stmt.start().to_usize()..stmt.end().to_usize()];
+                    let binding = if path == LENDING_ADMIN
+                        && function.decorator_list.is_empty()
+                        && declaration
+                            == concat!(
+                                "def _range_help(text: str, bounds: tuple[int, int]) -> str:\n",
+                                "    low, high = bounds\n",
+                                "    return f\"{text} From {low:,} to {high:,}. {UNCHANGED_HELP}\"",
+                            ) {
+                        Binding::Symbol(LENDING_RANGE_HELP.into())
+                    } else {
+                        Binding::Refused("function values require a hand port".into())
+                    };
+                    module.bindings.insert(function.name.to_string(), binding);
                 }
                 ast::Stmt::AsyncFunctionDef(function) => {
                     for expression in &function.decorator_list {
@@ -1413,6 +1483,7 @@ impl<'a> Resolver<'a> {
         expr: &ast::Expr,
         bindings: &Bindings,
         path: &str,
+        reviewed_initializer: bool,
     ) -> Result<bool> {
         fn opaque(expr: &ast::Expr, bindings: &Bindings, depth: usize) -> bool {
             if depth >= MAX_DEPTH {
@@ -1454,9 +1525,11 @@ impl<'a> Resolver<'a> {
             }
         }
         if self.sample_producer_mode
-            && path == "sdk/python/bittensor/sp_core.py"
+            && path == SAMPLE_CORE
             && evaluated.is_err()
-            && (opaque(expr, bindings, 0) || core_helper_call(path, false, expr).is_some())
+            && (opaque(expr, bindings, 0)
+                || core_helper_call(path, false, expr).is_some()
+                || reviewed_initializer)
         {
             // A `_core_helper("NAME")` result (v489) stays unresolved like an
             // opaque table; the static surface checked the helper's reviewed
@@ -1558,7 +1631,13 @@ impl<'a> Resolver<'a> {
         );
         self.apply_effects(module, expr, None)?;
         let evaluated = self.eval_binding(expr, &module.bindings, path, 0);
-        let opaque = self.sample_declaration(&evaluated, expr, &module.bindings, path)?;
+        let opaque = self.sample_declaration(
+            &evaluated,
+            expr,
+            &module.bindings,
+            path,
+            self.sample_producer_mode && v508_opaque_initializer(target, path, source),
+        )?;
         let evaluated = evaluated.unwrap_or_else(|error| {
             Binding::Refused(if opaque {
                 OPAQUE_BACKEND_TABLE.to_owned()
@@ -2490,6 +2569,33 @@ impl<'a> Resolver<'a> {
         let Binding::Symbol(symbol) = binding else {
             bail!("call is not an accepted builtin or dataclass constructor");
         };
+        if symbol == LENDING_RANGE_HELP {
+            let [text, bounds] = call.args.as_slice() else {
+                bail!("lending range help requires text and a pair of bounds");
+            };
+            ensure!(
+                call.keywords.is_empty(),
+                "lending range help accepts positional arguments"
+            );
+            let Literal::Str(text) = self.eval(text, bindings, path, depth)? else {
+                bail!("lending range help requires literal text");
+            };
+            let Literal::Tuple(bounds) = self.eval(bounds, bindings, path, depth)? else {
+                bail!("lending range help requires literal bounds");
+            };
+            let [Literal::Int(low), Literal::Int(high)] = bounds.as_slice() else {
+                bail!("lending range help requires two integer bounds");
+            };
+            let Some(Binding::Value(Literal::Str(unchanged))) = bindings.get("UNCHANGED_HELP")
+            else {
+                bail!("lending range help requires the resolved UNCHANGED_HELP text");
+            };
+            return Ok(Literal::Str(format!(
+                "{text} From {} to {}. {unchanged}",
+                decimal_with_grouping(&low.to_string()),
+                decimal_with_grouping(&high.to_string())
+            )));
+        }
         if matches!(symbol.as_str(), "os.getenv" | "os.environ.get") {
             return self.environment(call, None, bindings, path, depth);
         }
@@ -2874,20 +2980,23 @@ impl<'a> Resolver<'a> {
         if path == "sdk/python/tests/harness/samples.py" {
             if !self.sample_producer_mode {
                 self.sample_producer_mode = true;
-                for producer in [
-                    path,
-                    "sdk/python/bittensor/keyfiles.py",
-                    "sdk/python/bittensor/sp_core.py",
-                ] {
+                for producer in [path, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
                     self.modules.remove(producer);
                 }
             }
-            for producer in [
-                path,
-                "sdk/python/bittensor/keyfiles.py",
-                "sdk/python/bittensor/sp_core.py",
-            ] {
+            for producer in [path, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
                 let source = self.source(producer)?;
+                if reviewed_v508_sample_core(producer, &source) {
+                    let adapter = self.source(SAMPLE_POLICY_ADAPTER)?;
+                    let catalog = self.source(SAMPLE_POLICY_CATALOG)?;
+                    let adapter = format!("{:x}", Sha256::digest(adapter.as_bytes()));
+                    let catalog = format!("{:x}", Sha256::digest(catalog.as_bytes()));
+                    ensure!(
+                        SAMPLE_POLICY_IMPORT_SHA256.contains(&[adapter.as_str(), catalog.as_str()]),
+                        "sample producer policy import changed (adapter {adapter}, catalog {catalog})"
+                    );
+                    continue;
+                }
                 let suite = ast::Suite::parse(&source, producer)
                     .map_err(|error| anyhow::anyhow!("{producer}: {error}"))?;
                 sample_producer_static_surface(producer, &source, &suite)?;
@@ -3140,6 +3249,398 @@ fn document(
     }))
 }
 
+fn named_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    if path == "sdk/python/bittensor/executor.py" {
+        return executor_table(resolver, pins, path, names);
+    }
+    if path == "sdk/python/bittensor/_transport/extrinsics.py" {
+        return shield_carrier_table(resolver, pins, path, names);
+    }
+    if path == "sdk/python/bittensor/intents/proxy.py" {
+        return proxy_type_table(resolver, pins, path, names);
+    }
+    if path == "sdk/python/bittensor/fee_filters.py" {
+        return fee_filter_table(resolver, pins, path, names);
+    }
+    if path != crate::extract_receipt::RECEIPT {
+        return document(resolver, pins, path, names);
+    }
+    resolver.module(path)?;
+    let name = "_NESTED_RESULT_EVENTS";
+    if resolver.modules[path].bindings.contains_key(name) {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let receipt = suite
+        .iter()
+        .find_map(|stmt| match stmt {
+            ast::Stmt::FunctionDef(function)
+                if function.name.as_str() == "nested_dispatch_error" =>
+            {
+                Some(function)
+            }
+            _ => None,
+        })
+        .context("missing nested_dispatch_error")?;
+    let [ast::Stmt::Expr(docstring), ast::Stmt::Return(ret)] = receipt.body.as_slice() else {
+        bail!("nested_dispatch_error must delegate directly to the shared policy");
+    };
+    ensure!(
+        matches!(&*docstring.value, ast::Expr::Constant(value) if matches!(&value.value, ast::Constant::Str(_))),
+        "nested dispatch policy docstring changed"
+    );
+    ensure!(
+        matches!(ret.value.as_deref(), Some(ast::Expr::Call(call))
+        if call_path(&call.func).as_deref() == Some("evaluate_policy") && call.keywords.is_empty()
+            && matches!(call.args.as_slice(), [ast::Expr::Constant(operation), ast::Expr::Dict(_)]
+                if matches!(&operation.value, ast::Constant::Str(name) if name == "transaction.nested_dispatch_error"))),
+        "nested_dispatch_error policy call changed"
+    );
+    let mut result = document(resolver, pins, path, &[])?;
+    let mut table = crate::extract_receipt::policy_table(resolver.root, pins)?;
+    table["line"] = json!(line(&source, ret.start().to_usize()));
+    table["end_line"] = json!(line(&source, ret.end().to_usize()));
+    result["values"][name] = table;
+    Ok(result)
+}
+
+fn fee_filter_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    const NAME: &str = "COLDKEY_PAYS_FEE_CALLS";
+    const POLICY: &str = "sdk/bittensor-core/src/policy/financial/fees.rs";
+    resolver.module(path)?;
+    if matches!(
+        resolver.modules[path].bindings.get(NAME),
+        Some(Binding::Value(_))
+    ) {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let assignments: Vec<_> = suite
+        .iter()
+        .filter_map(|statement| match statement {
+            ast::Stmt::AnnAssign(binding)
+                if matches!(&*binding.target,
+                ast::Expr::Name(name) if name.id.as_str() == NAME) =>
+            {
+                Some(binding)
+            }
+            _ => None,
+        })
+        .collect();
+    let [assignment] = assignments.as_slice() else {
+        bail!("{path}: expected one coldkey fee filter assignment");
+    };
+    let value = assignment
+        .value
+        .as_ref()
+        .context("missing fee filter expression")?;
+    let value_source = &source[value.start().to_usize()..value.end().to_usize()];
+    ensure!(
+        value_source.lines().map(str::trim).collect::<String>()
+            == r#"frozenset(tuple(name.split(".", 1)) for name in evaluate_policy("financial.fee.constants", {}))"#,
+        "{path}: fee filter must split the shared policy's call names"
+    );
+
+    let policy = syn::parse_file(&resolver.source(POLICY)?)?;
+    let owner_arm: syn::Arm = syn::parse_quote! { "constants" => Ok(json!(OWNER_CALLS)), };
+    ensure!(
+        policy
+            .items
+            .iter()
+            .any(|item| matches!(item, syn::Item::Fn(function)
+            if function.sig.ident == "evaluate" && matches!(function.block.stmts.as_slice(),
+                [syn::Stmt::Expr(syn::Expr::Match(branch), None)]
+                if *branch.expr == syn::parse_quote!(op) && branch.arms.contains(&owner_arm)))),
+        "{POLICY}: fee constants must return OWNER_CALLS"
+    );
+    let calls = policy
+        .items
+        .iter()
+        .find_map(|item| match item {
+            syn::Item::Const(item) if item.ident == "OWNER_CALLS" => match &*item.expr {
+                syn::Expr::Reference(reference) => match &*reference.expr {
+                    syn::Expr::Array(array) => Some(&array.elems),
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => None,
+        })
+        .context("shared fee policy must declare OWNER_CALLS as an array literal")?;
+    let mut pairs = BTreeSet::new();
+    let mut rows = Vec::new();
+    for call in calls {
+        let syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(call),
+            ..
+        }) = call
+        else {
+            bail!("{POLICY}: owner calls must be string literals");
+        };
+        let call = call.value();
+        let (pallet, function) = call
+            .split_once('.')
+            .context("owner call must name a pallet and function")?;
+        ensure!(
+            !pallet.is_empty() && !function.is_empty() && pairs.insert(call.clone()),
+            "{POLICY}: duplicate or incomplete owner call"
+        );
+        rows.push(json!({"tuple": [pallet, function]}));
+    }
+    let other_names: Vec<_> = names.iter().copied().filter(|name| *name != NAME).collect();
+    let mut result = document(resolver, pins, path, &other_names)?;
+    result["values"][NAME] = json!({
+        "line": line(&source, assignment.start().to_usize()),
+        "end_line": line(&source, assignment.end().to_usize()),
+        "value": {"frozenset": rows},
+        "expression": "owner call names from financial.fee.constants",
+        "derived": {"path": POLICY, "blob": resolver.tree[POLICY]},
+    });
+    Ok(result)
+}
+
+fn proxy_type_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    const NAME: &str = "PROXY_TYPES";
+    const CATALOG: &str = "sdk/python/bittensor/_policy_catalog.py";
+    resolver.module(path)?;
+    if !resolver.modules[path]
+        .bindings
+        .contains_key("POLICY_CATALOG")
+    {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let source_of = |stmt: &ast::Stmt| &source[stmt.start().to_usize()..stmt.end().to_usize()];
+    let mut assignments = suite.iter().filter(|statement| {
+        matches!(statement, ast::Stmt::Assign(binding) if binding.targets.iter().any(|target|
+            matches!(target, ast::Expr::Name(name) if name.id.as_str() == NAME)))
+    });
+    let actual = assignments
+        .next()
+        .context("missing proxy types assignment")?;
+    ensure!(
+        assignments.next().is_none()
+            && suite
+                .iter()
+                .any(|stmt| matches!(stmt, ast::Stmt::ImportFrom(_))
+                    && source_of(stmt) == "from .._policy_catalog import POLICY_CATALOG")
+            && source_of(actual)
+                == r#"PROXY_TYPES = tuple(POLICY_CATALOG["transaction"]["proxy_types"])"#,
+        "{path}: proxy types must come directly from the policy catalog"
+    );
+
+    let catalog = resolver.source(CATALOG)?;
+    let statements = ast::Suite::parse(&catalog, CATALOG)
+        .map_err(|error| anyhow::anyhow!("{CATALOG}: {error}"))?;
+    let [ast::Stmt::Import(import), ast::Stmt::Assign(binding)] = statements.as_slice() else {
+        bail!("{CATALOG}: expected a JSON import and a literal policy catalog");
+    };
+    ensure!(
+        matches!(import.names.as_slice(), [alias] if alias.name.as_str() == "json" && alias.asname.is_none())
+            && matches!(binding.targets.as_slice(), [ast::Expr::Name(name)] if name.id.as_str() == "POLICY_CATALOG"),
+        "{CATALOG}: unexpected policy catalog declaration"
+    );
+    let ast::Expr::Call(call) = &*binding.value else {
+        bail!("{CATALOG}: expected json.loads");
+    };
+    let [ast::Expr::Constant(literal)] = call.args.as_slice() else {
+        bail!("{CATALOG}: expected a single JSON literal");
+    };
+    let ast::Constant::Str(payload) = &literal.value else {
+        bail!("{CATALOG}: the policy catalog must be a JSON string");
+    };
+    ensure!(
+        call_path(&call.func).as_deref() == Some("json.loads") && call.keywords.is_empty(),
+        "{CATALOG}: unexpected JSON loader"
+    );
+    let decoded: Value = serde_json::from_str(payload)?;
+    let variants = decoded["transaction"]["proxy_types"]
+        .as_array()
+        .context("policy catalog proxy_types must be an array")?;
+    ensure!(
+        !variants.is_empty()
+            && variants.len() <= MAX_CONTAINER_ITEMS
+            && variants.iter().all(Value::is_string),
+        "policy catalog proxy_types must be a bounded list of strings"
+    );
+    let mut result = document(resolver, pins, path, &[])?;
+    result["values"][NAME] = json!({
+        "line": line(&source, actual.range().start().to_usize()),
+        "end_line": line(&source, actual.range().end().to_usize()),
+        "value": {"tuple": variants},
+        "expression": "proxy_types from the transaction policy catalog",
+        "derived": {"path": CATALOG, "blob": resolver.tree[CATALOG]},
+    });
+    Ok(result)
+}
+
+fn shield_carrier_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    const LIMIT: &str = "MAX_SHIELDED_CIPHERTEXT_BYTES";
+    const POLICY: &str = "sdk/bittensor-core/src/policy/financial/shield.rs";
+    const MLKEM: &str = "sdk/bittensor-core/src/mlkem/mod.rs";
+    resolver.module(path)?;
+    if !resolver.modules[path]
+        .bindings
+        .contains_key("_SHIELD_LIMITS")
+    {
+        return document(resolver, pins, path, names);
+    }
+
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let assignment = |name: &str| {
+        suite.iter().find_map(|stmt| match stmt {
+            ast::Stmt::Assign(assign) if matches!(assign.targets.as_slice(), [ast::Expr::Name(target)] if target.id.as_str() == name) => Some(&*assign.value),
+            _ => None,
+        })
+    };
+    ensure!(
+        matches!(assignment("_SHIELD_LIMITS"), Some(ast::Expr::Call(call))
+        if call_path(&call.func).as_deref() == Some("evaluate_policy") && call.keywords.is_empty()
+            && matches!(call.args.as_slice(), [ast::Expr::Constant(operation), ast::Expr::Dict(input)]
+                if matches!(&operation.value, ast::Constant::Str(name) if name == "financial.shield.constants")
+                    && input.keys.is_empty() && input.values.is_empty())),
+        "shield carrier limits must come from financial.shield.constants"
+    );
+    let Some(ast::Expr::Subscript(limit)) = assignment(LIMIT) else {
+        bail!("shield carrier limit is missing its policy lookup");
+    };
+    ensure!(
+        matches!(&*limit.value, ast::Expr::Name(table) if table.id.as_str() == "_SHIELD_LIMITS")
+            && matches!(&*limit.slice, ast::Expr::Constant(key) if matches!(&key.value, ast::Constant::Str(value) if value == "maximum")),
+        "shield carrier limit must select the maximum from the shared policy"
+    );
+
+    let policy = syn::parse_file(&resolver.source(POLICY)?)?;
+    let returns_constants: syn::Stmt = syn::parse_quote! {
+        if operation == "constants" {
+            return Ok(json!({
+                "overhead": mlkem::SHIELD_ENCRYPTION_OVERHEAD,
+                "maximum": mlkem::MAX_SHIELDED_CIPHERTEXT_BYTES,
+            }));
+        }
+    };
+    ensure!(policy.items.iter().any(|item| matches!(item, syn::Item::Fn(function)
+        if function.sig.ident == "evaluate" && function.block.stmts.first() == Some(&returns_constants))),
+        "shield policy constants have a different source");
+    let mlkem = syn::parse_file(&resolver.source(MLKEM)?)?;
+    let value = mlkem
+        .items
+        .iter()
+        .find_map(|item| match item {
+            syn::Item::Const(item) if item.ident == LIMIT => match &*item.expr {
+                syn::Expr::Lit(syn::ExprLit {
+                    lit: syn::Lit::Int(limit),
+                    ..
+                }) => Some(limit.base10_parse::<u64>()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .context("shared shield carrier maximum must be an integer literal")??;
+    ensure!(value > 0, "shield carrier maximum must be positive");
+    let mut result = document(resolver, pins, path, &[])?;
+    result["values"][LIMIT] = json!({
+        "line": line(&source, limit.range.start().to_usize()),
+        "end_line": line(&source, limit.range.end().to_usize()),
+        "value": value,
+        "expression": "maximum from financial.shield.constants",
+        "derived": {"policy": POLICY, "policy_blob": resolver.tree[POLICY], "path": MLKEM, "blob": resolver.tree[MLKEM]},
+    });
+    Ok(result)
+}
+
+fn executor_table(
+    resolver: &mut Resolver<'_>,
+    pins: &DocumentMut,
+    path: &str,
+    names: &[&str],
+) -> Result<Value> {
+    let name = "_SHIELDED_POLL_ATTEMPTS_PER_BLOCK";
+    resolver.module(path)?;
+    if resolver.modules[path].bindings.contains_key(name) {
+        return document(resolver, pins, path, names);
+    }
+    let source = resolver.source(path)?;
+    let suite =
+        ast::Suite::parse(&source, path).map_err(|error| anyhow::anyhow!("{path}: {error}"))?;
+    let limit = suite
+        .iter()
+        .find_map(|stmt| match stmt {
+            ast::Stmt::Assign(assign)
+                if matches!(assign.targets.as_slice(), [ast::Expr::Name(target)]
+            if target.id.as_str() == "_SHIELDED_MAX_POLLS") =>
+            {
+                Some(&*assign.value)
+            }
+            _ => None,
+        })
+        .context("missing shield receipt polling limit")?;
+    let ast::Expr::BinOp(product) = limit else {
+        bail!("shield receipt polling limit must be a product");
+    };
+    ensure!(
+        product.op == ast::Operator::Mult
+            && matches!(&*product.left, ast::Expr::Constant(value) if matches!(&value.value, ast::Constant::Int(_)))
+            && matches!(&*product.right, ast::Expr::BinOp(era)
+            if era.op == ast::Operator::Add
+                && matches!(&*era.left, ast::Expr::Name(name) if name.id.as_str() == "MEV_SHIELD_ERA_PERIOD")
+                && matches!(&*era.right, ast::Expr::Constant(value)
+                    if matches!(&value.value, ast::Constant::Int(number) if number.to_string() == "1"))),
+        "shield receipt polling limit must multiply the era period plus one by its attempts per block"
+    );
+    let value = super::Evaluator {
+        bindings: &super::Bindings::new(),
+        budget: &Cell::new(MAX_ALLOCATION_UNITS),
+    }
+    .eval(&product.left, 0)?
+    .json()?;
+    ensure!(
+        value.as_u64().is_some_and(|attempts| attempts > 0),
+        "invalid shield poll attempt count"
+    );
+    let others: Vec<_> = names
+        .iter()
+        .copied()
+        .filter(|candidate| *candidate != name)
+        .collect();
+    let mut result = document(resolver, pins, path, &others)?;
+    result["values"][name] = json!({
+        "line": line(&source, product.left.range().start().to_usize()),
+        "end_line": line(&source, product.left.range().end().to_usize()),
+        "value": value,
+        "expression": "factor of _SHIELDED_MAX_POLLS",
+    });
+    Ok(result)
+}
+
 fn rpc_diagnostic_limits(resolver: &Resolver<'_>, document: &mut Value) -> Result<()> {
     let source = resolver.source(RPC)?;
     let suite =
@@ -3217,6 +3718,17 @@ fn rpc_diagnostic_limits(resolver: &Resolver<'_>, document: &mut Value) -> Resul
         rows.insert(name.to_string(),json!({"line":line(&source,span.start().to_usize()),"end_line":line(&source,span.end().to_usize()),"value":number,"expression":"inline diagnostic bound"}));
     }
     let mut calls = Vec::new();
+    let send_range = suite.iter().find_map(|stmt| match stmt {
+        ast::Stmt::ClassDef(class) if class.name.as_str() == "RpcSession" => {
+            class.body.iter().find_map(|stmt| match stmt {
+                ast::Stmt::AsyncFunctionDef(method) if method.name.as_str() == "_send_pendings" => {
+                    Some(method.range)
+                }
+                _ => None,
+            })
+        }
+        _ => None,
+    });
     super::effects::all_expressions(&suite, &mut |expression| {
         if let ast::Expr::Call(call) = expression
             && expression_path(&call.func).as_deref() == Some("_safe_diagnostic")
@@ -3251,6 +3763,30 @@ fn rpc_diagnostic_limits(resolver: &Resolver<'_>, document: &mut Value) -> Resul
             "POLICY_METADATA_LIMIT"
         } else if number == rows["POLICY_DETAIL_LIMIT"]["value"] {
             "POLICY_DETAIL_LIMIT"
+        } else if number == 300
+            && send_range.is_some_and(|range| {
+                range.start() <= call.range.start() && call.range.end() <= range.end()
+            })
+            && matches!(&call.args[0], ast::Expr::Call(stringify)
+                if call_path(&stringify.func).as_deref() == Some("str")
+                && stringify.keywords.is_empty()
+                && matches!(stringify.args.as_slice(), [ast::Expr::Name(error)] if error.id.as_str() == "error"))
+        {
+            let name = "SEND_ERROR_DETAIL_LIMIT";
+            ensure!(
+                !rows.contains_key(name),
+                "{RPC}: multiple send error diagnostic bounds"
+            );
+            rows.insert(
+                name.into(),
+                json!({
+                    "line": line(&source, call.range.start().to_usize()),
+                    "end_line": line(&source, call.range.end().to_usize()),
+                    "value": number,
+                    "expression": "inline send error diagnostic bound",
+                }),
+            );
+            name
         } else {
             bail!(
                 "{RPC}:{}: diagnostic use differs from extracted metadata/detail bounds",
@@ -3545,7 +4081,10 @@ fn outputs(root: &Path) -> Result<Vec<(&'static str, Vec<u8>)>> {
     let mut tables = serde_json::Map::new();
     for (path, names) in NAMED_TABLES {
         let mut resolver = Resolver::new(root)?;
-        tables.insert((*path).into(), document(&mut resolver, &pins, path, names)?);
+        tables.insert(
+            (*path).into(),
+            named_table(&mut resolver, &pins, path, names)?,
+        );
     }
     let mut resolver = Resolver::new(root)?;
     let intent_paths = resolver
@@ -3799,6 +4338,123 @@ mod tests {
     use super::*;
 
     #[test]
+    fn lending_range_help_preserves_the_static_bounds() -> Result<()> {
+        let root = root()?;
+        let fixture = r#"UNCHANGED_HELP = "Omit to keep the value in force."
+LIMITS = {"rate": (-1000, 10000000)}
+def _range_help(text: str, bounds: tuple[int, int]) -> str:
+    low, high = bounds
+    return f"{text} From {low:,} to {high:,}. {UNCHANGED_HELP}"
+HELP = _range_help("Rate.", LIMITS["rate"])
+"#;
+        let mut resolver = Resolver::new(&root)?;
+        resolver
+            .sources
+            .insert(LENDING_ADMIN.into(), fixture.into());
+        let values = resolver.values(LENDING_ADMIN, &["HELP", "LIMITS"])?;
+        assert_eq!(
+            values["HELP"]["value"],
+            "Rate. From -1,000 to 10,000,000. Omit to keep the value in force."
+        );
+        let mut changed = Resolver::new(&root)?;
+        changed.sources.insert(
+            LENDING_ADMIN.into(),
+            fixture.replace("low, high = bounds", "low, high = mutate(bounds)"),
+        );
+        assert!(changed.values(LENDING_ADMIN, &["HELP"]).is_err());
+
+        let mut imported = Resolver::new(&root)?;
+        if imported.tree.contains_key(LENDING_ADMIN) {
+            let tables = imported.values(LENDING_ADMIN, &["SetLendingParams.bounds"])?;
+            let bounds = &tables["SetLendingParams.bounds"]["value"]["dict"];
+            assert!(
+                bounds
+                    .as_array()
+                    .context("lending bounds must be a map")?
+                    .contains(&json!(["apr_bps", {"tuple": [1, 10_000]}]))
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn extracts_fee_filters_from_the_pinned_policy() -> Result<()> {
+        let root = root()?;
+        let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let mut resolver = Resolver::new(&root)?;
+        let path = "sdk/python/bittensor/fee_filters.py";
+        let table = named_table(
+            &mut resolver,
+            &pins,
+            path,
+            &["COLDKEY_PAYS_FEE_CALLS", "COLDKEY_FEE_WARNING"],
+        )?;
+        let calls = &table["values"]["COLDKEY_PAYS_FEE_CALLS"];
+        let entries = calls["value"]["frozenset"]
+            .as_array()
+            .context("missing fee filters")?;
+        assert!(entries.contains(&json!({"tuple": ["SubtensorModule", "set_weights"]})));
+        assert!(entries.contains(&json!({"tuple": ["Commitments", "set_commitment"]})));
+        assert!(table["values"]["COLDKEY_FEE_WARNING"]["value"].is_string());
+        if pins["parity"]["tag"].as_str() == Some("v508") {
+            let policy = "sdk/bittensor-core/src/policy/financial/fees.rs";
+            assert_eq!(calls["derived"]["blob"], resolver.tree[policy]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn extracts_pinned_python_proxy_type_order() -> Result<()> {
+        let root = root()?;
+        let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let mut resolver = Resolver::new(&root)?;
+        let path = "sdk/python/bittensor/intents/proxy.py";
+        let field =
+            &named_table(&mut resolver, &pins, path, &["PROXY_TYPES"])?["values"]["PROXY_TYPES"];
+        let variants = field["value"]["tuple"]
+            .as_array()
+            .context("proxy type tuple")?;
+        assert_eq!(
+            &variants[..4],
+            &["Any", "Owner", "NonCritical", "NonTransfer"].map(|name| json!(name))
+        );
+        assert_eq!(variants.get(22), Some(&json!("GammaSpend")));
+        if pins["parity"]["tag"].as_str() == Some("v508") {
+            assert_eq!(variants.get(23), Some(&json!("Lending")));
+        }
+        if resolver.modules[path]
+            .bindings
+            .contains_key("POLICY_CATALOG")
+        {
+            let catalog = "sdk/python/bittensor/_policy_catalog.py";
+            assert_eq!(field["derived"]["blob"], resolver.tree[catalog]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn extracts_pinned_shield_carrier_maximum() -> Result<()> {
+        let root = root()?;
+        let pins = fs::read_to_string(root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let mut resolver = Resolver::new(&root)?;
+        let path = "sdk/python/bittensor/_transport/extrinsics.py";
+        let name = "MAX_SHIELDED_CIPHERTEXT_BYTES";
+        let table = named_table(&mut resolver, &pins, path, &[name])?;
+        let field = &table["values"][name];
+        assert_eq!(field["value"], 32_768);
+        if resolver.modules[path]
+            .bindings
+            .contains_key("_SHIELD_LIMITS")
+        {
+            let policy = "sdk/bittensor-core/src/policy/financial/shield.rs";
+            let mlkem = "sdk/bittensor-core/src/mlkem/mod.rs";
+            assert_eq!(field["derived"]["policy_blob"], resolver.tree[policy]);
+            assert_eq!(field["derived"]["blob"], resolver.tree[mlkem]);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn canonical_schema_keeps_python_dictionary_and_list_order() -> Result<()> {
         let first: Value = serde_json::from_str(
             r#"{"z":{"b":2,"a":1},"a":{"dict":[["z",1],["a",2]],"list":[3,1,2]}}"#,
@@ -3818,10 +4474,30 @@ mod tests {
     fn public_exports_authenticate_lists_and_check_root_registry_derivation() -> Result<()> {
         let root = root()?;
         let exports = public_exports(&root)?;
-        assert_eq!(exports.len(), 15);
+        let service_names = exports
+            .get("sdk/python/bittensor/services.py")
+            .context("services exports absent")?;
+        assert_eq!(
+            service_names.iter().map(String::as_str).collect::<Vec<_>>(),
+            [
+                "Input",
+                "Operation",
+                "Published",
+                "Response",
+                "Service",
+                "ServiceDocument",
+                "ServiceError",
+                "Skipped",
+                "discover",
+                "load",
+                "load_document",
+                "load_url",
+            ]
+        );
         let root_names = exports
             .get("sdk/python/bittensor/__init__.py")
             .context("root exports absent")?;
+        assert!(root_names.iter().any(|name| name == "services"));
         for spec in &rtao_catalog::INTENTS {
             assert!(root_names.iter().any(|name| name == spec.python_class));
         }
@@ -3853,6 +4529,34 @@ mod tests {
         let mut resolver = Resolver::new(&root)?;
         resolver.sources.insert("fixture.py".into(), source.into());
         Ok(resolver.values("fixture.py", &[name])?[name]["value"].clone())
+    }
+
+    #[test]
+    fn sample_keypair_resolves_with_reviewed_policy_imports() -> Result<()> {
+        const SAMPLES: &str = "sdk/python/tests/harness/samples.py";
+        let root = root()?;
+        let mut resolver = Resolver::new(&root)?;
+        let samples = resolver.values(SAMPLES, &["ALICE"])?;
+        assert_eq!(
+            samples["ALICE"]["value"],
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+        );
+        if reviewed_v508_sample_core(SAMPLE_CORE, &resolver.source(SAMPLE_CORE)?) {
+            for module in [SAMPLE_POLICY_ADAPTER, SAMPLE_POLICY_CATALOG] {
+                let mut changed = Resolver::new(&root)?;
+                let source = changed.source(module)?;
+                changed.sources.insert(
+                    module.to_owned(),
+                    format!("{source}\nraise RuntimeError('unexpected import action')\n"),
+                );
+                let error = changed
+                    .values(SAMPLES, &["ALICE"])
+                    .err()
+                    .context("unexpected import action was accepted")?;
+                assert!(format!("{error:#}").contains("sample producer policy import changed"));
+            }
+        }
+        Ok(())
     }
 
     #[test]
@@ -4033,6 +4737,23 @@ mod tests {
         Ok(())
     }
 
+    // Model the older static re-export surface. A mutation to the current
+    // digest-pinned producer can be refused before these individual guards run.
+    const LEGACY_SAMPLE_CORE: &str = concat!(
+        "from __future__ import annotations\n",
+        "import bittensor_core as _backend\n",
+        "Keypair = _backend.Keypair\n",
+        "KeyfileError = _backend.KeyfileError\n",
+        "WrongPasswordError = _backend.WrongPasswordError\n",
+        "decrypt_keyfile_data = _backend.decrypt_keyfile_data\n",
+        "deserialize_keypair_from_keyfile_data = _backend.deserialize_keypair_from_keyfile_data\n",
+        "encrypt_keyfile_data = _backend.encrypt_keyfile_data\n",
+        "get_password_from_environment = _backend.get_password_from_environment\n",
+        "keyfile_data_is_encrypted = _backend.keyfile_data_is_encrypted\n",
+        "save_password_to_environment = _backend.save_password_to_environment\n",
+        "serialized_keypair_to_keyfile_data = _backend.serialized_keypair_to_keyfile_data\n",
+    );
+
     #[test]
     fn sample_import_callbacks_cannot_mutate_the_constructor_implicitly() -> Result<()> {
         const SAMPLE: &str = "sdk/python/tests/harness/samples.py";
@@ -4075,8 +4796,12 @@ mod tests {
             .err()
             .context("implicit import callback was silently ignored")?;
         assert!(format!("{failure:#}").contains("module import callback changed"));
-        for path in [SAMPLE, KEYFILES, "sdk/python/bittensor/sp_core.py"] {
-            let source = resolver.source(path)?;
+        for path in [SAMPLE, KEYFILES, SAMPLE_CORE] {
+            let source = if path == SAMPLE_CORE {
+                LEGACY_SAMPLE_CORE.to_owned()
+            } else {
+                resolver.source(path)?
+            };
             let mut actual = Resolver::new(&root)?;
             actual
                 .sources
@@ -4095,19 +4820,14 @@ mod tests {
     #[test]
     fn sample_producer_admits_only_the_reviewed_core_helper() -> Result<()> {
         const SAMPLE: &str = "sdk/python/tests/harness/samples.py";
-        const SP_CORE: &str = "sdk/python/bittensor/sp_core.py";
         const TABLE: &str = "_CORE_HELPERS_SINCE = {\n    \"verify_strict\": \"0.1.10\",\n    \"encode_password_for_environment\": \"0.1.10\",\n}\n\n\n";
         const HELPER: &str = "def _core_helper(name: str):\n    native = getattr(_backend, name, None)\n    if native is not None:\n        return native\n    version = _CORE_HELPERS_SINCE[name]\n\n    def unavailable(*args, **kwargs):\n        raise RuntimeError(\n            f\"bittensor.sp_core.{name} requires bittensor-core>={version}; \"\n            \"rebuild or upgrade bittensor-core together with bittensor.\"\n        )\n\n    unavailable.__name__ = unavailable.__qualname__ = name\n    return unavailable\n";
         const CALLS: &str = "\n\nverify_strict = _core_helper(\"verify_strict\")\nencode_password_for_environment = _core_helper(\"encode_password_for_environment\")\n";
         let root = root()?;
-        // From v489 the pinned module carries the reviewed helper itself;
-        // each case below composes it onto the module without it.
-        let source = Resolver::new(&root)?
-            .source(SP_CORE)?
-            .replace(&format!("{TABLE}{HELPER}{CALLS}"), "");
+        let source = LEGACY_SAMPLE_CORE;
         let resolve = |sp_core: String| -> Result<()> {
             let mut actual = Resolver::new(&root)?;
-            actual.sources.insert(SP_CORE.into(), sp_core);
+            actual.sources.insert(SAMPLE_CORE.into(), sp_core);
             actual.values(SAMPLE, &["ALICE", "BOB_HOT"]).map(|_| ())
         };
         resolve(format!("{source}\n{TABLE}{HELPER}{CALLS}"))?;
@@ -4155,12 +4875,12 @@ mod tests {
         ];
         let root = root()?;
         let resolver = Resolver::new(&root)?;
-        for path in [
-            SAMPLE,
-            "sdk/python/bittensor/keyfiles.py",
-            "sdk/python/bittensor/sp_core.py",
-        ] {
-            let original = resolver.source(path)?;
+        for path in [SAMPLE, "sdk/python/bittensor/keyfiles.py", SAMPLE_CORE] {
+            let original = if path == SAMPLE_CORE {
+                LEGACY_SAMPLE_CORE.to_owned()
+            } else {
+                resolver.source(path)?
+            };
             for executed in [
                 "Unused = missing_name",
                 "Unused = 1 / 0",
@@ -4444,7 +5164,9 @@ mod tests {
         );
         assert_eq!(
             rpc["values"].as_object().context("RPC values")?.len(),
-            RPC_NAMES.len() + 3
+            RPC_NAMES.len()
+                + 3
+                + usize::from(rpc["values"].get("SEND_ERROR_DETAIL_LIMIT").is_some())
         );
         assert_eq!(value(&settings, "RAO_PER_TAO")?, &json!(1_000_000_000));
         assert_eq!(value(&rpc, "RpcSession.__init__.max_retries")?, &json!(5));

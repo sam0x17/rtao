@@ -16,7 +16,7 @@ use tokio_tungstenite::{
 };
 
 use super::*;
-use crate::{CryptoType, Signer};
+use crate::{CryptoType, SignPurpose, Signer, SigningContext, SigningRequest};
 
 type TestResult = Result<(), Box<dyn Error>>;
 type BrowserSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -511,6 +511,88 @@ async fn two_stage_labels_shielded_payloads() -> TestResult {
     server.stop().await?;
     Ok(())
 }
+// pyt: sdk/python/tests/unit/test_extension_signer.py::test_shield_stage_labels_payloads
+#[tokio::test]
+async fn explicit_signing_purpose_controls_the_shield_stage() -> TestResult {
+    let mut server = server().await?;
+    let mut browser = browser(&server).await?;
+    let selected = signer::select_from_accounts(
+        &[account("Alice", "talisman", 1)],
+        &AccountSelectionOptions::default(),
+    )?;
+    let address = selected.account.address.clone();
+    let signer = ExtensionSigner::new(selected, Arc::new(client(&server)?))?;
+    let context = SigningContext {
+        metadata_bytes: Vec::new(),
+        chain_info: rtao_core::digest::ChainInfo {
+            spec_version: 508,
+            spec_name: "node-subtensor".into(),
+            base58_prefix: 42,
+            decimals: 9,
+            token_symbol: "TAO".into(),
+        },
+        transaction_version: 3,
+        genesis_hash: [1; 32],
+    };
+    let payload = serde_json::from_value(json!({"method": "0x01", "address": "wrong"}))?;
+    // The request purpose is independent of the order and number of approvals.
+    for (purpose, expected) in [
+        (
+            SignPurpose::ShieldCarrier,
+            Some("approve 2 of 2 — the encrypted carrier"),
+        ),
+        (SignPurpose::Extrinsic, None),
+        (
+            SignPurpose::ShieldInner,
+            Some("approve 1 of 2 — the shielded transaction"),
+        ),
+        (
+            SignPurpose::ShieldInner,
+            Some("approve 1 of 2 — the shielded transaction"),
+        ),
+        (
+            SignPurpose::ShieldCarrier,
+            Some("approve 2 of 2 — the encrypted carrier"),
+        ),
+    ] {
+        let signing = SigningRequest {
+            call: &[1],
+            included_in_extrinsic: &[],
+            included_in_signed_data: &[],
+            payload: &[1],
+            payload_json: &payload,
+            context: &context,
+            purpose,
+        };
+        let browser_reply = async {
+            let request = read(&mut browser).await?;
+            assert_eq!(request["method"], "extrinsic.sign");
+            assert_eq!(
+                request["params"].get("stage").and_then(Value::as_str),
+                expected
+            );
+            assert_eq!(
+                request["params"]["moreComing"],
+                purpose == SignPurpose::ShieldInner
+            );
+            assert_eq!(request["params"]["payload"]["address"], address);
+            answer(
+                &mut browser,
+                &request,
+                json!({"signature": hex::encode([7; 64])}),
+            )
+            .await?;
+            Ok::<_, Box<dyn Error>>(())
+        };
+        let (signature, replied) = tokio::join!(signer.sign(&signing), browser_reply);
+        replied?;
+        assert_eq!(signature?.bytes, [7; 64]);
+    }
+    signer.close().await;
+    server.stop().await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn extension_raw_signing_preserves_exact_bytes_and_algorithm() -> TestResult {
     let mut server = server().await?;

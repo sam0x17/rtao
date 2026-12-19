@@ -173,3 +173,32 @@ fn offline_m8_groups_and_completions_reach_the_real_entrypoint() -> TestResult {
     assert!(std::fs::read_dir(&root.0)?.next().is_none());
     Ok(())
 }
+
+#[test]
+fn commitments_dispatch_validates_exact_burn_before_connecting() -> TestResult {
+    let root = Root::new()?;
+    let result = root
+        .command()
+        .args([
+            "misc",
+            "commitments",
+            "commit",
+            "--netuid",
+            "3",
+            "--data",
+            "",
+            "--hotkey",
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "--max-burn",
+            "0.0000000001",
+        ])
+        .output()?;
+    assert_eq!(result.status.code(), Some(2));
+    let diagnostic = String::from_utf8(result.stderr)?;
+    assert!(
+        diagnostic.contains("more than nine fractional digits"),
+        "{diagnostic}"
+    );
+    assert!(result.stdout.is_empty());
+    Ok(())
+}

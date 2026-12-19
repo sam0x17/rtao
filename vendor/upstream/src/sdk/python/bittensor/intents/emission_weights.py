@@ -23,13 +23,16 @@ from .. import emission_weights as ew
 from .._generated import calls
 from .._generated import runtime_apis as api
 from .._generated import storage as st
+from .._transport.errors import RuntimeApiNotFound
 from ..reads.subnets import (
+    emission_weights_info_v1,
     emission_weights_rate_limit_blocks,
     emission_weights_rate_limit_key,
     gamma_emission_shares,
     gamma_emission_targets,
     root_preservation_inputs,
 )
+from ._shared import metadata
 from .base import Intent, IntentPreflight
 from .registry import register
 
@@ -40,11 +43,11 @@ SLOTS_HELP = (
 )
 VALUES_HELP = (
     "New share for each slot, pairwise with `slots`: a 0..1 fraction (0.41), a percentage "
-    '("41%"), or raw u64 parts of 2^64-1. Rules: burn + recycle <= 33%; owner <= 33% '
-    "(>= 18% on lease-created subnets); validator <= 50% and above root's baseline "
-    "share of emission, which is paid off the top of the validator slot (see `btcli "
-    "subnets emission show`); miner >= 33%; all five and the subnet's gamma shares sum to "
-    "exactly 1."
+    '("41%"), or raw u64 parts of 2^64-1. Rules: burn and recycle may be any share; '
+    "owner <= 33% (>= 18% on lease-created subnets); validator <= 50% and above root's "
+    "baseline share of emission, which is paid off the top of the validator slot (see "
+    "`btcli subnets emission show`); miner may be any share; all five and the subnet's "
+    "gamma shares sum to exactly 1."
 )
 RENORMALIZE_HELP = (
     "Keep the named slots as given and rescale the other slots proportionally so the "
@@ -164,15 +167,20 @@ class SetSubnetEmissionWeights(Intent):
     async def _current(self, substrate) -> Optional[dict]:
         if self.netuid == 0:
             return None  # the runtime API answers for the root subnet, which has no vector
-        return await substrate.runtime_call(
-            *api.SubnetInfoRuntimeApi.get_subnet_emission_weights, [self.netuid]
-        )
+        try:
+            return await substrate.runtime_call(
+                *api.SubnetInfoRuntimeApi.get_subnet_emission_weights_v2, [self.netuid]
+            )
+        except RuntimeApiNotFound:
+            return await emission_weights_info_v1(
+                lambda method, params: substrate.runtime_call(*method, params),
+                lambda item, keys: substrate.query(*item, keys),
+                self.netuid,
+            )
 
-    async def _gamma_shares(self, substrate) -> tuple[dict[int, int], dict[int, int]]:
+    def _gamma_shares(self, current: Optional[dict]) -> tuple[dict[int, int], dict[int, int]]:
         """The subnet's gamma shares by target netuid, now and after this change."""
-        shares = await gamma_emission_shares(
-            lambda item, keys: substrate.query(*item, keys), self.netuid
-        )
+        shares = gamma_emission_shares(current) if current else {}
         return shares, ew.merge_gamma(shares, self.gamma)
 
     async def _gamma_rules(self, substrate) -> tuple[dict[int, bool], bool]:
@@ -198,9 +206,8 @@ class SetSubnetEmissionWeights(Intent):
         return calls.AdminUtils.sudo_set_subnet_emission_weights_v2(self.netuid, split)
 
     async def build(self, substrate, wallet: Any):
-        current, (_, gamma) = await asyncio.gather(
-            self._current(substrate), self._gamma_shares(substrate)
-        )
+        current = await self._current(substrate)
+        _, gamma = self._gamma_shares(current)
         return await substrate.compose(
             self._call(self._merged(current, sum(gamma.values())), gamma)
         )
@@ -220,7 +227,6 @@ class SetSubnetEmissionWeights(Intent):
             last_change,
             block,
             owner,
-            (gamma_before, gamma_after),
             (gamma_targets, leased),
         ) = await asyncio.gather(
             root_preservation_inputs(query, self.netuid),
@@ -230,9 +236,9 @@ class SetSubnetEmissionWeights(Intent):
             ),
             substrate.block_number(),
             substrate.query(*st.SubtensorModule.SubnetOwner, [self.netuid]),
-            self._gamma_shares(substrate),
             self._gamma_rules(substrate),
         )
+        gamma_before, gamma_after = self._gamma_shares(current)
         rate_limit_blocks = await emission_weights_rate_limit_blocks(query)
         return {
             "current": current,
@@ -360,3 +366,6 @@ class SetSubnetEmissionWeights(Intent):
 
     def touches_netuids(self) -> list[int]:
         return [self.netuid, *sorted(set(self.gamma) - {self.netuid})]
+
+    def affects_all_subnets(self) -> bool:
+        return metadata(self)["affects_all_subnets"]

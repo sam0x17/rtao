@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/gamma.py @ 8b407e40988ea7a251abb6dbc07a9ab7d602b740 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/gamma.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Gamma intents: minting, deposits, services and daily spend caps, and spending.
 //!
 //! Gamma is not a balance unit: amounts are exact decimal strings of gamma,
@@ -15,14 +16,14 @@ use rtao_runtime::{
     calls::subtensor_module as calls, runtime_apis::stake_info_runtime_api as stake_api,
     storage::subtensor_module as st,
 };
-use rtao_tx::{
-    BuildCx, Built, ChainError, FactsTitle, Intent, IntentError, IntentPreflight, PreflightCx,
-};
+use rtao_tx::{BuildCx, Built, FactsTitle, Intent, IntentError, IntentPreflight, PreflightCx};
 use serde_json::{Map, Value, json};
 
+use crate::intent_read_error;
+
 pub use crate::{
-    CloseGammaDeposit, MintGamma, MintGammaWithStake, MoveGamma, SetGammaDepositDailySpendCap,
-    SpendGamma,
+    CloseGammaDeposit, DepositGamma, MintGamma, MintGammaWithStake, MoveGamma,
+    SetGammaDepositDailySpendCap, SpendGamma, TransferGamma, WithdrawGamma,
 };
 
 /// Minimum partial spend, move, remaining balance or nonzero daily cap, in gamma units.
@@ -71,6 +72,23 @@ fn daily_cap(amount: Option<&Amount>) -> Result<Option<u64>, IntentError> {
         return Err(validation("a daily spend cap is 0 or at least 0.1 gamma"));
     }
     Ok(cap)
+}
+
+pub(crate) fn canonicalize_amounts(args: &mut Value) -> Result<(), IntentError> {
+    use rtao_primitives::gamma::gamma_amount_json;
+
+    for field in ["amount_gamma", "daily_spend_cap_gamma"] {
+        let Some(value) = args.get_mut(field) else {
+            continue;
+        };
+        let normalized = match &*value {
+            Value::Null if field == "daily_spend_cap_gamma" => continue,
+            other => gamma_amount_json(other, true),
+        }
+        .map_err(|error| validation(error.to_string()))?;
+        *value = Value::String(normalized);
+    }
+    Ok(())
 }
 
 fn gamma_string(amount: &Amount) -> String {
@@ -188,21 +206,70 @@ async fn new_deposit_blocks<V: View + ?Sized>(
     hotkey: &Ss58Address,
     signer: AccountId,
 ) -> Result<Vec<String>, IntentError> {
+    if can_open_deposit(view, hotkey.account(), signer).await? {
+        return Ok(Vec::new());
+    }
+    Ok(vec![format!(
+        "the hotkey {hotkey} belongs to another coldkey; use your own or an unassociated hotkey"
+    )])
+}
+
+async fn can_open_deposit<V: View + ?Sized>(
+    view: &V,
+    hotkey: AccountId,
+    coldkey: AccountId,
+) -> Result<bool, IntentError> {
     let snapshot = view.pin().await?;
-    let key = [CoreValue::Bytes(hotkey.account().0.to_vec())];
+    let key = [CoreValue::Bytes(hotkey.0.to_vec())];
     if !snapshot
         .storage_exists("SubtensorModule", "Owner", &key)
         .await?
     {
-        return Ok(Vec::new());
+        return Ok(true);
     }
-    let owner = snapshot.storage(&st::OWNER, (hotkey.account(),)).await?;
-    if owner.get().copied().unwrap_or(AccountId::ZERO) != signer {
-        return Ok(vec![format!(
-            "the hotkey {hotkey} belongs to another coldkey; use your own or an unassociated hotkey"
-        )]);
+    let owner = snapshot.storage(&st::OWNER, (hotkey,)).await?;
+    Ok(owner.get().copied().unwrap_or(AccountId::ZERO) == coldkey)
+}
+
+async fn direct_gamma<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    coldkey: AccountId,
+) -> Result<u64, IntentError> {
+    let balance = view.storage(&st::GAMMA_BALANCES, (netuid, coldkey)).await?;
+    json_u64(&balance.to_json())
+        .ok_or_else(|| validation("SubtensorModule.GammaBalances: invalid gamma balance"))
+}
+
+fn amount_blocks(amount: u64, available: u64, source: &str) -> Vec<String> {
+    if available == 0 || amount > available {
+        return vec![format!(
+            "{source} holds {}",
+            gamma_text(u128::from(available))
+        )];
     }
-    Ok(Vec::new())
+    let rest = available.saturating_sub(amount);
+    if rest != 0 && amount.min(rest) < MIN_GAMMA_AMOUNT {
+        return vec![format!(
+            "{source} holds {}: take all of it, or at least 0.1 gamma leaving at least as much",
+            gamma_text(u128::from(available))
+        )];
+    }
+    Vec::new()
+}
+
+fn looser_cap(cap: Option<u64>, than: Option<u64>) -> bool {
+    than.is_some_and(|than| cap.is_none_or(|cap| cap > than))
+}
+
+fn closes_deposit(verb: &str, deposit: &Deposit) -> String {
+    let cap = deposit.cap.map_or_else(String::new, |cap| {
+        format!(
+            " and drops its daily spend cap of {}",
+            gamma_text(u128::from(cap))
+        )
+    });
+    format!("{verb} the entire deposit, which closes it{cap}")
 }
 
 // py: sdk/python/bittensor/intents/gamma.py:94-100
@@ -229,16 +296,6 @@ struct Quote {
     gamma: u128,
 }
 
-fn read_error(error: rtao_reads::ReadError) -> IntentError {
-    match error {
-        rtao_reads::ReadError::Client(error) => IntentError::Client(error),
-        rtao_reads::ReadError::Chain { name, message } => {
-            IntentError::Chain(ChainError::new(message, name))
-        }
-        error => IntentError::Chain(ChainError::with_code(error.to_string(), None, error.code())),
-    }
-}
-
 // py: sdk/python/bittensor/intents/gamma.py:49-54
 async fn quote<V: View + ?Sized>(
     view: &V,
@@ -248,7 +305,7 @@ async fn quote<V: View + ?Sized>(
 ) -> Result<Quote, IntentError> {
     let quote = rtao_reads::reads::gamma::sim_mint(view, netuid, with_stake, amount)
         .await
-        .map_err(read_error)?;
+        .map_err(intent_read_error)?;
     Ok(Quote {
         alpha: quote.0,
         value: quote.1,
@@ -605,28 +662,35 @@ impl Intent for MoveGamma {
         let signer = cx.dispatch_origin;
         let (origin, destination) = self.deposits(cx.view).await?;
         let mut blocks = own_deposit_blocks(origin.as_ref(), signer, &self.origin_hotkey_ss58);
-        if blocks.is_empty()
-            && let Some(origin) = &origin
-        {
+        let owned_origin = origin.as_ref().filter(|_| blocks.is_empty());
+        if let Some(origin) = owned_origin {
             let amount = gamma_units(&self.amount_gamma, true)?.unwrap_or(origin.balance);
-            let rest = origin.balance.saturating_sub(amount);
-            if origin.balance == 0 {
-                blocks.push(format!(
-                    "the gamma deposit at {} holds no gamma",
-                    self.origin_hotkey_ss58
-                ));
-            } else if rest > 0 && amount.min(rest) < MIN_GAMMA_AMOUNT {
-                blocks.push("a move takes the whole balance, or at least 0.1 gamma leaving at least as much".into());
-            }
+            let source = format!("the gamma deposit at {}", self.origin_hotkey_ss58);
+            blocks.extend(amount_blocks(
+                amount.min(origin.balance),
+                origin.balance,
+                &source,
+            ));
         }
-        match &destination {
-            Some(_) => blocks.extend(own_deposit_blocks(
-                destination.as_ref(),
-                signer,
-                &self.destination_hotkey_ss58,
-            )),
-            None => blocks
-                .extend(new_deposit_blocks(cx.view, &self.destination_hotkey_ss58, signer).await?),
+        if let Some(destination) = destination.as_ref() {
+            let destination_blocks =
+                own_deposit_blocks(Some(destination), signer, &self.destination_hotkey_ss58);
+            if destination_blocks.is_empty()
+                && let Some(origin) = owned_origin
+                && let Some(cap) = origin.cap
+                && looser_cap(destination.cap, Some(cap))
+            {
+                blocks.push(format!(
+                    "the gamma deposit at {} has {}, looser than the origin's {}; withdraw the gamma and deposit it there, or tighten that cap first",
+                    self.destination_hotkey_ss58,
+                    cap_text(destination.cap),
+                    gamma_text(u128::from(cap)),
+                ));
+            }
+            blocks.extend(destination_blocks);
+        } else {
+            blocks
+                .extend(new_deposit_blocks(cx.view, &self.destination_hotkey_ss58, signer).await?);
         }
         Ok(blocks)
     }
@@ -647,7 +711,7 @@ impl Intent for MoveGamma {
         let Some(destination) = destination else {
             return Ok(warnings);
         };
-        if destination.cap != origin.cap {
+        if looser_cap(origin.cap, destination.cap) {
             let text = |cap: Option<u64>| {
                 cap.map_or_else(|| "none".to_owned(), |cap| gamma_text(u128::from(cap)))
             };
@@ -854,7 +918,279 @@ impl Intent for SpendGamma {
         Ok(Vec::new())
     }
 
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
+    }
+
     fn validate(&self) -> Result<(), IntentError> {
         self.amount_units().map(|_| ())
+    }
+}
+
+fn balance_move_amount(op: &str, amount: &Amount) -> Result<Option<u64>, IntentError> {
+    let amount = gamma_units(amount, true)?;
+    if amount == Some(0) {
+        return Err(validation(format!("{op}: the amount must be above 0")));
+    }
+    Ok(amount)
+}
+
+fn up_to(amount: &Amount) -> String {
+    match amount {
+        Amount::All => "all".into(),
+        Amount::Exact(_) => format!("up to {}", gamma_string(amount)),
+    }
+}
+
+impl Intent for DepositGamma {
+    fn summary(&self) -> String {
+        format!(
+            "deposit {} gamma on netuid {} from your balance into your deposit at {}",
+            up_to(&self.amount_gamma),
+            self.netuid,
+            self.hotkey_ss58,
+        )
+    }
+
+    fn validate(&self) -> Result<(), IntentError> {
+        balance_move_amount("deposit_gamma", &self.amount_gamma)?;
+        daily_cap(self.daily_spend_cap_gamma.as_ref())?;
+        Ok(())
+    }
+
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        let amount = balance_move_amount("deposit_gamma", &self.amount_gamma)?.unwrap_or(U64_MAX);
+        let cap = daily_cap(self.daily_spend_cap_gamma.as_ref())?;
+        Ok(Built::new(
+            calls::deposit_gamma(
+                self.hotkey_ss58.account(),
+                self.netuid,
+                units(u128::from(amount)),
+                cap.map(|cap| units(u128::from(cap))),
+            )
+            .compose(cx.runtime)?,
+        ))
+    }
+
+    async fn blocks<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<Vec<String>, IntentError> {
+        let amount = balance_move_amount("deposit_gamma", &self.amount_gamma)?;
+        let cap = daily_cap(self.daily_spend_cap_gamma.as_ref())?;
+        let snapshot = cx.view.pin().await?;
+        let (balance, target) = futures::try_join!(
+            direct_gamma(&snapshot, self.netuid, cx.dispatch_origin),
+            deposit(&snapshot, self.netuid, self.hotkey_ss58.account()),
+        )?;
+        let mut blocks = amount_blocks(
+            amount.unwrap_or(balance).min(balance),
+            balance,
+            &format!("your gamma balance on netuid {}", self.netuid),
+        );
+        if let Some(target) = target.as_ref() {
+            let owner_blocks =
+                own_deposit_blocks(Some(target), cx.dispatch_origin, &self.hotkey_ss58);
+            if owner_blocks.is_empty() && cap.is_some_and(|cap| target.cap != Some(cap)) {
+                blocks.push(format!(
+                    "the gamma deposit at {} has {}; deposit without a cap, or set its cap first",
+                    self.hotkey_ss58,
+                    cap_text(target.cap),
+                ));
+            }
+            blocks.extend(owner_blocks);
+        } else {
+            blocks.extend(
+                new_deposit_blocks(&snapshot, &self.hotkey_ss58, cx.dispatch_origin).await?,
+            );
+        }
+        Ok(blocks)
+    }
+
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
+    }
+}
+
+impl Intent for WithdrawGamma {
+    fn summary(&self) -> String {
+        format!(
+            "withdraw {} gamma on netuid {} from {} to your balance",
+            up_to(&self.amount_gamma),
+            self.netuid,
+            self.hotkey_ss58,
+        )
+    }
+
+    fn validate(&self) -> Result<(), IntentError> {
+        balance_move_amount("withdraw_gamma", &self.amount_gamma).map(|_| ())
+    }
+
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        let amount = balance_move_amount("withdraw_gamma", &self.amount_gamma)?.unwrap_or(U64_MAX);
+        Ok(Built::new(
+            calls::withdraw_gamma(
+                self.hotkey_ss58.account(),
+                self.netuid,
+                units(u128::from(amount)),
+            )
+            .compose(cx.runtime)?,
+        ))
+    }
+
+    async fn blocks<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<Vec<String>, IntentError> {
+        let amount = balance_move_amount("withdraw_gamma", &self.amount_gamma)?;
+        let current = deposit(cx.view, self.netuid, self.hotkey_ss58.account()).await?;
+        let mut blocks =
+            own_deposit_blocks(current.as_ref(), cx.dispatch_origin, &self.hotkey_ss58);
+        if let Some(current) = current.as_ref().filter(|_| blocks.is_empty()) {
+            blocks.extend(amount_blocks(
+                amount.unwrap_or(current.balance).min(current.balance),
+                current.balance,
+                &format!("the gamma deposit at {}", self.hotkey_ss58),
+            ));
+        }
+        Ok(blocks)
+    }
+
+    async fn warnings<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<Vec<String>, IntentError> {
+        let amount = balance_move_amount("withdraw_gamma", &self.amount_gamma)?;
+        let current = deposit(cx.view, self.netuid, self.hotkey_ss58.account()).await?;
+        Ok(current
+            .as_ref()
+            .filter(|deposit| {
+                deposit.coldkey == cx.dispatch_origin
+                    && amount.is_none_or(|amount| amount >= deposit.balance)
+            })
+            .map(|deposit| closes_deposit("withdraws", deposit))
+            .into_iter()
+            .collect())
+    }
+}
+
+impl TransferGamma {
+    fn amount_units(&self) -> Result<u64, IntentError> {
+        gamma_units(&self.amount_gamma, false)?
+            .filter(|amount| *amount >= MIN_GAMMA_AMOUNT)
+            .ok_or_else(|| validation("transfer_gamma: the amount must be at least 0.1 gamma"))
+    }
+
+    async fn origin_blocks<V: View + ?Sized>(
+        &self,
+        view: &V,
+        amount: u64,
+        signer: AccountId,
+    ) -> Result<Vec<String>, IntentError> {
+        let Some(hotkey) = self.origin_hotkey_ss58.as_ref() else {
+            let available = direct_gamma(view, self.netuid, signer).await?;
+            return Ok(amount_blocks(
+                amount,
+                available,
+                &format!("your gamma balance on netuid {}", self.netuid),
+            ));
+        };
+        let origin = deposit(view, self.netuid, hotkey.account()).await?;
+        let mut blocks = own_deposit_blocks(origin.as_ref(), signer, hotkey);
+        if let Some(origin) = origin.as_ref().filter(|_| blocks.is_empty()) {
+            blocks.extend(amount_blocks(
+                amount,
+                origin.balance,
+                &format!("the gamma deposit at {hotkey}"),
+            ));
+        }
+        Ok(blocks)
+    }
+}
+
+impl Intent for TransferGamma {
+    fn summary(&self) -> String {
+        let source = self.origin_hotkey_ss58.as_ref().map_or_else(
+            || "your balance".into(),
+            |hotkey| format!("your deposit at {hotkey}"),
+        );
+        let target = self.destination_hotkey_ss58.as_ref().map_or_else(
+            || format!("the balance of {}", self.dest_coldkey_ss58),
+            |hotkey| format!("the deposit {} holds at {hotkey}", self.dest_coldkey_ss58),
+        );
+        format!(
+            "send {} gamma on netuid {} from {source} to {target}",
+            gamma_string(&self.amount_gamma),
+            self.netuid
+        )
+    }
+
+    fn validate(&self) -> Result<(), IntentError> {
+        self.amount_units().map(|_| ())
+    }
+
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        Ok(Built::new(
+            calls::transfer_gamma(
+                self.dest_coldkey_ss58.account(),
+                self.origin_hotkey_ss58.as_ref().map(Ss58Address::account),
+                self.destination_hotkey_ss58
+                    .as_ref()
+                    .map(Ss58Address::account),
+                self.netuid,
+                units(u128::from(self.amount_units()?)),
+            )
+            .compose(cx.runtime)?,
+        ))
+    }
+
+    async fn blocks<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<Vec<String>, IntentError> {
+        let recipient = self.dest_coldkey_ss58.account();
+        if recipient == cx.dispatch_origin {
+            return Ok(vec![
+                "the destination coldkey is your own: deposit, withdraw or move the gamma".into(),
+            ]);
+        }
+        let snapshot = cx.view.pin().await?;
+        let mut blocks = self
+            .origin_blocks(&snapshot, self.amount_units()?, cx.dispatch_origin)
+            .await?;
+        if let Some(hotkey) = self.destination_hotkey_ss58.as_ref() {
+            match deposit(&snapshot, self.netuid, hotkey.account()).await? {
+                Some(destination) if destination.coldkey != recipient => blocks.push(format!(
+                    "the gamma deposit at {hotkey} does not belong to {}", self.dest_coldkey_ss58
+                )),
+                None if !can_open_deposit(&snapshot, hotkey.account(), recipient).await? => blocks.push(format!(
+                    "the hotkey {hotkey} does not belong to {}; use one of its hotkeys or an unassociated hotkey",
+                    self.dest_coldkey_ss58
+                )),
+                _ => {}
+            }
+        }
+        Ok(blocks)
+    }
+
+    async fn warnings<V: View + ?Sized>(
+        &self,
+        cx: &PreflightCx<'_, V>,
+    ) -> Result<Vec<String>, IntentError> {
+        let Some(hotkey) = self.origin_hotkey_ss58.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let amount = self.amount_units()?;
+        let origin = deposit(cx.view, self.netuid, hotkey.account()).await?;
+        Ok(origin
+            .as_ref()
+            .filter(|deposit| deposit.coldkey == cx.dispatch_origin && deposit.balance == amount)
+            .map(|deposit| closes_deposit("sends", deposit))
+            .into_iter()
+            .collect())
+    }
+
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
     }
 }

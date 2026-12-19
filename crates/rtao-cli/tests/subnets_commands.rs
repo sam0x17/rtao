@@ -15,7 +15,7 @@ use rtao_client::{Client, ClientConfig, HeadProvider, Network};
 use rtao_intents::pow::registration_prefix;
 use rtao_primitives::{AccountId, NetUid};
 use rtao_testkit::{FakeChain, FakeState, rpc::RpcClient};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::{
     collections::BTreeMap,
     fs,
@@ -117,9 +117,77 @@ fn registration_selects_root_or_burn_and_creation_keeps_the_real_registered_outp
         assert_eq!(request.op, expected);
         assert_eq!(request.intent()?.to_json()["hotkey_ss58"], hotkey);
         if expected == "root_register" {
-            assert!(!request.args.contains_key("netuid"));
+            assert_eq!(
+                request.args,
+                Map::from_iter([("hotkey_ss58".into(), json!(hotkey))])
+            );
         }
     }
+    Ok(())
+}
+
+#[test]
+fn registration_cost_limit_is_exact_and_exclusive_to_burned_registration() -> TestResult {
+    let hotkey = AccountId([23; 32]).to_string();
+    for cap_flag in ["--max-burn", "--max-burn-tao"] {
+        let parsed = parse(&[
+            "rtao",
+            "subnets",
+            "register",
+            "--netuid",
+            "2",
+            "--hotkey",
+            &hotkey,
+            cap_flag,
+            "1.000000001",
+            "--yes",
+        ])?;
+        let (mut ctx, _) = context(&parsed)?;
+        let Request::Transaction(request) = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("group")?.1,
+            &mut PromptHistory::default(),
+        )?
+        else {
+            return Err("expected limited burned registration".into());
+        };
+        assert_eq!(request.op, "burned_register");
+        assert_eq!(request.intent()?.to_json()["max_burn_tao"], "1.000000001");
+    }
+
+    let root = parse(&[
+        "rtao",
+        "subnets",
+        "register",
+        "--netuid",
+        "0",
+        "--max-burn",
+        "1",
+        "--yes",
+    ])?;
+    let (mut ctx, _) = context(&root)?;
+    let error = Request::from_matches(
+        &mut ctx,
+        root.subcommand().ok_or("group")?.1,
+        &mut PromptHistory::default(),
+    )
+    .err()
+    .ok_or("root cap should be refused")?;
+    assert_eq!(error.code, 2);
+    assert_eq!(error.message, "--max-burn is unavailable on root");
+    assert!(
+        parse(&[
+            "rtao",
+            "subnets",
+            "register",
+            "--netuid",
+            "2",
+            "--pow",
+            "--max-burn",
+            "1"
+        ])
+        .is_err()
+    );
     Ok(())
 }
 

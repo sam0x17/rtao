@@ -10,9 +10,6 @@ rtao = "rtao_intents::intent_plans::all_86_catalog_operations_plan_with_fake_cha
 [tests."intent_add_stake_limit"]
 rtao = "rtao_intents::intent_plans::all_86_catalog_operations_plan_with_fake_chain"
 
-[tests."intent_announce_coldkey_swap"]
-rtao = "rtao_intents::intent_plans::all_86_catalog_operations_plan_with_fake_chain"
-
 [tests."intent_associate_evm_key"]
 rtao = "rtao_intents::intent_plans::all_86_catalog_operations_plan_with_fake_chain"
 
@@ -259,9 +256,6 @@ rtao = "e2e::test_block_number"
 
 [tests."test_block_subscription_streams_increasing_headers"]
 rtao = "e2e::test_block_subscription_streams_increasing_headers"
-
-[tests."test_coldkey_swap_announcement_flow"]
-na = "Q30 defers this live-runtime lifecycle; implemented client planning, encoding, receipt and read behavior is covered by ordinary hosted fixtures without claiming chain effects."
 
 [tests."test_compose_nested_sudo_call"]
 rtao = "e2e::test_compose_nested_sudo_call"
@@ -562,4 +556,22 @@ pending = "M9"
 pending = "M9"
 
 [tests."pyt:e2e/test_protected_cli.py::test_cli_protected_migration_cancel_execute_and_rotate"]
+pending = "M9"
+
+[tests.intent_swap_coldkey]
+pending = "M9"
+
+[tests."pyt:e2e/test_pq_evm_cli.py::test_pq_evm_bind_transfer_call_and_pq_sudo_freeze"]
+pending = "M9"
+
+[tests."pyt:e2e/test_pq_migration_cli.py::test_pq_migration_cli_ec_freeze_and_unfreeze"]
+pending = "M9"
+
+[tests."pyt:e2e/test_pq_migration_cli.py::test_pq_migration_cli_mnemonic_transfer_and_refusals"]
+pending = "M9"
+
+[tests."pyt:e2e/test_validator_late_upgrade.py::test_binary_upgrade_finalizes_post_rotation_head_without_resync"]
+pending = "M9"
+
+[tests.test_coldkey_swap]
 pending = "M9"

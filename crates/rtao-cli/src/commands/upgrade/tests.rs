@@ -218,16 +218,21 @@ impl DynKeySource for Keys {
 }
 struct Factory {
     keys: Arc<Keys>,
+    public_account: AccountId,
+    discoveries: AtomicUsize,
     sources: AtomicUsize,
     releases: AtomicUsize,
 }
 impl Factory {
     fn new() -> Result<Self, SignerError> {
+        let key = KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?;
         Ok(Self {
+            public_account: key.account(),
             keys: Arc::new(Keys {
-                key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+                key,
                 unlocks: AtomicUsize::new(0),
             }),
+            discoveries: AtomicUsize::new(0),
             sources: AtomicUsize::new(0),
             releases: AtomicUsize::new(0),
         })
@@ -237,13 +242,28 @@ impl Factory {
     }
 }
 impl RawSignerFactory for Factory {
+    fn public_selection<'a>(
+        &'a self,
+        _: &'a AppContext,
+        selection: &'a SigningSelection,
+    ) -> BoxFuture<'a, Result<SigningSelection, CliError>> {
+        Box::pin(async move {
+            assert!(selection.address.is_none());
+            self.discoveries.fetch_add(1, Ordering::SeqCst);
+            Ok(SigningSelection {
+                address: Some(self.public_account),
+                ..selection.clone()
+            })
+        })
+    }
+
     fn source<'a>(
         &'a self,
         _: &'a AppContext,
         selection: &'a SigningSelection,
     ) -> BoxFuture<'a, Result<Arc<dyn DynKeySource>, CliError>> {
         Box::pin(async move {
-            assert_eq!(selection.address, Some(self.signer()));
+            assert_eq!(selection.address, Some(self.public_account));
             self.sources.fetch_add(1, Ordering::SeqCst);
             Ok(self.keys.clone() as Arc<dyn DynKeySource>)
         })
@@ -382,7 +402,8 @@ async fn malformed_or_substituted_call_and_wrong_sudo_refuse_before_private_sour
         };
         let (client, chain) = make_client(state).await?;
         let parsed = parse(&["sign", "--hex-url", HEX_URL, "--json", "--yes"])?;
-        let (ctx, group, sink) = context(&parsed, factory.signer())?;
+        let (mut ctx, group, sink) = context(&parsed, factory.signer())?;
+        ctx.globals.signer_address = None;
         let error = execute_with(&ctx, &client, &group, &fetch, &factory)
             .await
             .err()
@@ -399,6 +420,7 @@ async fn malformed_or_substituted_call_and_wrong_sudo_refuse_before_private_sour
         );
         client.close().await;
     }
+    assert_eq!(factory.discoveries.load(Ordering::SeqCst), 0);
     assert_eq!(factory.sources.load(Ordering::SeqCst), 0);
     Ok(())
 }
@@ -466,14 +488,79 @@ async fn confirmation_refusal_precedes_source_and_unlock() -> TestResult {
         &refs,
         "--json",
     ])?;
-    let (ctx, group, _) = context(&parsed, factory.signer())?;
+    let (mut ctx, group, _) = context(&parsed, factory.signer())?;
+    ctx.globals.signer_address = None;
     let error = execute_with(&ctx, &client, &group, &Fetch::blob(&blob), &factory)
         .await
         .err()
         .ok_or("confirmation")?;
     assert_eq!(error.message, "refusing to submit without confirmation");
+    assert_eq!(factory.discoveries.load(Ordering::SeqCst), 1);
     assert_eq!(factory.sources.load(Ordering::SeqCst), 0);
     assert_eq!(factory.keys.unlocks.load(Ordering::SeqCst), 0);
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn upgrade_discovery_refuses_unpinned_previews_and_unreviewed_signers() -> TestResult {
+    let mut factory = Factory::new()?;
+    factory.public_account = AccountId([97; 32]);
+    let refs = format!("{},{},{}", factory.signer(), OTHER, THIRD);
+    let (state, blob, _, _) = proposal_state(factory.signer(), 2, None)?;
+    let (client, chain) = make_client(state).await?;
+    let fetch = Fetch::blob(&blob);
+    for (mode, diagnostic, discoveries) in [
+        ("--dry-run", "pass --signer-address", 0),
+        ("--yes", "outside the sudo multisig signer set", 1),
+    ] {
+        let parsed = parse(&[
+            "sign",
+            "--hex-url",
+            HEX_URL,
+            "--multisig-threshold",
+            "2",
+            "--signatories",
+            &refs,
+            "--json",
+            mode,
+        ])?;
+        let (mut ctx, group, _) = context(&parsed, factory.signer())?;
+        ctx.globals.signer_address = None;
+        let error = execute_with(&ctx, &client, &group, &fetch, &factory)
+            .await
+            .err()
+            .ok_or("upgrade signer refusal")?;
+        assert!(error.message.contains(diagnostic));
+        assert_eq!(factory.discoveries.load(Ordering::SeqCst), discoveries);
+    }
+    assert_eq!(factory.sources.load(Ordering::SeqCst), 0);
+
+    // The execution source returns a different member of the same group.
+    factory.public_account = OTHER;
+    let parsed = parse(&[
+        "sign",
+        "--hex-url",
+        HEX_URL,
+        "--multisig-threshold",
+        "2",
+        "--signatories",
+        &refs,
+        "--json",
+        "--yes",
+    ])?;
+    let (mut ctx, group, _) = context(&parsed, factory.signer())?;
+    ctx.globals.signer_address = None;
+    let error = execute_with(&ctx, &client, &group, &fetch, &factory)
+        .await
+        .err()
+        .ok_or("signing source changed after discovery")?;
+    assert!(error.message.contains("reviewed sudo signatory"));
+    assert_eq!(factory.discoveries.load(Ordering::SeqCst), 2);
+    assert_eq!(factory.sources.load(Ordering::SeqCst), 1);
+    assert_eq!(factory.releases.load(Ordering::SeqCst), 1);
+    assert_eq!(factory.keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
     client.close().await;
     Ok(())
 }
@@ -502,7 +589,10 @@ async fn first_interior_and_final_submissions_use_correct_hash_or_full_call_and_
             "--json",
             "--yes",
         ])?;
-        let (ctx, group, _) = context(&parsed, factory.signer())?;
+        let (mut ctx, group, _) = context(&parsed, factory.signer())?;
+        if !interior {
+            ctx.globals.signer_address = None;
+        }
         execute_with(&ctx, &client, &group, &Fetch::blob(&blob), &factory).await?;
         let submissions = chain
             .state()
@@ -553,6 +643,10 @@ async fn first_interior_and_final_submissions_use_correct_hash_or_full_call_and_
             );
         }
         assert_eq!(factory.sources.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            factory.discoveries.load(Ordering::SeqCst),
+            usize::from(!interior)
+        );
         assert_eq!(factory.releases.load(Ordering::SeqCst), 1);
         assert_eq!(factory.keys.unlocks.load(Ordering::SeqCst), 1);
         client.close().await;

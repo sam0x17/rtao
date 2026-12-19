@@ -5,7 +5,7 @@ use crate::ReadError;
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 use rtao_client::{View, ViewExt};
-use rtao_primitives::{NetUid, NetUidStorageIndex, Uid};
+use rtao_primitives::{MechId, NetUid, NetUidStorageIndex, Uid};
 use rtao_runtime::{runtime_apis::subnet_info_runtime_api as api, storage::subtensor_module as st};
 use serde::{Deserialize, Serialize};
 
@@ -97,10 +97,23 @@ pub async fn blocks_since_last_update_index<V: View + ?Sized>(
     netuid: NetUid,
     uid: impl Into<ListIndex> + Send,
 ) -> Result<Option<i128>, ReadError> {
+    blocks_since_last_update_mechanism(view, netuid, uid, MechId(0)).await
+}
+
+/// Blocks since the neuron's last update in a selected mechanism.
+pub async fn blocks_since_last_update_mechanism<V: View + ?Sized>(
+    view: &V,
+    netuid: NetUid,
+    uid: impl Into<ListIndex> + Send,
+    mechid: MechId,
+) -> Result<Option<i128>, ReadError> {
+    let index =
+        NetUidStorageIndex::new(netuid, mechid).map_err(|error| ReadError::InvalidParam {
+            name: "netuid/mechid".into(),
+            reason: error.to_string(),
+        })?;
     let snapshot = view.pin().await?;
-    let last = snapshot
-        .storage(&st::LAST_UPDATE, (NetUidStorageIndex(netuid.0),))
-        .await?;
+    let last = snapshot.storage(&st::LAST_UPDATE, (index,)).await?;
     if last.is_empty() {
         return Ok(None);
     }

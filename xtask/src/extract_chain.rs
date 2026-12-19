@@ -14,10 +14,12 @@ use syn::{
     Token,
     parse::{Parse, ParseStream, Parser},
     punctuated::Punctuated,
+    visit::{self, Visit},
 };
 use toml_edit::DocumentMut;
 
 use super::{Resolver, header, pretty, rust_string, rustfmt};
+use crate::import_upstream::{EVM_ORIGIN, HASHED_EXTRINSIC};
 
 #[path = "extract_fee_contract.rs"]
 mod fee_contract;
@@ -254,6 +256,57 @@ fn custom_codes(source: &str) -> Result<BTreeMap<u8, String>> {
     Ok(codes)
 }
 
+fn evm_custom_codes(source: &str) -> Result<BTreeMap<u8, String>> {
+    #[derive(Default)]
+    struct Calls(Vec<Result<u8>>);
+
+    impl<'ast> Visit<'ast> for Calls {
+        fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+            if expression_path_is(&call.func, &["InvalidTransaction", "Custom"]) {
+                self.0.push((|| {
+                    ensure!(call.args.len() == 1, "invalid EVM custom error call");
+                    let argument = call.args.first().context("missing EVM custom error code")?;
+                    Ok(u8::try_from(number(argument, 0, "u8")?)?)
+                })());
+            }
+            visit::visit_expr_call(self, call);
+        }
+    }
+
+    let file = syn::parse_file(source)?;
+    let mut codes_by_name = BTreeMap::new();
+    for item in &file.items {
+        let syn::Item::Fn(function) = item else {
+            continue;
+        };
+        let mut calls = Calls::default();
+        calls.visit_block(&function.block);
+        for code in calls.0 {
+            let code = code?;
+            let name = match function.sig.ident.to_string().as_str() {
+                "ensure_legacy_ethereum_allowed" => "PqAuthorizationRequired",
+                "ensure_unfrozen_legacy_ethereum_allowed"
+                | "ensure_frozen_ethereum_value_allowed" => "EcFreezeRejected",
+                _ => bail!("unmapped EVM custom error in {}", function.sig.ident),
+            };
+            ensure!(
+                codes_by_name
+                    .insert(name, code)
+                    .is_none_or(|previous| previous == code),
+                "EVM validation assigns different error codes to {name}"
+            );
+        }
+    }
+    let mut codes = BTreeMap::new();
+    for (name, code) in codes_by_name {
+        ensure!(
+            codes.insert(code, name.to_owned()).is_none(),
+            "duplicate EVM custom error code {code}"
+        );
+    }
+    Ok(codes)
+}
+
 fn extracted<'a>(tables: &'a Value, path: &str, name: &str) -> Result<&'a Value> {
     tables
         .get(path)
@@ -345,7 +398,7 @@ fn ensure_empty(input: ParseStream<'_>) -> syn::Result<()> {
     }
 }
 
-fn fee_calls(source: &str) -> Result<BTreeSet<(String, String)>> {
+fn fee_calls(source: &str) -> Result<(BTreeSet<(String, String)>, bool)> {
     let file = syn::parse_file(source)?;
     ensure!(file.items.iter().filter(|item| matches!(item, syn::Item::Use(item) if tokens(&item.tree) == "subtensor_macros :: call_filter_group")).count() == 1, "call_filter_group must be imported from subtensor_macros");
     let mut groups = file.items.iter().filter_map(|item| match item {
@@ -431,16 +484,65 @@ fn fee_calls(source: &str) -> Result<BTreeSet<(String, String)>> {
             && type_is(&implementation.self_ty, "Runtime"),
         "coldkey fee filter impl changed"
     );
-    let [syn::ImplItem::Fn(method)] = implementation.items.as_slice() else {
-        bail!("coldkey fee filter must contain only charges_coldkey");
+    let (method, unwraps_deposit_guard) = match implementation.items.as_slice() {
+        [syn::ImplItem::Fn(method)] => (method, false),
+        [syn::ImplItem::Fn(method), syn::ImplItem::Fn(unwrap)] => {
+            ensure!(
+                tokens(&unwrap.sig)
+                    == "fn unwrap_deposit_guard (call : & RuntimeCall) -> & RuntimeCall"
+                    && unwrap.attrs.is_empty()
+                    && tokens(tail(&unwrap.block)?)
+                        == "crate :: hashed_extrinsic :: unwrap_deposit_guarded_call (call)",
+                "coldkey fee filter deposit-guard hook changed"
+            );
+            (method, true)
+        }
+        _ => bail!("unexpected coldkey fee filter methods"),
+    };
+    let expected = if unwraps_deposit_guard {
+        "ColdkeyPaysFeeCalls :: contains (crate :: hashed_extrinsic :: unwrap_deposit_guarded_call (call))"
+    } else {
+        "ColdkeyPaysFeeCalls :: contains (call)"
     };
     ensure!(
         tokens(&method.sig) == "fn charges_coldkey (call : & RuntimeCall) -> bool"
             && method.attrs.is_empty()
-            && tokens(tail(&method.block)?) == "ColdkeyPaysFeeCalls :: contains (call)",
+            && tokens(tail(&method.block)?) == expected,
         "coldkey fee routing no longer uses the extracted filter"
     );
-    Ok(calls)
+    Ok((calls, unwraps_deposit_guard))
+}
+
+fn check_deposit_guard(source: &str) -> Result<()> {
+    let file = syn::parse_file(source)?;
+    let mut helpers = file.items.iter().filter_map(|item| match item {
+        syn::Item::Fn(function) if function.sig.ident == "unwrap_deposit_guarded_call" => {
+            Some(function.clone())
+        }
+        _ => None,
+    });
+    let mut actual = helpers
+        .next()
+        .context("runtime deposit-guard helper is missing")?;
+    actual.attrs.retain(|attr| !attr.path().is_ident("doc"));
+    let expected: syn::ItemFn = syn::parse_quote! {
+        pub(crate) fn unwrap_deposit_guarded_call(call: &RuntimeCall) -> &RuntimeCall {
+            if let RuntimeCall::Utility(crate::pallet_utility::Call::batch_all { calls }) = call
+                && let [
+                    RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::check_registration_deposit { .. }),
+                    inner,
+                ] = calls.as_slice()
+            {
+                return inner;
+            }
+            call
+        }
+    };
+    ensure!(
+        helpers.next().is_none() && actual == expected,
+        "runtime deposit-guard unwrapping changed"
+    );
+    Ok(())
 }
 
 fn check_fee_mirror(calls: &BTreeSet<(String, String)>, python: &Value) -> Result<()> {
@@ -788,7 +890,18 @@ pub(super) fn outputs(
     tables: &Value,
 ) -> Result<Vec<(&'static str, Vec<u8>)>> {
     let resolver = Resolver::new(root)?;
-    let codes = custom_codes(&resolver.source(TRANSACTION_ERRORS)?)?;
+    let mut codes = custom_codes(&resolver.source(TRANSACTION_ERRORS)?)?;
+    let evm = if resolver.tree.contains_key(EVM_ORIGIN) {
+        evm_custom_codes(&resolver.source(EVM_ORIGIN)?)?
+    } else {
+        BTreeMap::new()
+    };
+    for (code, name) in &evm {
+        ensure!(
+            codes.insert(*code, name.clone()).is_none(),
+            "EVM and Subtensor validations both use custom error code {code}"
+        );
+    }
     let mut errors = document(
         &resolver,
         pins,
@@ -799,12 +912,29 @@ pub(super) fn outputs(
         )?,
     );
     errors["python_mirror"] = json!({"provenance":tables[ERROR_MAP]["provenance"],"table":"CUSTOM_TRANSACTION_ERRORS","source":tables[ERROR_MAP]["values"]["CUSTOM_TRANSACTION_ERRORS"]});
-    let calls = fee_calls(&resolver.source(FEE_FILTERS)?)?;
+    if !evm.is_empty() {
+        errors["evm_validation"] = document(&resolver, pins, EVM_ORIGIN, json!(evm));
+    }
+    let (calls, deposit_guard) = fee_calls(&resolver.source(FEE_FILTERS)?)?;
     check_fee_mirror(
         &calls,
         extracted(tables, PY_FEE_FILTERS, "COLDKEY_PAYS_FEE_CALLS")?,
     )?;
     let mut fees = document(&resolver, pins, FEE_FILTERS, json!(calls));
+    if deposit_guard {
+        check_deposit_guard(&resolver.source(HASHED_EXTRINSIC)?)?;
+        fees["deposit_guard"] = document(
+            &resolver,
+            pins,
+            HASHED_EXTRINSIC,
+            json!({
+                "wrapper": "Utility.batch_all",
+                "first": "HashedAccounts.check_registration_deposit",
+                "returned_call": 1,
+                "layers": 1,
+            }),
+        );
+    }
     fees["python_mirror"] = json!({"provenance":tables[PY_FEE_FILTERS]["provenance"],"table":"COLDKEY_PAYS_FEE_CALLS","source":tables[PY_FEE_FILTERS]["values"]["COLDKEY_PAYS_FEE_CALLS"]});
     let mortality_file = syn::parse_file(&resolver.source(MORTALITY)?)?;
     let mortality = document(
@@ -893,11 +1023,15 @@ mod tests {
     #[test]
     fn custom_codes_check_rust_coverage_and_python_semantic_projection() -> Result<()> {
         let source = source(TRANSACTION_ERRORS)?;
-        let codes = custom_codes(&source)?;
+        let mut codes = custom_codes(&source)?;
+        let evm = evm_custom_codes(&self::source(EVM_ORIGIN)?)?;
+        for (code, name) in &evm {
+            assert!(codes.insert(*code, name.clone()).is_none());
+        }
         let tables = tables()?;
         let python = extracted(&tables, ERROR_MAP, "CUSTOM_TRANSACTION_ERRORS")?;
         let rows = custom_error_rows(&codes, python)?;
-        assert_eq!(rows.as_array().context("rows missing")?.len(), 29);
+        assert_eq!(rows.as_array().context("rows missing")?.len(), 31);
         assert_eq!(codes[&255], "BadRequest");
         for changed in [
             source.replace("BalanceTooLow => 2", "BalanceTooLow => 3"),
@@ -906,7 +1040,9 @@ mod tests {
         ] {
             assert!(custom_codes(&changed).is_err());
         }
-        let changed = custom_codes(&source.replace("BalanceTooLow => 2", "BalanceTooLow => 28"))?;
+        let mut changed =
+            custom_codes(&source.replace("BalanceTooLow => 2", "BalanceTooLow => 28"))?;
+        changed.extend(evm);
         assert!(custom_error_rows(&changed, python).is_err());
         let mut changed = python.clone();
         changed["dict"][0][1] = json!("ColdkeyInSwapSchedule");
@@ -915,22 +1051,67 @@ mod tests {
     }
 
     #[test]
+    fn evm_validation_errors_are_authenticated_and_checked_against_python() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .context("workspace root missing")?;
+        let mut resolver = Resolver::new(root)?;
+        if !resolver.tree.contains_key(EVM_ORIGIN) {
+            return Ok(());
+        }
+        let runtime = resolver.source(EVM_ORIGIN)?;
+        let evm = evm_custom_codes(&runtime)?;
+        if evm.is_empty() {
+            return Ok(());
+        }
+        assert_eq!(
+            evm,
+            BTreeMap::from([
+                (220, "PqAuthorizationRequired".to_owned()),
+                (221, "EcFreezeRejected".to_owned()),
+            ])
+        );
+        let with_drift = runtime.replacen(
+            "InvalidTransaction::Custom(221)",
+            "InvalidTransaction::Custom(219)",
+            1,
+        );
+        assert!(evm_custom_codes(&with_drift).is_err());
+        let mut codes = custom_codes(&source(TRANSACTION_ERRORS)?)?;
+        codes.extend(evm);
+        let python = resolver.values(ERROR_MAP, &["CUSTOM_TRANSACTION_ERRORS"])?;
+        custom_error_rows(&codes, &python["CUSTOM_TRANSACTION_ERRORS"]["value"])?;
+        Ok(())
+    }
+
+    #[test]
     fn fee_filter_checks_authoritative_macro_routing_and_python_mirror() -> Result<()> {
         let source = source(FEE_FILTERS)?;
-        let calls = fee_calls(&source)?;
+        let (calls, guarded) = fee_calls(&source)?;
         let tables = tables()?;
         let python = extracted(&tables, PY_FEE_FILTERS, "COLDKEY_PAYS_FEE_CALLS")?;
         check_fee_mirror(&calls, python)?;
         assert_eq!(calls.len(), 17);
-        let changed = fee_calls(&source.replace(
+        let (changed, _) = fee_calls(&source.replace(
             "SubtensorCall::serve_axon_tls",
             "SubtensorCall::serve_new_axon",
         ))?;
         assert!(check_fee_mirror(&changed, python).is_err());
         assert!(
-            fee_calls(&source.replace("ColdkeyPaysFeeCalls::contains(call)", "false")).is_err()
+            fee_calls(&source.replace("ColdkeyPaysFeeCalls::contains(", "OtherFilter::contains("))
+                .is_err()
         );
         assert!(fee_calls(&source.replace("RuntimeCall::Commitments(CommitmentsCall::set_commitment),", "RuntimeCall::Commitments(CommitmentsCall::set_commitment), RuntimeCall::Commitments(CommitmentsCall::set_commitment),")).is_err());
+        if guarded {
+            let guard = self::source(HASHED_EXTRINSIC)?;
+            check_deposit_guard(&guard)?;
+            let changed = guard.replace(
+                "RuntimeCall::Utility(crate::pallet_utility::Call::batch_all { calls }) = call",
+                "RuntimeCall::Utility(crate::pallet_utility::Call::batch { calls }) = call",
+            );
+            assert_ne!(changed, guard);
+            assert!(check_deposit_guard(&changed).is_err());
+        }
         Ok(())
     }
 

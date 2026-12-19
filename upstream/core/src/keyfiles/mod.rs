@@ -9,11 +9,11 @@ use std::collections::HashMap;
 
 use base64::{engine::general_purpose, Engine as _};
 use fernet::Fernet;
+use libsodium_rs::crypto_pwhash::argon2i;
+use libsodium_rs::crypto_secretbox as secretbox;
 use pbkdf2::pbkdf2_hmac;
 use serde_json::json;
 use sha2::Sha256;
-use sodiumoxide::crypto::pwhash;
-use sodiumoxide::crypto::secretbox;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::error::CoreError;
@@ -61,18 +61,17 @@ pub fn keyfile_data_encryption_method(keyfile_data: &[u8]) -> &'static str {
 }
 
 fn derive_key(password: &[u8]) -> Result<secretbox::Key, CoreError> {
-    let salt = pwhash::argon2i13::Salt::from_slice(NACL_SALT)
-        .ok_or_else(|| key_err("invalid NACL salt"))?;
-    let mut key = secretbox::Key([0; secretbox::KEYBYTES]);
-    pwhash::argon2i13::derive_key(
-        &mut key.0,
-        password,
-        &salt,
-        pwhash::argon2i13::OPSLIMIT_SENSITIVE,
-        pwhash::argon2i13::MEMLIMIT_SENSITIVE,
-    )
-    .map_err(|_| key_err("failed to derive NaCl key"))?;
-    Ok(key)
+    let bytes = Zeroizing::new(
+        argon2i::pwhash(
+            secretbox::KEYBYTES,
+            password,
+            NACL_SALT,
+            argon2i::OPSLIMIT_SENSITIVE,
+            argon2i::MEMLIMIT_SENSITIVE,
+        )
+        .map_err(|_| key_err("failed to derive NaCl key"))?,
+    );
+    secretbox::Key::from_bytes(&bytes).map_err(|_| key_err("invalid derived NaCl key length"))
 }
 
 fn nacl_decrypt(keyfile_data: &[u8], key: &secretbox::Key) -> Result<Vec<u8>, CoreError> {
@@ -80,8 +79,11 @@ fn nacl_decrypt(keyfile_data: &[u8], key: &secretbox::Key) -> Result<Vec<u8>, Co
     if data.len() < secretbox::NONCEBYTES {
         return Err(key_err("invalid NaCl keyfile: too short"));
     }
-    let nonce = secretbox::Nonce::from_slice(&data[..secretbox::NONCEBYTES])
-        .ok_or_else(|| key_err("invalid NaCl nonce"))?;
+    let nonce = secretbox::Nonce::from_bytes(
+        data[..secretbox::NONCEBYTES]
+            .try_into()
+            .map_err(|_| key_err("invalid NaCl nonce"))?,
+    );
     let ciphertext = &data[secretbox::NONCEBYTES..];
     secretbox::open(ciphertext, &nonce, key)
         .map_err(|_| CoreError::WrongPassword("wrong password for NaCl decryption".into()))
@@ -90,10 +92,10 @@ fn nacl_decrypt(keyfile_data: &[u8], key: &secretbox::Key) -> Result<Vec<u8>, Co
 pub fn encrypt_keyfile_data(keyfile_data: &[u8], password: &str) -> Result<Vec<u8>, CoreError> {
     ensure_sodium()?;
     let key = derive_key(password.as_bytes())?;
-    let nonce = secretbox::gen_nonce();
+    let nonce = secretbox::Nonce::generate();
     let encrypted_data = secretbox::seal(keyfile_data, &nonce, &key);
     let mut result = b"$NACL".to_vec();
-    result.extend_from_slice(&nonce.0);
+    result.extend_from_slice(nonce.as_bytes());
     result.extend_from_slice(&encrypted_data);
     Ok(result)
 }

@@ -1091,12 +1091,10 @@ async fn null_mechanism_row_cap_preserves_raw_zero_pairs_and_clamps_the_minimum(
     let at_cap = prepare(raw(156))?;
     assert_eq!(at_cap.0.len(), 156);
     assert_eq!(at_cap.1.last(), Some(&0));
-    assert!(
-        prepare(raw(157))
-            .unwrap_err()
-            .to_string()
-            .contains("cap of 156 entries")
-    );
+    assert!(matches!(
+        prepare(raw(157)),
+        Err(error) if error.to_string().contains("cap of 156 entries")
+    ));
     let mut weights = vec![1.0; 157];
     weights[156] = 0.0;
     let normalized = prepare(WeightsInput::Parallel {
@@ -1306,8 +1304,12 @@ fn advisories_log_when_a_condition_starts_and_again_after_it_clears() {
 }
 
 mod validator_surface {
-    use super::super::{ValidatorSurface, compose};
-    use rtao_core::runtime::Runtime;
+    use super::super::{METAGRAPH_API, ValidatorSurface, compose};
+    use blake2::{Blake2b, Digest, digest::consts::U8};
+    use rtao_core::{
+        codec::value::to_corpus_json,
+        runtime::{Runtime, TypeSpec},
+    };
     use rtao_runtime::RuntimeHandle;
     use scale_info::{TypeDef, Variant, form::PortableForm};
 
@@ -1316,11 +1318,27 @@ mod validator_surface {
         rtao_testkit::fixtures::pinned_finney_runtime().expect("pinned metadata")
     }
 
-    /// The client supplies live API versions; the metagraph fetch needs v2+.
+    /// Supply the API version advertised in the pinned runtime, independently
+    /// of the generated descriptor that the validator checks.
     fn handle(core: Runtime) -> RuntimeHandle {
+        let constant = core.constant("System", "Version").expect("System.Version");
+        let version = core
+            .decode_spec(&TypeSpec::Id(constant.ty), &constant.value, true)
+            .expect("runtime version");
+        let version = to_corpus_json(&version);
+        let api = METAGRAPH_API.api;
+        let id = format!("0x{}", hex::encode(Blake2b::<U8>::digest(api.as_bytes())));
+        let api_version = version["apis"]
+            .as_array()
+            .expect("runtime APIs")
+            .iter()
+            .find(|entry| entry[0].as_str() == Some(id.as_str()))
+            .and_then(|entry| entry[1].as_u64())
+            .and_then(|version| u32::try_from(version).ok())
+            .expect("pinned selective mechagraph API version");
         RuntimeHandle::new_with_api_versions(
             core,
-            std::collections::BTreeMap::from([("SubnetInfoRuntimeApi".to_owned(), 3)]),
+            std::collections::BTreeMap::from([(api.to_owned(), api_version)]),
         )
         .expect("runtime")
     }

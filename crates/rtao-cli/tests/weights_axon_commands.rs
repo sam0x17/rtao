@@ -8,8 +8,8 @@ use rtao_cli::{
     commands::{axon, generated, weights},
     context::{AppContext, SubmissionOptions},
     globals::Globals,
-    output::{MemorySink, Output, OutputOptions},
-    prompt::{PromptError, Terminal},
+    output::{MemorySink, Output, OutputOptions, Stream},
+    prompt::{PromptError, PromptHistory, Terminal},
 };
 use rtao_client::{BlockRef, Client, ClientConfig, DynView, Network, View};
 use rtao_primitives::{AccountId, CryptoType, MechId, NetUid, NetUidStorageIndex};
@@ -77,6 +77,143 @@ fn weights_csv_preserves_order_python_numeric_syntax_defaults_and_leaf_globals()
     let leaf = group(&parsed)?.subcommand().ok_or("leaf")?.1;
     assert!(leaf.get_flag("json"));
     assert!(leaf.get_flag("assume_yes"));
+    Ok(())
+}
+
+#[test]
+fn weights_validate_named_delegate_fields_and_keep_the_legacy_hash() -> TestResult {
+    let validator = AccountId([7; 32]);
+    let delegate = AccountId([8; 32]);
+    let hash = format!("0x{}", "42".repeat(32));
+    for (verb, extra, op) in [
+        ("set", vec!["--uids", "1", "--weights", "1"], "set_weights"),
+        (
+            "commit",
+            vec!["--uids", "1", "--weights", "1"],
+            "commit_weights",
+        ),
+        (
+            "reveal",
+            vec!["--uids", "1", "--weights", "1", "--salt", "2"],
+            "reveal_weights",
+        ),
+        ("hash", vec!["--hash", hash.as_str()], "commit_weight_hash"),
+    ] {
+        let mut args = vec![
+            "rtao",
+            "weights",
+            verb,
+            "--netuid",
+            "3",
+            "--mechid",
+            "1",
+            "--for-hotkey",
+            "validator",
+            "--period",
+            "64",
+            "--json",
+        ];
+        args.extend(extra);
+        let parsed = tree().try_get_matches_from(args)?;
+        let mut ctx = context(&parsed)?;
+        ctx.books.addresses = vec![json!({"name": "validator", "address": validator})];
+        let request = weights::request_with_context(
+            &mut ctx,
+            group(&parsed)?,
+            &mut PromptHistory::default(),
+        )?;
+        assert_eq!(request.op, op);
+        assert_eq!(request.args["for_hotkey"], json!(validator));
+        assert_eq!(request.args["mechid"], 1);
+        assert_eq!(request.period, Some(64));
+        let intent = request.intent()?.to_json();
+        assert_eq!(intent["for_hotkey"], json!(validator));
+        if verb == "hash" {
+            assert_eq!(intent["commit_hash"], hash);
+        }
+    }
+    for action in ["set", "revoke", "clear"] {
+        let mut args = vec![
+            "rtao", "weights", "delegate", action, "--netuid", "3", "--mechid", "1",
+        ];
+        if action == "set" {
+            args.extend(["--delegate", "delegate contact"]);
+        }
+        let parsed = tree().try_get_matches_from(args)?;
+        let mut ctx = context(&parsed)?;
+        ctx.books.addresses = vec![json!({"name": "delegate contact", "address": delegate})];
+        let request = weights::request_with_context(
+            &mut ctx,
+            group(&parsed)?,
+            &mut PromptHistory::default(),
+        )?;
+        assert_eq!(request.op, "set_mech_weight_delegate");
+        assert_eq!(request.args["netuid"], 3);
+        assert_eq!(request.args["mechid"], 1);
+        assert_eq!(
+            request.intent()?.to_json()["delegate"],
+            if action == "set" {
+                json!(delegate)
+            } else {
+                Value::Null
+            }
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn weights_delegate_show_reads_the_selected_mechanism_and_renders_absence() -> TestResult {
+    let validator = AccountId([7; 32]);
+    let delegate = AccountId([8; 32]);
+    let method = "get_mech_weight_delegate";
+    let (client, chain) = client(FakeState::try_default()?).await?;
+    let parsed = tree().try_get_matches_from([
+        "rtao",
+        "weights",
+        "delegate",
+        "show",
+        "--netuid",
+        "3",
+        "--mechid",
+        "1",
+        "--hotkey",
+        "validator",
+        "--json",
+    ])?;
+    let mut ctx = context(&parsed)?;
+    ctx.books.addresses = vec![json!({"name": "validator", "address": validator})];
+    let input = [3u16.to_le_bytes().as_slice(), &[1], validator.0.as_slice()].concat();
+    for expected in [json!(delegate), Value::Null] {
+        chain.mutate_state(|state| {
+            state.seed_runtime("SubnetRegistrationRuntimeApi", method, expected.clone())
+        })?;
+        let sink = MemorySink::default();
+        ctx.output = Output::new(ctx.output.options.clone(), Arc::new(sink.clone()));
+        let read = weights::prepare_read(&mut ctx, group(&parsed)?, &mut PromptHistory::default())?
+            .ok_or("delegate read")?;
+        weights::execute_prepared_read(&ctx, &client, read).await?;
+        assert_eq!(
+            serde_json::from_str::<Value>(&sink.text(Stream::Stdout)?)?,
+            json!({"netuid":3,"mechid":1,"hotkey":validator,"delegate":expected})
+        );
+    }
+    let calls = chain.requests();
+    let delegate_calls = calls
+        .iter()
+        .filter(|call| {
+            call.method == "state_call"
+                && call.params[0] == "SubnetRegistrationRuntimeApi_get_mech_weight_delegate"
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(delegate_calls.len(), 2);
+    assert!(
+        delegate_calls
+            .iter()
+            .all(|call| call.params[1] == format!("0x{}", hex::encode(&input)))
+    );
+    assert!(calls.iter().all(|call| !call.method.starts_with("author_")));
+    client.close().await;
     Ok(())
 }
 
@@ -388,7 +525,10 @@ impl DynKeySource for Keys {
 }
 
 fn context(parsed: &clap::ArgMatches) -> Result<AppContext, Box<dyn std::error::Error>> {
-    let leaf = group(parsed)?.subcommand().ok_or("leaf")?.1;
+    let mut leaf = group(parsed)?;
+    while let Some((_, child)) = leaf.subcommand() {
+        leaf = child;
+    }
     let config = serde_json::Map::new();
     let mut globals = Globals::resolve(
         parsed,
@@ -729,7 +869,7 @@ async fn raw_null_gate_and_serving_validation_refuse_before_hotkey_unlock() -> T
                 "443",
                 "--tls",
                 "--certificate",
-                "zz",
+                "01",
             ],
             "'invalid' does not appear to be an IPv4 or IPv6 address",
         ),

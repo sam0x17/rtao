@@ -6,6 +6,8 @@ pub mod addresses;
 pub mod catalog;
 /// Miner registration collateral inspection and transactions.
 pub mod collateral;
+/// Independent hotkey channels and their burn prices.
+pub mod commitments;
 /// Shared persistent config commands.
 pub mod config;
 /// Stake locking, conviction and locked-alpha acceptance.
@@ -70,6 +72,7 @@ pub fn command_tree() -> Result<clap::Command, crate::error::CliError> {
         proxy::command()?,
         multisig::command(),
         wallet::command(),
+        wallet::neuron_overview_command(),
         addresses::command(),
         root::command()?,
         conviction::command()?,
@@ -79,6 +82,7 @@ pub fn command_tree() -> Result<clap::Command, crate::error::CliError> {
                 .subcommand(weights::command())
                 .subcommand(axon::command())
                 .subcommand(collateral::command()?)
+                .subcommand(commitments::command())
                 .subcommand(timelock::command())
                 .subcommand(crowd::command())
                 .subcommand(upgrade::command());

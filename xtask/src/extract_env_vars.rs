@@ -1864,13 +1864,16 @@ mod tests {
         let names = inventory["inventory"]
             .as_object()
             .context("inventory map missing")?;
-        assert_eq!(names.len(), 29);
+        assert_eq!(names.len(), 32);
         assert_eq!(inventory["parity"]["status"], "matches");
         for name in [
             "BITTENSOR_LOG",
             "BT_PW_*",
             "BT_NETWORK",
             "BT_WALLET_PATH",
+            "BTCLI_PROTECTED_PATH",
+            "BTCLI_PROXY_ANNOUNCEMENTS_PATH",
+            "BT_PQ_ROLLING_SCAN_LIMIT",
             "GH_TOKEN",
             "GITHUB_TOKEN",
         ] {
@@ -1884,10 +1887,19 @@ mod tests {
             .context("occurrences missing")?;
         let network = rows
             .iter()
-            .find(|row| row["name"] == "BT_NETWORK")
-            .context("network occurrence missing")?;
+            .find(|row| row["name"] == "BT_NETWORK" && row["api"] == "typer.Option")
+            .context("network CLI option occurrence missing")?;
         assert_eq!(network["default"]["kind"], "config_lookup");
         assert_eq!(network["default"]["fallback"]["value"], "finney");
+        let service_network = rows
+            .iter()
+            .find(|row| row["name"] == "BT_NETWORK" && row["api"] == "os.getenv")
+            .context("service network occurrence missing")?;
+        assert_eq!(service_network["default"]["kind"], "missing");
+        assert_eq!(
+            service_network["truthy_fallback"]["values"][0]["fallback"]["value"],
+            "finney"
+        );
         assert!(rows.iter().all(|row| {
             row["source"]["blob"]
                 .as_str()

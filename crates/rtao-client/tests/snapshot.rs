@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/snapshot.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_storage_exists.py @ d967d13588834f4f5aaa8ef4c8fc1a865d581462 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_storage_exists.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Snapshot siblings and connection-local display helpers.
 
 #![allow(clippy::unwrap_used, clippy::panic)] // Invalid fixtures must fail assertions.
@@ -307,5 +308,43 @@ async fn storage_exists_tells_a_stored_default_from_a_missing_key() {
     assert!(matches!(error, ClientError::Protocol(_)), "{error}");
     assert!(error.to_string().contains("expects 1 key arguments, got 0"));
     assert_eq!(chain.requests().len(), before);
+    client.close().await;
+}
+
+// pyt: unit/test_storage_exists.py::test_client_query_reads_the_exact_receipt_block
+#[tokio::test]
+async fn named_storage_reads_the_exact_receipt_hash_without_a_height_lookup() {
+    use rtao_core::value_ext::ValueExt;
+
+    let (client, chain) = setup().await;
+    let receipt_hash = client.at(BlockRef::Best).await.unwrap().block().hash;
+    chain.advance(1).unwrap();
+    chain.mutate_state(|state| {
+        state
+            .seed_python("Timestamp", "Now", &[], json!(5678))
+            .unwrap();
+    });
+
+    let before = chain.requests().len();
+    let snapshot = client.at(BlockRef::Hash(receipt_hash)).await.unwrap();
+    let value = snapshot.storage_dyn("Timestamp", "Now", &[]).await.unwrap();
+    assert_eq!(snapshot.block().hash, receipt_hash);
+    assert_eq!(value.as_core().as_u128(), Some(1234));
+    let requests = chain.requests();
+    let requests = &requests[before..];
+    assert!(
+        !requests
+            .iter()
+            .any(|request| request.method == "chain_getBlockHash")
+    );
+    let reads: Vec<_> = requests
+        .iter()
+        .filter(|request| request.method == "state_getStorage")
+        .collect();
+    assert_eq!(reads.len(), 1);
+    assert_eq!(
+        reads[0].params[1],
+        json!(format!("0x{}", hex::encode(receipt_hash.0)))
+    );
     client.close().await;
 }

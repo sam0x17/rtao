@@ -4,7 +4,6 @@
 
 use std::sync::Arc;
 
-use chrono::Timelike;
 use parity_scale_codec::{Compact, Decode, Encode};
 use rtao_client::{BlockRef, Client, ClientConfig, ClientError, Network};
 use rtao_core::{DynValue, codec::Value as CoreValue, runtime::Runtime};
@@ -102,7 +101,10 @@ async fn full_decoded_calls_use_inherent_before_storage_and_normalize_header() {
     assert_eq!(info.extrinsics, expected);
     assert_eq!(info.extrinsics[0]["call"]["call_module"], "Timestamp");
     assert_eq!(info.extrinsics[1]["call"]["call_function"], "remark");
-    assert_eq!(info.timestamp.timestamp_millis(), 1700000000123);
+    assert_eq!(
+        info.timestamp.unix_timestamp_nanos() / 1_000_000,
+        1700000000123
+    );
     assert_eq!(info.timestamp.nanosecond(), 123000000);
     assert_eq!(info.explorer_url, None);
     assert!(!chain.requests()[start..].iter().any(|request| {
@@ -134,7 +136,10 @@ async fn missing_inherent_falls_back_at_the_requested_snapshot_and_keeps_observe
         info.hash,
         Some(format!("0x{}", hex::encode(expected.hash.0)))
     );
-    assert_eq!(info.timestamp.timestamp_millis(), 1700000000123);
+    assert_eq!(
+        info.timestamp.unix_timestamp_nanos() / 1_000_000,
+        1700000000123
+    );
     assert_eq!(
         observed.block_hashes(),
         [expected.hash].into_iter().collect()
@@ -222,7 +227,10 @@ async fn malformed_extrinsics_keep_null_positions_and_valid_neighbors() {
         let (client, _) = setup_client(state).await;
         let info = client.block_info(Some(100)).await.unwrap().unwrap();
         assert_eq!(info.extrinsics, vec![Value::Null, expected, Value::Null]);
-        assert_eq!(info.timestamp.timestamp_millis(), 1700000000000);
+        assert_eq!(
+            info.timestamp.unix_timestamp_nanos() / 1_000_000,
+            1700000000000
+        );
         client.close().await;
     }
     let mut state = FakeState::default();
@@ -236,7 +244,10 @@ async fn malformed_extrinsics_keep_null_positions_and_valid_neighbors() {
     let before = chain.requests().len();
     let info = client.block_info(Some(100)).await.unwrap().unwrap();
     assert_eq!(info.extrinsics, vec![Value::Null]);
-    assert_eq!(info.timestamp.timestamp_millis(), 1700000000123);
+    assert_eq!(
+        info.timestamp.unix_timestamp_nanos() / 1_000_000,
+        1700000000123
+    );
     assert!(chain.requests()[before..].iter().any(|request| {
         matches!(
             request.method.as_str(),
@@ -347,7 +358,10 @@ async fn block_execution_uses_parent_runtime_during_upgrade() {
     let (client, chain) = setup_client(state).await;
     let info = client.block_info(Some(100)).await.unwrap().unwrap();
     assert_eq!(info.extrinsics[0]["call"]["call_function"], "set");
-    assert_eq!(info.timestamp.timestamp_millis(), 1700000000000);
+    assert_eq!(
+        info.timestamp.unix_timestamp_nanos() / 1_000_000,
+        1700000000000
+    );
     let previous = client.at(BlockRef::Number(99)).await.unwrap();
     let upgraded = client.at(BlockRef::Number(100)).await.unwrap();
     assert_eq!(

@@ -324,6 +324,11 @@ fn atomic_write_never_clobbers_without_permission_and_removes_temporary_files() 
     let path = root.path().join("nested/evmkeys/account");
     let original = cheap_document();
     write_keystore_file(&path, &original, false).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+    }
     let original_bytes = fs::read(&path).unwrap();
     let mut replacement = original.clone();
     replacement["id"] = json!("new-public-metadata");

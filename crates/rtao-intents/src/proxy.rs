@@ -16,7 +16,7 @@ pub use crate::{
 
 /// Runtime proxy type names, in the Python choice and on-chain variant order.
 #[doc(alias = "bittensor.intents.proxy.PROXY_TYPES")]
-pub const PROXY_TYPES: [&str; 23] = [
+pub const PROXY_TYPES: [&str; 24] = [
     "Any",
     "Owner",
     "NonCritical",
@@ -40,6 +40,7 @@ pub const PROXY_TYPES: [&str; 23] = [
     "Weights",
     "Lock",
     "GammaSpend",
+    "Lending",
 ];
 
 /// Validate an exact Python proxy choice without normalizing its spelling.
@@ -1282,7 +1283,7 @@ mod tests {
 
     #[test]
     fn proxy_choices_validate_exact_spelling_with_python_diagnostic() -> anyhow::Result<()> {
-        assert_eq!(PROXY_TYPES.len(), 23);
+        assert_eq!(PROXY_TYPES.len(), 24);
         for name in PROXY_TYPES {
             assert_eq!(check_proxy_type(name)?, name);
         }
@@ -1292,7 +1293,7 @@ mod tests {
                     .expect_err("invalid choice")
                     .to_string(),
                 format!(
-                    "unknown proxy type {}; expected one of: Any, Owner, NonCritical, NonTransfer, Senate, NonFungible, Triumvirate, Governance, Staking, Registration, Transfer, SmallTransfer, RootWeights, ChildKeys, SudoUncheckedSetCode, SwapHotkey, SubnetLeaseBeneficiary, RootClaim, BasketTrading, Validate, Weights, Lock, GammaSpend",
+                    "unknown proxy type {}; expected one of: Any, Owner, NonCritical, NonTransfer, Senate, NonFungible, Triumvirate, Governance, Staking, Registration, Transfer, SmallTransfer, RootWeights, ChildKeys, SudoUncheckedSetCode, SwapHotkey, SubnetLeaseBeneficiary, RootClaim, BasketTrading, Validate, Weights, Lock, GammaSpend, Lending",
                     rtao_primitives::pyfmt::string_repr(name)
                 )
             );

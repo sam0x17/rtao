@@ -153,6 +153,23 @@ impl super::SyncSnapshot {
         SyncLeasing { view: &self.view }
     }
 }
+/// Blocking reads in the `lending` namespace.
+#[derive(Clone, Copy)]
+pub struct SyncLending<'a> {
+    pub(super) view: &'a super::SyncView,
+}
+impl super::SyncClient {
+    /// Bind the `lending` namespace without connecting.
+    pub fn lending(&self) -> SyncLending<'_> {
+        SyncLending { view: &self.view }
+    }
+}
+impl super::SyncSnapshot {
+    /// Bind the `lending` namespace without connecting.
+    pub fn lending(&self) -> SyncLending<'_> {
+        SyncLending { view: &self.view }
+    }
+}
 /// Blocking reads in the `locks` namespace.
 #[derive(Clone, Copy)]
 pub struct SyncLocks<'a> {
@@ -402,15 +419,21 @@ impl SyncEpochs<'_> {
     }
 }
 impl SyncEpochs<'_> {
-    #[doc = "Blocks since a neuron last set or committed weights on a subnet\n(mechanism 0), or None.\n\nOn commit-reveal subnets LastUpdate is bumped at commit time, not when\nthe weights are revealed and applied. None means the subnet has no\nLastUpdate vector or the uid does not exist. The standard \"is this\nvalidator still setting weights\" health check."]
+    #[doc = "Blocks since a neuron last set or committed weights on a subnet mechanism, or None.\n\nOn commit-reveal subnets LastUpdate is bumped at commit time, not when\nthe weights are revealed and applied. None means the subnet has no\nLastUpdate vector or the uid does not exist. The standard \"is this\nvalidator still setting weights\" health check."]
     pub fn blocks_since_last_update(
         &self,
         netuid: rtao_primitives::NetUid,
         uid: rtao_primitives::Uid,
+        mechid: rtao_primitives::MechId,
     ) -> Result<Option<i128>, super::Error> {
         self.view.with_view(move |view| async move {
-            rtao_reads::generated::interfaces::blocks_since_last_update(&view, netuid, uid.into())
-                .await
+            rtao_reads::generated::interfaces::blocks_since_last_update(
+                &view,
+                netuid,
+                uid.into(),
+                mechid,
+            )
+            .await
         })
     }
 }
@@ -445,6 +468,29 @@ impl SyncSubnets<'_> {
     ) -> Result<rtao_primitives::DynBalance, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::burn(&view, netuid).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "The buying long a coldkey holds on a subnet, or None.\n\nA coldkey holds at most one buying long on a subnet. `amount_tao` is the TAO\nthe pool lent and the open spent on alpha; the close puts it back by a sale\nof locked alpha. `collateral_alpha` is the alpha locked: the alpha taken\nfrom the stake on `hotkey` and the alpha the open bought, less the alpha\nsold for interest. `collateral_value_tao` is what the pool would pay for it\nnow. `lifted_alpha` is the alpha taken out of the pool with the TAO, which\nthe close puts back. `rate_bps` is its yearly rate now, in bps. `opened_at`,\n`charge_by`, `ends_from` and `ends_by` are block numbers. The next interest\ncharge is at a random block, at the latest `charge_by`. A buying long that\nis not closed before `ends_from` defaults at a random block from there to\n`ends_by`."]
+    pub fn buy_long_position(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Option<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::buy_long_position(&view, netuid, coldkey_ss58).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "Every buying long a coldkey holds. Each is as `buy_long_position` gives it."]
+    pub fn buy_long_positions(
+        &self,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Vec<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::buy_long_positions(&view, coldkey_ss58).await
         })
     }
 }
@@ -506,7 +552,7 @@ impl SyncLocks<'_> {
     }
 }
 impl SyncBalances<'_> {
-    #[doc = "A coldkey's swap state (execute block, new-key hash, dispute, recovery lock), or None.\n\nThis is the `swap-check` status: `ColdkeySwapAnnouncements` stores the block\nat which the swap becomes executable and the BlakeTwo256 hash committed to.\n`import_source_policies` is the V2 policy snapshot committed with the\ndestination: True or False for V2, None for a legacy announcement. The hash,\nsnapshot and dispute state are read at the same block.\n`recovery_locked` is true after root `reset_coldkey_swap_keep_locked` (stored\ndispute block 0): the coldkey can only make swap calls until a successful swap or\na full reset, even when no announcement is pending."]
+    #[doc = "A coldkey's swap state (execute block, new-key hash, dispute, recovery lock), or None.\n\nThis is the `swap-check` status: `ColdkeySwapAnnouncements` stores the block\nat which the swap becomes executable and the BlakeTwo256 hash committed to.\n`import_source_policies` is the V2 policy snapshot committed with the\ndestination: True or False for V2, None for a legacy announcement. The hash,\nsnapshot and dispute state are read at the same block.\n`recovery_locked` is true after root `reset_coldkey_swap_keep_locked` (stored\ndispute block 0): new announcements are closed, so the coldkey stays locked until\nroot fully resets it."]
     pub fn coldkey_swap_announcement(
         &self,
         coldkey_ss58: rtao_primitives::AccountId,
@@ -568,9 +614,10 @@ impl SyncIdentity<'_> {
     pub fn commitments(
         &self,
         netuid: rtao_primitives::NetUid,
+        revealed_encoding: String,
     ) -> Result<Vec<serde_json::Value>, super::Error> {
         self.view.with_view(move |view| async move {
-            rtao_reads::generated::interfaces::commitments(&view, netuid).await
+            rtao_reads::generated::interfaces::commitments(&view, netuid, revealed_encoding).await
         })
     }
 }
@@ -671,6 +718,17 @@ impl SyncBalances<'_> {
     pub fn existential_deposit(&self) -> Result<rtao_primitives::DynBalance, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::existential_deposit(&view).await
+        })
+    }
+}
+impl SyncGamma<'_> {
+    #[doc = "The gamma a coldkey holds on no hotkey, on every subnet where it holds some.\n\nEach has its `netuid` and `balance_gamma` as an exact decimal string. A balance is sent\nwith `transfer_gamma` and spent once moved to a deposit with `deposit_gamma`. A runtime\nbefore 498 holds none."]
+    pub fn gamma_balances(
+        &self,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Vec<rtao_reads::reads::gamma::GammaBalance>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::gamma_balances(&view, coldkey_ss58).await
         })
     }
 }
@@ -810,6 +868,25 @@ impl SyncLeasing<'_> {
         })
     }
 }
+impl SyncLending<'_> {
+    #[doc = "A subnet's lending market: its pool, what is borrowed, the room left, and the rates.\n\nNone when the subnet does not exist. Positions open only on non-root,\ndynamic-mechanism subnets that are not dissolving. `in_emission_set` reports\nwhether the chain emits to the subnet; it is not an admission requirement.\n\n- `pool_tao`, `pool_alpha` and `spot_price` (TAO per alpha): the subnet pool now.\n- `staker_yield_bps`: the short-side yearly yield as lending reads it, in bps:\n  `X_short × root_proportion` (default `X_short = 2`).\n- `long_staker_yield_bps`: the long-side yearly yield, in bps:\n  `X_long × root_proportion` (default `X_long = 2`).\n- Shorts: `short_base_rate_bps` (the yearly util-scaled short rate before\n  per-position stretch: floor base scaled linearly by open-interest\n  utilisation of the short cap up to `rate_cap_bps`), `short_alpha_owed`\n  (the alpha the open shorts owe), `short_proceeds_tao` (the TAO their sales\n  paid), `short_room_tao` (the most proceeds one more short can add under the\n  cap) and `residual_alpha` (minted alpha that defaulted shorts did not buy\n  back).\n- Longs: `long_base_rate_bps`, `long_borrowed_tao` (the TAO the open longs\n  borrowed) and `long_room_tao` (the most TAO one more long can borrow under\n  the cap)."]
+    pub fn lending_market(
+        &self,
+        netuid: rtao_primitives::NetUid,
+    ) -> Result<Option<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::lending_market(&view, netuid).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "Whether shorts and longs may open, and every lending parameter in force.\n\n`shorting_enabled`, `longing_enabled` (borrows) and `buy_longing_enabled`\n(buying longs) are the three root switches. A switch stops new opens only:\nopen positions still close, pay interest and expire. `short_funding` is how\nnew shorts are funded: `lift` (out of the pool, the default) or `mint`. Open\nshorts keep the kind they opened with.\n\nThe parameter groups, with rates and shares in basis points (bps; 10,000 bps\nare 100%) and durations in blocks:\n\n- `short`: `cover_bps` (the collateral and the proceeds of a short must reach\n  this multiple of its size), `max_short_share_bps` (the proceeds of a\n  subnet's shorts may be at most this share of its pool TAO) and\n  `max_short_duration_blocks` (a short expires after it).\n- `long`: `dump_cover_bps` (the scale of a long's cover; 0 turns the cover\n  check off), `max_long_share_bps` (the TAO a subnet's longs borrow may be at\n  most this share of its pool TAO), `max_long_duration_blocks`, `apr_bps`\n  (the base yearly rate) and `rate_cap_bps` (no long rate is above it).\n  Borrows and buying longs share this group.\n- `lending`: `min_notional_tao` (the smallest position) and\n  `charge_interval_blocks` (the blocks between two interest charges) are\n  shared. `apr_bps` and `rate_cap_bps` are the independent short settings.\n  `yield_margin_bps` is retained for compatibility but ignored by both sides.\n  Each side's base is its APR or that side's staker yield\n  (`X × root_proportion`), whichever is higher, capped by that side's cap.\n  `short_yield_per_root_proportion` and `long_yield_per_root_proportion` are\n  the sudo-settable multipliers `X_short` and `X_long` (default 2).\n  A change of a parameter is live at once."]
+    pub fn lending_params(&self) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::lending_params(&view).await
+        })
+    }
+}
 impl SyncLocks<'_> {
     #[doc = "Every lock a coldkey holds (one per subnet), rolled forward to now."]
     pub fn locks_for_coldkey(
@@ -830,6 +907,29 @@ impl SyncLocks<'_> {
     ) -> Result<Vec<rtao_reads::reads::m6_locks::HotkeyLock>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::locks_for_hotkey(&view, hotkey_ss58, netuid).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "The long a coldkey holds on a subnet, or None.\n\nA coldkey holds at most one long on a subnet. `amount_tao` is the TAO the long\nborrowed; the close repays it. `collateral_alpha` is the alpha locked from the\nstake on `hotkey`; interest is paid by sales of it, so it falls, and the close\nreturns the rest to that stake. `collateral_value_tao` is what the pool would\npay for the collateral now. `lifted_alpha` is the alpha taken out of the pool\nwith the TAO, which the close puts back. `rate_bps` is its yearly rate now, in\nbps. `opened_at`, `charge_by`, `ends_from` and `ends_by` are block numbers.\nThe next interest charge is at a random block, at the latest `charge_by`. A\nlong that is not closed before `ends_from` defaults at a random block from\nthere to `ends_by`."]
+    pub fn long_position(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Option<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::long_position(&view, netuid, coldkey_ss58).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "Every long a coldkey holds, on every subnet. Each is as `long_position` gives it."]
+    pub fn long_positions(
+        &self,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Vec<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::long_positions(&view, coldkey_ss58).await
         })
     }
 }
@@ -1031,6 +1131,43 @@ impl SyncBalances<'_> {
         })
     }
 }
+impl SyncLending<'_> {
+    #[doc = "What closing a coldkey's buying long would do now.\n\n`interest_tao` is the interest the close settles first, and\n`interest_alpha_sold` is the locked alpha it would sell to pay it.\n`repay_tao` is the borrowed TAO the close puts back into the pool, and\n`repay_alpha_sold` is the locked alpha it would sell for it. No TAO is taken\nfrom the free balance. `collateral_returned_alpha` is the alpha that goes to\nthe holder's stake. `lifted_alpha` is the alpha the close puts back into the\npool.\n\nRaises the chain error that stops the close, such as `NoPosition`, or\n`CloseInsolvent` when the locked alpha does not sell for the borrowed TAO."]
+    pub fn quote_close_buy_long(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::quote_close_buy_long(&view, netuid, coldkey_ss58)
+                .await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "What closing a coldkey's long would do now.\n\n`interest_tao` is the interest the close settles first, and\n`interest_alpha_sold` is the collateral it would sell to pay it. `repay_tao`\nis the borrowed TAO the close takes from the holder's free balance.\n`collateral_returned_alpha` is the collateral that goes back to the holder's\nstake. `lifted_alpha` is the alpha the close puts back into the pool.\n\nRaises the chain error that stops the close, such as `NoPosition`. A close\nof a long is never stopped by its interest."]
+    pub fn quote_close_long(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::quote_close_long(&view, netuid, coldkey_ss58).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "What closing a coldkey's short would do now.\n\n`interest_tao` is the interest the close settles first, from the collateral;\nit is burned.\n`buyback_cost_tao` is what buying the owed alpha back would cost.\n`refund_tao` is what the holder would get back: the collateral and the\nproceeds, less the interest and the cost.\n\nRaises the chain error that stops the close, such as `NoPosition` or\n`CloseInsolvent` (the position cannot pay for the buy-back)."]
+    pub fn quote_close_short(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::quote_close_short(&view, netuid, coldkey_ss58).await
+        })
+    }
+}
 impl SyncGamma<'_> {
     #[doc = "The alpha burned, its TAO value, and the gamma `mint_gamma` would mint now.\n\nRaises the chain error that stops the mint, such as `TaoUsdPriceUnavailable`\nwhen the TAO/USD price is missing or stale, or `AmountTooLow` below 0.1 gamma."]
     pub fn quote_mint_gamma(
@@ -1057,6 +1194,56 @@ impl SyncGamma<'_> {
                 amount_alpha,
             )
             .await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "What a buying long that borrows `amount_tao` would do now.\n\n`bought_alpha` is the alpha the borrowed TAO would buy from the pool, swap\nfee included; the open locks it with the collateral. `lifted_alpha` is the\nalpha the chain takes out of the pool with the TAO. `required_alpha` is what\nthe collateral and the lifted alpha together must reach (the cover): 0 when\nthe cover check is off, None when no collateral covers this amount. The\nbought alpha does not count towards the cover. `min_collateral_alpha` is a\ncollateral that meets the cover now (None when none does). `covered` says\nwhether `collateral_alpha` meets it.\n\nRaises the chain error that stops the open, such as `BuyLongingDisabled`,\n`SubnetNotInEmission`, `BelowMinNotional` or `LongInterestCapExceeded`."]
+    pub fn quote_open_buy_long(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        amount_tao: f64,
+        collateral_alpha: f64,
+    ) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::quote_open_buy_long(
+                &view,
+                netuid,
+                amount_tao,
+                collateral_alpha,
+            )
+            .await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "What a long that borrows `amount_tao` would do now, and the collateral it needs.\n\n`lifted_alpha` is the alpha the chain takes out of the pool with the TAO, so\nthat the price does not move. `required_alpha` is what the collateral and the\nlifted alpha together must reach (the cover): 0 when the cover check is off,\nNone when no collateral covers this amount. `min_collateral_alpha` is a\ncollateral that meets the cover now (None when none does). `covered` says\nwhether `collateral_alpha` meets it. The cover moves with the pool, so lock\nmore than the minimum.\n\nRaises the chain error that stops the open, such as `LongingDisabled`,\n`SubnetNotInEmission`, `BelowMinNotional` or `LongInterestCapExceeded`."]
+    pub fn quote_open_long(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        amount_tao: f64,
+        collateral_alpha: f64,
+    ) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::quote_open_long(
+                &view,
+                netuid,
+                amount_tao,
+                collateral_alpha,
+            )
+            .await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "What a short of `amount_alpha` would do now, and the collateral it needs.\n\n`proceeds_tao` is the TAO the sale of the alpha would pay. `debt_value_tao` is\nthe alpha at the spot price before the sale. `cover_tao` is what the\ncollateral and the proceeds together must reach, and `min_collateral_tao` is\nthe least collateral that meets it now. The cover moves with the price, so\nlock more than the minimum.\n\nRaises the chain error that stops the open, such as `ShortingDisabled`,\n`SubnetNotInEmission`, `BelowMinNotional` or `ShortInterestCapExceeded`."]
+    pub fn quote_open_short(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        amount_alpha: f64,
+    ) -> Result<serde_json::Value, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::quote_open_short(&view, netuid, amount_alpha).await
         })
     }
 }
@@ -1174,6 +1361,29 @@ impl SyncSubnets<'_> {
     > {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::services(&view, netuid).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "The short a coldkey holds on a subnet, or None.\n\nA coldkey holds at most one short on a subnet. `kind` is `lift` (the alpha it\nsold was lifted out of the pool with `lifted_tao` of TAO, which custody holds\nfor the pool and every end returns) or `mint` (the alpha was minted).\n`amount_alpha` is the alpha the short owes. `proceeds_tao` (the TAO its sale\npaid) and `collateral_tao` are locked in the `custody` account; interest is\ntaken from the collateral, so it falls. The interest is burned as TAO; it does\nnot touch the pool and does not lower `amount_alpha`. `debt_value_tao` is the\nalpha owed at the spot price now. `rate_bps` is its yearly rate now, in bps.\n`opened_at`, `charge_by`, `ends_from` and `ends_by` are block numbers. The next\ninterest charge is at a random block, at the latest `charge_by`; no one knows\nthe block ahead of time. The chain does not end the short before `ends_from`.\nFrom that block to `ends_by`, at a random block, the chain closes the short in\nfull with no price bound, if the locked TAO can pay for the whole buy-back. If\nit cannot, the short is force-settled in that same block as a default: interest\nis charged, the locked TAO buys back what it can, the rest of the alpha is\nwritten off, and the position is removed."]
+    pub fn short_position(
+        &self,
+        netuid: rtao_primitives::NetUid,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Option<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::short_position(&view, netuid, coldkey_ss58).await
+        })
+    }
+}
+impl SyncLending<'_> {
+    #[doc = "Every short a coldkey holds, on every subnet. Each is as `short_position` gives it."]
+    pub fn short_positions(
+        &self,
+        coldkey_ss58: rtao_primitives::AccountId,
+    ) -> Result<Vec<serde_json::Value>, super::Error> {
+        self.view.with_view(move |view| async move {
+            rtao_reads::generated::interfaces::short_positions(&view, coldkey_ss58).await
         })
     }
 }

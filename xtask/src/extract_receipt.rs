@@ -1,7 +1,7 @@
 //! Portable receipt tables from the authenticated Rust-only named-table corpus.
 
 use anyhow::{Context, Result, ensure};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
@@ -12,7 +12,8 @@ use std::{
 };
 use toml_edit::DocumentMut;
 
-const RECEIPT: &str = "sdk/python/bittensor/_transport/utils/receipt.py";
+pub(crate) const RECEIPT: &str = "sdk/python/bittensor/_transport/utils/receipt.py";
+const POLICY: &str = "sdk/bittensor-core/src/policy/transaction.rs";
 const ERRORS: &str = "sdk/python/bittensor/error_map.py";
 const OUTPUT: &str = "crates/rtao-core-ext/src/ops/receipt_tables.rs";
 const DISPATCH_OUTPUT: &str = "crates/rtao-core-ext/src/ops/dispatch_error_tables.rs";
@@ -42,6 +43,105 @@ fn string(value: &Value) -> Result<&str> {
     value
         .as_str()
         .context("receipt table value is not a string")
+}
+
+pub(crate) fn policy_table(root: &Path, pins: &DocumentMut) -> Result<Value> {
+    let source = fs::read(root.join("vendor/upstream/src").join(POLICY))?;
+    let sha = hex::encode(Sha256::digest(&source));
+    ensure!(
+        pins["artifacts"][POLICY]["sha256"].as_str() == Some(sha.as_str()),
+        "nested result policy SHA256 differs from pin"
+    );
+    let entries = policy_entries(std::str::from_utf8(&source)?)?;
+    Ok(json!({
+        "value": {"dict": entries},
+        "expression": "Rust nested_result_field match",
+        "derived": {"path": POLICY, "sha256": sha},
+    }))
+}
+
+fn policy_entries(source: &str) -> Result<Vec<Value>> {
+    use syn::{Expr, Item, Pat, Stmt, parse_quote};
+
+    let parsed = syn::parse_file(source)?;
+    let matcher = parsed
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Fn(function) if function.sig.ident == "nested_result_field" => Some(function),
+            _ => None,
+        })
+        .context("missing nested_result_field policy")?;
+    let [Stmt::Expr(Expr::Match(branches), None)] = matcher.block.stmts.as_slice() else {
+        anyhow::bail!("nested result policy must consist of one match");
+    };
+    ensure!(
+        *branches.expr == parse_quote!((module, name)),
+        "nested result policy match input changed"
+    );
+    let (fallback, arms) = branches
+        .arms
+        .split_last()
+        .context("nested result policy is empty")?;
+    ensure!(
+        matches!(fallback.pat, Pat::Wild(_))
+            && fallback.guard.is_none()
+            && *fallback.body == parse_quote!(None),
+        "nested result policy fallback changed"
+    );
+    let mut entries = Vec::new();
+    for arm in arms {
+        ensure!(arm.guard.is_none(), "nested result policy arm has a guard");
+        let Expr::Call(value) = &*arm.body else {
+            anyhow::bail!("nested result arm must return Some")
+        };
+        ensure!(
+            *value.func == parse_quote!(Some) && value.args.len() == 1,
+            "nested result arm must return one field"
+        );
+        let Some(Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(field),
+            ..
+        })) = value.args.first()
+        else {
+            anyhow::bail!("nested result field must be a string literal");
+        };
+        for pattern in alternatives(&arm.pat) {
+            let Pat::Tuple(pair) = pattern else {
+                anyhow::bail!("nested result arm must match a tuple")
+            };
+            ensure!(
+                pair.elems.len() == 2,
+                "nested result arm must match two fields"
+            );
+            let module = pattern_string(&pair.elems[0])?;
+            for event in alternatives(&pair.elems[1]) {
+                entries.push(json!([{"tuple":[module,pattern_string(event)?]},field.value()]));
+            }
+        }
+    }
+    ensure!(
+        !entries.is_empty(),
+        "nested result policy contains no recognized events"
+    );
+    Ok(entries)
+}
+
+fn alternatives(pattern: &syn::Pat) -> Vec<&syn::Pat> {
+    match pattern {
+        syn::Pat::Or(choices) => choices.cases.iter().collect(),
+        other => vec![other],
+    }
+}
+
+fn pattern_string(pattern: &syn::Pat) -> Result<String> {
+    match pattern {
+        syn::Pat::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(value),
+            ..
+        }) => Ok(value.value()),
+        _ => anyhow::bail!("nested result pattern must be a string literal"),
+    }
 }
 
 fn authenticated<'a>(
@@ -138,6 +238,33 @@ pub(crate) fn extract_at(root: &Path, check: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_policy_expands_match_alternatives_and_refuses_guarded_arms() -> Result<()> {
+        let source = r#"
+            fn nested_result_field(module: &str, name: &str) -> Option<&'static str> {
+                match (module, name) {
+                    ("Sudo", "Sudid" | "SudoAsDone") => Some("sudo_result"),
+                    ("Proxy", "ProxyExecuted") | ("Multisig", "MultisigExecuted") => Some("result"),
+                    _ => None,
+                }
+            }
+        "#;
+        assert_eq!(
+            policy_entries(source)?,
+            vec![
+                json!([{"tuple": ["Sudo", "Sudid"]}, "sudo_result"]),
+                json!([{"tuple": ["Sudo", "SudoAsDone"]}, "sudo_result"]),
+                json!([{"tuple": ["Proxy", "ProxyExecuted"]}, "result"]),
+                json!([{"tuple": ["Multisig", "MultisigExecuted"]}, "result"]),
+            ]
+        );
+        assert!(
+            policy_entries(&source.replace("=> Some(\"result\")", "if false => Some(\"result\")"))
+                .is_err()
+        );
+        Ok(())
+    }
 
     #[test]
     fn portable_receipt_tables_match_authenticated_named_corpus() -> Result<()> {

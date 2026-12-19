@@ -505,14 +505,26 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
         json!(10_000_000),
     )?;
     // py: sdk/python/tests/unit/test_intents_table.py:35-40
-    state.seed_runtime(
-        "SubnetInfoRuntimeApi",
-        "get_subnet_emission_weights",
-        emission_weights_info(SUBNET),
-    )?;
+    let api = "SubnetInfoRuntimeApi";
+    let v2 = "get_subnet_emission_weights_v2";
+    let mut info = emission_weights_info(SUBNET);
+    if rtao_core::ops::runtime_api::runtime_api_method(&state.runtime, api, v2).is_ok() {
+        info["gamma_shares"] = json!([]);
+        state.seed_runtime(api, v2, info)?;
+    } else {
+        state.seed_runtime(api, "get_subnet_emission_weights", info)?;
+    }
     seed_availability(&mut state)?;
     // The hotkey owns the spend and OTHER_HOT hosts its service (seed_gamma).
     if op.contains("gamma") {
+        if op == "deposit_gamma" {
+            state.seed_python(
+                "SubtensorModule",
+                "GammaBalances",
+                &[json!(SUBNET), json!(COLD)],
+                json!(1_000_000_000u64),
+            )?;
+        }
         let held = if op == "close_gamma_deposit" {
             0
         } else {
@@ -589,6 +601,56 @@ pub fn intent_state(runtime: Arc<Runtime>, op: &str) -> Result<FakeState, CoreEr
         state.seed(&st::MAX_REGISTRATIONS_PER_BLOCK, (SUBNET,), 1u16)?;
         state.seed(&st::REGISTRATIONS_THIS_BLOCK, (SUBNET,), 0u16)?;
     }
+    let open_quote = match op {
+        "open_short" | "open_short_with_root_stake" => Some((
+            "quote_open_short",
+            json!({"proceeds": 1_000_000_000u64, "notional": 1_100_000_000u64,
+                   "cover": 2_000_000_000u64, "min_collateral": 1_000_000_000u64}),
+        )),
+        "open_long" => Some((
+            "quote_open_long",
+            json!({"lifted_alpha": 1_000_000_000u64, "required_alpha": 2_000_000_000u64}),
+        )),
+        "open_buy_long" => Some((
+            "quote_open_buy_long",
+            json!({"lifted_alpha": 1_000_000_000u64, "required_alpha": 2_000_000_000u64,
+                   "alpha_bought": 1_500_000_000u64}),
+        )),
+        _ => None,
+    };
+    if let Some((method, quote)) = open_quote {
+        let market = json!({"netuid": SUBNET, "base_rate_bps": 600, "long_base_rate_bps": 700,
+                           "long_cap_room": 2_000_000_000u64});
+        state.seed_runtime("LendingRuntimeApi", "market", market.clone())?;
+        state.seed_runtime("LendingRuntimeApi", "market_v2", market)?;
+        state.seed_runtime("LendingRuntimeApi", method, json!({"Ok": quote}))?;
+    }
+    let close_quote = match op {
+        "close_short" => Some(json!({"interest": 1, "cost": 1_000_000_000u64, "refund": 2})),
+        "close_long" => Some(json!({
+            "interest_burned": 1, "alpha_sold": 2, "lifted_tao": 1_000_000_000u64,
+            "collateral_returned": 3, "lifted_alpha": 4,
+        })),
+        "close_buy_long" => Some(json!({
+            "interest_burned": 1, "interest_alpha_sold": 2, "lifted_tao": 1_000_000_000u64,
+            "collateral_returned": 3, "lifted_alpha": 4, "alpha_sold": 5,
+        })),
+        _ => None,
+    };
+    if let Some(quote) = close_quote {
+        state.seed_runtime(
+            "LendingRuntimeApi",
+            &format!("quote_{op}"),
+            json!({"Ok": quote}),
+        )?;
+    }
+    if op == "set_channel_commitment" {
+        state.seed_runtime(
+            "SubnetRegistrationRuntimeApi",
+            "get_commit_burn",
+            Value::Null,
+        )?;
+    }
     Ok(state)
 }
 
@@ -614,7 +676,7 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
         ),
         (
             "SubnetInfoRuntimeApi",
-            "get_subnet_emission_weights",
+            "get_subnet_emission_weights_v2",
             Value::Null,
         ),
         ("SubnetInfoRuntimeApi", "get_subnet_state", Value::Null),
@@ -656,6 +718,13 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
     ] {
         state.seed_runtime(api, method, value)?;
     }
+    // The native lending fixture has no positions for the sample coldkeys.
+    for method in ["position", "long_position", "buy_long_position"] {
+        state.seed_runtime("LendingRuntimeApi", method, Value::Null)?;
+    }
+    for method in ["positions_of", "longs_of", "buy_longs_of"] {
+        state.seed_runtime("LendingRuntimeApi", method, json!([]))?;
+    }
     // These seven Python fake answers name APIs absent from pinned metadata.
     // Their native consumers use storage or stake-info projections instead.
     // Retain their identities explicitly; never suppress arbitrary seed errors.
@@ -693,6 +762,7 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
             Value::Null,
         ),
         ("SubnetInfoRuntimeApi", "get_metagraph", Value::Null),
+        ("GammaRuntimeApi", "get_gamma_balances", json!([])),
         ("GammaRuntimeApi", "get_gamma_deposit", Value::Null),
         (
             "GammaRuntimeApi",

@@ -22,7 +22,8 @@ fn every_custom_byte_resolves_or_retains_the_original_structured_diagnostic()
             ))
         })
         .collect::<Result<_, Box<dyn Error>>>()?;
-    assert_eq!(names.len(), 29);
+    assert_eq!(names.get(&220), Some(&"PqAuthorizationRequired"));
+    assert_eq!(names.get(&221), Some(&"EcFreezeRejected"));
     for custom in 0..=u8::MAX {
         let data = json!({"Custom": custom});
         let rejection = PoolRejection::from_rpc(1010, "Invalid Transaction", Some(&data));

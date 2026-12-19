@@ -952,16 +952,19 @@ fn independent_producer(row: &Row) -> Result<Option<IndependentProducer>> {
         return Ok(Some(IndependentProducer::Metadata));
     }
     let metadata = match row.py.as_str() {
-        "sdk/python/bittensor/_generated/calls.py" => Some("calls"),
-        "sdk/python/bittensor/_generated/constants.py" => Some("constants"),
-        "sdk/python/bittensor/_generated/errors.py" => Some("errors::MODULE_ERRORS"),
-        "sdk/python/bittensor/_generated/runtime_apis.py" => Some("runtime_apis"),
-        "sdk/python/bittensor/_generated/storage.py" => Some("storage"),
+        "sdk/python/bittensor/_generated/calls.py" => Some(("generated", "calls")),
+        "sdk/python/bittensor/_generated/constants.py" => Some(("generated", "constants")),
+        "sdk/python/bittensor/_generated/errors.py" => Some(("generated", "errors::MODULE_ERRORS")),
+        "sdk/python/bittensor/_generated/runtime_apis.py" => Some(("generated", "runtime_apis")),
+        "sdk/python/bittensor/_generated/storage.py" => Some(("generated", "storage")),
+        // Flow calculation stays on chain. The generated descriptors use
+        // the authenticated runtime metadata for their wire types.
+        "pallets/subtensor/src/rpc_info/flow_info.rs" => Some(("extracted", "runtime_apis")),
         _ => None,
     };
-    if let Some(module) = metadata {
+    if let Some((kind, module)) = metadata {
         ensure!(
-            row.kind == "generated" && row.rs == [format!("`rtao_runtime::generated::{module}`")],
+            row.kind == kind && row.rs == [format!("`rtao_runtime::generated::{module}`")],
             "{}: metadata cross-check row must retain its exact independently generated Rust home",
             row.py
         );
@@ -1485,6 +1488,15 @@ mod tests {
         metadata.rs.pop();
         metadata.kind = "ported".into();
         assert!(independent_producer(&metadata).is_err());
+        let mut flow = row("pallets/subtensor/src/rpc_info/flow_info.rs");
+        flow.kind = "extracted".into();
+        flow.rs = vec!["`rtao_runtime::generated::runtime_apis`".into()];
+        assert_eq!(
+            independent_producer(&flow)?,
+            Some(IndependentProducer::Metadata)
+        );
+        flow.rs = vec!["`rtao_runtime::generated::storage`".into()];
+        assert!(independent_producer(&flow).is_err());
         let mut descriptions = row("sdk/python/bittensor/error_descriptions/proxy.py");
         descriptions.kind = "generated".into();
         descriptions.rs = vec!["`rtao_catalog::CHAIN_ERRORS` (description field)".into()];

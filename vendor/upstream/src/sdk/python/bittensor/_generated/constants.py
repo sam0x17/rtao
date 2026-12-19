@@ -195,3 +195,15 @@ class HashedAccounts:
     DerivedRegistrationDeposit = Item('HashedAccounts', 'DerivedRegistrationDeposit')
     MldsaAccountProfiles = Item('HashedAccounts', 'MldsaAccountProfiles')
     FalconAccountProfiles = Item('HashedAccounts', 'FalconAccountProfiles')
+    OffCurveAutoRegister = Item('HashedAccounts', 'OffCurveAutoRegister')
+
+class PqKeys:
+    MaxPqPublicKeyLen = Item('PqKeys', 'MaxPqPublicKeyLen')
+    MaxMigrationProofLen = Item('PqKeys', 'MaxMigrationProofLen')
+    MaxMigrationsPerBlock = Item('PqKeys', 'MaxMigrationsPerBlock')
+    MigrationLongevity = Item('PqKeys', 'MigrationLongevity')
+    MigrationPriority = Item('PqKeys', 'MigrationPriority')
+
+class Lending:
+    PalletId = Item('Lending', 'PalletId')
+    MaxPositionsPerHolder = Item('Lending', 'MaxPositionsPerHolder')

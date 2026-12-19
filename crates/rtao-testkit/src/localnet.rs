@@ -613,7 +613,7 @@ fn endpoint_from_port(value: &str) -> Result<String, LocalnetError> {
     }
     Ok(format!("ws://127.0.0.1:{port}"))
 }
-async fn connect_client(endpoint: &str) -> Result<Client, LocalnetError> {
+async fn validate_endpoint(endpoint: &str) -> Result<(), LocalnetError> {
     let url = Url::parse(endpoint).map_err(chain)?;
     if !["ws", "wss"].contains(&url.scheme())
         || !url
@@ -626,6 +626,24 @@ async fn connect_client(endpoint: &str) -> Result<Client, LocalnetError> {
             "localnet setup requires a loopback WebSocket endpoint".into(),
         ));
     }
+    if url.host_str() == Some("localhost") {
+        let port = url.port_or_known_default().ok_or_else(|| {
+            LocalnetError::InvalidInput("localnet WebSocket endpoint has no port".into())
+        })?;
+        let mut addresses = tokio::net::lookup_host(("localhost", port))
+            .await?
+            .peekable();
+        if addresses.peek().is_none() || addresses.any(|address| !address.ip().is_loopback()) {
+            return Err(LocalnetError::InvalidInput(
+                "localnet WebSocket hostname must resolve only to loopback addresses".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+async fn connect_client(endpoint: &str) -> Result<Client, LocalnetError> {
+    validate_endpoint(endpoint).await?;
     let mut config = ClientConfig::for_network(endpoint).map_err(chain)?;
     config.runtime_cache_dir = None;
     config.config_store = None;
@@ -744,6 +762,32 @@ async fn wait_node(id: &str, root: &Path, timeout: Duration) -> Result<(), Local
 mod tests {
     use super::*;
     use rtao_runtime::calls::sudo;
+
+    #[tokio::test]
+    async fn reused_endpoints_require_loopback_websockets_without_credentials()
+    -> Result<(), LocalnetError> {
+        for endpoint in [
+            "ws://127.0.0.1:9944",
+            "wss://[::1]:9944/rpc",
+            "ws://localhost:9944",
+        ] {
+            validate_endpoint(endpoint).await?;
+        }
+        for endpoint in [
+            "ws://192.0.2.1:9944",
+            "ws://0.0.0.0:9944",
+            "https://localhost:9944",
+            "ws://example.invalid:9944",
+            "ws://user:pass@127.0.0.1:9944",
+        ] {
+            assert!(matches!(
+                validate_endpoint(endpoint).await,
+                Err(LocalnetError::InvalidInput(_))
+            ));
+        }
+        Ok(())
+    }
+
     #[tokio::test]
     async fn drand_wait_requires_positive_stored_round_with_a_total_deadline()
     -> Result<(), Box<dyn std::error::Error>> {

@@ -15,6 +15,8 @@ mod arguments;
 ))]
 mod nested_json;
 mod registry;
+#[cfg(any(feature = "collateral", feature = "lock", feature = "staking"))]
+mod stake_availability;
 /// Python's mapping-or-list weight input carrier.
 pub use arguments::WeightsArg;
 pub use registry::executor;
@@ -101,6 +103,16 @@ mod identity_account;
 #[cfg(feature = "leasing")]
 #[cfg_attr(docsrs, doc(cfg(feature = "leasing")))]
 pub mod leasing;
+#[cfg(feature = "lending")]
+mod lending_open;
+#[cfg(feature = "lending")]
+mod lending_open_long;
+#[cfg(feature = "lending")]
+mod lending_open_short;
+#[cfg(feature = "lending_admin")]
+mod lending_parameters;
+#[cfg(feature = "lending")]
+mod lending_trades;
 #[cfg(feature = "lock")]
 #[cfg_attr(docsrs, doc(cfg(feature = "lock")))]
 pub mod lock;
@@ -125,6 +137,8 @@ pub mod registration;
 mod registration_pow;
 #[cfg(feature = "registration")]
 mod registration_swap;
+#[cfg(feature = "remark")]
+mod remark_intent;
 #[cfg(feature = "root")]
 #[cfg_attr(docsrs, doc(cfg(feature = "root")))]
 pub mod root;
@@ -159,11 +173,14 @@ pub mod staking_trades;
     feature = "hyperparameters",
     feature = "identity",
     feature = "leasing",
+    feature = "lending",
+    feature = "lending_admin",
     feature = "limit_orders",
     feature = "lock",
     feature = "multisig",
     feature = "proxy",
     feature = "registration",
+    feature = "remark",
     feature = "root",
     feature = "serving",
     feature = "staking",
@@ -187,3 +204,16 @@ fn account_argument(account: rtao_primitives::AccountId) -> rtao_core::DynValue 
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(any(feature = "gamma", feature = "lending"))]
+fn intent_read_error(error: rtao_reads::ReadError) -> rtao_tx::IntentError {
+    use rtao_tx::{ChainError, IntentError};
+
+    match error {
+        rtao_reads::ReadError::Client(error) => IntentError::Client(error),
+        rtao_reads::ReadError::Chain { name, message } => {
+            IntentError::Chain(ChainError::new(message, name))
+        }
+        error => IntentError::Chain(ChainError::with_code(error.to_string(), None, error.code())),
+    }
+}

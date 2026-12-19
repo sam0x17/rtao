@@ -7,7 +7,7 @@ use rtao_client::{BlockRef, Client, ClientConfig, Network, View};
 use rtao_primitives::{AccountId, NetUid, Uid};
 use rtao_reads::{
     Namespaces,
-    commitments::{CommitmentStatus, fetch_commitment_map, fetch_commitments},
+    commitments::{CommitmentStatus, RevealEncoding, fetch_commitment_map, fetch_commitments},
 };
 use rtao_testkit::rpc::RpcClient;
 use rtao_testkit::{FakeChain, FakeState};
@@ -69,7 +69,13 @@ async fn live_and_revealed_only_records_use_core_accounts_and_same_hash() {
     assert_eq!(committed.deposit.rao(), 7);
     assert_eq!(committed.status(), CommitmentStatus::Plain);
     let revealed = records.get(&bob.to_string()).unwrap();
-    assert_eq!(revealed.value(), Some("data"));
+    assert_eq!(revealed.value(), Some("\u{10}data"));
+    let legacy = client
+        .subnets()
+        .commitments_with_encoding(NetUid(42), RevealEncoding::Scale)
+        .await
+        .unwrap();
+    assert_eq!(legacy.get(&bob.to_string()).unwrap().value(), Some("data"));
     assert_eq!(revealed.uid, None);
     assert_eq!(revealed.status(), CommitmentStatus::Revealed);
     let state_requests = chain

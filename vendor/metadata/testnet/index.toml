@@ -125,3 +125,108 @@ finalized_head = "0x5ab96d0683350d7c6cdce227b3995fd87b5a3451a593bf14932a921a8fdb
 endpoint = "https://test.finney.opentensor.ai:443"
 v15 = { path = "497.v15.scale", sha256 = "1ffb59d86a20e91a229149a8a1a01cc09333ed1480a7beb408b552c7d9e5c5fa", bytes = 454383 }
 v16 = { path = "497.v16.scale", sha256 = "25f5507b45db7b437fa055abe7b81e570576c63bc5c032dde18e564b3a64ef55", bytes = 458604 }
+
+[[runtimes]]
+spec = 498
+commit = "24df82f16984c684f0380344c27c3715995cb1dd"
+code_hash = "0x40d46b2ecf0242659b043822302ba9a9932ef7839bf65ef349706747c911121d"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0xf130000899291086b23c7fd74bd6b1a35045cb8fc393369ea4c677d9f36f19e3"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "498.v15.scale", sha256 = "5f96cd1fd85d9ad50209d9090efa9b172665aacec9f60e2ae31cefd5f1bc106f", bytes = 458156 }
+v16 = { path = "498.v16.scale", sha256 = "3bf622e198941742fdf18fb61f22bd59e143b3e89ce39628cc75b06837e776b0", bytes = 462427 }
+
+[[runtimes]]
+spec = 499
+code_hash = "0x394fd5613fb6a726d1c9814e71db722921d5ecffc91bc815a0e8cfbf28a5789c"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0xba116fe4be71d9f6b6c329d4c551ea59d5765f5b580c59353c073121de29d4e8"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "499.v15.scale", sha256 = "ec6af22a4d5682fefde0c7850865410eb5dfa11d6676cf65a0e7daae8e0ac96d", bytes = 459043 }
+v16 = { path = "499.v16.scale", sha256 = "c687d770d384d3238f7c53812fa5a9b55f9b3f908e4a19ecbe0c93ae9754331b", bytes = 463315 }
+
+[[runtimes]]
+spec = 500
+commit = "305feb21d0b8762ae62a45b790bcd77cca9e500a"
+code_hash = "0x31d3fbe96013edee4ab51753224548f171fc7e2f9ceca873f7d3d43000f27288"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0x9871ea501aa4852c3fbd0d04d183bcb65601feffe9b4a360ad92207407c08c23"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "500.v15.scale", sha256 = "d4fde86ca60a24758e00536518755106968869afa286f82deb2a6e1027a8233e", bytes = 480107 }
+v16 = { path = "500.v16.scale", sha256 = "40c674c7f41973adc16b0b63cc56293003746f02bda407ad583561109f8741fc", bytes = 484495 }
+
+[[runtimes]]
+spec = 501
+code_hash = "0x5d6b4485af2db94738d748cbd66a01667e79cc4eb8ea62925b3dddac5c836902"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0xbf32138e7940fddf8e6e56f549c242c17fdbcc93c633bc84018eda9ced451f86"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "501.v15.scale", sha256 = "bc807c9f752efc9073457a40c45da3e2e24ac6c1f5bfe27bd6fbf4bd58e118c3", bytes = 480107 }
+v16 = { path = "501.v16.scale", sha256 = "5be28afd33c69a79aaa26f250a637e37c99cfee73f49d64c586e9d47ed680153", bytes = 484495 }
+
+[[runtimes]]
+spec = 502
+code_hash = "0x08e7f46f01804598cf46fa9a0698791886a2bfb4defdc8b6b71cd56346147f89"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0x65a387795c791721ad4d02a3593eda052ac7f6a55a9c5e1d5a1f870beab6c5d1"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "502.v15.scale", sha256 = "1033cabcaffa3dd717d0270c2fe9f5674e1c9496e3c06b61688d6e0dac67aa7f", bytes = 507075 }
+v16 = { path = "502.v16.scale", sha256 = "7fc8288adb65dd247b4766bd472dc704a2d4f540a32a8f0e12caf33428e3a077", bytes = 511510 }
+
+[[runtimes]]
+spec = 505
+code_hash = "0x5255a656ad97007363b61f9e4d8e1591aa5631316c7d3b03689cf01b4ea003c4"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0x7c3e7ae83ce20febbf6f9ae5799c32089e6d0959b8dd72418c47bdfa31eaa3d9"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "505.v15.scale", sha256 = "10247e4091f31787825485947a29276cfb4cce9c1ddf7da54758a2d74be8e8bb", bytes = 515721 }
+v16 = { path = "505.v16.scale", sha256 = "88c5b290e77d8b7aec8f9f44735d2e24e4bd99059199d9985ee8e3b4bc083ff6", bytes = 520175 }
+
+[[runtimes]]
+spec = 506
+commit = "536013fa7f00bff3aa254cc818d80d64da4772c9"
+code_hash = "0xbe2a94cfee6188af05c86378158c7d417d053f403dd137fca2f73f01404dafcb"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0x697b3274a09cd04e65590b572ab8a44f20fa7dafd07a1fc8b365ac7b864a25e1"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "506.v15.scale", sha256 = "6aca05a77611045215a2c1b5643f5a6099b3042767ae9b59f0f8663c3bb1abbb", bytes = 515721 }
+v16 = { path = "506.v16.scale", sha256 = "f083cc13f58a96a0ff6cf64191fc5e24dc72f3b7148d1422701c0bfc7f83e156", bytes = 520175 }
+
+[[runtimes]]
+spec = 507
+code_hash = "0x86a0dc0fc83da66ed325cbce1e79577504cba3aa36d7793c83c2bd70ae69506a"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0xf73a6f306fb21805eab636e8c3ed0f2d2877de4f7544d2ea0c7b7440237fd96d"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "507.v15.scale", sha256 = "9dad743ff8e5c274eea9139314f5cf8350dcc563cbe3ecf92106887ea544310c", bytes = 515721 }
+v16 = { path = "507.v16.scale", sha256 = "edcdb52e0befd20c1baf4e671d2a22a485154fea191f29700a9ebd80172c0b4d", bytes = 520175 }
+
+[[runtimes]]
+spec = 508
+tag = "v508"
+commit = "2ef149c0960e9e5495af2833b35574cb4e69ee8a"
+code_hash = "0xfff89d91c8b0ad16124429cdfff864269a27cf135a4b5bd572f0890cd73ae9e9"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0xd6b8b381b2b98a1f0d3a5ff63c6a40623a34ae9ef5aca51003c1bd38774979f7"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "508.v15.scale", sha256 = "f16a79a0bd00574e68dc317d3f8f756748979d65657b41d4533e5491313242ca", bytes = 523650 }
+v16 = { path = "508.v16.scale", sha256 = "41fd80411cb28390d165712ca405393e80e5cf505970d944258ef0485f9fc683", bytes = 528125 }
+
+[[runtimes]]
+spec = 509
+code_hash = "0x88e1ca4c20acfa9b632874d0368cc03305d3de7bae5869fd68e63938287ead98"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0x95114dae40c938d75e5bfdf10914392d093877eea27a31f6371727bdb0b36484"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "509.v15.scale", sha256 = "5bdadfd33fabe2c8899c779caa067921efbac7b5c5c201e8d8f9c2b89a2e72ef", bytes = 530085 }
+v16 = { path = "509.v16.scale", sha256 = "6ea975bbb59b557c28c590c0be6e187553d7f60dd3c68e2a52532007c8bd1175", bytes = 534586 }
+
+[[runtimes]]
+spec = 600
+commit = "e51a5410a594c9e9db91ea3cac66c093e0c832ce"
+code_hash = "0x334855c0480954ea8f29ec080bf073fc6df55448b8a37c581de2983472f18a27"
+genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
+finalized_head = "0xb30c516f52f1e50ca9703746af2e96ab521c42d3edf61e51137f02c69bd89a23"
+endpoint = "https://test.finney.opentensor.ai:443"
+v15 = { path = "600.v15.scale", sha256 = "ef4a4d4722109875ef4d28af22b0338bcb03610aa0faed0d698a1493fd0c6fd5", bytes = 530085 }
+v16 = { path = "600.v16.scale", sha256 = "bc3bccb80889cbd455a492f92af03274cbbd5b128b58e8d428702dfd71dd0bac", bytes = 534586 }

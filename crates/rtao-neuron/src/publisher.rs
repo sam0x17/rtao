@@ -459,7 +459,9 @@ fn discovery_client(
 }
 fn checked_certificate(certificate: &NeuronCertificate) -> Result<Vec<u8>, PublisherError> {
     if certificate.public_key.len() > 64 {
-        return Err(PublisherError::Configuration("TLS certificate exceeds 65 bytes including its algorithm byte; the chain would silently discard it".into()));
+        return Err(PublisherError::Configuration(
+            "TLS certificate exceeds 65 bytes including its algorithm byte".into(),
+        ));
     }
     let mut bytes = Vec::with_capacity(1 + certificate.public_key.len());
     bytes.push(certificate.algorithm);

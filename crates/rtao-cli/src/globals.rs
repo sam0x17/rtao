@@ -45,6 +45,8 @@ pub struct Globals {
     pub assume_yes: bool,
     /// Plan without submitting.
     pub dry_run: bool,
+    /// Explicit full receiving address for an immediate coldkey swap.
+    pub confirm_destination: Option<String>,
     /// Explicit allowance for automatic recipient registration deposits
     /// (D-148); `--yes` never authorizes one.
     pub max_registration_deposit: Option<rtao_primitives::Balance<rtao_primitives::Tao>>,
@@ -191,7 +193,7 @@ fn tx() -> Vec<Arg> {
         flag(
             "assume_yes",
             "yes",
-            "Skip transaction prompts; registration sponsorship still needs explicit consent.",
+            "Skip general transaction prompts; registration sponsorship and immediate coldkey swaps still need explicit confirmation.",
         )
         .short('y')
         .alias("no-prompt"),
@@ -201,6 +203,11 @@ fn tx() -> Vec<Arg> {
             "Explicitly authorize up to this much TAO to be permanently locked for automatic recipient registration, separate from transfer and fees.",
         ),
         flag("dry_run", "dry-run", "Preview without submitting."),
+        option(
+            "confirm_destination",
+            "confirm-destination",
+            "Full destination address to authorize an immediate coldkey swap.",
+        ),
         flag("mev_shield", "mev-shield", "Encrypt via the MEV shield.")
             .overrides_with_all(["mev_shield", "no_mev_shield"]),
         flag("no_mev_shield", "no-mev-shield", "Submit in the clear.")
@@ -322,6 +329,7 @@ pub fn root_globals(command: Command) -> Command {
             "assume_yes"
                 | "max_registration_deposit"
                 | "dry_run"
+                | "confirm_destination"
                 | "mev_shield"
                 | "no_mev_shield"
                 | "signer_backend"
@@ -494,6 +502,7 @@ impl Globals {
                 .map(|value| parse_registration_deposit(&value))
                 .transpose()?,
             dry_run: yes(root, "dry_run"),
+            confirm_destination: string(root, "confirm_destination"),
             mev_shield: if yes(root, "mev_shield") {
                 Some(true)
             } else if yes(root, "no_mev_shield") {
@@ -612,6 +621,9 @@ impl Globals {
             self.max_registration_deposit = Some(parse_registration_deposit(&v)?);
         }
         self.dry_run |= enabled("dry_run");
+        if let Some(v) = value("confirm_destination") {
+            self.confirm_destination = Some(v);
+        }
         if enabled("mev_shield") {
             self.mev_shield = Some(true);
         } else if enabled("no_mev_shield") {

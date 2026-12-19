@@ -217,6 +217,8 @@ fn burned() -> BurnedRegister {
     BurnedRegister {
         netuid: NET,
         hotkey_ss58: None,
+        max_burn_tao: None,
+        rate_tolerance: rtao_primitives::Ratio::new(0.05).expect("valid registration tolerance"),
     }
 }
 fn alpha() -> SetHyperparameter {
@@ -333,7 +335,7 @@ async fn burned_registration_requires_the_shield_even_when_disabled_in_options()
     assert_eq!(result.inclusion, Inclusion::PoolAccepted);
     assert_eq!(result.data["shielded"], true);
     let runtime = ex.client().refresh_runtime().await.unwrap();
-    let expected = rtao_runtime::calls::subtensor_module::burned_register(NET, HOTKEY)
+    let expected = rtao_runtime::calls::subtensor_module::register_limit(NET, HOTKEY, 68_811)
         .compose(&runtime)
         .unwrap();
     let requests = keys.signer.requests.lock().unwrap().clone();

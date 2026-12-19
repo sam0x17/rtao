@@ -4,6 +4,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/locks.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/collateral.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/locks.py @ be3a11b1a5300bb58d6fbad3c629e4a926bb2f44 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/bittensor-core/src/policy/financial/locks.rs @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Locked-alpha accounting, conviction projections and registration collateral.
 
 use std::collections::BTreeMap;
@@ -18,6 +19,7 @@ use serde::Serialize;
 use crate::ReadError;
 
 const DEFAULT_LOCK_RATE: u64 = 934_866;
+const LOCK_PROJECTION_POLICY_SPEC: u32 = 508;
 const ONE_YEAR_BLOCKS: u128 = 7200 * 365 + 1800;
 
 /// The owner hotkey's aggregates kept apart from its `HotkeyLock` rows, keyed
@@ -488,6 +490,10 @@ fn blocks_until(buckets: &[LockBucket], eligible: u64, unlock: u64, maturity: u6
         return Some(0);
     }
     let horizon = u128::from(unlock.max(maturity).max(1)) * 10;
+    first_crossing(horizon, clears)
+}
+
+fn first_crossing(horizon: u128, clears: impl Fn(u128) -> bool) -> Option<u128> {
     let step = (horizon / 4000).max(1);
     let mut previous = 0;
     let mut dt = step;
@@ -508,6 +514,92 @@ fn blocks_until(buckets: &[LockBucket], eligible: u64, unlock: u64, maturity: u6
         dt += step;
     }
     None
+}
+
+// Finney 508 moved these estimates into the shared financial policy.
+mod projection_v508 {
+    use super::{LockBucket, Number, ReadError, first_crossing, surface};
+
+    fn exp_decay(dt: f64, tau: f64) -> f64 {
+        if dt <= 0.0 {
+            1.0
+        } else if tau <= 0.0 {
+            0.0
+        } else {
+            (-(dt / tau).min(40.0)).exp()
+        }
+    }
+
+    fn project(bucket: LockBucket, dt: f64, unlock: f64, maturity: f64) -> LockBucket {
+        let previous_mass = bucket.mass.float();
+        let unlock_decay = exp_decay(dt, unlock);
+        let maturity_decay = exp_decay(dt, maturity);
+        let mass = if bucket.perpetual {
+            previous_mass
+        } else {
+            previous_mass * unlock_decay
+        };
+        let from_mass = if bucket.perpetual {
+            previous_mass * (1.0 - maturity_decay)
+        } else if unlock == maturity {
+            if maturity == 0.0 {
+                0.0
+            } else {
+                previous_mass * (dt / maturity) * maturity_decay
+            }
+        } else if unlock <= 0.0 || maturity <= 0.0 {
+            0.0
+        } else {
+            previous_mass
+                * (unlock * (unlock_decay - maturity_decay) / (unlock - maturity)).max(0.0)
+        };
+        let conviction = if bucket.owner {
+            mass
+        } else {
+            bucket.conviction.float() * maturity_decay + from_mass
+        };
+        LockBucket {
+            mass: Number::Float(mass),
+            conviction: Number::Float(conviction),
+            ..bucket
+        }
+    }
+
+    fn conviction_at(buckets: &[LockBucket], dt: f64, unlock: f64, maturity: f64) -> f64 {
+        buckets
+            .iter()
+            .map(|bucket| project(*bucket, dt, unlock, maturity).conviction.float())
+            .sum()
+    }
+
+    pub(super) fn blocks_until(
+        buckets: &[LockBucket],
+        eligible: u64,
+        unlock: u64,
+        maturity: u64,
+    ) -> Result<Option<u128>, ReadError> {
+        if eligible == 0 {
+            return Ok(None);
+        }
+        let (eligible, unlock, maturity) = (eligible as f64, unlock as f64, maturity as f64);
+        let clears =
+            |dt| conviction_at(buckets, dt as f64, unlock, maturity) * 100.0 > eligible * 18.0;
+        if clears(0) {
+            return Ok(Some(0));
+        }
+        let horizon = (10.0 * unlock.max(maturity).max(1.0)).trunc();
+        if horizon > 9_007_199_254_740_991.0 {
+            return Err(surface(
+                "subnet_convictions",
+                "lock projection horizon exceeds safe integer range",
+            ));
+        }
+        Ok(first_crossing(horizon as u128, clears))
+    }
+
+    pub(super) fn roll(bucket: LockBucket, dt: u64, unlock: u64, maturity: u64) -> LockBucket {
+        project(bucket, dt as f64, unlock as f64, maturity as f64)
+    }
 }
 
 /// Per-hotkey rolled lock totals and its individual ownership-gate projection.
@@ -583,6 +675,7 @@ impl LockGroups {
 }
 
 fn rolled(
+    shared_policy: bool,
     state: models::LockState,
     now: u64,
     unlock: u64,
@@ -596,12 +689,12 @@ fn rolled(
         perpetual,
         owner,
     };
-    project(
-        bucket,
-        u128::from(now.saturating_sub(state.last_update)),
-        unlock,
-        maturity,
-    )
+    let dt = now.saturating_sub(state.last_update);
+    if shared_policy {
+        projection_v508::roll(bucket, dt, unlock, maturity)
+    } else {
+        project(bucket, u128::from(dt), unlock, maturity)
+    }
 }
 
 /// The owner aggregates the queried runtime stores apart, in [`OWNER_LOCKS`]
@@ -667,7 +760,9 @@ async fn owner_locks<V: View + ?Sized>(
         .collect()
 }
 
-/// Subnet-wide lock accounting and the pinned Python float projection.
+/// Subnet-wide lock accounting and ownership projections.
+/// Finney 508 and later use the shared financial projection policy. Earlier
+/// blocks retain the legacy projection and exact perpetual balances.
 ///
 /// Reads the lock layout of the queried block's runtime: before runtime 491
 /// the owner hotkey's aggregates are `OwnerLock`/`DecayingOwnerLock`, rolled
@@ -729,6 +824,7 @@ pub async fn subnet_convictions<V: View + ?Sized>(
         maturity_rate
     };
     let now = snapshot.block().number;
+    let shared_policy = snapshot.block().runtime.spec_version() >= LOCK_PROJECTION_POLICY_SPEC;
     // Python str(AccountId(0)) is nonempty; retain raw default rather than
     // interpreting it as the typed API's absent-owner convention.
     let owner = *owner_hotkey.raw();
@@ -746,7 +842,15 @@ pub async fn subnet_convictions<V: View + ?Sized>(
             let is_owner = row_owner == Some(hotkey);
             groups.add(
                 hotkey,
-                rolled(state, now, unlock_rate, maturity_rate, perpetual, is_owner),
+                rolled(
+                    shared_policy,
+                    state,
+                    now,
+                    unlock_rate,
+                    maturity_rate,
+                    perpetual,
+                    is_owner,
+                ),
             );
         }
     }
@@ -754,7 +858,15 @@ pub async fn subnet_convictions<V: View + ?Sized>(
         if let Some(state) = state {
             groups.add(
                 owner,
-                rolled(state, now, unlock_rate, maturity_rate, perpetual, true),
+                rolled(
+                    shared_policy,
+                    state,
+                    now,
+                    unlock_rate,
+                    maturity_rate,
+                    perpetual,
+                    true,
+                ),
             );
         }
     }
@@ -783,7 +895,11 @@ pub async fn subnet_convictions<V: View + ?Sized>(
             locked_alpha: amount(mass.rao()?),
             conviction_alpha: amount(conviction.rao()?),
             pct_of_threshold: (threshold != 0.0).then(|| conviction.float() / threshold),
-            blocks_to_threshold: blocks_until(&buckets, eligible, unlock_rate, maturity_rate),
+            blocks_to_threshold: if shared_policy {
+                projection_v508::blocks_until(&buckets, eligible, unlock_rate, maturity_rate)?
+            } else {
+                blocks_until(&buckets, eligible, unlock_rate, maturity_rate)
+            },
         });
     }
     hotkeys.sort_by_key(|entry| std::cmp::Reverse(entry.conviction_alpha.rao));
@@ -854,6 +970,7 @@ fn collateral_record(
     let headroom = state.locked.0.saturating_sub(state.min_locked.0);
     let shortfall = state.min_locked.0.saturating_sub(state.locked.0);
     let drain_ratio = state.drain_ratio.to_f64();
+    // The public SDK record uses the policy's legacy floating-point estimate.
     let releasable = if drain_ratio > 0.0 {
         checked_float_rao(
             headroom as f64 / drain_ratio,
@@ -1182,5 +1299,28 @@ mod tests {
             conviction_at(&buckets, 0, 1000, 1000).rao().unwrap(),
             (1u64 << 53) + 2
         );
+    }
+
+    #[test]
+    fn collateral_read_preserves_exact_headroom_and_the_public_work_estimate() {
+        let state = serde_json::from_value(serde_json::json!({
+            "locked": (1u64 << 53) + 2,
+            "min_locked": 1,
+            "earned": 0,
+            "drain_ratio": {"bits": 1u64 << 63}
+        }))
+        .unwrap();
+        let record = collateral_record(
+            NetUid(1),
+            AccountId([1; 32]),
+            AccountId([2; 32]),
+            state,
+            &BTreeMap::new(),
+        )
+        .unwrap();
+        assert_eq!(record.headroom_alpha.rao, (1u64 << 53) + 1);
+        assert_eq!(record.releasable_work_alpha.rao, 1u64 << 54);
+        assert_eq!(record.shortfall_alpha.rao, 0);
+        assert_eq!(record.drain_ratio, 0.5);
     }
 }

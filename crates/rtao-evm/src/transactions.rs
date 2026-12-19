@@ -7,8 +7,7 @@ use crate::{
     rpc::{EvmRpc, TransactionReceipt, wei_to_balance},
 };
 use alloy_consensus::{SignableTransaction, TxLegacy};
-use alloy_primitives::{Address, B256, Signature, TxKind, U256, keccak256};
-use alloy_signer::SignerSync;
+use alloy_primitives::{Address, B256, TxKind, U256, eip191_hash_message, keccak256};
 use rtao_primitives::{AccountId, DynBalance};
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -295,17 +294,16 @@ pub fn recover_association_owner(
     block_number: u64,
     signature: &[u8],
 ) -> Result<Address> {
-    let signature = Signature::from_raw(signature)
-        .map_err(|_| EvmError::invalid("invalid EVM association signature"))?;
-    signature
-        .recover_address_from_msg(association_message(hotkey, block_number))
-        .map_err(|_| EvmError::invalid("invalid EVM association signature"))
+    crate::account::recover_owner(
+        &eip191_hash_message(association_message(hotkey, block_number)),
+        signature,
+    )
+    .ok_or_else(|| EvmError::invalid("invalid EVM association signature"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use alloy_signer::Signer;
 
     type TestError = Box<dyn std::error::Error + Send + Sync>;
     type ScriptedServer = tokio::task::JoinHandle<std::result::Result<Vec<Value>, TestError>>;

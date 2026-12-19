@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "upstream/*", "xtask"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.90"
 authors = ["sam0x17"]
@@ -21,38 +21,38 @@ expect_used = "deny"
 panic = "deny"
 
 [workspace.dependencies]
-rtao = { path = "crates/rtao", version = "0.1.2", default-features = false }
+rtao = { path = "crates/rtao", version = "0.2.0", default-features = false }
 rtao-arena = { path = "crates/rtao-arena", version = "0.2.0", default-features = false }
-rtao-core-ext = { path = "crates/rtao-core-ext", version = "0.1.2", default-features = false }
-rtao-core = { path = "crates/rtao-core", version = "0.1.2", default-features = false }
-rtao-primitives = { path = "crates/rtao-primitives", version = "0.1.2", default-features = false }
-rtao-catalog = { path = "crates/rtao-catalog", version = "0.1.2", default-features = false }
-rtao-runtime = { path = "crates/rtao-runtime", version = "0.1.2", default-features = false }
-rtao-jsonrpc = { path = "crates/rtao-jsonrpc", version = "0.1.2", default-features = false }
-rtao-signer = { path = "crates/rtao-signer", version = "0.1.2", default-features = false }
-rtao-wallet = { path = "crates/rtao-wallet", version = "0.1.2", default-features = false }
-rtao-client = { path = "crates/rtao-client", version = "0.1.2", default-features = false }
-rtao-tx = { path = "crates/rtao-tx", version = "0.1.2", default-features = false }
-rtao-reads = { path = "crates/rtao-reads", version = "0.1.2", default-features = false }
-rtao-evm = { path = "crates/rtao-evm", version = "0.1.2", default-features = false }
-rtao-intents = { path = "crates/rtao-intents", version = "0.1.2", default-features = false }
-rtao-metagraph = { path = "crates/rtao-metagraph", version = "0.1.2", default-features = false }
-rtao-btauth = { path = "crates/rtao-btauth", version = "0.1.2", default-features = false }
-rtao-neuron = { path = "crates/rtao-neuron", version = "0.1.2", default-features = false }
-rtao-cli = { path = "crates/rtao-cli", version = "0.1.2", default-features = false }
-rtao-testkit = { path = "crates/rtao-testkit", version = "0.1.2", default-features = false }
+rtao-core-ext = { path = "crates/rtao-core-ext", version = "0.2.0", default-features = false }
+rtao-core = { path = "crates/rtao-core", version = "0.2.0", default-features = false }
+rtao-primitives = { path = "crates/rtao-primitives", version = "0.2.0", default-features = false }
+rtao-catalog = { path = "crates/rtao-catalog", version = "0.2.0", default-features = false }
+rtao-runtime = { path = "crates/rtao-runtime", version = "0.2.0", default-features = false }
+rtao-jsonrpc = { path = "crates/rtao-jsonrpc", version = "0.2.0", default-features = false }
+rtao-signer = { path = "crates/rtao-signer", version = "0.2.0", default-features = false }
+rtao-wallet = { path = "crates/rtao-wallet", version = "0.2.0", default-features = false }
+rtao-client = { path = "crates/rtao-client", version = "0.2.0", default-features = false }
+rtao-tx = { path = "crates/rtao-tx", version = "0.2.0", default-features = false }
+rtao-reads = { path = "crates/rtao-reads", version = "0.2.0", default-features = false }
+rtao-evm = { path = "crates/rtao-evm", version = "0.2.0", default-features = false }
+rtao-intents = { path = "crates/rtao-intents", version = "0.2.0", default-features = false }
+rtao-metagraph = { path = "crates/rtao-metagraph", version = "0.2.0", default-features = false }
+rtao-btauth = { path = "crates/rtao-btauth", version = "0.2.0", default-features = false }
+rtao-neuron = { path = "crates/rtao-neuron", version = "0.2.0", default-features = false }
+rtao-cli = { path = "crates/rtao-cli", version = "0.2.0", default-features = false }
+rtao-testkit = { path = "crates/rtao-testkit", version = "0.2.0", default-features = false }
 # The core graph, republished on crates.io as rtao-upstream-* packages and
 # generated under upstream/ by `cargo xtask forks` (D-183). The dependency
 # names stay upstream's, so sources keep `use bittensor_core::`.
-bittensor-core = { package = "rtao-upstream-core", path = "upstream/core", version = "=0.490.1", default-features = false }
+bittensor-core = { package = "rtao-upstream-core", version = "=0.490.4", default-features = false, path = "upstream/core" }
 w3f-bls = { package = "rtao-upstream-w3f-bls", path = "upstream/w3f-bls", version = "=0.490.0", default-features = false, features = ["std"] }
-tle = { package = "rtao-upstream-tle", path = "upstream/tle", version = "=0.490.0", default-features = false }
+tle = { package = "rtao-upstream-tle", path = "upstream/tle", version = "=0.490.1", default-features = false }
 # xtask only (never published).
 subtensor-linting = { git = "https://github.com/RaoFoundation/subtensor.git", tag = "v490" }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-serde_json = { version = "1.0.132", features = ["arbitrary_precision"] }
+serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
 tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util"] }
-schnorrkel = "0.11.5"
+schnorrkel = { version = "=0.11.6", package = "rtao-upstream-schnorrkel" }
 ed25519-zebra = "4.0"
 toml_edit = "0.23"
 serde = { version = "1.0.228", features = ["derive"] }
@@ -76,8 +76,8 @@ bytes = "1"
 # CPython 3.12 uses Unicode 15. Keep numeric syntax and diagnostic escaping
 # at the oracle's data version, independently of the Rust compiler's Unicode.
 unicode-general-category = "=0.6.0"
-subxt-rpcs = { version = "0.51.1", default-features = false, features = ["native"] }
-subxt = { version = "0.51.1", default-features = false, features = ["native"] }
+subxt-rpcs = { version = "=0.51.1", default-features = false, features = ["native"], package = "rtao-upstream-subxt-rpcs" }
+subxt = { version = "=0.51.1", default-features = false, features = ["native"], package = "rtao-upstream-subxt" }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "rustls-tls-native-roots"] }
 rustls-native-certs = "0.8"
 rustls-pki-types = "1"
@@ -88,7 +88,7 @@ metrics = "0.24"
 httpdate = "1"
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring", "pem"] }
 primitive-types = { version = "0.13", default-features = false, features = ["serde"] }
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+time = { version = "0.3", features = ["large-dates"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 thiserror = "2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json", "http2", "charset"] }
@@ -112,17 +112,16 @@ rqrr = { version = "0.11.0", default-features = false }
 # RUSTSEC-2026-0220 is fixed in ruint 1.20.1, which alloy-primitives reaches
 # through rtao-evm; the direct requirement keeps a published rtao-evm's
 # consumers at or above it (D-183). 1.20.1 needs Rust 1.90.
-ruint = { version = "1.20.1", default-features = false }
-alloy-primitives = { version = "=1.7.3", default-features = false, features = ["std", "serde", "k256"] }
-# secp256k1 public-key recovery for external ECDSA signatures (D-180); the
-# version alloy-primitives already locks.
-k256 = { version = "0.13.4", default-features = false, features = ["ecdsa", "std"] }
-alloy-json-abi = { version = "=1.7.3", default-features = false, features = ["std"] }
-alloy-dyn-abi = { version = "=1.7.3", default-features = false, features = ["std"] }
-alloy-sol-types = { version = "=1.7.3", default-features = false, features = ["std"] }
-alloy-signer-local = { version = "=1.6.3", default-features = false, features = ["mnemonic-all-languages"] }
-alloy-signer = { version = "=1.6.3", default-features = false }
-alloy-consensus = { version = "=1.6.3", default-features = false, features = ["std"] }
+ruint = { version = "=1.20.1", default-features = false, package = "rtao-upstream-ruint" }
+alloy-primitives = { version = "=1.7.3", default-features = false, features = ["std", "serde"], package = "rtao-upstream-alloy-primitives" }
+# External ECDSA recovery uses the elliptic-curve 0.14 dependency line (D-323).
+k256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "std"] }
+alloy-json-abi = { version = "=1.7.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-json-abi" }
+alloy-dyn-abi = { version = "=1.7.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-dyn-abi" }
+alloy-sol-types = { version = "=1.7.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-sol-types" }
+bip39 = { version = "=2.2.2", default-features = false, features = ["all-languages", "zeroize"] }
+coins-bip32 = "=0.17.2"
+alloy-consensus = { version = "=1.6.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-consensus" }
 aes = { version = "0.8", features = ["zeroize"] }
 ctr = { version = "0.9", features = ["zeroize"] }
 pbkdf2 = "0.12"
@@ -133,8 +132,8 @@ tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
 mime = "0.3"
 redis = { version = "0.32", default-features = false, features = ["tokio-comp", "script"] }
-rtao-remote-signer = { path = "crates/rtao-remote-signer", version = "0.1.2", default-features = false }
-rtao-compat-synapse = { path = "crates/rtao-compat-synapse", version = "0.1.2", default-features = false }
-rtao-compat-epistula = { path = "crates/rtao-compat-epistula", version = "0.1.2", default-features = false }
-rtao-transport-quic = { path = "crates/rtao-transport-quic", version = "0.1.2", default-features = false }
+rtao-remote-signer = { path = "crates/rtao-remote-signer", version = "0.2.0", default-features = false }
+rtao-compat-synapse = { path = "crates/rtao-compat-synapse", version = "0.2.0", default-features = false }
+rtao-compat-epistula = { path = "crates/rtao-compat-epistula", version = "0.2.0", default-features = false }
+rtao-transport-quic = { path = "crates/rtao-transport-quic", version = "0.2.0", default-features = false }
 

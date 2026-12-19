@@ -3,7 +3,7 @@
 
 | rtao | core tag (commit) | parity tag (Python source version) | validated spec range | btauth | interop target |
 |---|---|---|---|---|---|
-| 0.1.2 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v497 (11.3.7.dev0) | None recorded | btauth/1 | `bittensor` @ v497 (`24e1fc7b12ea7ce9d390925dac602ba961997824`) |
+| 0.2.0 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v600 (11.3.15.dev0) | None recorded | btauth/1 | `bittensor` @ v600 (`e51a5410a594c9e9db91ea3cac66c093e0c832ce`) |
 
 No PyPI release has been verified from the pinned Python commit. The Python version above is the source project version.
 
@@ -43,6 +43,16 @@ No runtime range has passed the required drift, e2e and interop validation. Clie
 | finney | 495 | `0xa7dd8fc04d2af8f922685155421b7d1953188f9d4749ab30efa08b90d8a98b52` | v16 | [458604](vendor/metadata/finney/495.v16.scale) | `c369fcb9ea5a821199a1d2c1d08810356fcfb9ede17b9204eec6150d2b6953a6` | `0x1e1a807c1bfc7d771e14b890e1e1ff4594fa0185817eae3674a68be9892cdb8a` |
 | finney | 497 | `0x10a8d541362504278da6cc01700259b2bda4b6e3a843cbd909430c625d543a25` | v15 | [454383](vendor/metadata/finney/497.v15.scale) | `1ffb59d86a20e91a229149a8a1a01cc09333ed1480a7beb408b552c7d9e5c5fa` | `0x959631a6f3c56bf4b1f9b8e4bf478f04ea000bcc6f82e09456c12615eeeb3aae` |
 | finney | 497 | `0x10a8d541362504278da6cc01700259b2bda4b6e3a843cbd909430c625d543a25` | v16 | [458604](vendor/metadata/finney/497.v16.scale) | `25f5507b45db7b437fa055abe7b81e570576c63bc5c032dde18e564b3a64ef55` | `0x5815d2d286c7bc2e4644a80a7a7feb4bc6587cf092e89df01bc6320a38659655` |
+| finney | 498 | `0x23794d7d7261568fe36bded8cc56dda42b95364fc90e76fe048645046df0b235` | v15 | [458156](vendor/metadata/finney/498.v15.scale) | `5f96cd1fd85d9ad50209d9090efa9b172665aacec9f60e2ae31cefd5f1bc106f` | `0xba6c9ea0e637ed9971db39314a381e13246ff7d38961cc19baadf3cc96608619` |
+| finney | 498 | `0x23794d7d7261568fe36bded8cc56dda42b95364fc90e76fe048645046df0b235` | v16 | [462427](vendor/metadata/finney/498.v16.scale) | `3bf622e198941742fdf18fb61f22bd59e143b3e89ce39628cc75b06837e776b0` | `0xd7d31a35bc3f9cb4bd6254895350ae315badfd75362335640ee069b528a276c6` |
+| finney | 499 | `0x6c873876a555643762353a4c145e8fbe06fe37f63ca5b128032b66c20625f7d4` | v15 | [459043](vendor/metadata/finney/499.v15.scale) | `ec6af22a4d5682fefde0c7850865410eb5dfa11d6676cf65a0e7daae8e0ac96d` | `0xf69d91dca530684d07d7977c005852fa563d03e6c389afd60b8161bd74768591` |
+| finney | 499 | `0x6c873876a555643762353a4c145e8fbe06fe37f63ca5b128032b66c20625f7d4` | v16 | [463315](vendor/metadata/finney/499.v16.scale) | `c687d770d384d3238f7c53812fa5a9b55f9b3f908e4a19ecbe0c93ae9754331b` | `0x114822f64c589a86b99f20a99630bd302ec04b68b3b02fa0c731075e46efab64` |
+| finney | 508 | `0x933c13906cf56d114a45f06e36e386979d493075514d6d0946b5901fa1f1cdc2` | v15 | [523650](vendor/metadata/finney/508.v15.scale) | `f16a79a0bd00574e68dc317d3f8f756748979d65657b41d4533e5491313242ca` | `0xafe37a52deb62723149cf4e5a0d33ae2552bcc9b4a67e3e974c73d00a5b64e5e` |
+| finney | 508 | `0x933c13906cf56d114a45f06e36e386979d493075514d6d0946b5901fa1f1cdc2` | v16 | [528125](vendor/metadata/finney/508.v16.scale) | `41fd80411cb28390d165712ca405393e80e5cf505970d944258ef0485f9fc683` | `0x7816b3015092562534ce16e0ee4470d6b688b51d550b6897e8511bcd5e8309d4` |
+| finney | 509 | `0xd8e26811d3112272e1a328bc1dceebb63326f0aa73d473e0a84597605377a57e` | v15 | [530085](vendor/metadata/finney/509.v15.scale) | `5bdadfd33fabe2c8899c779caa067921efbac7b5c5c201e8d8f9c2b89a2e72ef` | `0xad5eaf8ac24755080aa5bbbf6f1fa8e09e51b4aca68d1c9190af032b1ef9661e` |
+| finney | 509 | `0xd8e26811d3112272e1a328bc1dceebb63326f0aa73d473e0a84597605377a57e` | v16 | [534586](vendor/metadata/finney/509.v16.scale) | `6ea975bbb59b557c28c590c0be6e187553d7f60dd3c68e2a52532007c8bd1175` | `0x402e5406251f6a0f3ee28a0ab006551e1ba056e9c3e99eae1c32988c2c30cdda` |
+| finney | 600 | `0x46f394b474be5a68c6e06ddc2a2ed4c5813582af9d6635d28183f37139598775` | v15 | [530085](vendor/metadata/finney/600.v15.scale) | `ef4a4d4722109875ef4d28af22b0338bcb03610aa0faed0d698a1493fd0c6fd5` | `0x7a69ae5658496e2547a3899bf1be022adb3fb9104e09e12d8f81f63176fd78c4` |
+| finney | 600 | `0x46f394b474be5a68c6e06ddc2a2ed4c5813582af9d6635d28183f37139598775` | v16 | [534586](vendor/metadata/finney/600.v16.scale) | `bc3bccb80889cbd455a492f92af03274cbbd5b128b58e8d428702dfd71dd0bac` | `0x5516fe99069e7cf4efbc688de0371720a49b2c601a344f45b1b31cbb2b9177e2` |
 
 Runtime metadata hashes use BLAKE2b with a 256-bit output over the complete raw metadata blob, including its SCALE prefix and version byte. SHA-256 verifies the stored file. These hashes are independent of structural surface hashes and the runtime's transaction metadata commitment. [compat.json](compat.json) records the hash kind and each input's chain, code hash and source provenance.
 
@@ -52,11 +62,11 @@ Image repository: `ghcr.io/raofoundation/subtensor-localnet`.
 
 | role | tag | digest |
 |---|---|---|
-| pinned | `v497` | `sha256:4d7cc50477ce9bd0f86e758a977a94371c4dd0f8c1716e5cb597590083d142b3` |
-| mainnet | `mainnet` | `sha256:4d7cc50477ce9bd0f86e758a977a94371c4dd0f8c1716e5cb597590083d142b3` |
-| testnet | `testnet` | `sha256:174b5cf188db50a6a26e782c81416eaa4109cf27b39dfcb62847110dd08b06a2` |
-| devnet | `devnet` | `sha256:90eaa14cfa40ce0d5cf383ee8377acc91defdaf6b5d3982a7db1cf04148ffae8` |
-| main | `main` | `sha256:f77a3fabfe52db5e1be016f2f755e0aefb45e5032dc3422006425106f30da8ff` |
+| pinned | `sha-e51a5410a594c9e9db91ea3cac66c093e0c832ce` | `sha256:8f5122aab0e16b5a108b92b1af70c0f09c6db3fc847c5d6e43a290d4f88d22ee` |
+| mainnet | `mainnet` | `sha256:2e9d962773a3f444c81179c2a23a6212a2ff6380ef1abffd640be725f6d219d7` |
+| testnet | `testnet` | `sha256:8f5122aab0e16b5a108b92b1af70c0f09c6db3fc847c5d6e43a290d4f88d22ee` |
+| devnet | `devnet` | `sha256:0e10978c9909febc17ecb4d82b23d643204e017101c202f7fc6e4c2e9ebf4957` |
+| main | `main` | `sha256:25a92f19d6c3ce6e2a656de59ada93461597287a16411e1f238e45006dcefe2a` |
 
 ## Measured build weight
 
@@ -64,11 +74,11 @@ Distinct package identities reached through normal and build edges, excluding de
 
 | target | profile | packages | core host | report |
 |---|---|---:|---|---|
-| `aarch64-apple-darwin` | `core-no-host` | 229 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `validator` | 367 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `miner` | 371 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `owner` | 424 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `core-no-host` | 238 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `validator` | 373 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `miner` | 377 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `owner` | 448 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 
-Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `19d0964ee19f898e2c6490df967d54adacd62c1c` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
+Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `b17d383bb2eb0f41b9bd7b15c39269b52d1ad882` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
 
 Regenerate in hosted `pr-gates` with `refresh_compat=true`, then review and adopt its source reports. Validation evidence comes from `pr-gates` with `validate_compat=true` and is adopted with `ci/compat/adopt.sh`. CI verifies the committed outputs offline with `cargo xtask compat --check`. Validation report requirements are documented in [docs/compat/README.md](docs/compat/README.md).

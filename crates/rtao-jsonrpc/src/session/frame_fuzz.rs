@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_rpc.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Offline probes that feed the same inbound path as a connected session.
 
 use super::*;
@@ -636,6 +637,88 @@ mod tests {
             observed.subscriptions[1],
             ("live".into(), vec![Ok(json!("\u{9b}31m"))])
         );
+        Ok(())
+    }
+
+    // pyt: sdk/python/tests/unit/test_rpc.py::test_sensitive_authority_rpc_is_redacted_and_never_resubmitted
+    #[test]
+    fn sensitive_authority_frames_are_redacted_and_never_resubmitted() -> Result<(), RpcError> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .map_err(|error| RpcError::Protocol(format!("build probe runtime: {error}")))?;
+        for method in [
+            "author_generatePqConsensusKeys",
+            "author_insertKey",
+            "author_rotateKeys",
+        ] {
+            for sent in [false, true] {
+                let mut probe = Probe::new()?;
+                let (_commands, commands_rx) = mpsc::unbounded_channel();
+                probe.supervisor.commands = commands_rx;
+                let sink = futures::sink::drain().sink_map_err(|never| match never {});
+                let mut socket = OwnedSocket::new(sink);
+                let frame = json!([
+                    {"jsonrpc":"2.0","id":1,"method":method,"params":["fixture-private-input"]},
+                    {"jsonrpc":"2.0","id":2,"method":"system_chain","params":[]}
+                ]);
+                let pending = probe
+                    .supervisor
+                    .pending
+                    .get_mut(&1)
+                    .ok_or_else(|| RpcError::Protocol("authority request missing".into()))?;
+                pending.method = method.into();
+                pending.frame = frame[0].clone();
+                pending.sent = sent;
+                let read = probe
+                    .supervisor
+                    .pending
+                    .get_mut(&2)
+                    .ok_or_else(|| RpcError::Protocol("read request missing".into()))?;
+                read.method = "system_chain".into();
+
+                if sent {
+                    let capture = RawCapture::default();
+                    tracing::subscriber::with_default(
+                        capture.clone(),
+                        || -> Result<(), RpcError> {
+                            runtime.block_on(probe.supervisor.write_frame(&mut socket, frame))?;
+                            probe.supervisor.inbound(Message::Text(
+                            r#"{"jsonrpc":"2.0","id":99,"result":"fixture-private-late-result"}"#.into(),
+                        ))?;
+                            probe.supervisor.inbound(Message::Text(
+                                r#"{"jsonrpc":"2.0","result":"fixture-private-malformed"#.into(),
+                            ))?;
+                            Ok(())
+                        },
+                    )?;
+                    let logged = capture
+                        .0
+                        .lock()
+                        .map_err(|_| RpcError::Protocol("capture lock poisoned".into()))?;
+                    assert_eq!(logged.len(), 3);
+                    assert!(logged.iter().all(|entry| entry.contains("<redacted>")));
+                    assert!(
+                        logged
+                            .iter()
+                            .all(|entry| !entry.contains("fixture-private"))
+                    );
+                }
+
+                probe
+                    .supervisor
+                    .connection_lost(RpcError::Transport("closed".into()));
+                let observed = probe.observe(None);
+                assert!(!observed.pending.contains(&1));
+                assert!(observed.pending.contains(&2));
+                let expected = RpcError::KeystoreOutcomeUnknown { method };
+                assert_eq!(observed.replies[0], (1, Some(Err(expected.clone()))));
+                let diagnostic = expected.to_string();
+                assert!(diagnostic.contains(method));
+                assert!(diagnostic.contains("Verify node state before retrying"));
+                assert!(!diagnostic.contains("fixture-private"));
+            }
+        }
         Ok(())
     }
 }

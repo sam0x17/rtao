@@ -1,12 +1,15 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/collateral.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Additional source at the same commit/license: sdk/python/bittensor/intents/staking.py.
+// Updated from RaoFoundation/subtensor sdk/python/bittensor/intents/collateral.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0).
 //! Miner collateral top-ups and the emission-funded collateral floor.
 
 use rtao_client::{View, ViewExt};
+use rtao_primitives::ratio::buy_price_limit;
 use rtao_primitives::{AlphaBalance, Amount, NetUid, PriceRao, ResolvedAmount, Spend, UnitError};
 use rtao_runtime::{calls::subtensor_module, runtime_apis, storage::subtensor_module as st};
 use rtao_tx::{BuildCx, Built, Intent, IntentError, PreflightCx};
 
+use crate::stake_availability::availability_rao;
 pub use crate::{AddCollateral, SetMinCollateral};
 
 fn amount_summary(amount: &Amount, netuid: NetUid) -> String {
@@ -29,17 +32,6 @@ fn check_rate_tolerance(tolerance: f64) -> Result<(), IntentError> {
     Ok(())
 }
 
-fn limit_price(price: u64, tolerance: f64) -> Result<PriceRao, IntentError> {
-    // Python converts price to binary64 before multiplication, then truncates.
-    // Test the exclusive 2^64 boundary before the cast: u64::MAX as f64 rounds
-    // up, and Rust's saturating float cast would silently change that limit.
-    let limit = (price as f64 * (1.0 + tolerance)).trunc();
-    if !(0.0..18_446_744_073_709_551_616.0).contains(&limit) {
-        return Err(UnitError::Overflow.into());
-    }
-    Ok(PriceRao(limit as u64))
-}
-
 impl Intent for AddCollateral {
     fn summary(&self) -> String {
         format!(
@@ -53,51 +45,69 @@ impl Intent for AddCollateral {
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
         self.validate()?;
         let hotkey = cx.hotkey_address(self.hotkey_ss58.as_ref().map(|key| key.account()))?;
-        let alpha = match self.amount_alpha.resolve(self.netuid, true)? {
-            ResolvedAmount::Exact(amount) => amount.rao,
+        let (alpha, snapshot) = match self.amount_alpha.resolve(self.netuid, true)? {
+            ResolvedAmount::Exact(amount) => (amount.rao, None),
             ResolvedAmount::All => {
                 // A later multisig round rebuilding its call keeps round 1's amount.
                 if let Some(approved) =
                     rtao_tx::pinned::approved_staking_amount("add_collateral", "alpha")?
                 {
-                    approved
+                    (approved, None)
                 } else {
                     let coldkey = cx.coldkey_address()?;
                     let snapshot = cx.view.pin().await?;
-                    let (info, collateral) = tokio::try_join!(
-                    snapshot.call(
-                        &runtime_apis::stake_info_runtime_api::GET_STAKE_INFO_FOR_HOTKEY_COLDKEY_NETUID,
-                        (hotkey, coldkey, self.netuid),
-                    ),
-                    snapshot.storage(&st::MINER_COLLATERAL, (self.netuid, hotkey, coldkey)),
-                )?;
+                    let (info, collateral, (_, _, available)) = tokio::try_join!(
+                        async {
+                            snapshot.call(
+                                &runtime_apis::stake_info_runtime_api::GET_STAKE_INFO_FOR_HOTKEY_COLDKEY_NETUID,
+                                (hotkey, coldkey, self.netuid),
+                            ).await.map_err(IntentError::from)
+                        },
+                        async {
+                            snapshot
+                                .storage(&st::MINER_COLLATERAL, (self.netuid, hotkey, coldkey))
+                                .await
+                                .map_err(IntentError::from)
+                        },
+                        availability_rao(
+                            &snapshot,
+                            coldkey,
+                            self.netuid,
+                            snapshot.block().runtime.core().ss58_format,
+                        ),
+                    )?;
                     let stake = info.map_or(0, |info| info.stake.0);
                     let locked = collateral.map_or(0, |state| state.locked.0);
-                    stake.checked_sub(locked).filter(|free| *free > 0).ok_or_else(|| {
-                    let spelling = self.hotkey_ss58.as_ref().map_or_else(
-                        || hotkey.to_ss58(42),
-                        |key| key.as_str().to_owned(),
-                    );
-                    IntentError::Validation(format!(
-                        "nothing to lock as collateral: no free alpha on {spelling} at netuid {}",
-                        self.netuid
-                    ))
-                })?
+                    let free = stake.saturating_sub(locked).min(available);
+                    if free == 0 {
+                        let spelling = self
+                            .hotkey_ss58
+                            .as_ref()
+                            .map_or_else(|| hotkey.to_ss58(42), |key| key.as_str().to_owned());
+                        return Err(IntentError::validation(format!(
+                            "nothing to lock as collateral: no free alpha on {spelling} at netuid {}",
+                            self.netuid
+                        )));
+                    }
+                    (free, Some(snapshot))
                 }
             }
         };
+        let borrowed = cx.view;
+        let quote_view = snapshot
+            .as_ref()
+            .map_or(&borrowed as &dyn rtao_client::DynView, |view| view);
         Ok(Built::new(
             rtao_tx::pinned::compose_staking_call("add_collateral", |approved| async move {
                 let limit =
                     rtao_tx::pinned::derived_u64(approved.as_ref(), "limit_price", || async {
-                        let price = cx
-                            .view
+                        let price = quote_view
                             .call(
                                 &runtime_apis::swap_runtime_api::CURRENT_ALPHA_PRICE,
                                 (self.netuid,),
                             )
                             .await?;
-                        Ok(limit_price(price, self.rate_tolerance.get())?.0)
+                        Ok(buy_price_limit(price, self.rate_tolerance)?.0)
                     })
                     .await?;
                 Ok(subtensor_module::add_collateral(
@@ -125,7 +135,10 @@ impl Intent for AddCollateral {
         _cx: &PreflightCx<'_, V>,
     ) -> Result<Vec<String>, IntentError> {
         Ok(if self.amount_alpha == Amount::All {
-            vec!["locks every free (not already collateralized) alpha on this hotkey".into()]
+            vec![
+                "locks every free alpha on this hotkey (excludes miner collateral and conviction-locked stake)"
+                    .into(),
+            ]
         } else {
             vec![]
         })
@@ -215,6 +228,42 @@ mod tests {
             hotkey_ss58: Some(HOTKEY.to_ss58(2).parse()?),
             rate_tolerance: Ratio::new(0.05)?,
         })
+    }
+
+    fn seed_available(state: &mut FakeState, available: Option<u64>) -> anyhow::Result<()> {
+        use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
+
+        let entries = available
+            .map(|amount| {
+                let row = CoreValue::record(vec![
+                    ("total".into(), CoreValue::Int(2_000_000_000)),
+                    ("locked".into(), CoreValue::Int(1)),
+                    ("available".into(), CoreValue::Int(i128::from(amount))),
+                ]);
+                (
+                    CoreValue::Str(OWNER.to_ss58(state.runtime.ss58_format)),
+                    CoreValue::Dict(vec![(CoreValue::Int(i128::from(NETUID.0)), row)]),
+                )
+            })
+            .into_iter()
+            .collect();
+        let api = "StakeInfoRuntimeApi";
+        let method_name = "get_stake_availability_for_coldkeys";
+        let method = runtime_api::runtime_api_method(&state.runtime, api, method_name)?;
+        let encoded = state
+            .runtime
+            .encode_spec(&TypeSpec::Id(method.output), &CoreValue::Dict(entries))?;
+        let args = runtime_api::encode_params(
+            &state.runtime,
+            api,
+            method,
+            &[
+                CoreValue::List(vec![CoreValue::Bytes(OWNER.0.to_vec())]),
+                CoreValue::List(vec![CoreValue::Int(i128::from(NETUID.0))]),
+            ],
+        )?;
+        state.seed_runtime_encoded(format!("{api}_{method_name}"), args, encoded);
+        Ok(())
     }
 
     fn expected_call(index: u8, netuid: NetUid, alpha: u64, price: Option<u64>) -> Vec<u8> {
@@ -311,27 +360,23 @@ mod tests {
     }
 
     #[test]
-    fn collateral_float_limit_keeps_python_round_then_truncate_and_refuses_overflow()
+    fn collateral_price_limit_uses_exact_decimal_arithmetic_and_refuses_overflow()
     -> anyhow::Result<()> {
         for (price, tolerance, expected) in [
             (0, 0.05, 0),
             (19, 0.05, 19),
             (20, 0.05, 21),
             (1_000_000_001, 0.05, 1_050_000_001),
-            // Conversion rounds down at the first integer above 2^53.
-            (9_007_199_254_740_993, 0.0, 9_007_199_254_740_992),
-            // The next odd integer rounds up, rather than truncating the int first.
-            (9_007_199_254_740_995, 0.0, 9_007_199_254_740_996),
+            (9_007_199_254_740_993, 0.0, 9_007_199_254_740_993),
+            (9_007_199_254_740_995, 0.0, 9_007_199_254_740_995),
+            (u64::MAX, 0.0, u64::MAX),
+            (1_u64 << 63, 0.999_999_999_999_999_9, u64::MAX - 922),
         ] {
-            assert_eq!(limit_price(price, tolerance)?.0, expected);
+            assert_eq!(buy_price_limit(price, Ratio::new(tolerance)?)?.0, expected);
         }
         assert!(matches!(
-            limit_price(u64::MAX, 0.0),
-            Err(IntentError::UnitMismatch(UnitError::Overflow))
-        ));
-        assert!(matches!(
-            limit_price(1_u64 << 63, 0.999_999_999_999_999_9),
-            Err(IntentError::UnitMismatch(UnitError::Overflow))
+            buy_price_limit(u64::MAX, Ratio::new(0.05)?),
+            Err(UnitError::Overflow)
         ));
         Ok(())
     }
@@ -386,7 +431,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn all_collateral_subtracts_miner_lock_at_effective_coldkey_before_pricing()
+    async fn all_collateral_caps_free_hotkey_stake_at_the_effective_coldkeys_availability()
     -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(|state| {
             state.seed_runtime(
@@ -404,6 +449,7 @@ mod tests {
                 ],
                 json!({"locked":1}),
             )?;
+            seed_available(state, Some(600_000_000))?;
             state.seed_runtime("SwapRuntimeApi", "current_alpha_price", json!(20))?;
             Ok(())
         })
@@ -421,13 +467,13 @@ mod tests {
                 spec: AddCollateral::SPEC,
             })
             .await?;
-        let expected = expected_call(144, NETUID, 1_000_000_000, Some(21));
+        let expected = expected_call(144, NETUID, 600_000_000, Some(21));
         assert_eq!(built.call.as_bytes(), expected);
         assert_eq!(CallBytes::decode(&expected, runtime)?, built.call);
         assert!(built.extras.is_empty());
         let touches = recorded.touches();
-        assert_eq!(touches.len(), 3);
-        let mut free_reads = touches[..2]
+        assert_eq!(touches.len(), 4);
+        let mut free_reads = touches[..3]
             .iter()
             .map(|touch| touch.item.as_str())
             .collect::<Vec<_>>();
@@ -436,10 +482,11 @@ mod tests {
             free_reads,
             [
                 "MinerCollateral",
+                "get_stake_availability_for_coldkeys",
                 "get_stake_info_for_hotkey_coldkey_netuid"
             ]
         );
-        assert_eq!(touches[2].item, "current_alpha_price");
+        assert_eq!(touches[3].item, "current_alpha_price");
         assert_eq!(recorded.block_hashes().len(), 1);
         let mut stake_input = HOTKEY.0.to_vec();
         stake_input.extend_from_slice(&OWNER.0);
@@ -449,15 +496,15 @@ mod tests {
             .filter(|request| request.method == "state_call")
             .map(|request| request.params.clone())
             .collect::<Vec<_>>();
-        assert_eq!(calls.len(), 2);
-        assert_eq!(
-            calls[0][0],
-            "StakeInfoRuntimeApi_get_stake_info_for_hotkey_coldkey_netuid"
-        );
-        assert_eq!(calls[0][1], format!("0x{}", hex::encode(stake_input)));
-        assert_eq!(calls[1][0], "SwapRuntimeApi_current_alpha_price");
-        assert_eq!(calls[1][1], "0x0102");
-        assert_eq!(calls[0][2], calls[1][2]);
+        assert_eq!(calls.len(), 3);
+        let stake = calls
+            .iter()
+            .find(|call| call[0] == "StakeInfoRuntimeApi_get_stake_info_for_hotkey_coldkey_netuid")
+            .expect("pinned position read");
+        assert_eq!(stake[1], format!("0x{}", hex::encode(stake_input)));
+        assert_eq!(calls[2][0], "SwapRuntimeApi_current_alpha_price");
+        assert_eq!(calls[2][1], "0x0102");
+        assert!(calls.iter().all(|call| call[2] == calls[2][2]));
         client.close().await;
         Ok(())
     }
@@ -465,11 +512,13 @@ mod tests {
     #[tokio::test]
     async fn all_collateral_refuses_empty_missing_and_overlocked_before_price_read()
     -> anyhow::Result<()> {
-        for (stake, locked) in [
-            (None, None),
-            (Some(0), None),
-            (Some(10), Some(10)),
-            (Some(10), Some(11)),
+        for (stake, locked, available) in [
+            (None, None, Some(10)),
+            (Some(0), None, Some(10)),
+            (Some(10), Some(10), Some(10)),
+            (Some(10), Some(11), Some(10)),
+            (Some(10), None, Some(0)),
+            (Some(10), None, None),
         ] {
             let (_, client, snapshot) = fixture(|state| {
                 state.seed_runtime(
@@ -489,6 +538,7 @@ mod tests {
                         json!({"locked":locked}),
                     )?;
                 }
+                seed_available(state, available)?;
                 Ok(())
             })
             .await?;
@@ -512,7 +562,7 @@ mod tests {
                     HOTKEY.to_ss58(2)
                 )
             );
-            assert_eq!(recorded.touches().len(), 2);
+            assert_eq!(recorded.touches().len(), 3);
             assert!(
                 recorded
                     .touches()
@@ -521,6 +571,31 @@ mod tests {
             );
             client.close().await;
         }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn approved_all_collateral_keeps_the_saved_amount_and_price() -> anyhow::Result<()> {
+        let (_, client, snapshot) = fixture(|_| Ok(())).await?;
+        let runtime = &snapshot.block().runtime;
+        let recorded = RecordingView::new(&snapshot);
+        let intent = add(Amount::All)?;
+        let expected = CallBytes::decode(&expected_call(144, NETUID, 91, Some(123)), runtime)?;
+        let pinned = rtao_tx::pinned::PinnedInputs::decode(&expected, runtime)?;
+        let built = rtao_tx::pinned::scope(
+            pinned,
+            intent.build(&BuildCx {
+                view: &recorded,
+                origin: OriginView::Account(OWNER),
+                runtime,
+                clock: &SystemClock,
+                spec: AddCollateral::SPEC,
+            }),
+        )
+        .await?;
+        assert_eq!(built.call, expected);
+        assert!(recorded.touches().is_empty());
+        client.close().await;
         Ok(())
     }
 
@@ -657,7 +732,9 @@ mod tests {
             (
                 &all as &dyn DynIntent,
                 "lock ALL free alpha as collateral on netuid 513 (fails if price moves >5.00%)",
-                vec!["locks every free (not already collateralized) alpha on this hotkey"],
+                vec![
+                    "locks every free alpha on this hotkey (excludes miner collateral and conviction-locked stake)",
+                ],
                 Spend::Unbounded,
             ),
             (

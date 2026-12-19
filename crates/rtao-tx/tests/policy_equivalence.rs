@@ -77,6 +77,29 @@ struct Pair {
     intent: Box<dyn DynIntent>,
 }
 
+fn m4_wire_call(runtime: &rtao_runtime::RuntimeHandle, pair: &Pair) -> Vec<u8> {
+    use rtao_core::{codec::Value as WireValue, value_ext::ValueExt};
+
+    if pair.constructor == "burned_register" {
+        // Core v490 supplies the registration policy comparison. Spec 508
+        // uses the capped call and this fixture seeds its burn at one TAO.
+        let params = pair.core.params();
+        let params = WireValue::record(vec![
+            ("netuid".into(), params.field("netuid").unwrap().clone()),
+            ("hotkey".into(), params.field("hotkey").unwrap().clone()),
+            ("limit_price".into(), WireValue::Int(1_050_000_000)),
+        ]);
+        return runtime
+            .core()
+            .compose_call(pair.core.pallet(), "register_limit", &params)
+            .unwrap();
+    }
+    runtime
+        .core()
+        .compose_call(pair.core.pallet(), pair.core.function(), pair.core.params())
+        .unwrap()
+}
+
 // This table constructs both real implementations. No substitute PolicySubject
 // describes the rtao side, and no arbitrary core call supplies trusted semantics.
 fn m2_pairs() -> Vec<Pair> {
@@ -202,6 +225,8 @@ fn m4_pairs() -> Vec<Pair> {
                 intent: Box::new(BurnedRegister {
                     netuid: NetUid(netuid),
                     hotkey_ss58,
+                    max_burn_tao: None,
+                    rate_tolerance: rtao_primitives::Ratio::new(0.05).unwrap(),
                 }),
             });
         }
@@ -509,10 +534,7 @@ async fn trusted_m4_policy_pairs_build_identical_chain_calls() {
                 spec: pair.intent.spec(),
             };
             let built = pair.intent.build_dyn(&cx).await.unwrap();
-            let expected = runtime
-                .core()
-                .compose_call(pair.core.pallet(), pair.core.function(), pair.core.params())
-                .unwrap();
+            let expected = m4_wire_call(runtime, &pair);
             assert_eq!(
                 built.call.as_bytes(),
                 expected,
@@ -595,10 +617,7 @@ async fn m4_actual_direct_and_proxy_plans_preserve_call_and_policy_semantics() {
         if !seen.insert(pair.constructor) {
             continue;
         }
-        let expected_inner = runtime
-            .core()
-            .compose_call(pair.core.pallet(), pair.core.function(), pair.core.params())
-            .unwrap();
+        let expected_inner = m4_wire_call(runtime, &pair);
         for proxy_for in [None, Some(OWNER)] {
             // The delegate is deliberately not the stored owner. This catches
             // using the outer payer instead of the real dispatch identity.

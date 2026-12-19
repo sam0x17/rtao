@@ -1,4 +1,4 @@
-"""Gamma reads: deposits, mint quotes, and the TAO/USD price."""
+"""Gamma reads: deposits, balances, mint quotes, and the TAO/USD price."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from typing import Optional
 
 from .._generated import runtime_apis as api
 from .._generated import storage as st
+from .._policy import evaluate_policy
+from .._transport.errors import RuntimeApiNotFound
 from ..balance import Balance
 from ..intents._money import gamma_from_units
 from ..result import chain_error_from_dispatch
@@ -71,6 +73,29 @@ async def gamma_deposits(view, coldkey_ss58: str) -> list[dict]:
     """Every gamma deposit of a coldkey, on every subnet."""
     infos = await view.runtime(api.GammaRuntimeApi.get_gamma_deposits_for_coldkey, [coldkey_ss58])
     return [_deposit_record(info) for info in infos or []]
+
+
+@read(
+    "gamma_balances",
+    {"coldkey_ss58": "string"},
+    category="Gamma",
+    param_docs={"coldkey_ss58": "Coldkey holding the balances."},
+)
+async def gamma_balances(view, coldkey_ss58: str) -> list[dict]:
+    """The gamma a coldkey holds on no hotkey, on every subnet where it holds some.
+
+    Each has its `netuid` and `balance_gamma` as an exact decimal string. A balance is sent
+    with `transfer_gamma` and spent once moved to a deposit with `deposit_gamma`. A runtime
+    before 498 holds none.
+    """
+    try:
+        balances = await view.runtime(api.GammaRuntimeApi.get_gamma_balances, [coldkey_ss58])
+    except RuntimeApiNotFound:
+        return []
+    return [
+        {"netuid": int(netuid), "balance_gamma": gamma_from_units(balance)}
+        for netuid, balance in balances or []
+    ]
 
 
 @read(
@@ -153,8 +178,9 @@ async def tao_usd_price(view) -> dict:
 
 
 def _accepted_price(state: dict, blocks: int) -> int:
-    """The accepted price `blocks` after its feed: raised by `TAO_USD_PRICE_MAX_STEP` of
-    itself, rounded up, per block, up to the feed, as the chain's `tao_usd_price_at`."""
-    accepted = int(state["accepted"])
-    step = -(-accepted * TAO_USD_PRICE_MAX_STEP // 10**9)
-    return min(int(state["feed"]), accepted + step * blocks)
+    return int(
+        evaluate_policy(
+            "financial.reads.gamma_price",
+            {"accepted": int(state["accepted"]), "feed": int(state["feed"]), "blocks": blocks},
+        )
+    )
