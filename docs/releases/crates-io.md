@@ -234,7 +234,10 @@ crate it depends on is not published yet.
 
 - Bump `[workspace.package] version` and the matching `version` of every
   `rtao-*` entry in `[workspace.dependencies]` together. `rtao-arena` keeps its
-  own number.
+  own number. Refresh the standalone lockfiles for `fuzz`,
+  `ci/tls-two-providers` and `ci/validator/probe` with
+  `cargo update --workspace --manifest-path <manifest>`. Keep their
+  registry package versions pinned.
 - Run the preflight, the D-121 steps and the publish as above. Unchanged crates
   still get the new version: all workspace crates share one version.
 - A release that moves the minor version (0.x) moves the template's
