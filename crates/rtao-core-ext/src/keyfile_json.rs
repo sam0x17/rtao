@@ -127,6 +127,31 @@ pub fn with_public_keyfile_fields<T>(
     Ok(inspect(stored_crypto_type(&value.0), address, public))
 }
 
+/// Inspect and validate a plaintext keyfile's public authorization descriptor.
+///
+/// Uses only the descriptor and identity fields. Private recovery fields are
+/// ignored, even if present in an old public companion or plaintext hotkey.
+/// An ordinary key returns `None`.
+pub fn public_keyfile_descriptor(keyfile_data: &[u8]) -> Result<Option<Vec<u8>>, CoreError> {
+    let input = std::str::from_utf8(keyfile_data).map_err(|_| key_err("invalid keyfile JSON"))?;
+    let value =
+        parse_secret_json(input, SecretJson).map_err(|_| key_err("invalid keyfile JSON"))?;
+    let keyfile = &value.0;
+    if keyfile.as_object().is_none() {
+        return Err(key_err("invalid public keyfile"));
+    }
+    reject_foreign_keyfile(keyfile)?;
+    let crypto_type = stored_crypto_type(keyfile);
+    if !is_hashed_crypto(crypto_type) && !is_pq_crypto(crypto_type) {
+        reject_untyped_descriptor(keyfile)?;
+        return Ok(None);
+    }
+    let keypair = hashed_public_key(keyfile, crypto_type)?
+        .ok_or_else(|| key_err("missing public descriptor"))?;
+    validate_hashed_identity(keyfile, crypto_type, &keypair)?;
+    keypair.authorization_descriptor().map(Some)
+}
+
 struct SecretMap(HashMap<&'static str, serde_json::Value>);
 
 impl Drop for SecretMap {
@@ -271,7 +296,10 @@ pub fn serialized_keypair_to_keyfile_data(keypair: &Keypair) -> Result<Vec<u8>, 
 
 // Upstream sdk/bittensor-core/src/keyfiles/mod.rs @ v488 `deserialize_hashed`,
 // over the wiping JSON values.
-fn deserialize_hashed(keyfile: &SecretValue<'_>, crypto_type: u8) -> Result<Keypair, CoreError> {
+fn hashed_public_key(
+    keyfile: &SecretValue<'_>,
+    crypto_type: u8,
+) -> Result<Option<Keypair>, CoreError> {
     let descriptor_field = if is_pq_crypto(crypto_type) {
         let version = match keyfile.get("walletVersion") {
             Some(SecretValue::Number(text)) => text.parse::<u64>().ok(),
@@ -289,7 +317,7 @@ fn deserialize_hashed(keyfile: &SecretValue<'_>, crypto_type: u8) -> Result<Keyp
         }
         "hashedDescriptor"
     };
-    let public = match keyfile.get(descriptor_field) {
+    Ok(match keyfile.get(descriptor_field) {
         Some(SecretValue::String(encoded)) => {
             let descriptor = hex::decode(encoded.as_str().trim_start_matches("0x"))
                 .map_err(|_| key_err("invalid hashed descriptor encoding"))?;
@@ -297,7 +325,11 @@ fn deserialize_hashed(keyfile: &SecretValue<'_>, crypto_type: u8) -> Result<Keyp
         }
         Some(_) => return Err(key_err("hashedDescriptor must be a hex string")),
         None => None,
-    };
+    })
+}
+
+fn deserialize_hashed(keyfile: &SecretValue<'_>, crypto_type: u8) -> Result<Keypair, CoreError> {
+    let public = hashed_public_key(keyfile, crypto_type)?;
     let private = if let Some(phrase) = keyfile.get("secretPhrase") {
         let phrase = phrase
             .as_str()
@@ -338,6 +370,15 @@ fn deserialize_hashed(keyfile: &SecretValue<'_>, crypto_type: u8) -> Result<Keyp
         (None, None) => Keypair::new(stored_ss58(keyfile), None, crypto_type, 42)?,
         (Some(_), None) => return Err(key_err("missing hashed descriptor")),
     };
+    validate_hashed_identity(keyfile, crypto_type, &keypair)?;
+    Ok(keypair)
+}
+
+fn validate_hashed_identity(
+    keyfile: &SecretValue<'_>,
+    crypto_type: u8,
+    keypair: &Keypair,
+) -> Result<(), CoreError> {
     for (field, expected) in [
         ("accountType", keypair.account_type()),
         ("signingScheme", keypair.signing_scheme()),
@@ -368,7 +409,7 @@ fn deserialize_hashed(keyfile: &SecretValue<'_>, crypto_type: u8) -> Result<Keyp
             }
         }
     }
-    Ok(keypair)
+    Ok(())
 }
 
 /// Stored ss58Address, including the legacy leading-space `" ss58Address"`
@@ -456,6 +497,28 @@ fn keypair_from_raw_text(text: &str) -> Option<Keypair> {
     None
 }
 
+fn reject_foreign_keyfile(keyfile: &SecretValue<'_>) -> Result<(), CoreError> {
+    // A polkadot.js / mobile-app keystore export is valid JSON but a wholly
+    // different (password-encrypted) format; name it instead of failing with
+    // a generic parse error.
+    if keyfile.get("encoded").is_some() && keyfile.get("encoding").is_some() {
+        return Err(key_err(
+            "this keyfile is a polkadot.js / mobile-app JSON export, not a btcli keyfile; \
+             import it with `btcli wallet regen-coldkey --json-path <file>`",
+        ));
+    }
+    Ok(())
+}
+
+fn reject_untyped_descriptor(keyfile: &SecretValue<'_>) -> Result<(), CoreError> {
+    if keyfile.get("hashedDescriptor").is_some() || keyfile.get("mldsaDescriptor").is_some() {
+        return Err(key_err(
+            "wallet descriptors require a hashed or post-quantum cryptoType",
+        ));
+    }
+    Ok(())
+}
+
 /// Decode the pinned upstream plaintext keyfile format and historical forms.
 ///
 /// Unescaped JSON strings and numbers borrow the input. Decoded escaped strings
@@ -486,15 +549,7 @@ pub fn deserialize_keypair_from_keyfile_data(keyfile_data: &[u8]) -> Result<Keyp
         }
     };
 
-    // A polkadot.js / mobile-app keystore export is valid JSON but a wholly
-    // different (password-encrypted) format; name it instead of failing with
-    // a generic parse error.
-    if keyfile_dict.0.get("encoded").is_some() && keyfile_dict.0.get("encoding").is_some() {
-        return Err(key_err(
-            "this keyfile is a polkadot.js / mobile-app JSON export, not a btcli keyfile; \
-             import it with `btcli wallet regen-coldkey --json-path <file>`",
-        ));
-    }
+    reject_foreign_keyfile(&keyfile_dict.0)?;
 
     // Historical writers disagree on the cryptoType JSON type: python btwallet
     // wrote a number, some JS tooling wrote a numeric string.
@@ -503,13 +558,7 @@ pub fn deserialize_keypair_from_keyfile_data(keyfile_data: &[u8]) -> Result<Keyp
     if is_hashed_crypto(crypto_type) || is_pq_crypto(crypto_type) {
         return deserialize_hashed(&keyfile_dict.0, crypto_type);
     }
-    if keyfile_dict.0.get("hashedDescriptor").is_some()
-        || keyfile_dict.0.get("mldsaDescriptor").is_some()
-    {
-        return Err(key_err(
-            "wallet descriptors require a hashed or post-quantum cryptoType",
-        ));
-    }
+    reject_untyped_descriptor(&keyfile_dict.0)?;
 
     if let Some(secret_phrase) = keyfile_dict
         .0
@@ -600,6 +649,31 @@ pub fn deserialize_keypair_from_keyfile_data(keyfile_data: &[u8]) -> Result<Keyp
 mod tests {
     use super::*;
     use std::error::Error;
+
+    #[test]
+    fn public_descriptor_checks_identity_without_loading_recovery_fields()
+    -> Result<(), Box<dyn Error>> {
+        let keypair = Keypair::from_seed(&[23; 32], bittensor_core::keys::CRYPTO_HASHED)?;
+        let descriptor = keypair.authorization_descriptor()?;
+        let mut input = json!({
+            "cryptoType": keypair.crypto_type(),
+            "ss58Address": keypair.ss58_address(),
+            "hashedDescriptor": format!("0x{}", hex::encode(&descriptor)),
+            "secretPhrase": 1,
+            "secretSeed": "invalid fixture text",
+        });
+        let bytes = serde_json::to_vec(&input)?;
+        assert_eq!(public_keyfile_descriptor(&bytes)?, Some(descriptor));
+        assert!(deserialize_keypair_from_keyfile_data(&bytes).is_err());
+
+        input["ss58Address"] = json!("wrong address");
+        assert!(public_keyfile_descriptor(&serde_json::to_vec(&input)?).is_err());
+        assert_eq!(
+            public_keyfile_descriptor(br#"{"cryptoType":1,"secretSeed":"invalid"}"#)?,
+            None
+        );
+        Ok(())
+    }
 
     #[test]
     fn completed_secret_tree_guard_drops_when_trailing_validation_fails()

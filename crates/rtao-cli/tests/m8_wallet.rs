@@ -1494,6 +1494,145 @@ async fn hashed_wallets_show_and_list_receiving_addresses_and_sign_messages_only
 }
 
 #[tokio::test]
+async fn wallet_list_shares_finalized_registration_reads_and_preserves_public_addresses()
+-> TestResult {
+    use rtao_core::codec::{Value as ScaleValue, storage::storage_prefix};
+    use rtao_primitives::{AuthorityType, receiving::descriptor_value};
+    use rtao_testkit::FakeNode;
+    use rtao_wallet::KeyScheme;
+
+    let root = Root::new()?;
+    let mut identities = Vec::new();
+    for (name, seed) in [("alice", 72_u8), ("carol", 73), ("dave", 74), ("erin", 75)] {
+        let wallet = Wallet::new(name, "default", &root.0)?;
+        let account = wallet
+            .regenerate_coldkey_as(
+                RegenerateFrom::Seed(zeroize::Zeroizing::new(vec![seed; 32])),
+                KeyScheme::Authority(AuthorityType::HashedSr25519),
+                unencrypted(WriteOptions::coldkey()),
+            )
+            .await?;
+        let descriptor = rtao_wallet::public_descriptor(&root.0.join(name).join("coldkeypub.txt"))?
+            .ok_or("missing public descriptor")?;
+        identities.push((account, descriptor));
+    }
+    fs::create_dir(root.0.join("bob"))?;
+    let mut duplicate: Value =
+        serde_json::from_slice(&fs::read(root.0.join("alice/coldkeypub.txt"))?)?;
+    // Legacy public companions can contain recovery fields. The display
+    // command must ignore them and use the validated public descriptor.
+    duplicate["secretPhrase"] = json!("invalid fixture text");
+    fs::write(
+        root.0.join("bob/coldkeypub.txt"),
+        serde_json::to_vec(&duplicate)?,
+    )?;
+
+    let mut state = FakeState::try_default()?;
+    let entry = state
+        .runtime
+        .storage_entry("HashedAccounts", "Accounts")
+        .ok_or("missing registry metadata")?;
+    let prefix = format!("0x{}", hex::encode(storage_prefix(entry)));
+    let malformed = state
+        .runtime
+        .storage_key(entry, &[ScaleValue::Str(identities[3].0.to_string())])?;
+    let record = |descriptor: &[u8]| -> Result<Value, Box<dyn Error>> {
+        Ok(
+            json!({"descriptor": descriptor_value(descriptor)?, "generation": 0,
+            "commitment": format!("0x{:064x}", 1)}),
+        )
+    };
+    for index in [0, 2] {
+        state.seed_python(
+            "HashedAccounts",
+            "Accounts",
+            &[json!(identities[index].0)],
+            record(&identities[0].1)?,
+        )?;
+    }
+    state.seed_encoded(malformed, Some(vec![0xff]));
+    let finalized = state.block;
+    let hash = state
+        .block_hash(finalized)
+        .ok_or("missing finalized hash")?;
+    state.advance(1);
+    state.set_finalized(finalized)?;
+    // Carol's registry entry is visible at best, but absent at finality.
+    state.seed_python(
+        "HashedAccounts",
+        "Accounts",
+        &[json!(identities[1].0)],
+        record(&identities[1].1)?,
+    )?;
+    let node = FakeNode::with_state(Arc::new(Mutex::new(state))).await?;
+    let (parsed, mut ctx, sink) = context(
+        &root,
+        &[
+            "wallet",
+            "list",
+            "--network",
+            node.url(),
+            "--fallback-endpoints",
+            "none",
+            "--archive-endpoints",
+            "none",
+        ],
+    )?;
+    local(&mut ctx, &parsed).await?;
+    let listed = value(&sink)?;
+    let wallets = listed["coldkeys"].as_array().ok_or("missing coldkeys")?;
+    assert_eq!(wallets.len(), 5);
+    for (index, name, status) in [
+        (0, "alice", "registered"),
+        (0, "bob", "registered"),
+        (1, "carol", "unregistered"),
+        (2, "dave", "mismatch"),
+        (3, "erin", "unavailable"),
+    ] {
+        let wallet = wallets
+            .iter()
+            .find(|wallet| wallet["coldkey"] == name)
+            .ok_or(name)?;
+        let (account, descriptor) = &identities[index];
+        assert_eq!(wallet["ss58"], account.to_string());
+        let receiving = rtao_core::keys::encode_hashed_receiving_address(descriptor)?;
+        assert_eq!(wallet["primary_address"], receiving);
+        assert_eq!(wallet["registration"], status);
+        assert_eq!(
+            wallet["registration_block_hash"],
+            if status == "unavailable" {
+                Value::Null
+            } else {
+                json!(hash)
+            }
+        );
+    }
+    let mut reads = std::collections::BTreeSet::new();
+    for request in node.requests() {
+        let keys = match request.method.as_str() {
+            "state_getStorage" => std::slice::from_ref(&request.params[0]),
+            "state_queryStorageAt" => request.params[0].as_array().ok_or("storage batch keys")?,
+            _ => continue,
+        };
+        for key in keys
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|key| key.starts_with(&prefix))
+        {
+            assert_eq!(request.params[1], hash);
+            assert!(
+                reads.insert(key.to_owned()),
+                "duplicate registry read for {key}"
+            );
+        }
+    }
+    assert_eq!(reads.len(), 4);
+    assert!(node.mutate_state(|state| state.submissions.is_empty()));
+    tokio::time::timeout(std::time::Duration::from_secs(2), node.wait_for_closed(1)).await?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn transfers_keep_receiving_destinations_and_accept_the_compatibility_descriptor()
 -> TestResult {
     let root = Root::new()?;

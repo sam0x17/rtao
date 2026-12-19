@@ -748,17 +748,13 @@ pub(crate) fn public_info(path: &Path) -> Result<PublicKeyInfo, WalletError> {
 }
 /// The public descriptor of a plaintext public keyfile's hashed or
 /// post-quantum key, parsed with the core's descriptor and address checks;
-/// `None` for a classical key. Never decrypts or reads a secret.
+/// `None` for a classical key. This lookup never decrypts or derives a signing key.
 pub fn public_descriptor(path: &Path) -> Result<Option<Vec<u8>>, WalletError> {
     let bytes = read_data(path)?;
     if keyfile_json::keyfile_data_is_encrypted(&bytes) {
         return Err(WalletError::PublicKeyUnavailable(path.to_owned()));
     }
-    let keypair = keyfile_json::deserialize_keypair_from_keyfile_data(&bytes)?;
-    if rtao_primitives::AuthorityType::try_from(keypair.crypto_type()).is_err() {
-        return Ok(None);
-    }
-    Ok(Some(keypair.authorization_descriptor()?))
+    Ok(keyfile_json::public_keyfile_descriptor(&bytes)?)
 }
 
 fn preflight(path: &Path, overwrite: Overwrite) -> Result<(), WalletError> {

@@ -2,6 +2,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/wallets.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/multisig_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/wallet_addresses.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 // Additional sources at the same commit/license: sdk/python/bittensor/wallets.py; sdk/python/bittensor/cli/helpers.py; sdk/python/bittensor/cli/multisig_helpers.py.
 //! Explicit wallet key management and public account information.
 
@@ -14,13 +15,15 @@ use crate::{
     prompt::{PromptHistory, WalletConfirmation},
 };
 use clap::{Arg, ArgAction, ArgMatches, Command};
-use rtao_client::Client;
+use futures::{StreamExt, stream};
+use rtao_client::{BlockRef, Client, Snapshot, ViewExt};
 use rtao_primitives::AccountId;
 use rtao_signer::SignerRole;
 use rtao_wallet::{KeyScheme, Overwrite, RegenerateFrom, Wallet, WalletRef, WriteOptions};
 use secrecy::{ExposeSecret, SecretString};
 use serde_json::{Value, json};
-use std::{cmp::Ordering, fs, path::Path, sync::Arc};
+use std::{cmp::Ordering, collections::BTreeMap, fs, path::Path, sync::Arc, time::Duration};
+use tokio::time::{Instant, timeout, timeout_at};
 use zeroize::Zeroizing;
 
 #[path = "wallet_m8/mod.rs"]
@@ -1561,100 +1564,142 @@ fn scheme_fields(scheme: KeyScheme, role: &str) -> Vec<(String, Value)> {
     ]
 }
 
-const REGISTRATION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(5);
+const REGISTRATION_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+const REGISTRATION_CONCURRENCY: usize = 8;
 
-/// Python `wallet_addresses.check_registration`: a best-effort, bounded
-/// display lookup of each receiving address's registration at one finalized
-/// snapshot. Each result replaces `registration`, `registration_network` and
-/// `registration_block_hash`; the primary address never changes. `offline`
-/// (or any failure, timeout or malformed record) reports `not_checked` or
-/// `unavailable`, never registered or unregistered.
+async fn registration_status(
+    finalized: &Snapshot,
+    address: &str,
+    ss58: &str,
+) -> Option<&'static str> {
+    use rtao_primitives::receiving::{descriptor_bytes, descriptor_storage, parse_recipient};
+    use rtao_runtime::storage::hashed_accounts;
+
+    let recipient = parse_recipient(address).ok()?;
+    let descriptor = recipient.descriptor?;
+    if recipient.account.to_string() != ss58 {
+        return None;
+    }
+    let record = match descriptor_storage(&descriptor).ok()? {
+        "MlDsaAccounts" => {
+            finalized
+                .storage(&hashed_accounts::ML_DSA_ACCOUNTS, (recipient.account,))
+                .await
+        }
+        "Accounts" => {
+            finalized
+                .storage(&hashed_accounts::ACCOUNTS, (recipient.account,))
+                .await
+        }
+        _ => return None,
+    }
+    .ok()?;
+    Some(match record {
+        None => "unregistered",
+        Some(record) => {
+            let stored = descriptor_bytes(record.to_json().get("descriptor")?).ok()?;
+            if stored == descriptor {
+                "registered"
+            } else {
+                "mismatch"
+            }
+        }
+    })
+}
+
+async fn registration_statuses(
+    finalized: &Snapshot,
+    identities: Vec<(String, String)>,
+) -> Vec<Option<&'static str>> {
+    let mut statuses = vec![None; identities.len()];
+    let mut groups = BTreeMap::<_, Vec<usize>>::new();
+    for (index, identity) in identities.into_iter().enumerate() {
+        groups.entry(identity).or_default().push(index);
+    }
+    let mut reads = stream::iter(groups)
+        .map(|((address, account), indices)| async move {
+            (
+                indices,
+                registration_status(finalized, &address, &account).await,
+            )
+        })
+        .buffer_unordered(REGISTRATION_CONCURRENCY);
+    while let Some((indices, status)) = reads.next().await {
+        for index in indices {
+            statuses[index] = status;
+        }
+    }
+    statuses
+}
+
+/// Display registration at one finalized snapshot within the lookup deadline.
+/// An unavailable lookup leaves the public address intact and its status unknown.
 async fn check_registration(
     ctx: &AppContext,
     identities: Vec<(String, String)>,
     offline: bool,
 ) -> Vec<Vec<(&'static str, Value)>> {
-    let network = ctx.globals.network.clone();
     let base = |status: &str, hash: Value| {
         vec![
             ("registration", json!(status)),
-            ("registration_network", json!(network)),
+            ("registration_network", json!(ctx.globals.network)),
             ("registration_block_hash", hash),
         ]
     };
-    let mut results = identities
-        .iter()
-        .map(|_| {
-            base(
-                if offline {
-                    "not_checked"
-                } else {
-                    "unavailable"
-                },
-                Value::Null,
-            )
-        })
-        .collect::<Vec<_>>();
+    let mut results = vec![
+        base(
+            if offline {
+                "not_checked"
+            } else {
+                "unavailable"
+            },
+            Value::Null
+        );
+        identities.len()
+    ];
     if offline || identities.is_empty() {
         return results;
     }
-    let lookup = ctx.run(move |client| async move {
-        use rtao_client::ViewExt;
-        let finalized = client
-            .at(rtao_client::BlockRef::Finalized)
-            .await
-            .map_err(CliError::from)?;
-        let hash = format!("0x{}", hex::encode(finalized.block().hash.0));
-        let mut statuses = Vec::new();
-        for (address, ss58) in identities {
-            let status = async {
-                let recipient = rtao_primitives::receiving::parse_recipient(&address).ok()?;
-                let descriptor = recipient.descriptor?;
-                if recipient.account.to_string() != ss58 {
-                    return None;
-                }
-                let storage = rtao_primitives::receiving::descriptor_storage(&descriptor).ok()?;
-                let record = if storage == "MlDsaAccounts" {
-                    finalized
-                        .storage(
-                            &rtao_runtime::storage::hashed_accounts::ML_DSA_ACCOUNTS,
-                            (recipient.account,),
-                        )
-                        .await
-                } else {
-                    finalized
-                        .storage(
-                            &rtao_runtime::storage::hashed_accounts::ACCOUNTS,
-                            (recipient.account,),
-                        )
-                        .await
-                }
-                .ok()?;
-                Some(match record {
-                    None => "unregistered",
-                    Some(record) => {
-                        let stored = record.to_json().get("descriptor").and_then(|stored| {
-                            rtao_primitives::receiving::descriptor_bytes(stored).ok()
-                        })?;
-                        if stored == descriptor {
-                            "registered"
-                        } else {
-                            "mismatch"
-                        }
-                    }
-                })
-            }
-            .await;
-            statuses.push(status);
-        }
-        Ok::<_, CliError>((hash, statuses))
-    });
-    let Ok(Ok((hash, statuses))) = tokio::time::timeout(REGISTRATION_TIMEOUT, lookup).await else {
+    let Ok(mut config) = ctx.client_config() else {
         return results;
     };
-    for (result, status) in results.iter_mut().zip(statuses) {
-        if let Some(status) = status {
-            *result = base(status, json!(hash));
+    config.track_heads = false;
+    let deadline = Instant::now() + REGISTRATION_TIMEOUT;
+    let interrupted = async {
+        match &ctx.interruption {
+            Some(cancel) => cancel.cancelled().await,
+            None => std::future::pending().await,
+        }
+    };
+    tokio::pin!(interrupted);
+    let client = tokio::select! {
+        biased;
+        connected = timeout_at(deadline, Client::connect(config)) => match connected {
+            Ok(Ok(client)) => client,
+            _ => return results,
+        },
+        _ = &mut interrupted => return results,
+    };
+    let lookup = async {
+        let finalized = client.at(BlockRef::Finalized).await?;
+        let hash = format!("0x{}", hex::encode(finalized.block().hash.0));
+        Ok::<_, rtao_client::ClientError>((
+            hash,
+            registration_statuses(&finalized, identities).await,
+        ))
+    };
+    let result = tokio::select! {
+        biased;
+        _ = &mut interrupted => None,
+        result = timeout_at(deadline, lookup) => result.ok().and_then(Result::ok),
+    };
+    let _ = timeout(REGISTRATION_CLOSE_TIMEOUT, client.close()).await;
+    if let Some((hash, statuses)) = result {
+        for (result, status) in results.iter_mut().zip(statuses) {
+            if let Some(status) = status {
+                *result = base(status, json!(hash));
+            }
         }
     }
     results
