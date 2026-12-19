@@ -363,17 +363,13 @@ async fn execute_loaded(
         ))
         .with_help("check the threshold and signatory list (or the saved multisig entry)"));
     }
-    let mut selection = crate::call::select_member(ctx, &group, SignerRole::Coldkey, None)?;
-    if selection.address.is_none() && selection.backend == "wallet" {
-        selection.address = Some(ctx.wallet()?.coldkey_address().map_err(failure)?);
-    }
+    let selection = upgrade_signer(ctx, &group, factory).await?;
     let signer = selection.address.ok_or_else(|| {
         CliError::input("upgrade signing needs a public member address; pass --signer-address")
     })?;
     if !group.signatories.contains(&signer) {
-        return Err(failure(format!(
-            "wallet {:?} coldkey {signer} is not in the sudo multisig signer set",
-            ctx.globals.wallet_name
+        return Err(CliError::input(format!(
+            "signing account {signer} is outside the sudo multisig signer set"
         )));
     }
     let pending = outcome
@@ -461,6 +457,33 @@ async fn execute_loaded(
         factory,
     )
     .await
+}
+
+async fn upgrade_signer(
+    ctx: &AppContext,
+    group: &RawMultisig,
+    factory: &dyn RawSignerFactory,
+) -> Result<SigningSelection, CliError> {
+    // Resolve the public external account before requiring its membership.
+    // Explicit member selection still uses the group-aware planner.
+    let mut selection = if ctx.globals.uses_external_signer() && ctx.globals.signatories.is_empty()
+    {
+        crate::call::plan_rounds(ctx, None, SignerRole::Coldkey, None)?
+            .into_iter()
+            .next()
+            .ok_or_else(|| CliError::input("no selected upgrade signer"))?
+    } else {
+        crate::call::select_member(ctx, group, SignerRole::Coldkey, None)?
+    };
+    if selection.address.is_some() {
+        return Ok(selection);
+    }
+    if selection.backend == "wallet" {
+        selection.address = Some(ctx.wallet()?.coldkey_address().map_err(failure)?);
+    } else if !ctx.globals.dry_run {
+        selection = factory.public_selection(ctx, &selection).await?;
+    }
+    Ok(selection)
 }
 
 fn detail(ctx: &AppContext, title: &str, payload: Value) -> Result<(), CliError> {
@@ -857,6 +880,7 @@ async fn submit_verified(
                 "signing source does not match the reviewed sudo signatory",
             ));
         }
+        factory.set_summary(selection, keys.as_ref(), "runtime-upgrade approval");
         rtao_intents::executor(client.clone())
             .submit_call_dyn(
                 call,

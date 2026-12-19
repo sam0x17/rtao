@@ -29,6 +29,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
   prompting and records each cancellation after verifying finalized removal.
 - Stake burn derives omitted price limits with exact decimal tolerance and
   rounds down to whole rao.
+- Runtime upgrade approval can discover a connected external signer's public
+  account before review. Submission checks that the signing source still
+  matches the reviewed sudo signatory.
 - D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
   508 uses transaction version 3 and the `CheckPqBinding` signed extension.
   Burned registration uses `register_limit` with a price cap. D-327 applies

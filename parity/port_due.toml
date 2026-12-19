@@ -269,14 +269,6 @@ tag = "v498"
 symbols = ["bittensor.cli.commands.stake.stake_remove_command"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/upgrade.py"
-kind = "ported"
-from = "e94be6f1b2d4b148df418f4872daedf05246d7d8"
-to = "a73a6536481747a245d3b0681799a8e7b33e9bdf"
-tag = "v508"
-symbols = ["bittensor.cli.commands.upgrade._print_share_hint", "bittensor.cli.commands.upgrade._release_signer", "bittensor.cli.commands.upgrade._report_after_sign", "bittensor.cli.commands.upgrade._signing_position", "bittensor.cli.commands.upgrade.upgrade_sign"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/wallet.py"
 kind = "ported"
 from = "8283ddf15eae1edcb7228d969c856047874f0ebc"
@@ -363,14 +355,6 @@ from = "fb6ed4e78335dc2b1fe95611406f5059df6ebccc"
 to = "7a92b6a2f7d71eca714fe82a1444941c07213f42"
 tag = "v508"
 symbols = ["bittensor.cli.tx.ParameterSource", "bittensor.cli.tx._has_required_amount_in_another_unit", "bittensor.cli.tx._make_command", "bittensor.cli.tx.build_tx_app"]
-
-[[file]]
-py = "sdk/python/bittensor/cli/upgrade_helpers.py"
-kind = "ported"
-from = "961958a7b3f1a6da8450a78a9f6b298b7fb0be5d"
-to = "6dea5cb64c88174d7248775abcfa1f4d1372389d"
-tag = "v508"
-symbols = ["bittensor.cli.upgrade_helpers._compact_decode", "bittensor.cli.upgrade_helpers._compact_encode", "bittensor.cli.upgrade_helpers.approval_state", "bittensor.cli.upgrade_helpers.discover_pending_upgrades", "bittensor.cli.upgrade_helpers.evaluate_policy", "bittensor.cli.upgrade_helpers.finalizing_max_weight", "bittensor.cli.upgrade_helpers.find_pending_upgrade", "bittensor.cli.upgrade_helpers.parse_proposal_blob", "bittensor.cli.upgrade_helpers.run_proposal_checks", "bittensor.cli.upgrade_helpers.sorted_other_signatories"]
 
 [[file]]
 py = "sdk/python/bittensor/client.py"

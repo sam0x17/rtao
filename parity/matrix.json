@@ -10533,7 +10533,7 @@
           "crates/rtao-cli/src/commands/upgrade.rs",
           "crates/rtao-cli/src/commands/multisig.rs"
         ],
-        "synced_blob": "e94be6f1b2d4b148df418f4872daedf05246d7d8"
+        "synced_blob": "a73a6536481747a245d3b0681799a8e7b33e9bdf"
       },
       {
         "kind": "ported",
@@ -10809,7 +10809,7 @@
           "crates/rtao-cli/src/commands/upgrade/chain.rs",
           "crates/rtao-cli/src/commands/multisig.rs"
         ],
-        "synced_blob": "961958a7b3f1a6da8450a78a9f6b298b7fb0be5d"
+        "synced_blob": "6dea5cb64c88174d7248775abcfa1f4d1372389d"
       },
       {
         "kind": "ported",
