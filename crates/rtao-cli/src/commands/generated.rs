@@ -2,6 +2,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_picker.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/intent_prompts.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! Real schema-built command dispatch over implemented SDK intents and reads.
 
 use super::{
@@ -129,6 +130,9 @@ pub fn intent_command(op: &str) -> Result<Command, CliError> {
         &fields,
         true,
     );
+    if spec.name == "swap_coldkey" {
+        command = command.arg(coldkey_confirmation_arg());
+    }
     if !spec.all_amount_fields.is_empty() {
         command = command.arg(
             Arg::new("__all_amount")
@@ -156,6 +160,12 @@ pub fn intent_command(op: &str) -> Result<Command, CliError> {
         );
     }
     Ok(with_globals(command, Tier::Tx))
+}
+
+pub(super) fn coldkey_confirmation_arg() -> Arg {
+    Arg::new("confirm_destination")
+        .long("confirm-destination")
+        .help("Independently confirm the full destination address.")
 }
 
 /// Build transactions from real feature/pending metadata, grouped as in Python.
@@ -550,7 +560,7 @@ impl TxRequest {
         let mut prepared = Self::prepare_matches(ctx, op, matches, history)?;
         let missing = prepared.missing.clone();
         prepared.prompt(ctx, &missing, None, history)?;
-        prepared.finish(ctx)
+        prepared.finish(ctx, matches, history)
     }
     /// Parse with live prompt decorations from the same connected SDK client.
     pub async fn from_matches_with_client(
@@ -633,7 +643,7 @@ impl TxRequest {
             };
             prepared.prompt(ctx, &[prompt], hint.as_deref(), history)?;
         }
-        prepared.finish(ctx)
+        prepared.finish(ctx, matches, history)
     }
     fn prepare_matches(
         ctx: &mut AppContext,
@@ -748,7 +758,12 @@ impl PreparedTx {
         )
         .map_err(prompt_error)
     }
-    fn finish(self, ctx: &AppContext) -> Result<TxRequest, CliError> {
+    fn finish(
+        self,
+        ctx: &AppContext,
+        matches: &ArgMatches,
+        history: &mut PromptHistory,
+    ) -> Result<TxRequest, CliError> {
         validate_intent_prompt_policy(self.spec.name, &self.answers).map_err(|error| {
             prompt_error(error).with_help("pass it explicitly, or run on a terminal to pick one")
         })?;
@@ -760,8 +775,57 @@ impl PreparedTx {
             period: self.period,
         };
         request.intent()?;
+        if request.op == "swap_coldkey" && !ctx.globals.dry_run {
+            let destination = request.args["new_coldkey_ss58"]
+                .as_str()
+                .ok_or_else(|| input("missing coldkey swap destination"))?;
+            confirm_coldkey_destination(ctx, matches, destination, history)?;
+        }
         Ok(request)
     }
+}
+
+fn confirm_coldkey_destination(
+    ctx: &AppContext,
+    matches: &ArgMatches,
+    destination: &str,
+    history: &mut PromptHistory,
+) -> Result<(), CliError> {
+    let expected = crate::books::account_of(destination).map_err(input)?;
+    let explicit = matches
+        .try_get_one::<String>("confirm_destination")
+        .ok()
+        .flatten();
+    let mut terminal = ctx.terminal.clone();
+    let prompted = if explicit.is_none() && ctx.prompt_context().interactive(&terminal) {
+        terminal
+            .message(&format!(
+                "This irreversible swap moves ownership immediately to {destination}."
+            ))
+            .map_err(prompt_error)?;
+        Some(
+            terminal
+                .read_line("Retype the destination address")
+                .map_err(prompt_error)?,
+        )
+    } else {
+        None
+    };
+    let confirmed = explicit
+        .or(prompted.as_ref())
+        .and_then(|answer| crate::books::account_of(crate::prompt::python_strip(answer)).ok());
+    if confirmed != Some(expected) {
+        return Err(input(
+            "pass the matching address with --confirm-destination",
+        ));
+    }
+    if let Some(answer) = prompted {
+        history.record_answers(vec![
+            "--confirm-destination".into(),
+            crate::prompt::python_strip(&answer).into(),
+        ]);
+    }
+    Ok(())
 }
 
 /// Execute a real generated intent through the application's semantic route.

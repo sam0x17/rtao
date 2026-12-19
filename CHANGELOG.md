@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Immediate coldkey swaps require an independently confirmed destination
+  address in both `rtao wallet` and `rtao tx`. Dry runs remain available (D-341).
+
 ## 0.2.1 - 2026-12-19
 
 - Reduce peak memory when opening and updating large native operation journals.
