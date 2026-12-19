@@ -11,7 +11,7 @@ use rtao_client::{ClientError, Snapshot, View, ViewExt};
 use rtao_core::{DynValue, codec::Value};
 use rtao_primitives::{NetUid, emission_weights as ew};
 use rtao_runtime::storage as st;
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use serde_json::Value as JsonValue;
 
 use crate::ReadError;
@@ -301,6 +301,8 @@ pub struct SubnetEmissionWeights {
     /// Gamma shares by target netuid in exact parts.
     pub gamma_shares: BTreeMap<u16, u64>,
     /// Whitelisted gamma targets and their enabled state, or unavailable on older runtimes.
+    /// Machine output uses an empty map when the runtime predates gamma targets.
+    #[serde(serialize_with = "serialize_gamma_targets")]
     pub gamma_targets: Option<BTreeMap<u16, bool>>,
     /// Whether this subnet is leased now.
     pub leased: bool,
@@ -333,6 +335,16 @@ pub struct SubnetEmissionWeights {
     /// Emission limits at the pinned runtime.
     #[serde(skip)]
     pub policy: ew::EmissionPolicy,
+}
+
+fn serialize_gamma_targets<S: Serializer>(
+    targets: &Option<BTreeMap<u16, bool>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    targets
+        .as_ref()
+        .unwrap_or(&BTreeMap::new())
+        .serialize(serializer)
 }
 
 impl SubnetEmissionWeights {

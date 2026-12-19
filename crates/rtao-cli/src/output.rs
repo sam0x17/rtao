@@ -950,6 +950,15 @@ impl Output {
 
     /// Human table or complete machine records.
     pub fn table(&self, spec: &TableSpec) -> Result<(), OutputError> {
+        self.render_table(spec, false)
+    }
+
+    /// Isolate the trailing currency cell from the amounts that precede it.
+    pub(crate) fn table_with_isolated_unit(&self, spec: &TableSpec) -> Result<(), OutputError> {
+        self.render_table(spec, true)
+    }
+
+    fn render_table(&self, spec: &TableSpec, isolate_unit: bool) -> Result<(), OutputError> {
         if self.options.json_mode {
             return self.json(Stream::Stdout, &spec.json_payload());
         }
@@ -966,7 +975,13 @@ impl Output {
         );
         for row in &spec.rows {
             table.add_row(row.iter().enumerate().map(|(index, value)| {
-                let cell = Cell::new(terminal_text(&self.cell(&spec.columns[index], value)));
+                let text = self.cell(&spec.columns[index], value);
+                let escaped = terminal_text(&text);
+                let cell = if isolate_unit && index + 1 == spec.columns.len() {
+                    Cell::new(format!("\u{2068}{escaped}\u{2069}"))
+                } else {
+                    Cell::new(escaped)
+                };
                 if spec.right_align.contains(&index) {
                     cell.set_alignment(CellAlignment::Right)
                 } else {
@@ -977,7 +992,13 @@ impl Output {
         // Only the table renderer supplies structural newlines. Untrusted
         // header and cell text has already been escaped before table parsing.
         for row in table.to_string().lines() {
-            self.line(Stream::Stdout, row)?;
+            if isolate_unit {
+                // Preserve only the isolate markers placed after cell escaping.
+                self.sink
+                    .write(Stream::Stdout, format!("{row}\n").as_bytes())?;
+            } else {
+                self.line(Stream::Stdout, row)?;
+            }
         }
         for (term, meaning) in &spec.legend {
             self.line(Stream::Stdout, &format!("  {term}  {meaning}"))?;

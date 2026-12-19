@@ -1463,8 +1463,10 @@ async fn root_pickers_count_alias_prefix_keys_and_reprompt_before_recording() ->
 }
 
 #[tokio::test]
-async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape() -> TestResult {
+async fn root_detail_holdings_use_the_chain_unit_after_amounts_and_keep_machine_shape() -> TestResult
+{
     let mut state = seed()?;
+    state.seed_python("SubtensorModule", "TokenSymbol", &[json!(4)], json!("ש"))?;
     let mut record = summary(HOT, 2_000_000_000);
     record["holdings"] = json!([
         {"netuid":0,"alpha":1_000_000_000,"spot_tao":1_000_000_000,"realizable_tao":1_000_000_000},
@@ -1486,7 +1488,8 @@ async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape()
         let parsed = parse(&args)?;
         let (mut ctx, sink) = context(&parsed)?;
         let _owner_wallets = owner_wallets(&mut ctx)?;
-        ctx.output.update_subnet_names([(4, "Targon".into())])?;
+        ctx.output
+            .update_subnet_names([(4, "Targon\u{202e}".into())])?;
         ctx.output.update_token_symbols([(4, "γ".into())])?;
         let request = parse_request(&mut ctx, &parsed)?;
         root::execute(
@@ -1503,6 +1506,7 @@ async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape()
             let json: Value = serde_json::from_str(&stdout)?;
             assert_eq!(json["holdings"][0]["netuid"], 0);
             assert_eq!(json["holdings"][1]["netuid"], 4);
+            assert_eq!(json["holdings"][1]["alpha"], "0.500000000ש");
             assert_eq!(
                 json["holdings"].as_array().ok_or("holding records")?.len(),
                 2
@@ -1511,9 +1515,18 @@ async fn root_detail_holdings_keep_cached_subnet_names_units_and_machine_shape()
             assert!(!stdout.contains("Targon"));
             assert!(sink.text(Stream::Stderr)?.is_empty());
         } else {
-            assert!(stdout.contains("0 (root) τ"));
-            assert!(stdout.contains("4 (Targon) γ"));
+            assert!(stdout.contains("0 (root)"));
             assert!(stdout.contains("realizable (τ)"));
+            let subnet = stdout
+                .lines()
+                .find(|line| line.contains(r"4 (Targon\u{202e})"))
+                .ok_or("subnet row")?;
+            let amount = subnet.find("0.500000000").ok_or("holding")?;
+            let last_quote = subnet.rfind("τ1.000000000").ok_or("TAO quote")?;
+            let unit = subnet.find("\u{2068}ש\u{2069}").ok_or("isolated symbol")?;
+            assert!(amount < last_quote && last_quote < unit, "{subnet}");
+            assert!(!subnet.contains('γ'), "{subnet}");
+            assert!(!subnet.contains('\u{202e}'), "{subnet}");
         }
     }
     assert!(

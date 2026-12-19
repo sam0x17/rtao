@@ -514,6 +514,15 @@ async fn subnet_emission_weights_sums_the_gamma_shares() {
         .unwrap()
         .unwrap();
     assert!(legacy.gamma_shares.is_empty());
+    let info = subnets::subnet_emission_weights(&client, netuid)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(info.rules().gamma_targets, None);
+    assert_eq!(
+        serde_json::to_value(info).unwrap()["gamma_targets"],
+        json!({})
+    );
     client.close().await;
 }
 

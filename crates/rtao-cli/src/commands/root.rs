@@ -1581,6 +1581,18 @@ fn table(
     records: Value,
     footer: Option<String>,
 ) -> Result<(), CliError> {
+    output
+        .table(&table_spec(title, columns, rows, records, footer))
+        .map_err(failure)
+}
+
+fn table_spec(
+    title: &str,
+    columns: &[&str],
+    rows: Vec<Vec<Value>>,
+    records: Value,
+    footer: Option<String>,
+) -> TableSpec {
     let mut spec = TableSpec::new(
         title,
         columns.iter().map(|column| (*column).into()).collect(),
@@ -1616,7 +1628,7 @@ fn table(
     }.into_iter().map(|(key,value)|(key.into(),value.into())).collect();
     spec.records = Some(records);
     spec.footer = footer;
-    output.table(&spec).map_err(failure)
+    spec
 }
 
 fn comma_fixed(value: f64, precision: usize) -> String {
@@ -1855,10 +1867,13 @@ async fn execute_list(
             .iter()
             .map(|row| {
                 vec![
-                    json!(ctx.output.subnet_text(row.netuid, true)),
-                    json!(row.alpha.to_string()),
+                    json!(ctx.output.subnet_text(row.netuid, false)),
+                    json!(rtao_primitives::pyfmt::fmt_comma_9f(
+                        rtao_primitives::pyfmt::rao_to_f64(row.alpha.rao)
+                    )),
                     json!(row.realizable_tao.to_string()),
                     json!(row.spot_tao.to_string()),
+                    json!(row.alpha.unit()),
                 ]
             })
             .collect();
@@ -1875,14 +1890,16 @@ async fn execute_list(
         if summary.holdings.is_empty() {
             ctx.output.message(&footer).map_err(failure)?;
         } else {
-            table(
-                &ctx.output,
+            let spec = table_spec(
                 &format!("fund holdings of {hotkey}"),
-                &["subnet", "holding", "realizable (τ)", "spot (τ)"],
+                &["subnet", "holding", "realizable (τ)", "spot (τ)", "unit"],
                 rows,
                 json!(summary.holdings),
                 Some(footer),
-            )?;
+            );
+            ctx.output
+                .table_with_isolated_unit(&spec)
+                .map_err(failure)?;
         }
         if validator != &hotkey.to_string() {
             // Upstream uses a separate stderr console for this canonical hint,

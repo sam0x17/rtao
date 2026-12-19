@@ -11744,7 +11744,7 @@
           "rtao_intents::evm::{FundEvmKey, EvmWithdraw}",
           "rtao_intents::generated::interfaces"
         ],
-        "synced_blob": "c6b3ea2027049a41c8ff00eba419637e0e3929bc"
+        "synced_blob": "67b270bf45a5c12cba4e4ab2d80af5dbc1851b2e"
       },
       {
         "kind": "ported",
@@ -11795,7 +11795,7 @@
           "rtao_intents::leasing::{RegisterLeasedNetwork, TerminateLease}",
           "rtao_intents::generated::{interfaces, passthrough}"
         ],
-        "synced_blob": "c1bf79b7bb6a5ebcec925010679de8b87f700115"
+        "synced_blob": "2f54c5fec51f6e4c4f62d81de73f1996157375c7"
       },
       {
         "kind": "ported",
@@ -12257,7 +12257,7 @@
           "rtao_reads::reads::m6_root::{subnet, subnets, subnet_tao_flows, subnet_registration_cost}",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "49dd2c9b9b34dc2555ce67740ed3320ba426117d"
+        "synced_blob": "7516d6a43033529be4f54b5060ada89c41a9bb59"
       },
       {
         "kind": "ported",

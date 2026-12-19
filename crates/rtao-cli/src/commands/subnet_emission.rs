@@ -339,7 +339,7 @@ pub fn record(info: &SubnetEmissionWeights) -> Value {
         "shares": info.shares,
         "gamma_share": info.gamma_share,
         "gamma_shares": info.gamma_shares,
-        "gamma_targets": info.gamma_targets,
+        "gamma_targets": info.gamma_targets.as_ref().map_or_else(|| json!({}), |targets| json!(targets)),
         "global_tao_weight": info.global_tao_weight,
         "root_share": info.root_share,
         "baseline_root_share": info.baseline_root_share,

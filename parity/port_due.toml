@@ -453,28 +453,12 @@ tag = "v508"
 symbols = ["bittensor.intents.batch.Batch", "bittensor.intents.batch.Batch.__post_init__", "bittensor.intents.batch.Batch._aggregate", "bittensor.intents.batch.Batch.affects_all_subnets", "bittensor.intents.batch.Batch.build", "bittensor.intents.batch.Batch.origin_spend", "bittensor.intents.batch.Batch.spend", "bittensor.intents.batch.Batch.touches_netuids", "bittensor.intents.batch._total", "bittensor.intents.batch.evaluate_policy"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/evm.py"
-kind = "ported"
-from = "c6b3ea2027049a41c8ff00eba419637e0e3929bc"
-to = "67b270bf45a5c12cba4e4ab2d80af5dbc1851b2e"
-tag = "v508"
-symbols = ["bittensor.intents.evm.ALL", "bittensor.intents.evm.FundEvmKey", "bittensor.intents.evm.FundEvmKey.spend", "bittensor.intents.evm.Money", "bittensor.intents.evm.Spend", "bittensor.intents.evm.UNBOUNDED", "bittensor.intents.evm.tao_amount"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/governance.py"
 kind = "ported"
 from = "a9a51e94cfd06df43f313ab99680029881fdc15e"
 to = "0dac8a912ca9ca715744d8a27ec196aa516aa016"
 tag = "v508"
 symbols = ["bittensor.intents.governance.DEFAULT_RATE_TOLERANCE", "bittensor.intents.governance.Money", "bittensor.intents.governance.SetMechanismCount", "bittensor.intents.governance.SetMechanismCount.build", "bittensor.intents.governance.Spend", "bittensor.intents.governance.StakeBurn", "bittensor.intents.governance.StakeBurn.build", "bittensor.intents.governance.StakeBurn.spend", "bittensor.intents.governance.TrimNullSubnetBatch", "bittensor.intents.governance.TrimNullSubnetBatch.build", "bittensor.intents.governance.TrimSubnet", "bittensor.intents.governance.TrimSubnet.build", "bittensor.intents.governance._check_rate_tolerance", "bittensor.intents.governance._compose_policy_staking", "bittensor.intents.governance._stake_limit_price_rao", "bittensor.intents.governance._stake_price_limit_rao", "bittensor.intents.governance.compose_staking_call", "bittensor.intents.governance.policy_arguments", "bittensor.intents.governance.tao_amount"]
-
-[[file]]
-py = "sdk/python/bittensor/intents/leasing.py"
-kind = "ported"
-from = "c1bf79b7bb6a5ebcec925010679de8b87f700115"
-to = "2f54c5fec51f6e4c4f62d81de73f1996157375c7"
-tag = "v508"
-symbols = ["bittensor.intents.leasing.RegisterLeasedNetwork", "bittensor.intents.leasing.RegisterLeasedNetwork.build", "bittensor.intents.leasing.RegisterLeasedNetwork.spend", "bittensor.intents.leasing.Spend", "bittensor.intents.leasing.TerminateLease", "bittensor.intents.leasing.TerminateLease.build", "bittensor.intents.leasing.UNBOUNDED", "bittensor.intents.leasing.calls"]
 
 [[file]]
 py = "sdk/python/bittensor/intents/multisig.py"
@@ -539,14 +523,6 @@ from = "ad6b3b82cbe3e8d312a20cbf872dde3097a5bb36"
 to = "297c76d7c586c19c69beda3a7cea966609b47ebe"
 tag = "v508"
 symbols = ["bittensor.pow_registration.CHALLENGE_REFRESH_SECONDS", "bittensor.pow_registration.MAX_WORK_AGE_BLOCKS", "bittensor.pow_registration._POLICY_CONSTANTS", "bittensor.pow_registration._mine_chunk", "bittensor.pow_registration.effective_difficulty", "bittensor.pow_registration.evaluate_policy", "bittensor.pow_registration.hashlib", "bittensor.pow_registration.keccak", "bittensor.pow_registration.mine_registration", "bittensor.pow_registration.registration_prefix", "bittensor.pow_registration.registration_seal"]
-
-[[file]]
-py = "sdk/python/bittensor/reads/subnets.py"
-kind = "ported"
-from = "49dd2c9b9b34dc2555ce67740ed3320ba426117d"
-to = "7516d6a43033529be4f54b5060ada89c41a9bb59"
-tag = "v498"
-symbols = ["bittensor.reads.subnets.RuntimeApiNotFound", "bittensor.reads.subnets.StorageFunctionNotFound", "bittensor.reads.subnets.emission_weights_info_v1", "bittensor.reads.subnets.gamma_emission_shares", "bittensor.reads.subnets.gamma_emission_targets", "bittensor.reads.subnets.subnet_emission_weights"]
 
 [[file]]
 py = "sdk/python/bittensor/result.py"
