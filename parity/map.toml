@@ -4170,12 +4170,12 @@ notes = "Added by the v491 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/proxy_announcements.py"
-rs = ["pending: new upstream file at v491, not yet classified or ported"]
+rs = ["crates/rtao-cli/src/commands/proxy/journal.rs"]
 kind = "ported"
 synced_blob = "pending"
 synced_tag = "v491"
 milestone = "port due"
-notes = "Added by the v491 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+notes = "The CLI reads the shared version-1 journal. Native finalized execution receipts are stored alongside the journal and applied by exact announcement identity. Reservation, external submission reconciliation and other lifecycle writes remain due."
 
 [[file]]
 py = "sdk/python/tests/e2e/test_protected_cli.py"

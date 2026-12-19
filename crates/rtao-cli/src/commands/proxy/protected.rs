@@ -18,7 +18,11 @@ use rtao_runtime::models::ProxyType;
 use rtao_signer::BoxFuture;
 use rtao_tx::{ExtrinsicResult, Plan};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, io, path::Path};
+use std::{
+    collections::BTreeMap,
+    io,
+    path::{Path, PathBuf},
+};
 
 pub(super) async fn show(
     ctx: &AppContext,
@@ -252,11 +256,8 @@ pub(crate) async fn pow_registration_context(
 
 pub(super) struct SavedExecution {
     request: TxRequest,
-    index: u64,
-    real: AccountId,
-    delegate: AccountId,
-    hash: String,
-    announced_at: u64,
+    announcement: journal::AnnouncementId,
+    journal: PathBuf,
     force_proxy_type: ProxyType,
 }
 
@@ -291,7 +292,7 @@ pub(super) async fn prepare_saved_execution(
             "multiple saved announcements share index #{index}"
         )));
     }
-    let saved = saved_execution(row, binding, index, period)?;
+    let saved = saved_execution(row, binding, index, period, paths.proxy_announcements())?;
     saved
         .check_ready(&client.at(BlockRef::Finalized).await?)
         .await?;
@@ -303,6 +304,7 @@ fn saved_execution(
     binding: &Value,
     index: u64,
     period: Option<u32>,
+    journal: &Path,
 ) -> Result<SavedExecution, CliError> {
     if !matches!(
         row["status"].as_str(),
@@ -312,11 +314,12 @@ fn saved_execution(
             "announcement #{index} is no longer pending"
         )));
     }
-    let real = binding_account(row, "real_ss58")?;
-    let delegate = binding_account(row, "delegate_ss58")?;
-    if real != binding_account(binding, "protected_ss58")?
+    let announcement = journal::AnnouncementId::from_row(row).ok_or_else(|| {
+        CliError::input("saved announcement has an incomplete chain or call identity")
+    })?;
+    if announcement.real != binding_account(binding, "protected_ss58")?
         || (!binding["controller_ss58"].is_null()
-            && delegate != binding_account(binding, "controller_ss58")?)
+            && announcement.delegate != binding_account(binding, "controller_ss58")?)
     {
         return Err(CliError::input(format!(
             "announcement #{index} does not match the saved protected account and controller"
@@ -327,18 +330,7 @@ fn saved_execution(
             "announcement #{index} has no valid saved call bytes matching its hash"
         )));
     }
-    let hash = row["call_hash"]
-        .as_str()
-        .ok_or_else(|| CliError::input("missing announcement hash"))?
-        .to_owned();
-    let announced_at = row["announced_at_block"]
-        .as_u64()
-        .ok_or_else(|| CliError::input("missing saved announcement block"))?;
-    if row
-        .get("announcement_ordinal")
-        .filter(|value| !value.is_null())
-        .is_some_and(|value| value.as_u64() != Some(0))
-    {
+    if announcement.ordinal != 0 {
         return Err(CliError::input(
             "saved announcement selects a duplicate call hash",
         ));
@@ -366,13 +358,13 @@ fn saved_execution(
     let request = TxRequest {
         op: "execute_proxy_announced",
         args: serde_json::Map::from_iter([
-            ("real_ss58".into(), json!(real)),
-            ("delegate_ss58".into(), json!(delegate)),
+            ("real_ss58".into(), json!(announcement.real)),
+            ("delegate_ss58".into(), json!(announcement.delegate)),
             ("inner_op".into(), row["inner_op"].clone()),
             ("inner_args".into(), inner_args),
             ("force_proxy_type".into(), json!(force_proxy_type)),
             ("announced_call_data".into(), row["call_data"].clone()),
-            ("expected_call_hash".into(), json!(hash)),
+            ("expected_call_hash".into(), json!(announcement.hash)),
             (
                 "announced_spec_version".into(),
                 row["runtime_spec_version"].clone(),
@@ -387,11 +379,8 @@ fn saved_execution(
     request.intent()?;
     Ok(SavedExecution {
         request,
-        index,
-        real,
-        delegate,
-        hash,
-        announced_at,
+        announcement,
+        journal: journal.to_owned(),
         force_proxy_type,
     })
 }
@@ -417,41 +406,44 @@ impl SavedExecution {
             ));
         }
         let (grants, queue) = futures::try_join!(
-            proxies(state, self.real),
-            proxy_announcements(state, self.delegate),
+            proxies(state, self.announcement.real),
+            proxy_announcements(state, self.announcement.delegate),
         )?;
         let mut matching = queue.announcements.iter().filter(|item| {
-            item.real == self.real && item.call_hash.eq_ignore_ascii_case(&self.hash)
+            item.real == self.announcement.real
+                && item.call_hash.eq_ignore_ascii_case(&self.announcement.hash)
         });
         let live = matching.next().ok_or_else(|| {
             CliError::input(format!(
                 "announcement #{} is absent from the finalized proxy queue",
-                self.index
+                self.announcement.index
             ))
         })?;
-        if matching.next().is_some() || u64::from(live.height) != self.announced_at {
+        if matching.next().is_some() || u64::from(live.height) != self.announcement.announced_at {
             return Err(CliError::input(format!(
                 "announcement #{} is ambiguous or its inclusion block changed",
-                self.index
+                self.announcement.index
             )));
         }
         let live_delay = grants
             .proxies
             .iter()
             .filter(|grant| {
-                grant.delegate == self.delegate && grant.proxy_type == self.force_proxy_type
+                grant.delegate == self.announcement.delegate
+                    && grant.proxy_type == self.force_proxy_type
             })
             .map(|grant| u64::from(grant.delay))
             .min()
             .ok_or_else(|| CliError::input("the delegate no longer has the saved proxy grant"))?;
         let executable_at = self
+            .announcement
             .announced_at
             .checked_add(live_delay)
             .ok_or_else(|| CliError::input("announcement delay exceeds the block number range"))?;
         if state.block().number < executable_at {
             return Err(CliError::input(format!(
                 "announcement #{} is ready at finalized block {executable_at}",
-                self.index
+                self.announcement.index
             )));
         }
         Ok(())
@@ -563,10 +555,16 @@ impl SubmissionHooks for ExecutionGuard<'_> {
     }
 
     fn on_result<'a>(&'a self, result: &'a ExtrinsicResult) -> BoxFuture<'a, Result<(), CliError>> {
-        match self.forwarded {
-            Some(hooks) => hooks.on_result(result),
-            None => Box::pin(async { Ok(()) }),
-        }
+        Box::pin(async move {
+            let persisted =
+                journal::record_execution(&self.saved.journal, &self.saved.announcement, result)
+                    .await;
+            let forwarded = match self.forwarded {
+                Some(hooks) => hooks.on_result(result).await,
+                None => Ok(()),
+            };
+            persisted.and(forwarded)
+        })
     }
 
     fn after_followup<'a>(

@@ -1620,7 +1620,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn saved_execution_waits_for_live_delay_and_replays_exact_call_bytes() -> TestResult {
+    async fn saved_execution_waits_for_live_delay_and_records_finalized_execution() -> TestResult {
         let files = Files::new()?;
         let keys = Keys {
             key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
@@ -1728,30 +1728,6 @@ mod tests {
         assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
 
         chain.mutate_state(|state| state.advance(1));
-        let receipt = execute(
-            &mut ctx,
-            &client,
-            &request,
-            Default::default(),
-            Some(&factory),
-            &mut history,
-        )
-        .await?
-        .ok_or("missing execution receipt")?;
-        assert!(receipt.success, "{}", receipt.message);
-        let calls = chain.mutate_state(|state| state.submissions.clone());
-        assert_eq!(calls.len(), 1);
-        assert!(
-            calls[0]
-                .windows(call.as_bytes().len())
-                .any(|bytes| bytes == call.as_bytes())
-        );
-        assert!(
-            !calls[0]
-                .windows(b"do not rebuild".len())
-                .any(|bytes| bytes == b"do not rebuild")
-        );
-
         chain.mutate_state(|state| {
             state.seed_python(
                 "Proxy",
@@ -1776,9 +1752,91 @@ mod tests {
                 .message
                 .contains("ambiguous")
         );
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Proxy",
+                "Announcements",
+                &[json!(SPAWNER)],
+                json!([[announcement], 0]),
+            )
+        })?;
+        let receipt = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?
+        .ok_or("missing execution receipt")?;
+        assert!(receipt.success, "{}", receipt.message);
+        let calls = chain.mutate_state(|state| state.submissions.clone());
+        assert_eq!(calls.len(), 1);
+        assert!(
+            calls[0]
+                .windows(call.as_bytes().len())
+                .any(|bytes| bytes == call.as_bytes())
+        );
+        assert!(
+            !calls[0]
+                .windows(b"do not rebuild".len())
+                .any(|bytes| bytes == b"do not rebuild")
+        );
+
+        let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(rows[0]["status"], "executed");
+        assert_eq!(
+            rows[0]["execution_receipt"]["extrinsic_id"],
+            json!(receipt.extrinsic_id)
+        );
+        let repeat = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            repeat
+                .err()
+                .ok_or("must refuse a completed commitment")?
+                .message
+                .contains("no longer pending")
+        );
         assert_eq!(keys.unlocks.load(Ordering::SeqCst), 1);
         assert_eq!(reads.load(Ordering::SeqCst), 0);
         assert_eq!(std::fs::read(journal)?, document);
+
+        let filtered = files.root.join("receipt-filter.json");
+        std::fs::write(&filtered, &document)?;
+        let id = journal::AnnouncementId::from_row(&rows[0]).ok_or("announcement identity")?;
+        let mut in_block = receipt.clone();
+        in_block.inclusion = rtao_client::Inclusion::InBlock;
+        journal::record_execution(&filtered, &id, &in_block).await?;
+        let mut outer_failure = receipt.clone();
+        outer_failure.success = false;
+        outer_failure.events.clear();
+        journal::record_execution(&filtered, &id, &outer_failure).await?;
+        let waiting = journal::scoped_rows(&filtered, "owner", &genesis).await?;
+        assert_eq!(waiting[0]["status"], "pending");
+
+        let mut inner_failure = receipt.clone();
+        inner_failure.success = false;
+        journal::record_execution(&filtered, &id, &inner_failure).await?;
+        journal::record_execution(&filtered, &id, &inner_failure).await?;
+        let failed = journal::scoped_rows(&filtered, "owner", &genesis).await?;
+        assert_eq!(failed[0]["status"], "execution_failed");
+        assert_eq!(std::fs::read(&filtered)?, document);
+
+        let mut reannounced: Value = serde_json::from_slice(&document)?;
+        reannounced["announcements"][0]["announced_at_block"] = json!(announced_at + 1);
+        std::fs::write(journal, serde_json::to_vec(&reannounced)?)?;
+        let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(rows[0]["status"], "pending");
+        assert!(rows[0].get("execution_receipt").is_none());
         client.close().await;
         Ok(())
     }

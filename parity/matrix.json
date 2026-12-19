@@ -14408,7 +14408,7 @@
         "python": "sdk/python/bittensor/proxy_announcements.py",
         "rtao": "pending",
         "rust": [
-          "pending: new upstream file at v491, not yet classified or ported"
+          "crates/rtao-cli/src/commands/proxy/journal.rs"
         ],
         "synced_blob": "pending"
       },
