@@ -12790,10 +12790,11 @@
         "python": "sdk/python/tests/unit/test_cli_commands.py",
         "rtao": "reconciled",
         "rust": [
+          "crates/rtao-cli/tests/call_contract.rs",
           "crates/rtao-cli/tests/generated_commands.rs",
           "crates/rtao/tests/m8_help_theme.rs"
         ],
-        "synced_blob": "b327a7e65000b30bd4e0de9fb6f15e04a2cf1477"
+        "synced_blob": "0ced0bcd4f4892f54ff9096ee5bb287bfef76ffc"
       },
       {
         "kind": "ported",

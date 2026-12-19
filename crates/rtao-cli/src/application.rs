@@ -152,6 +152,7 @@ pub fn compatibility_aliases(mut root: Command) -> Command {
             ("timelock", &["timelock"][..]),
             ("axon", &["axon"][..]),
             ("collateral", &["collateral"][..]),
+            ("commitments", &["commitments", "commitment"][..]),
             ("upgrade", &["upgrade"][..]),
         ] {
             if let Some(group) = misc.find_subcommand(name) {
@@ -247,7 +248,8 @@ mod tests {
         let root = command_tree([
             Command::new("misc")
                 .subcommand(Command::new("weights").subcommand(Command::new("set")))
-                .subcommand(Command::new("crowd").subcommand(Command::new("list"))),
+                .subcommand(Command::new("crowd").subcommand(Command::new("list")))
+                .subcommand(Command::new("commitments").subcommand(Command::new("commit"))),
             Command::new("weights").subcommand(Command::new("inspect")),
             Command::new("utils").subcommand(Command::new("inspect")),
         ]);
@@ -260,6 +262,14 @@ mod tests {
             (
                 vec!["rtao", "crowdloan", "list"],
                 vec!["misc", "crowd", "list"],
+            ),
+            (
+                vec!["rtao", "commitments", "commit"],
+                vec!["misc", "commitments", "commit"],
+            ),
+            (
+                vec!["rtao", "commitment", "commit"],
+                vec!["misc", "commitments", "commit"],
             ),
             (
                 vec!["rtao", "weights", "inspect"],
