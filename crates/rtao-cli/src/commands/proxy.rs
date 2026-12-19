@@ -156,14 +156,13 @@ pub fn command() -> Result<Command, CliError> {
             execute,
             with_globals(
                 Command::new("cancel")
-                    .about("Cancel a saved protected-account announcement as its controller.")
+                    .about("Cancel saved ordinary protected-account announcements as their controller.")
                     .arg(
                         Arg::new("cancel_index")
                             .long("index")
                             .value_name("NUMBER")
                             .value_parser(clap::value_parser!(u64).range(1..))
-                            .required(true)
-                            .help("Cancel one saved announcement from the on-chain queue."),
+                            .help("Cancel one saved announcement by index. Omit to review the selected protected account's entire pending queue."),
                     )
                     .arg(
                         Arg::new("__period")
@@ -247,7 +246,7 @@ enum RequestKind {
         period: Option<u32>,
     },
     CancelSaved {
-        index: u64,
+        index: Option<u64>,
         period: Option<u32>,
     },
 }
@@ -280,9 +279,7 @@ impl Request {
         if name == "cancel" {
             return Ok(Self {
                 kind: RequestKind::CancelSaved {
-                    index: *leaf.get_one::<u64>("cancel_index").ok_or_else(|| {
-                        CliError::input("cancel requires a saved announcement index")
-                    })?,
+                    index: leaf.get_one::<u64>("cancel_index").copied(),
                     period: period(leaf),
                 },
             });
@@ -1844,6 +1841,226 @@ mod tests {
                 .contains("no longer pending")
         );
         assert_eq!(delegate.unlocks.load(Ordering::SeqCst), 2);
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn bulk_cancellation_preflights_the_queue_and_preserves_partial_progress() -> TestResult {
+        let files = Files::new()?;
+        let keys = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let delegate = keys.key.account();
+        let mut state = FakeState::try_default()?;
+        state.seed_python(
+            "System",
+            "Account",
+            &[json!(delegate)],
+            json!({"data":{"free":10_000_000_000u64}}),
+        )?;
+        let announced_at = state.block;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let snapshot = client.at(rtao_client::BlockRef::Finalized).await?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let binding = files.paths.protected_accounts();
+        std::fs::create_dir_all(binding.parent().ok_or("binding directory")?)?;
+        std::fs::write(
+            binding,
+            serde_json::to_vec(&json!([
+                {"controller_wallet":"owner","genesis_hash":genesis,"protected_ss58":PURE,
+                 "controller_ss58":delegate}
+            ]))?,
+        )?;
+        let journal = files.paths.proxy_announcements();
+        std::fs::create_dir_all(journal.parent().ok_or("journal directory")?)?;
+        let mut rows = Vec::new();
+        let mut queue = Vec::new();
+        for index in [8u8, 7] {
+            let call = rtao_runtime::calls::system::remark_with_event(vec![index])
+                .compose(&snapshot.block().runtime)?;
+            let hash = format!("0x{}", hex::encode(call.hash()));
+            queue.push(json!({"real":PURE,"call_hash":hash,"height":announced_at}));
+            rows.push(json!({
+                "index":index,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
+                "real_ss58":PURE,"delegate_ss58":delegate,"call_hash":hash,
+                "announced_at_block":announced_at,"announcement_ordinal":null,
+                "call_data":format!("0x{}",hex::encode(call.as_bytes()))
+            }));
+        }
+        let foreign =
+            json!({"real":SPAWNER,"call_hash":queue[0]["call_hash"],"height":announced_at});
+        queue.push(foreign.clone());
+        let write_rows = |rows: &[Value]| -> TestResult {
+            std::fs::write(
+                journal,
+                serde_json::to_vec(&json!({"version":1,"announcements":rows}))?,
+            )?;
+            Ok(())
+        };
+        let seed_queue = |queue: &[Value]| {
+            chain.mutate_state(|state| {
+                state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate)],
+                    json!([queue, 420]),
+                )
+            })
+        };
+        write_rows(&rows)?;
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "cancel",
+            "--wallet",
+            "owner",
+            "--signer",
+            "vault",
+            "--no-mev-shield",
+        ])?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), true, &["n"])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut history = PromptHistory::default();
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut history,
+        )?;
+        let factory = Factory(keys.clone());
+
+        let mut unsaved = queue.clone();
+        unsaved.push(json!({
+            "real":PURE,"call_hash":format!("0x{}", "ab".repeat(32)),"height":announced_at
+        }));
+        seed_queue(&unsaved)?;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("an unsaved live commitment must stop preflight")?;
+        assert!(issue.message.contains("unsaved announcement"));
+        let mut duplicate = queue.clone();
+        duplicate.push(queue[1].clone());
+        seed_queue(&duplicate)?;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("duplicate live hashes must stop preflight")?;
+        assert!(issue.message.contains("ambiguous"));
+        seed_queue(&queue)?;
+        let mut lifecycle = rows.clone();
+        lifecycle[0]["category"] = json!("rotate-controller");
+        write_rows(&lifecycle)?;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("lifecycle work must stop ordinary bulk cancellation")?;
+        assert!(issue.message.contains("lifecycle command"));
+        write_rows(&rows)?;
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("declining bulk cancellation must abort")?;
+        assert_eq!(issue.message, "aborted.");
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+
+        let remaining = vec![queue[0].clone(), foreign.clone()];
+        chain.mutate_state(|state| {
+            state.set_handler("author_submitAndWatchExtrinsic", move |state, request| {
+                let reply = state.dispatch(request);
+                let queue: &[Value] = match state.submissions.len() {
+                    1 => &remaining,
+                    3 => std::slice::from_ref(&foreign),
+                    _ => return reply,
+                };
+                if let Err(error) = state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate)],
+                    json!([queue, 420]),
+                ) {
+                    return Reply::error(-32602, error.to_string(), None);
+                }
+                reply
+            });
+        });
+        ctx.globals.assume_yes = true;
+        let issue = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("the second removal was not finalized")?;
+        assert!(issue.message.contains("stopped at #8 after 1 of 2"));
+        assert!(
+            issue
+                .message
+                .contains("remains in the finalized proxy queue")
+        );
+        let saved = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(saved[0]["status"], "pending");
+        assert_eq!(saved[1]["status"], "cancelled");
+
+        execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?;
+        execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?;
+        assert_eq!(chain.mutate_state(|state| state.submissions.len()), 3);
+        let saved = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert!(saved.iter().all(|row| row["status"] == "cancelled"));
         client.close().await;
         Ok(())
     }

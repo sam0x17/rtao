@@ -284,14 +284,7 @@ async fn saved_announcement(
 ) -> Result<(Value, journal::AnnouncementId), CliError> {
     let wallet = &ctx.globals.wallet_name;
     let genesis = format!("0x{}", hex::encode(client.genesis().0));
-    let path = paths.protected_accounts().to_owned();
-    let bindings = rtao_core::offload(move || load_bindings(&path))
-        .await
-        .map_err(failure)?
-        .map_err(failure)?;
-    let binding = binding_for(&bindings, wallet, &genesis)?.ok_or_else(|| {
-        CliError::input("the selected wallet has no protected account on this chain")
-    })?;
+    let binding = saved_binding(paths, wallet, &genesis).await?;
     let rows = journal::scoped_rows(paths.proxy_announcements(), wallet, &genesis).await?;
     let mut matching = rows
         .into_iter()
@@ -306,6 +299,32 @@ async fn saved_announcement(
             "multiple saved announcements share index #{index}"
         )));
     }
+    let announcement = pending_announcement(&row, index)?;
+    if announcement.real != binding_account(&binding, "protected_ss58")?
+        || (!binding["controller_ss58"].is_null()
+            && announcement.delegate != binding_account(&binding, "controller_ss58")?)
+    {
+        return Err(CliError::input(format!(
+            "announcement #{index} does not match the saved protected account and controller"
+        )));
+    }
+    Ok((row, announcement))
+}
+
+async fn saved_binding(paths: &Paths, wallet: &str, genesis: &str) -> Result<Value, CliError> {
+    let path = paths.protected_accounts().to_owned();
+    let bindings = rtao_core::offload(move || load_bindings(&path))
+        .await
+        .map_err(failure)?
+        .map_err(failure)?;
+    binding_for(&bindings, wallet, genesis)?
+        .cloned()
+        .ok_or_else(|| {
+            CliError::input("the selected wallet has no protected account on this chain")
+        })
+}
+
+fn pending_announcement(row: &Value, index: u64) -> Result<journal::AnnouncementId, CliError> {
     if !matches!(
         row["status"].as_str(),
         Some("pending" | "submitting" | "awaiting_approval")
@@ -314,23 +333,15 @@ async fn saved_announcement(
             "announcement #{index} is no longer pending"
         )));
     }
-    let announcement = journal::AnnouncementId::from_row(&row).ok_or_else(|| {
+    let announcement = journal::AnnouncementId::from_row(row).ok_or_else(|| {
         CliError::input("saved announcement has an incomplete chain or call identity")
     })?;
-    if announcement.real != binding_account(binding, "protected_ss58")?
-        || (!binding["controller_ss58"].is_null()
-            && announcement.delegate != binding_account(binding, "controller_ss58")?)
-    {
-        return Err(CliError::input(format!(
-            "announcement #{index} does not match the saved protected account and controller"
-        )));
-    }
     if announcement.ordinal != 0 {
         return Err(CliError::input(
             "saved announcement selects a duplicate call hash",
         ));
     }
-    Ok((row, announcement))
+    Ok(announcement)
 }
 
 fn check_saved_call(row: &Value, index: u64) -> Result<(), CliError> {
@@ -557,26 +568,181 @@ pub(super) async fn cancel_saved(
     ctx: &AppContext,
     client: &Client,
     paths: &Paths,
-    index: u64,
+    index: Option<u64>,
     options: SubmissionOptions<'_>,
     external: Option<&dyn ExternalSignerFactory>,
     history: &mut PromptHistory,
 ) -> Result<Option<ExtrinsicResult>, CliError> {
-    let (row, announcement) = saved_announcement(ctx, client, paths, index).await?;
-    check_saved_call(&row, index)?;
-    let threshold = if ctx.books.multisig(&ctx.globals.wallet_name).is_some() {
-        let group = crate::call::resolve_preset(ctx, &ctx.globals.wallet_name)?;
-        let (account, _) = rtao_primitives::multisig_account_id(
-            &group.signatories,
-            group.threshold,
-            group.account_mode,
-        )
-        .map_err(failure)?;
-        ensure_cancel_account(account, announcement.delegate)?;
-        Some(group.threshold)
+    if let Some(index) = index {
+        let (row, announcement) = saved_announcement(ctx, client, paths, index).await?;
+        check_saved_call(&row, index)?;
+        let threshold = cancellation_threshold(multisig_controller(ctx)?, announcement.delegate)?;
+        let state = client.at(BlockRef::Finalized).await?;
+        check_ordinary_call(&state, &row["call_data"])?;
+        let queue = proxy_announcements(&state, announcement.delegate).await?;
+        check_live_commitment(&queue.announcements, &announcement)?;
+        let saved = SavedCancellation {
+            announcement,
+            call_data: row["call_data"].clone(),
+            threshold,
+        };
+        return submit_cancellation(ctx, client, paths, &saved, options, external, history).await;
+    }
+
+    let saved = prepare_bulk_cancellation(ctx, client, paths).await?;
+    if saved.is_empty() {
+        if ctx.globals.json {
+            ctx.output.value(&json!([])).map_err(failure)?;
+        } else {
+            ctx.output
+                .message("no pending announcements to cancel")
+                .map_err(failure)?;
+        }
+        return Ok(None);
+    }
+    if !ctx.globals.dry_run {
+        let indices = saved
+            .iter()
+            .map(|item| format!("#{}", item.announcement.index))
+            .collect::<Vec<_>>()
+            .join(", ");
+        ctx.confirm(&format!(
+            "Cancel all {} pending announcements ({indices})?",
+            saved.len()
+        ))?;
+    }
+
+    for (completed, item) in saved.iter().enumerate() {
+        let mut error =
+            match submit_cancellation(ctx, client, paths, item, options, external, history).await {
+                Ok(_) if ctx.globals.dry_run => continue,
+                Ok(Some(receipt)) if finalized_cancellation(&receipt, item.threshold) => continue,
+                Ok(Some(receipt))
+                    if receipt.success
+                        && item.threshold.is_some_and(|threshold| threshold > 1)
+                        && !crate::call::multisig_executed(&receipt) =>
+                {
+                    CliError::failure("cancellation is awaiting further multisig approvals")
+                }
+                Ok(_) => CliError::failure("cancellation has no verified finalized result"),
+                Err(error) => error,
+            };
+        let message = format!(
+            "bulk cancellation stopped at #{} after {completed} of {}",
+            item.announcement.index,
+            saved.len()
+        );
+        error.message = if error.message.is_empty() {
+            message
+        } else {
+            format!("{message}. {}", error.message)
+        };
+        return Err(error);
+    }
+    Ok(None)
+}
+
+struct SavedCancellation {
+    announcement: journal::AnnouncementId,
+    call_data: Value,
+    threshold: Option<u16>,
+}
+
+async fn prepare_bulk_cancellation(
+    ctx: &AppContext,
+    client: &Client,
+    paths: &Paths,
+) -> Result<Vec<SavedCancellation>, CliError> {
+    let wallet = &ctx.globals.wallet_name;
+    let genesis = format!("0x{}", hex::encode(client.genesis().0));
+    let binding = saved_binding(paths, wallet, &genesis).await?;
+    let protected = binding_account(&binding, "protected_ss58")?;
+    let multisig = multisig_controller(ctx)?;
+    let controller = if !binding["controller_ss58"].is_null() {
+        binding_account(&binding, "controller_ss58")?
+    } else if let Some((account, _)) = multisig {
+        account
     } else {
-        None
+        ctx.resolve_account("coldkey_ss58", None)?
+            .ok_or_else(|| CliError::input("the binding has no saved controller account"))?
     };
+    let threshold = cancellation_threshold(multisig, controller)?;
+    let rows = journal::scoped_rows(paths.proxy_announcements(), wallet, &genesis).await?;
+    let state = client.at(BlockRef::Finalized).await?;
+    let queue = proxy_announcements(&state, controller).await?;
+    let mut indices = BTreeMap::new();
+    for index in rows.iter().filter_map(journal::row_index) {
+        *indices.entry(index).or_insert(0usize) += 1;
+    }
+    let mut saved = Vec::new();
+    for entry in announcements_for(&queue.announcements, protected) {
+        let mut matching = rows.iter().filter(|row| {
+            account(row, "real_ss58") == Some(protected)
+                && account(row, "delegate_ss58") == Some(controller)
+                && entry.matches(row)
+        });
+        let row = matching.next().ok_or_else(|| {
+            CliError::input(format!(
+                "unsaved announcement {} at block {} in the finalized proxy queue",
+                entry.chain.call_hash, entry.chain.height
+            ))
+        })?;
+        let index = journal::row_index(row)
+            .ok_or_else(|| CliError::input("a live announcement has no valid saved index"))?;
+        if matching.next().is_some() || indices.get(&index) != Some(&1) {
+            return Err(CliError::input(format!(
+                "multiple saved announcements match commitment or index #{index}"
+            )));
+        }
+        let announcement = pending_announcement(row, index)?;
+        check_live_commitment(&queue.announcements, &announcement)?;
+        check_saved_call(row, index)?;
+        check_ordinary_call(&state, &row["call_data"])?;
+        saved.push(SavedCancellation {
+            announcement,
+            call_data: row["call_data"].clone(),
+            threshold,
+        });
+    }
+    saved.sort_by_key(|item| item.announcement.index);
+    Ok(saved)
+}
+
+fn multisig_controller(ctx: &AppContext) -> Result<Option<(AccountId, u16)>, CliError> {
+    if ctx.books.multisig(&ctx.globals.wallet_name).is_none() {
+        return Ok(None);
+    }
+    let group = crate::call::resolve_preset(ctx, &ctx.globals.wallet_name)?;
+    let (account, _) = rtao_primitives::multisig_account_id(
+        &group.signatories,
+        group.threshold,
+        group.account_mode,
+    )
+    .map_err(failure)?;
+    Ok(Some((account, group.threshold)))
+}
+
+fn cancellation_threshold(
+    multisig: Option<(AccountId, u16)>,
+    controller: AccountId,
+) -> Result<Option<u16>, CliError> {
+    let Some((account, threshold)) = multisig else {
+        return Ok(None);
+    };
+    ensure_cancel_account(account, controller)?;
+    Ok(Some(threshold))
+}
+
+async fn submit_cancellation(
+    ctx: &AppContext,
+    client: &Client,
+    paths: &Paths,
+    saved: &SavedCancellation,
+    options: SubmissionOptions<'_>,
+    external: Option<&dyn ExternalSignerFactory>,
+    history: &mut PromptHistory,
+) -> Result<Option<ExtrinsicResult>, CliError> {
+    let announcement = &saved.announcement;
     let request = TxRequest {
         op: "remove_proxy_announcement",
         args: serde_json::Map::from_iter([
@@ -585,16 +751,12 @@ pub(super) async fn cancel_saved(
         ]),
         period: None,
     };
-    let state = client.at(BlockRef::Finalized).await?;
-    check_ordinary_call(&state, &row["call_data"])?;
-    let queue = proxy_announcements(&state, announcement.delegate).await?;
-    check_live_commitment(&queue.announcements, &announcement)?;
     let hook = AnnouncementGuard {
         action: Action::Cancel {
-            announcement: &announcement,
+            announcement,
             journal: paths.proxy_announcements(),
-            call_data: &row["call_data"],
-            threshold,
+            call_data: &saved.call_data,
+            threshold: saved.threshold,
         },
         client,
         forwarded: options.hooks,
@@ -618,6 +780,13 @@ pub(super) async fn cancel_saved(
         history,
     )
     .await
+}
+
+fn finalized_cancellation(result: &ExtrinsicResult, threshold: Option<u16>) -> bool {
+    result.success
+        && result.inclusion == Inclusion::Finalized
+        && (threshold.is_none_or(|threshold| threshold <= 1)
+            || crate::call::multisig_executed(result))
 }
 
 fn ensure_cancel_account(actual: AccountId, delegate: AccountId) -> Result<(), CliError> {
@@ -657,11 +826,7 @@ impl AnnouncementGuard<'_> {
                 threshold,
                 ..
             } => {
-                if !result.success
-                    || result.inclusion != Inclusion::Finalized
-                    || (threshold.is_some_and(|threshold| threshold > 1)
-                        && !crate::call::multisig_executed(result))
-                {
+                if !finalized_cancellation(result, threshold) {
                     return Ok(());
                 }
                 let hash = result.block_hash.ok_or_else(|| {
@@ -790,9 +955,9 @@ impl Announcement<'_> {
             .as_str()
             .is_some_and(|hash| hash.eq_ignore_ascii_case(&self.chain.call_hash))
             && row["announced_at_block"].as_u64() == Some(u64::from(self.chain.height))
-            && match row.get("announcement_ordinal") {
-                None => self.ordinal == 0,
-                Some(ordinal) => ordinal.as_u64() == Some(self.ordinal),
+            && match &row["announcement_ordinal"] {
+                Value::Null => self.ordinal == 0,
+                ordinal => ordinal.as_u64() == Some(self.ordinal),
             }
     }
 

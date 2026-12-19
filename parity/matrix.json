@@ -11757,7 +11757,7 @@
           "rtao_intents::staking_burn::StakeBurn",
           "rtao_intents::generated::{interfaces, passthrough}"
         ],
-        "synced_blob": "a9a51e94cfd06df43f313ab99680029881fdc15e"
+        "synced_blob": "0dac8a912ca9ca715744d8a27ec196aa516aa016"
       },
       {
         "kind": "ported",

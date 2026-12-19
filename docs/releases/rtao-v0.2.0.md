@@ -1,6 +1,6 @@
 ## About this release
 
-This SDK release uses the authenticated Finney runtime 509 descriptors and
+This SDK release uses the authenticated Finney runtime 600 descriptors and
 signing metadata, with the republished v490 core. All shared-version SDK
 crates move to 0.2.0. `rtao-arena` stays at its existing 0.2.0 version, and
 the minimum supported Rust version remains 1.90.
@@ -22,6 +22,13 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - Finney 509 adds generated runtime API descriptors for credited flow,
   emission-gate information, and flow parameters. The generated
   `add_stake_and_lock` call takes `Option<PriceRao>` for `limit_price`.
+- Finney 600 updates the signing metadata digest and the hashed-account
+  signing fixtures. The runtime keeps transaction version 3.
+- `rtao proxy cancel` can cancel all live, locally saved ordinary
+  announcements for a protected account. It checks the full queue before
+  prompting and records each cancellation after verifying finalized removal.
+- Stake burn derives omitted price limits with exact decimal tolerance and
+  rounds down to whole rao.
 - D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
   508 uses transaction version 3 and the `CheckPqBinding` signed extension.
   Burned registration uses `register_limit` with a price cap. D-327 applies
