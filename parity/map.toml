@@ -4391,7 +4391,7 @@ kind = "ported"
 synced_blob = "468f504a01bbda958c285569ac6a44ea8adffbc6"
 synced_tag = "v600"
 milestone = "M8"
-notes = "The misc commitments group reuses native channel commitment and burn reads and intents. Preserves wallet hotkey targeting, exact burn and configuration amounts, text/hex/clear payloads, optional reveal round and the stored-price warning."
+notes = "Added by the v494 runtime adoption (D-128). The misc commitments group reuses native channel commitment and burn reads and intents. Preserves wallet hotkey targeting, exact burn and configuration amounts, text/hex/clear payloads, optional reveal round and the stored-price warning."
 
 [[file]]
 py = "sdk/python/bittensor/intents/commitments.py"
@@ -4985,7 +4985,7 @@ kind = "ported"
 synced_blob = "903027b32b6731bfccc6aea0ba5055567a0b2a07"
 synced_tag = "v600"
 milestone = "M8"
-notes = "D-340: stable guides, default and contextual placeholders, and pallet disambiguation. The separately checked description producer still supplies the technical text."
+notes = "Added by the v508 runtime adoption (D-128). D-340: stable guides, default and contextual placeholders, and pallet disambiguation. The separately checked description producer still supplies the technical text."
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/pq_keys.py"

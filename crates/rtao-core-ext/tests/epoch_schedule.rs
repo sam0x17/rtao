@@ -59,8 +59,11 @@ fn every_upstream_prediction_and_commit_epoch_vector_matches() -> Result<(), Epo
         }
     }
     for case in upstream_vectors::commit_epoch_vectors() {
+        // Inclusion sees state after run_coinbase has advanced the step counter.
+        let block = case.state.current_block + 1;
+        let included = simulate_run_coinbase(&case.state, block);
         assert_eq!(
-            current_epoch_pre_run_coinbase(&case.state, case.state.current_block + 1),
+            current_epoch_pre_run_coinbase(&included, block),
             case.expected_commit_epoch,
             "{}",
             case.name
