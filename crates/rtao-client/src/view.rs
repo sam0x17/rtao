@@ -131,10 +131,21 @@ impl Snapshot {
 
     /// Read the runtime spec version in this snapshot's state.
     ///
-    /// At an upgrade block this can differ from the runtime that executed
-    /// the block, exposed by [`Self::block`].
+    /// The read uses the pinned hash and requires only the `specVersion`
+    /// field. At an upgrade block the version can differ from the execution
+    /// runtime on [`Self::block`].
     pub async fn spec_version(&self) -> Result<u32, ClientError> {
-        Ok(self.state_runtime().await?.spec_version())
+        let hash = crate::hash_hex(self.block.hash);
+        let version = self
+            .client
+            .read_request(ReadMethod::StateGetRuntimeVersion, json!([hash]))
+            .await?;
+        if version.is_null() {
+            return Err(ClientError::Protocol(format!(
+                "No runtime information for block '{hash}'"
+            )));
+        }
+        crate::cache::parse_u32(version.get("specVersion"), "specVersion")
     }
 
     /// Read storage using the runtime in this block's resulting state.

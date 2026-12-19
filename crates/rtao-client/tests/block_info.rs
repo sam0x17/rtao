@@ -1,11 +1,12 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/snapshot.py @ 24e1fc7b12ea7ce9d390925dac602ba961997824 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_runtime_spec_version_at_block.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! Public block lookups through metadata-backed fake chain transport.
 #![allow(clippy::unwrap_used, clippy::panic)] // Invalid fixtures must fail assertions.
 
 use std::sync::Arc;
 
 use parity_scale_codec::{Compact, Decode, Encode};
-use rtao_client::{BlockRef, Client, ClientConfig, ClientError, Network};
+use rtao_client::{BlockRef, Client, ClientConfig, ClientError, Network, View};
 use rtao_core::{DynValue, codec::Value as CoreValue, runtime::Runtime};
 use rtao_testkit::{FakeChain, FakeState, RecordingView, Reply, rpc::RpcClient};
 use serde_json::{Value, json};
@@ -383,6 +384,39 @@ async fn block_execution_uses_parent_runtime_during_upgrade() {
                 && request.params == json!([parent]))
     );
     client.close().await;
+}
+
+#[tokio::test]
+async fn pinned_spec_version_reads_only_runtime_version_at_the_selected_hash() {
+    let (client, chain) = setup_client(FakeState::default()).await;
+    let head_version = client.runtime().await.unwrap().spec_version();
+    let before = chain.requests().len();
+    assert_eq!(client.runtime().await.unwrap().spec_version(), head_version);
+    assert_eq!(chain.requests().len(), before);
+
+    let snapshot = client.at(BlockRef::Number(99)).await.unwrap();
+    let hash = chain.mutate_state(|state| {
+        state.set_result("state_getRuntimeVersion", json!({"specVersion": 600}));
+        state.block_hash(99).unwrap()
+    });
+    let before = chain.requests().len();
+    assert_eq!(snapshot.spec_version().await.unwrap(), 600);
+    let requests = chain.requests();
+    let [request] = &requests[before..] else {
+        panic!("expected one pinned runtime version request");
+    };
+    assert_eq!(request.method, "state_getRuntimeVersion");
+    assert_eq!(request.params, json!([hash]));
+
+    chain.mutate_state(|state| state.set_result("state_getRuntimeVersion", Value::Null));
+    assert!(matches!(
+        snapshot.spec_version().await,
+        Err(ClientError::Protocol(detail)) if detail.contains("No runtime information") && detail.contains(&hash)
+    ));
+    client.close().await;
+    let before = chain.requests().len();
+    assert!(snapshot.spec_version().await.is_err());
+    assert_eq!(chain.requests().len(), before);
 }
 
 #[tokio::test]

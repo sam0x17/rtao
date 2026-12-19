@@ -3387,3 +3387,12 @@ with its link, a wait on a prerequisite or on the maintainer.
 | 2026-11-04 | Typed calls, reads and events from live metadata (D-123) | Under runtime 487 metadata (`ProxyType` gains `Lock` 21 and `GammaSpend` 22) every typed `Proxy` call was refused as a changed surface, every proxied intent refused at review, and a `ProxyAdded` event from any account ended the owner monitor's stream at that block, although encoding and decoding by name against live metadata still work. Calls now compose from live metadata with strict per-field checks and a strict import; reads and events decode by name. Tests: an added `ProxyType` variant composes `Proxy.proxy` to the same bytes as before and imports strictly; a moved variant encodes its live index; a removed variant the call uses, an added field and a field type the value does not fit each refuse per call naming the cause; a call without a descriptor composes by name and an extra argument refuses. |
 | 2026-11-04 | Shield guard default (D-124) | A third-party allowlist `ShieldProtocolGuard` refused every runtime it did not list unless it overrode `qualify_unlisted`. The default now qualifies from signing metadata; test adapters that exercise refusal opt out explicitly. |
 | 2026-11-07 | Runtime 488 adopted; automation fixes (D-125 to D-128) | Finney finalized spec 488 (`:code` 0x3147daab…) at block 9,442,816 on 2026-11-05 and testnet runs the same code. runtime-adopt failed six times per network: Finney at provenance (the fingerprint refused upstream's self-rooted `vendor/fips204`; behind it the projection could not parse `subtensor-hashed`, and the pin would then have moved the core, which needs a fork publication) and testnet at drift (the drift self-test assumed a scratch directory a fresh runner lacks). Fixed per D-126 to D-128 and adopted by hand with the stage commands; stage-487's `ProxyType` variants merged (D-125). The core stays at v478 with a recorded core bump due. |
+
+### D-347 Read the runtime spec version at the pinned block
+
+A snapshot queries `state_getRuntimeVersion` at its own state hash and
+uses the `specVersion` field directly. The parent-selected runtime still
+supplies metadata for block execution and decoding. The read fixture covers
+the exact hash, a missing runtime result, and a closed connection. The
+blocking snapshot uses the same read, while the live client uses the head
+runtime cache.
