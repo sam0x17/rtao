@@ -12,8 +12,9 @@ use crate::commands::extension;
 use crate::{
     application,
     commands::{
-        addresses, axon, catalog, collateral, config, conviction, crowd, gamma, generated, hparams,
-        misc, multisig, proxy, root, stake, subnets, timelock, upgrade, wallet, weights,
+        addresses, axon, catalog, collateral, commitments, config, conviction, crowd, gamma,
+        generated, hparams, misc, multisig, proxy, root, stake, subnets, timelock, upgrade, wallet,
+        weights,
     },
     context::AppContext,
     error::CliError,
@@ -360,6 +361,9 @@ async fn run(cancel: TerminalCancel, final_output: &mut Output) -> Result<(), Cl
             "convert" | "latency" => {
                 misc::validate_before_connect(name, matches)?;
                 misc::run(&app, name, matches).await
+            }
+            "commitments" => {
+                commitments::run(&mut app, matches, replay_args, &mut invocation.history).await
             }
             "upgrade" => upgrade::run(&mut app, matches, &mut invocation.history).await,
             "crowd" => {

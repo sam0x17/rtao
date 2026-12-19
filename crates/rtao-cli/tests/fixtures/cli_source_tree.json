@@ -76,7 +76,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/misc.py",
-      "sha256": "628861e7824eb53d6308a8f5e87128f4ecd39dccffb5a15ccd3bde8e7fbc5815"
+      "sha256": "1521a026bbb50ebc82176766653f0d890750e056aa38ec56a5d9fbd3447e69fa"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/weights.py",
@@ -93,6 +93,10 @@
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/collateral.py",
       "sha256": "c9fbac98c334c60db8580cdee6d60686f56655daa99fbd4ce68ed4f1787e83b8"
+    },
+    {
+      "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "sha256": "4e9caa0c46bc2ee5c003e63938b5aa4a7e9481c65c521b15294bc854fc13fe86"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/upgrade.py",
@@ -1047,6 +1051,62 @@
       "options": [
         "--coldkey",
         "--hotkey",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments burn-config",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "burn_config",
+      "options": [
+        "--channel",
+        "--mechid",
+        "--name",
+        "--netuid",
+        "--value"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments commit",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "commit",
+      "options": [
+        "--channel",
+        "--data",
+        "--hex",
+        "--hotkey",
+        "--max-burn",
+        "--mechid",
+        "--netuid",
+        "--reveal-round"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments price",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "price",
+      "options": [
+        "--channel",
+        "--mechid",
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "misc commitments show",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/commitments.py",
+      "function": "show",
+      "options": [
+        "--channel",
+        "--hotkey",
+        "--mechid",
         "--netuid"
       ],
       "positionals": [],

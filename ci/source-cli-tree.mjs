@@ -17,7 +17,7 @@ const sourceNames = [
   'commands/lock.py', 'commands/addresses.py', 'commands/proxy.py',
   'commands/multisig.py', 'commands/config.py', 'commands/misc.py',
   'commands/weights.py', 'commands/axon.py', 'commands/crowd.py',
-  'commands/collateral.py', 'commands/upgrade.py', 'commands/timelock.py',
+  'commands/collateral.py', 'commands/commitments.py', 'commands/upgrade.py', 'commands/timelock.py',
   'commands/extension.py', 'commands/evm/__init__.py', 'commands/evm/keys.py',
   'commands/evm/stake.py', 'commands/evm/address.py', 'commands/evm/money.py',
   'commands/evm/association.py', 'commands/evm/precompiles_cmd.py',
@@ -144,7 +144,7 @@ function defaultPath(name) {
   if (name.startsWith('commands/evm/')) return 'evm';
   const stem = path.basename(name, '.py');
   if (stem === 'subnet_emission') return 'subnets emission';
-  if (['weights', 'axon', 'collateral', 'timelock', 'crowd', 'extension', 'upgrade'].includes(stem)) return `misc ${stem}`;
+  if (['weights', 'axon', 'collateral', 'commitments', 'timelock', 'crowd', 'extension', 'upgrade'].includes(stem)) return `misc ${stem}`;
   return ({ sudo: 'hparams', lock: 'conviction', addresses: 'addr' })[stem] ?? stem;
 }
 

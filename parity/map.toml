@@ -1160,8 +1160,8 @@ notes = "Source reconciliation 2026-10-15: complete authenticated lock command m
 py = "sdk/python/bittensor/cli/commands/misc.py"
 rs = ["rtao_cli::commands::misc"]
 kind = "ported"
-synced_blob = "d1e70356c68e48b9ceb2ae559e1b2e473d4f125a"
-synced_tag = "v493"
+synced_blob = "e35385d16741c17b75464ab6cea639fda1489a39"
+synced_tag = "v600"
 milestone = "M8"
 notes = "Source reconciliation 2026-10-15: Complete pinned source and native conversion/latency plus installed routing fixtures reviewed. Preserve float coercion/truncation within Q25 native bounds, currency/symbol/result fields, sorted endpoint expansion, concurrent probes, duplicate/stable ties, failures, final table/footer and connection closure. Specialized groups and historical utils routing are wired by the command tree/application. Cosmetic progress animation/help panels are excluded by section8.1. D065 states native separate30-second connect/header deadlines; exact production timeout branches have cancellation/closure fixtures with injected zero budgets. Live endpoint, timing and hosted execution remain unverified. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
 
@@ -4386,12 +4386,12 @@ notes = "Added by the v491 runtime adoption (D-128). The three D-193 fake-chain 
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/commitments.py"
-rs = ["pending: new upstream file at v494, not yet classified or ported"]
+rs = ["rtao_cli::commands::commitments"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v494"
-milestone = "port due"
-notes = "Added by the v494 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "468f504a01bbda958c285569ac6a44ea8adffbc6"
+synced_tag = "v600"
+milestone = "M8"
+notes = "The misc commitments group reuses native channel commitment and burn reads and intents. Preserves wallet hotkey targeting, exact burn and configuration amounts, text/hex/clear payloads, optional reveal round and the stored-price warning."
 
 [[file]]
 py = "sdk/python/bittensor/intents/commitments.py"

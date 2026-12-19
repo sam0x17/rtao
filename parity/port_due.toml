@@ -261,14 +261,6 @@ tag = "v508"
 symbols = ["bittensor.cli.commands.evm.precompiles_cmd.Balance", "bittensor.cli.commands.evm.precompiles_cmd.call", "bittensor.cli.commands.evm.precompiles_cmd.evm_rpc"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/misc.py"
-kind = "ported"
-from = "d1e70356c68e48b9ceb2ae559e1b2e473d4f125a"
-to = "e35385d16741c17b75464ab6cea639fda1489a39"
-tag = "v494"
-symbols = ["bittensor.cli.commands.misc.axon", "bittensor.cli.commands.misc.collateral", "bittensor.cli.commands.misc.commitments", "bittensor.cli.commands.misc.crowd", "bittensor.cli.commands.misc.extension", "bittensor.cli.commands.misc.timelock", "bittensor.cli.commands.misc.upgrade", "bittensor.cli.commands.misc.weights"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/multisig.py"
 kind = "ported"
 from = "b15a90ddad10e266c73f2f4da4b482c083265487"
