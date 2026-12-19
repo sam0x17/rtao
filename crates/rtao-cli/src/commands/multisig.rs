@@ -23,7 +23,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use futures::StreamExt;
 use rtao_client::{BlockRef, Client, Snapshot, ViewExt};
 use rtao_core::{DynValue, codec::Value as CoreValue, value_ext::ValueExt};
-use rtao_primitives::{AccountId, pyfmt};
+use rtao_primitives::{AccountId, AccountMode, evm, pyfmt};
 use rtao_runtime::{
     CallBytes, RuntimeHandle,
     models::{MultisigInfo, MultisigTimepoint, ProxyType},
@@ -90,7 +90,7 @@ pub fn command() -> Command {
         .arg(option(
             "signatories",
             "signatories",
-            "Full signer set: wallet names, contacts or ss58; comma/space separated.",
+            "Full signer set: wallet names, contacts, SS58 or EVM addresses; comma/space separated. EVM addresses are resolved at finality before saving.",
         ))
         .arg(
             option(
@@ -214,17 +214,52 @@ fn name(matches: &ArgMatches) -> Result<String, CliError> {
         .map(str::to_owned)
         .ok_or_else(|| input("missing multisig name"))
 }
+enum AddMember {
+    Native(AccountId),
+    Evm([u8; 20]),
+}
+
+fn resolve_add_member(ctx: &AppContext, reference: &str) -> Result<AddMember, CliError> {
+    fn evm_address(text: &str) -> Option<[u8; 20]> {
+        let text = text.to_ascii_lowercase();
+        if !evm::is_h160(&text) {
+            return None;
+        }
+        evm::decode_h160(&text).ok()?.try_into().ok()
+    }
+
+    let address = evm_address(reference).or_else(|| {
+        if crate::books::is_bittensor_address(reference)
+            || rtao_primitives::receiving::is_receiving_address(reference)
+        {
+            return None;
+        }
+        let contact = ctx.books.address_entry(reference)?;
+        evm_address(contact.get("address")?.as_str()?)
+    });
+    if let Some(address) = address {
+        return Ok(AddMember::Evm(address));
+    }
+    ctx.resolve_address("coldkey_ss58", Some(reference))?
+        .map(AddMember::Native)
+        .ok_or_else(|| input(format!("cannot resolve {}", pyfmt::string_repr(reference))))
+}
+
 fn resolve_refs(ctx: &AppContext, refs: &[String]) -> Result<Vec<AccountId>, CliError> {
-    let mut result = Vec::new();
+    let mut accounts = Vec::new();
     for reference in refs {
-        let account = ctx
-            .resolve_address("coldkey_ss58", Some(reference))?
-            .ok_or_else(|| input(format!("cannot resolve {}", pyfmt::string_repr(reference))))?;
-        if !result.contains(&account) {
-            result.push(account);
+        let AddMember::Native(account) = resolve_add_member(ctx, reference)? else {
+            return Err(input(format!(
+                "EVM signatory {} must be pinned first",
+                pyfmt::string_repr(reference)
+            ))
+            .with_help("use the native SS58 address or save the group with `rtao multisig add`"));
+        };
+        if !accounts.contains(&account) {
+            accounts.push(account);
         }
     }
-    Ok(result)
+    Ok(accounts)
 }
 fn collect_refs<'a>(
     raw: Option<&'a str>,
@@ -247,11 +282,14 @@ impl PromptResolver for RefResolver<'_> {
             .collect();
         if refs.is_empty() {
             return Err(PromptValidation::Message(
-                "need at least one signatory (wallet name, address-book name, or ss58)".into(),
+                "need at least one signatory (wallet name, address-book name, SS58 or EVM address)"
+                    .into(),
             ));
         }
-        resolve_refs(self.0, &refs)
-            .map_err(|error| PromptValidation::Message(error.to_string()))?;
+        for reference in &refs {
+            resolve_add_member(self.0, reference)
+                .map_err(|error| PromptValidation::Message(error.to_string()))?;
+        }
         Ok(json!(refs))
     }
 }
@@ -270,6 +308,91 @@ fn confirm_name(
         history,
     )?;
     Ok(())
+}
+
+/// A new group whose EVM members must be pinned before the book can be written.
+struct PendingMultisigAdd {
+    name: String,
+    threshold: u16,
+    account_mode: AccountMode,
+    note: String,
+    overwrite: bool,
+    members: Vec<(String, AddMember)>,
+}
+
+impl PendingMultisigAdd {
+    fn resolved(&self, members: Vec<(String, AccountId)>) -> Result<Request, CliError> {
+        let (refs, accounts): (Vec<_>, Vec<_>) = members.into_iter().unzip();
+        let mut seen = BTreeSet::new();
+        let signatories: Vec<_> = accounts
+            .into_iter()
+            .filter(|account| seen.insert(*account))
+            .collect();
+        let threshold = self.threshold;
+        if usize::from(threshold) > signatories.len() {
+            return Err(failure(format!(
+                "threshold {threshold} exceeds {} signatories",
+                signatories.len()
+            )));
+        }
+        rtao_primitives::multisig_account_id(&signatories, threshold, self.account_mode)
+            .map_err(failure)?;
+        let entry = json!({
+            "name": self.name,
+            "threshold": threshold,
+            "signatories": refs,
+            "note": self.note,
+            "account_mode": self.account_mode.as_str(),
+        });
+        Ok(Request::Add {
+            entry,
+            group: RawMultisig {
+                threshold,
+                signatories,
+                preset: Some(self.name.clone()),
+                refs,
+                account_mode: self.account_mode,
+            },
+            overwrite: self.overwrite,
+        })
+    }
+
+    async fn pin(&self, client: &Client) -> Result<Request, CliError> {
+        let finalized = client
+            .at(BlockRef::Finalized)
+            .await
+            .map_err(CliError::from)?;
+        let mut pinned = Vec::with_capacity(self.members.len());
+        for (reference, member) in &self.members {
+            match member {
+                AddMember::Native(account) => pinned.push((reference.clone(), *account)),
+                AddMember::Evm(address) => {
+                    let account = match finalized
+                        .storage(&st::hashed_accounts::EVM_ALIASES, (*address,))
+                        .await
+                        .map_err(CliError::from)?
+                    {
+                        Some(account) if account.0[..20] == *address => account,
+                        Some(_) => {
+                            return Err(failure(format!(
+                                "invalid native AccountId for EVM signatory {}",
+                                pyfmt::string_repr(reference)
+                            )));
+                        }
+                        None => evm::mirror_account(&format!("0x{}", hex::encode(address)))
+                            .map_err(failure)?,
+                    };
+                    pinned.push((account.to_string(), account));
+                }
+            }
+        }
+        self.resolved(pinned)
+    }
+}
+
+enum PreparedRequest {
+    Resolved(Request),
+    PinEvm(PendingMultisigAdd),
 }
 
 /// Public requests carry resolved account identities and portable stored refs.
@@ -314,14 +437,28 @@ impl Request {
         matches: &ArgMatches,
         history: &mut PromptHistory,
     ) -> Result<Self, CliError> {
+        match Self::prepare(ctx, matches, history)? {
+            PreparedRequest::Resolved(request) => Ok(request),
+            PreparedRequest::PinEvm(_) => {
+                Err(input("EVM signatories require finalized resolution")
+                    .with_help("use native SS58 addresses or run `rtao multisig add`"))
+            }
+        }
+    }
+
+    fn prepare(
+        ctx: &mut AppContext,
+        matches: &ArgMatches,
+        history: &mut PromptHistory,
+    ) -> Result<PreparedRequest, CliError> {
         let (command, matches) = matches
             .subcommand()
             .ok_or_else(|| input("missing multisig command"))?;
         match command {
-            "list" => Ok(Self::List),
-            "remove" => Ok(Self::Remove {
+            "list" => Ok(PreparedRequest::Resolved(Self::List)),
+            "remove" => Ok(PreparedRequest::Resolved(Self::Remove {
                 name: name(matches)?,
-            }),
+            })),
             "show" => {
                 let name = name(matches)?;
                 let group = resolve_preset(ctx, &name).map_err(|error| {
@@ -331,7 +468,7 @@ impl Request {
                         error
                     }
                 })?;
-                Ok(Self::Show { name, group })
+                Ok(PreparedRequest::Resolved(Self::Show { name, group }))
             }
             "add" => {
                 let name = if let Some(name) = text(matches, "name") {
@@ -346,7 +483,7 @@ impl Request {
                 );
                 if refs.is_empty() {
                     let mut spec = PromptSpec::new("signatories", "--signatories");
-                    spec.help = Some("Full signer set: wallet names, address-book names, or ss58 addresses (comma-separated, space-separated, or mixed).".into());
+                    spec.help = Some("Full signer set: wallet names, contacts, SS58 or EVM addresses (comma-separated, space-separated, or mixed).".into());
                     spec.placeholder = Some("name1, name2  or  name1 name2".into());
                     let mut answers = Map::new();
                     let mut terminal = ctx.terminal.clone();
@@ -364,16 +501,9 @@ impl Request {
                     )
                     .map_err(failure)?;
                 }
-                let signatories = resolve_refs(ctx, &refs)?;
                 let threshold = *matches
                     .get_one::<u16>("threshold")
                     .ok_or_else(|| input("missing --threshold"))?;
-                if usize::from(threshold) > signatories.len() {
-                    return Err(failure(format!(
-                        "threshold {threshold} exceeds {} signatories",
-                        signatories.len()
-                    )));
-                }
                 let overwrite = matches.get_flag("overwrite");
                 let existing = ctx.books.multisig(&name);
                 if existing.is_some() && !overwrite {
@@ -389,30 +519,41 @@ impl Request {
                 let account_mode = match text(matches, "account_mode") {
                     Some(mode) => mode.parse().map_err(failure)?,
                     None => match existing.map(|entry| entry.get("account_mode")) {
-                        None => rtao_primitives::AccountMode::Safe,
-                        Some(None) => rtao_primitives::AccountMode::Legacy,
+                        None => AccountMode::Safe,
+                        Some(None) => AccountMode::Legacy,
                         Some(Some(Value::String(mode))) => mode.parse().map_err(failure)?,
                         Some(Some(_)) => {
                             return Err(failure("account_mode must be 'legacy' or 'safe'"));
                         }
                     },
                 };
-                // An unusable signer set is refused before it is saved or
-                // replaces a funding target.
-                rtao_primitives::multisig_account_id(&signatories, threshold, account_mode)
-                    .map_err(failure)?;
-                let entry = json!({"name":name,"threshold":threshold,"signatories":refs,"note":text(matches,"note").unwrap_or(""),"account_mode":account_mode.as_str()});
-                Ok(Self::Add {
-                    entry,
-                    group: RawMultisig {
-                        threshold,
-                        signatories,
-                        preset: Some(name),
-                        refs,
-                        account_mode,
-                    },
+                let members = refs
+                    .into_iter()
+                    .map(|reference| {
+                        let member = resolve_add_member(ctx, &reference)?;
+                        Ok((reference, member))
+                    })
+                    .collect::<Result<_, CliError>>()?;
+                let draft = PendingMultisigAdd {
+                    name,
+                    threshold,
+                    account_mode,
+                    note: text(matches, "note").unwrap_or_default().to_owned(),
                     overwrite,
-                })
+                    members,
+                };
+                let native = draft
+                    .members
+                    .iter()
+                    .map(|(reference, member)| match member {
+                        AddMember::Native(account) => Some((reference.clone(), *account)),
+                        AddMember::Evm(_) => None,
+                    })
+                    .collect::<Option<Vec<_>>>();
+                match native {
+                    Some(members) => draft.resolved(members).map(PreparedRequest::Resolved),
+                    None => Ok(PreparedRequest::PinEvm(draft)),
+                }
             }
             "pending" => {
                 let preset = text(matches, "multisig").filter(|value| !value.is_empty());
@@ -502,11 +643,11 @@ impl Request {
                     .filter(|value| !value.is_empty())
                     .map(parse_hash)
                     .transpose()?;
-                Ok(Self::Pending {
+                Ok(PreparedRequest::Resolved(Self::Pending {
                     group,
                     call_hash,
                     call_data: text(matches, "call_data").map(str::to_owned),
-                })
+                }))
             }
             _ => Err(input(format!("unknown multisig command {command:?}"))),
         }
@@ -560,27 +701,44 @@ pub async fn run(
     matches: &ArgMatches,
     history: &mut PromptHistory,
 ) -> Result<(), CliError> {
-    let request = Request::from_matches(ctx, matches, history)?;
-    if request.needs_client() {
-        // An accepted add is local configuration even when connecting fails.
-        let saved = save_add(paths, &request).await?;
-        let context = ctx.clone();
-        let paths = paths.clone();
-        ctx.run(move |client| async move {
-            execute_saved(
-                &context,
-                &paths,
-                &request,
-                Some(&client),
-                &GithubFetch,
-                saved,
-            )
-            .await
-        })
-        .await
-    } else {
-        execute(ctx, paths, &request, None).await
-    }
+    let request = Request::prepare(ctx, matches, history)?;
+    let saved = match &request {
+        PreparedRequest::Resolved(request) if !request.needs_client() => {
+            return execute(ctx, paths, request, None).await;
+        }
+        // Native-only groups can still be saved when connecting fails.
+        PreparedRequest::Resolved(request) => save_add(paths, request).await?,
+        PreparedRequest::PinEvm(_) => None,
+    };
+    let context = ctx.clone();
+    let paths = paths.clone();
+    ctx.run(move |client| async move {
+        execute_prepared(&context, &paths, &request, Some(&client), saved).await
+    })
+    .await
+}
+
+async fn execute_prepared(
+    ctx: &AppContext,
+    paths: &rtao_client::config::Paths,
+    request: &PreparedRequest,
+    client: Option<&Client>,
+    saved: Option<Value>,
+) -> Result<(), CliError> {
+    let pinned;
+    let request = match request {
+        PreparedRequest::Resolved(request) => request,
+        PreparedRequest::PinEvm(draft) => {
+            pinned = draft
+                .pin(
+                    client
+                        .ok_or_else(|| input("EVM signatories require a finalized chain view"))?,
+                )
+                .await?;
+            &pinned
+        }
+    };
+    execute_saved(ctx, paths, request, client, &GithubFetch, saved).await
 }
 
 /// Execute public reads or exact book mutations with an optional injected client.
@@ -674,6 +832,13 @@ async fn execute_saved(
                 .ok_or_else(|| input("missing saved name"))?;
             let lookup = FsAccountLookup::new(ctx.globals.wallet_path.clone()).map_err(failure)?;
             let protection = multisig.protection_status(client).await.map_err(failure)?;
+            let saved = match saved {
+                Some(entry) => Some(entry),
+                None => {
+                    ctx.ensure_not_interrupted()?;
+                    save_add(paths, request).await?
+                }
+            };
             let mut result = json!({"entry":saved,"path":paths.path(ConfigFile::Multisigs),"multisig_address":multisig.address,"coldkey_wallet_also_exists":lookup.coldkey(name).is_ok()});
             // Python v488: an eligible legacy group must register its
             // quantum-resistant authority through its quorum before funding.
@@ -1597,6 +1762,123 @@ mod tests {
             vec!["pending", "--signer", "ledger"],
         ] {
             assert!(context(&args, books()).is_err());
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn evm_multisig_add_saves_finalized_native_identities() -> TestResult {
+        let files = Files::new()?;
+        let native = accounts()[0];
+        let alias = format!("0x{}", "ab".repeat(20));
+        let unbound = format!("0x{}", "cd".repeat(20));
+        let mirror = evm::mirror_account(&unbound)?;
+        let mut owner = AccountId([0xab; 32]);
+        owner.0[31] = 1;
+        let mut best_owner = owner;
+        best_owner.0[31] = 2;
+        let books = Books::from_values(
+            json!([
+                {"name":"evm-contact","address":alias.to_ascii_uppercase()},
+                {"name":native.to_string(),"address":unbound},
+            ]),
+            json!([]),
+            json!([]),
+        );
+        let refs = format!("{native},evm-contact,{unbound}");
+        let (mut ctx, matches, sink) = context(
+            &[
+                "add",
+                "evm-team",
+                "--threshold",
+                "2",
+                "--signatories",
+                &refs,
+            ],
+            books,
+        )?;
+        let request = Request::prepare(&mut ctx, &matches, &mut PromptHistory::default())?;
+        assert!(matches!(request, PreparedRequest::PinEvm(_)));
+        let mut state = FakeState::try_default()?;
+        clear_sudo(&mut state)?;
+        let finalized_height = state.block;
+        state.seed_python(
+            "HashedAccounts",
+            "EvmAliases",
+            &[json!(alias)],
+            json!(owner.to_string()),
+        )?;
+        state.advance(1);
+        state.set_finalized(finalized_height)?;
+        state.seed_python(
+            "HashedAccounts",
+            "EvmAliases",
+            &[json!(alias)],
+            json!(best_owner.to_string()),
+        )?;
+        let (client, chain) = client(state).await?;
+        execute_prepared(&ctx, &files.paths, &request, Some(&client), None).await?;
+        let saved = MultisigBook::new(&files.paths).load().await?;
+        assert_eq!(
+            saved[0]["signatories"],
+            json!([native.to_string(), owner.to_string(), mirror.to_string()])
+        );
+        let address =
+            rtao_primitives::multisig_account_id(&[native, owner, mirror], 2, AccountMode::Safe)?;
+        assert_eq!(output(&sink)?["multisig_address"], json!(address.0));
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn evm_multisig_overwrite_preserves_existing_book_on_pin_failure() -> TestResult {
+        let files = Files::new()?;
+        let book = MultisigBook::new(&files.paths);
+        let existing = json!({"name":"team","threshold":2,"signatories":["alice","bob","carol"],"note":"saved"});
+        book.add(existing.clone(), false).await?;
+        let native = accounts()[0];
+        let alias = format!("0x{}", hex::encode(&native.0[..20]));
+        let refs = format!("alice,{alias}");
+        let (mut ctx, matches, _) = context(
+            &[
+                "add",
+                "team",
+                "--threshold",
+                "2",
+                "--signatories",
+                &refs,
+                "--overwrite",
+            ],
+            books(),
+        )?;
+        let request = Request::prepare(&mut ctx, &matches, &mut PromptHistory::default())?;
+        assert!(
+            execute_prepared(&ctx, &files.paths, &request, None, None)
+                .await
+                .is_err()
+        );
+        assert_eq!(book.load().await?, vec![existing.clone()]);
+        for (owner, expected) in [
+            (accounts()[1], "invalid native AccountId for EVM signatory"),
+            (native, "threshold 2 exceeds 1 signatories"),
+        ] {
+            let mut state = FakeState::try_default()?;
+            state.seed_python(
+                "HashedAccounts",
+                "EvmAliases",
+                &[json!(alias)],
+                json!(owner.to_string()),
+            )?;
+            let (client, chain) = client(state).await?;
+            let error = execute_prepared(&ctx, &files.paths, &request, Some(&client), None)
+                .await
+                .err()
+                .ok_or("EVM pinning must fail")?;
+            assert!(error.message.contains(expected), "{error}");
+            assert_eq!(book.load().await?, vec![existing.clone()]);
+            assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+            client.close().await;
         }
         Ok(())
     }
