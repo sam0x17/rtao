@@ -684,7 +684,9 @@ fn bootstrap_calls() -> Vec<Call> {
         admin_utils::sudo_set_network_rate_limit(0),
         admin_utils::sudo_set_tx_rate_limit(0),
         admin_utils::sudo_set_start_call_delay(0),
-        admin_utils::sudo_set_network_min_lock_cost(TaoBalance(1_000_000_000)),
+        // Registrations seed both swap reserves from the paid lock and the
+        // current median price. Leave headroom for later tests on this node.
+        admin_utils::sudo_set_network_min_lock_cost(TaoBalance(100_000_000_000)),
         admin_utils::sudo_set_lock_reduction_interval(1),
         admin_utils::sudo_set_subnet_limit(u16::MAX),
     ]

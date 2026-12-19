@@ -822,8 +822,8 @@ async fn cr_version_gate(ln: &Localnet, fixture: &FrameworkFixture) -> Result<()
         })?;
     rtao_neuron::anyhow::ensure!(
         refusal.name == "IncorrectCommitRevealVersion"
-            && refusal.remediation.contains("5")
-            && refusal.remediation.contains("upgrade"),
+            && refusal.remediation.contains("commit-reveal version 5")
+            && refusal.remediation.contains("Unreviewed::Pause"),
         "wrong CR version remediation: {refusal}"
     );
     rtao_neuron::anyhow::ensure!(
@@ -854,7 +854,8 @@ async fn cr_version_gate(ln: &Localnet, fixture: &FrameworkFixture) -> Result<()
         uids: Some(vec![fixture.miner_uid]),
         weights: Some(rtao_intents::WeightsArg::List(vec![Ratio::new(1.0)?])),
     };
-    // Python-compatible SetWeights intentionally lets the chain enforce this gate.
+    // The ordinary typed intent follows the stored tag. The opt-in pause above
+    // covers scheduler policy, while the protocol test covers rejecting a wrong tag.
     let outcome = fixture
         .cx
         .executor
@@ -868,12 +869,26 @@ async fn cr_version_gate(ln: &Localnet, fixture: &FrameworkFixture) -> Result<()
         )
         .await?;
     rtao_neuron::anyhow::ensure!(
-        !outcome.success
+        outcome.success
+            && outcome.block_hash.is_some()
             && outcome
-                .error
-                .as_ref()
-                .is_some_and(|error| error.name.as_deref() == Some("IncorrectCommitRevealVersion")),
-        "typed SetWeights did not receive the chain dispatch error: {outcome:?}"
+                .events
+                .iter()
+                .any(|event| event.matches("SubtensorModule", "TimelockedWeightsCommitted")),
+        "typed SetWeights did not commit using the chain's stored tag: {outcome:?}"
+    );
+    let updated = fixture
+        .cx
+        .client
+        .storage(&st::LAST_UPDATE, (index,))
+        .await?;
+    let uid = usize::from(fixture.validator_uid.0);
+    rtao_neuron::anyhow::ensure!(
+        updated
+            .get(uid)
+            .zip(last.get(uid))
+            .is_some_and(|(now, before)| now > before),
+        "typed SetWeights commit did not advance the validator's LastUpdate"
     );
     Ok(())
 }

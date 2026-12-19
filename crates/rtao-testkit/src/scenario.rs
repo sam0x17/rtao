@@ -82,15 +82,15 @@ impl From<SubmitFailure> for ScenarioError {
 
 /// Validator stake for scenarios on a shared localnet: 0.1 TAO.
 ///
-/// A new subnet's pool holds only its lock (the bootstrap sets a 1 TAO
-/// minimum), and the chain sizes the next subnet's alpha reserve as
+/// A new subnet's pool holds only its lock, and the chain sizes the next
+/// subnet's alpha reserve as
 /// `lock / median subnet alpha price`. Staking far more than the pool holds
 /// multiplies that subnet's price, so a few earlier scenarios push the median
 /// high enough that later registrations get an alpha reserve below Swap's
 /// `MinimumReserve` and every stake into them fails with `ReservesTooLow`.
 /// This amount stays well above the chain's 0.002 TAO minimum stake, gives the
 /// validator the nonzero stake that a validator permit requires, and moves its
-/// own subnet's price by only about a fifth.
+/// own subnet's price only slightly.
 pub const VALIDATOR_STAKE: TaoBalance = TaoBalance(100_000_000);
 
 /// One funded slot and the chain objects created for its test.

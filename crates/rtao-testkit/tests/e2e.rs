@@ -332,7 +332,7 @@ async fn scenario_15_unregistered_owner_is_native_zero() -> TestResult {
 }
 
 #[tokio::test]
-async fn protocol_cr_version_gate_returns_chain_dispatch_error() -> TestResult {
+async fn protocol_cr_version_gate_rejects_wrong_version() -> TestResult {
     let ln = localnet().await?;
     let original = ln
         .client()
@@ -359,19 +359,28 @@ async fn protocol_cr_version_gate_returns_chain_dispatch_error() -> TestResult {
         )
         .await?;
     assert!(configured.success);
-    // Restore the global knob even if submission/receipt resolution fails.
+    // Restore the global knob even if submission or receipt resolution fails.
     let outcome = async {
-        // Transaction validation refuses a reveal round older than the last
-        // stored drand round (InvalidRevealRound), so target a future round to
-        // reach the dispatch-time version check.
+        let index = NetUidStorageIndex::new(netuid, rtao_primitives::MechId(0))?;
+        let before = ln.client().storage(&storage::LAST_UPDATE, (index,)).await?;
+        // Keep the reveal round and payload identical for the control.
         let latest = ln
             .client()
             .storage(&rtao_runtime::storage::drand::LAST_STORED_ROUND, ())
             .await?;
         let reveal_round = latest.checked_add(1_000).ok_or("drand round overflow")?;
-        let call = subtensor_module::commit_timelocked_weights(netuid, vec![], reveal_round, 4)
-            .compose(&ln.client().runtime().await?)?;
-        Ok::<_, Box<dyn Error>>(ln.client().submit(call, validator, &options()).await?)
+        let runtime = ln.client().runtime().await?;
+        let call = |version| {
+            subtensor_module::commit_timelocked_weights(netuid, vec![], reveal_round, version)
+                .compose(&runtime)
+        };
+        let rejected = ln.client().submit(call(4)?, validator, &options()).await;
+        let after_rejection = ln.client().storage(&storage::LAST_UPDATE, (index,)).await?;
+        // Newer runtimes surface the version guard as generic BadRequest
+        // (custom code 255). Acceptance with only the version changed
+        // distinguishes that guard from another cause of the same pool error.
+        let accepted = ln.client().submit(call(5)?, validator, &options()).await;
+        Ok::<_, Box<dyn Error>>((rejected, before, after_rejection, accepted))
     }
     .await;
     let restored = ln
@@ -381,10 +390,20 @@ async fn protocol_cr_version_gate_returns_chain_dispatch_error() -> TestResult {
         )
         .await?;
     assert!(restored.success, "global CR version restoration failed");
-    let report = outcome?;
-    assert_dispatch(&report, "IncorrectCommitRevealVersion");
+    let (rejected, before, after_rejection, accepted) = outcome?;
+    match rejected {
+        Ok(report) => assert_dispatch(&report, "IncorrectCommitRevealVersion"),
+        Err(rtao_client::SubmitFailure::Pool(rtao_client::PoolRejection::Custom(255))) => {}
+        Err(error) => return Err(error.into()),
+    }
+    assert_eq!(before, after_rejection, "wrong version advanced LastUpdate");
+    let accepted = accepted?;
     assert!(
-        !report
+        accepted.success,
+        "commit with the configured version failed: {accepted:?}"
+    );
+    assert!(
+        accepted
             .events
             .iter()
             .any(|event| event.matches("SubtensorModule", "TimelockedWeightsCommitted"))
