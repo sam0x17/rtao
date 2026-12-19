@@ -54,6 +54,17 @@ fn proxy_choices(command: Command, field: &str) -> Command {
     })
 }
 
+pub(crate) const EXPLICIT_EXECUTE_FIELDS: [&str; 3] = ["delegate_ss58", "real_ss58", "inner_op"];
+
+pub(crate) fn is_explicit_execution(matches: &ArgMatches) -> bool {
+    matches
+        .try_get_one::<u64>("execute_index")
+        .is_ok_and(|index| index.is_none())
+        && matches
+            .try_get_one::<String>("fee_payer")
+            .is_ok_and(|payer| payer.is_none())
+}
+
 /// Build proxy lifecycle, execution and local inspection commands.
 pub fn command() -> Result<Command, CliError> {
     let create = proxy_choices(
@@ -92,30 +103,19 @@ pub fn command() -> Result<Command, CliError> {
             ),
         Tier::Read,
     );
-    let execute = proxy_choices(
+    let mut execute = proxy_choices(
         generated::intent_command("execute_proxy_announced")?,
         "force_proxy_type",
     )
     .name("execute")
-    .mut_arg("delegate_ss58", |arg| {
-        arg.required_unless_present("execute_index")
-    })
-    .mut_arg("real_ss58", |arg| {
-        arg.required_unless_present("execute_index")
-    })
-    .mut_arg("inner_op", |arg| {
-        arg.required_unless_present("execute_index")
-    })
     .mut_arg("inner_args", |arg| arg.default_value("{}"))
     .arg(
         Arg::new("execute_index")
             .long("index")
             .value_name("NUMBER")
             .value_parser(clap::value_parser!(u64).range(1..))
+            .conflicts_with_all(EXPLICIT_EXECUTE_FIELDS)
             .conflicts_with_all([
-                "delegate_ss58",
-                "real_ss58",
-                "inner_op",
                 "inner_args",
                 "force_proxy_type",
                 "announced_call_data",
@@ -129,8 +129,12 @@ pub fn command() -> Result<Command, CliError> {
         Arg::new("fee_payer")
             .long("fee-payer")
             .requires("execute_index")
+            .conflicts_with_all(EXPLICIT_EXECUTE_FIELDS)
             .help("Local single-key wallet that signs and pays for execution."),
     );
+    for field in EXPLICIT_EXECUTE_FIELDS {
+        execute = execute.mut_arg(field, |arg| arg.required_unless_present("execute_index"));
+    }
     let journal = with_globals(
         Command::new("journal")
             .about("Inspect saved delayed proxy announcements for the selected wallet and chain.")

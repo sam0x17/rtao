@@ -479,10 +479,10 @@ fn parse_required(
     let mut selected_matches = &parsed;
     let context = effective_prompt_context(context, &parsed);
     loop {
-        for arg in selected_command
-            .get_arguments()
-            .filter(|arg| arg.is_required_set() || doubled_positional(selected_command, arg))
-        {
+        for arg in selected_command.get_arguments().filter(|arg| {
+            required_for_prompt(&path, arg, selected_matches)
+                || doubled_positional(selected_command, arg)
+        }) {
             if selected_matches
                 .value_source(arg.get_id().as_str())
                 .is_some()
@@ -811,8 +811,11 @@ pub fn pending_prompt_matches(
             .ok_or_else(|| crate::error::CliError::input("unknown command path"))?;
         selected_matches = child;
     }
+    if is_proxy_execute(&path) && !crate::commands::proxy::is_explicit_execution(selected_matches) {
+        return Ok(None);
+    }
     let missing_address = selected_command.get_arguments().any(|arg| {
-        arg.is_required_set()
+        required_for_prompt(&path, arg, selected_matches)
             && selected_matches
                 .value_source(arg.get_id().as_str())
                 .is_none()
@@ -938,6 +941,19 @@ fn required_boolean_switch(path: &[String]) -> Option<(&'static str, &'static st
         ["conviction", "accept"] => Some(("allow", "reject")),
         _ => None,
     }
+}
+
+// Clap exposes unconditional requirements on Arg. Proxy execution adds its
+// conditional fields only when the caller has omitted the saved index.
+fn required_for_prompt(path: &[String], arg: &Arg, matches: &clap::ArgMatches) -> bool {
+    arg.is_required_set()
+        || (is_proxy_execute(path)
+            && crate::commands::proxy::EXPLICIT_EXECUTE_FIELDS.contains(&arg.get_id().as_str())
+            && crate::commands::proxy::is_explicit_execution(matches))
+}
+
+fn is_proxy_execute(path: &[String]) -> bool {
+    matches!(path, [family, operation] if family == "proxy" && operation == "execute")
 }
 
 // Describe the concrete value parser that validates and ultimately constructs
