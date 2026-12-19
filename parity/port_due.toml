@@ -293,14 +293,6 @@ tag = "v498"
 symbols = ["bittensor.cli.commands.stake.stake_remove_command"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/subnets.py"
-kind = "ported"
-from = "b875a85679360670e6425eac88ab830f9994fed8"
-to = "1c73d6d490031d1b7e876d95250846a995a19a08"
-tag = "v491"
-symbols = ["bittensor.cli.commands.subnets.register_subnet"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/upgrade.py"
 kind = "ported"
 from = "e94be6f1b2d4b148df418f4872daedf05246d7d8"

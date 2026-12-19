@@ -26,25 +26,11 @@ pub(super) async fn show(
         .await
         .map_err(failure)?
         .map_err(failure)?;
-    let mut scoped = bindings
-        .iter()
-        .filter(|row| journal::belongs_to(row, wallet, &genesis));
-    let binding = scoped.next().ok_or_else(|| {
-        if bindings.iter().any(|row| {
-            row["controller_wallet"].as_str() == Some(wallet) && row["genesis_hash"].is_null()
-        }) {
-            CliError::failure("the saved protected-account binding has no chain genesis")
-        } else {
-            CliError::failure(format!(
-                "no protected account saved for wallet {wallet:?} on this chain"
-            ))
-        }
+    let binding = binding_for(&bindings, wallet, &genesis)?.ok_or_else(|| {
+        CliError::failure(format!(
+            "no protected account saved for wallet {wallet:?} on this chain"
+        ))
     })?;
-    if scoped.next().is_some() {
-        return Err(CliError::failure(format!(
-            "multiple protected accounts saved for wallet {wallet:?} on this chain"
-        )));
-    }
     let protected = binding_account(binding, "protected_ss58")?;
     let controller = if binding["controller_ss58"].is_null() {
         ctx.resolve_account("coldkey_ss58", None)?
@@ -148,6 +134,113 @@ pub(super) async fn show(
         })
     };
     show_detail(ctx, &format!("protected account for {wallet}"), payload)
+}
+
+fn binding_for<'a>(
+    bindings: &'a [Value],
+    wallet: &str,
+    genesis: &str,
+) -> Result<Option<&'a Value>, CliError> {
+    let mut scoped = bindings
+        .iter()
+        .filter(|row| journal::belongs_to(row, wallet, genesis));
+    let binding = scoped.next();
+    if scoped.next().is_some() {
+        return Err(CliError::failure(format!(
+            "multiple protected accounts saved for wallet {wallet:?} on this chain"
+        )));
+    }
+    if binding.is_none()
+        && bindings.iter().any(|row| {
+            row["controller_wallet"].as_str() == Some(wallet) && row["genesis_hash"].is_null()
+        })
+    {
+        return Err(CliError::failure(
+            "the saved protected-account binding has no chain genesis",
+        ));
+    }
+    Ok(binding)
+}
+
+/// Use the same protected dispatch for the public proof and its submission.
+/// A delayed controller cannot carry this short-lived registration.
+pub(crate) async fn pow_registration_context(
+    ctx: &AppContext,
+    client: &Client,
+) -> Result<Option<AppContext>, CliError> {
+    if ctx.has_dispatch_proxy_override() {
+        return Ok(None);
+    }
+    let Some(store) = &ctx.config_store else {
+        return Ok(None);
+    };
+    let genesis = format!("0x{}", hex::encode(client.genesis().0));
+    let path = store.paths().protected_accounts().to_owned();
+    let bindings = rtao_core::offload(move || load_bindings(&path))
+        .await
+        .map_err(failure)?
+        .map_err(failure)?;
+    let Some(binding) = binding_for(&bindings, &ctx.globals.wallet_name, &genesis)? else {
+        return Ok(None);
+    };
+    let setup_pending = if binding["setup"].is_null() {
+        binding["coldkey_swap"]["status"] == "pending"
+    } else {
+        binding["setup"]["status"] != "ready"
+    };
+    if setup_pending {
+        return Err(CliError::input(
+            "protected-account setup is incomplete; complete it before registering",
+        ));
+    }
+    if ctx
+        .globals
+        .force_proxy_type
+        .as_deref()
+        .is_some_and(|kind| kind != "Registration")
+    {
+        return Err(CliError::input(
+            "protected PoW registration uses a zero-delay Registration proxy",
+        ));
+    }
+
+    let protected = binding_account(binding, "protected_ss58")?;
+    let controller = if ctx.globals.uses_external_signer()
+        && ctx.books.multisig(&ctx.globals.wallet_name).is_none()
+    {
+        ctx.external_signer_public_account().await?
+    } else {
+        ctx.resolve_account("coldkey_ss58", None)?
+    }
+    .ok_or_else(|| {
+        CliError::input("protected PoW registration requires a public controller account")
+    })?;
+    for field in ["controller_ss58", "allow_key_ss58"] {
+        if !binding[field].is_null() && binding_account(binding, field)? != controller {
+            return Err(CliError::input(
+                "the selected signing account does not match the saved protected registration controller",
+            ));
+        }
+    }
+    let state = client.at(BlockRef::Finalized).await?;
+    let grants = proxies(&state, protected).await?;
+    if !grants.proxies.iter().any(|grant| {
+        grant.delegate == controller
+            && grant.proxy_type == ProxyType::Registration
+            && grant.delay == 0
+    }) {
+        return Err(CliError::input(
+            "PoW registration cannot wait behind this protected account's controller delay",
+        )
+        .with_help(
+            "use burn registration or an explicitly installed zero-delay Registration proxy",
+        ));
+    }
+
+    let mut routed = ctx.clone();
+    routed.globals.proxy_for = Some(protected.to_string());
+    routed.globals.force_proxy_type = Some("Registration".into());
+    Ok(Some(routed))
 }
 
 fn load_bindings(path: &Path) -> io::Result<Vec<Value>> {

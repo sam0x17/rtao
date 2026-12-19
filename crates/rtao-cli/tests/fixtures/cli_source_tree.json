@@ -44,7 +44,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/subnets.py",
-      "sha256": "9bb8edc31f46efc082193482a314ad26952a9ee12d8ce669432e0095b58d5361"
+      "sha256": "df329fa17cf19ef5ec7fcedb7dfd6712c5d1fbeb4eb56175a124fab3c41f7fbf"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/subnet_emission.py",
@@ -1952,6 +1952,7 @@
       "function": "register_subnet",
       "options": [
         "--hotkey",
+        "--max-burn",
         "--netuid",
         "--pow",
         "--pow-backend",

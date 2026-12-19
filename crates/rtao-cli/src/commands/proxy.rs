@@ -26,6 +26,7 @@ use std::collections::BTreeSet;
 
 mod journal;
 mod protected;
+pub(super) use protected::pow_registration_context;
 
 fn failure(error: impl std::fmt::Display) -> CliError {
     CliError::failure(error.to_string())
@@ -1546,6 +1547,74 @@ mod tests {
         assert_eq!(std::fs::read(path)?, original);
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn protected_pow_uses_only_the_selected_controllers_live_instant_registration_grant()
+    -> TestResult {
+        let parsed = parse(&["rtao", "proxy", "show", "--wallet", "owner", "--json"])?;
+        let files = Files::new()?;
+        let wallet_path = files.root.join("wallets");
+        let owner_wallet = wallet_path.join("owner");
+        std::fs::create_dir_all(&owner_wallet)?;
+        std::fs::write(
+            owner_wallet.join("coldkeypub.txt"),
+            serde_json::to_vec(&json!({"ss58Address":SPAWNER,"cryptoType":1}))?,
+        )?;
+        let path = files.paths.protected_accounts();
+        std::fs::create_dir_all(path.parent().ok_or("protected binding directory")?)?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), false, &[])?;
+        ctx.globals.wallet_path = wallet_path;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+
+        for (delegate, kind, delay, ready, allowed) in [
+            (SPAWNER, "Registration", 0, true, true),
+            (SPAWNER, "Registration", 6, true, false),
+            (SPAWNER, "Any", 0, true, false),
+            (PURE, "Registration", 0, true, false),
+            (SPAWNER, "Registration", 0, false, false),
+        ] {
+            let mut state = FakeState::try_default()?;
+            state.seed_python(
+                "Proxy",
+                "Proxies",
+                &[json!(PURE)],
+                json!([[{"delegate":delegate, "proxy_type":kind,"delay":delay}],0]),
+            )?;
+            let chain = FakeChain::from_state(state);
+            let client = client(chain.clone()).await?;
+            let genesis = format!("0x{}", hex::encode(client.genesis().0));
+            let record = json!([{"controller_wallet":"owner", "controller_ss58":SPAWNER,
+                                 "protected_ss58":PURE, "genesis_hash":genesis,
+                                 "allows":["Registration"],
+                                 "setup":{"status": if ready {"ready"} else {"pending"}}}]);
+            std::fs::write(path, serde_json::to_vec(&record)?)?;
+            let routed = pow_registration_context(&ctx, &client).await;
+            if allowed {
+                let routed = routed?.ok_or("expected protected registration route")?;
+                assert_eq!(routed.dispatch_proxy(None)?, Some(PURE));
+                assert_eq!(
+                    routed.globals.force_proxy_type.as_deref(),
+                    Some("Registration")
+                );
+            } else {
+                assert_eq!(
+                    routed.err().ok_or("unsafe route should be refused")?.code,
+                    2
+                );
+            }
+            assert!(ctx.globals.proxy_for.is_none());
+            assert!(ctx.globals.force_proxy_type.is_none());
+            let before = chain.requests().len();
+            ctx.globals.proxy_for = Some("self".into());
+            assert!(pow_registration_context(&ctx, &client).await?.is_none());
+            ctx.globals.proxy_for = None;
+            assert_eq!(chain.requests().len(), before);
+            assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+            client.close().await;
+        }
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
         Ok(())
     }
 

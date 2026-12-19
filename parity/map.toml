@@ -1234,10 +1234,10 @@ notes = "Source reconciliation 2026-10-18: complete authenticated 448-line modul
 py = "sdk/python/bittensor/cli/commands/subnets.py"
 rs = ["crates/rtao-cli/src/commands/subnets.rs"]
 kind = "ported"
-synced_blob = "b875a85679360670e6425eac88ab830f9994fed8"
-synced_tag = "v490"
+synced_blob = "1c73d6d490031d1b7e876d95250846a995a19a08"
+synced_tag = "v600"
 milestone = "M4–M6"
-notes = "v484 source reconciliation: Show uses reporting lifecycle for existence; list includes pending/dissolving rows and state/pool_emission_enabled in JSON and human columns. Coalesced listing preserves absent-map defaults and historical block identity. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
+notes = "v484 source reconciliation: Show uses reporting lifecycle for existence; list includes pending/dissolving rows and state/pool_emission_enabled in JSON and human columns. Coalesced listing preserves absent-map defaults and historical block identity. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v491: Expose the exact burned registration cap as --max-burn and reject it for root and PoW. Root registration forwards only its hotkey. Protected PoW checks the current chain binding, completed setup, selected controller and a live zero-delay Registration grant before preparation, then uses the same origin for submission."
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/sudo.py"

@@ -221,6 +221,10 @@ impl AppContext {
             .map(|account| Some(account.to_string()))
             .map_err(|error| CliError::input(format!("cannot resolve {param}: {error}")))
     }
+    pub(crate) fn has_dispatch_proxy_override(&self) -> bool {
+        self.globals.proxy_for.is_some() || self.config.get("proxy_for").is_some_and(json_truthy)
+    }
+
     /// Resolve proxy flag > config; `self` explicitly bypasses the default.
     pub fn dispatch_proxy(&self, explicit: Option<&str>) -> Result<Option<AccountId>, CliError> {
         match explicit.or(self.globals.proxy_for.as_deref()) {

@@ -10499,7 +10499,7 @@
         "rust": [
           "crates/rtao-cli/src/commands/subnets.rs"
         ],
-        "synced_blob": "b875a85679360670e6425eac88ab830f9994fed8"
+        "synced_blob": "1c73d6d490031d1b7e876d95250846a995a19a08"
       },
       {
         "kind": "ported",

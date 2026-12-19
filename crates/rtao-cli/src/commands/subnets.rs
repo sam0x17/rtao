@@ -41,6 +41,12 @@ pub fn command() -> Result<Command, CliError> {
     let register = generated::intent_command("burned_register")?
         .name("register")
         .about("Register a hotkey by paying TAO, or mine an owner-enabled proof with --pow.")
+        .mut_arg("max_burn_tao", |arg| {
+            arg.long("max-burn")
+                .visible_alias("max-burn-tao")
+                .conflicts_with("pow")
+                .help("Maximum TAO registration cost, including collateral. Accepts exact decimal TAO and defaults to the quoted cost plus 5%. Use the same explicit limit for delayed registration or every multisig approval.")
+        })
         .arg(
             Arg::new("pow")
                 .long("pow")
@@ -285,6 +291,14 @@ impl Request {
             "metagraph" => QueryRequest::from_matches(ctx, ReadName::Metagraph, matches, history)
                 .map(Self::Metagraph),
             "register" => {
+                if matches.get_one::<String>("max_burn_tao").is_some()
+                    && matches
+                        .get_one::<String>("netuid")
+                        .and_then(|raw| rtao_primitives::pyfmt::parse_integer(raw))
+                        .is_some_and(|netuid| netuid == 0.into())
+                {
+                    return Err(CliError::input("--max-burn is unavailable on root"));
+                }
                 let request = TxRequest::from_matches(ctx, "burned_register", matches, history)?;
                 let netuid: NetUid =
                     serde_json::from_value(request.args["netuid"].clone()).map_err(failure)?;
@@ -336,11 +350,16 @@ impl Request {
                     }));
                 }
                 if netuid == NetUid::ROOT {
-                    let mut args = request.args;
-                    args.remove("netuid");
+                    if request.args.contains_key("max_burn_tao") {
+                        return Err(CliError::input("--max-burn is unavailable on root"));
+                    }
                     let request = TxRequest {
                         op: "root_register",
-                        args,
+                        args: request
+                            .args
+                            .into_iter()
+                            .filter(|(name, _)| name == "hotkey_ss58")
+                            .collect(),
                         period: request.period,
                     };
                     request.intent()?;
@@ -1420,6 +1439,8 @@ pub async fn execute(
             generated::execute_tx(ctx, client, request, options, external, history).await
         }
         Request::Pow(request) => {
+            let mut routed = super::proxy::pow_registration_context(ctx, client).await?;
+            let ctx = routed.as_mut().unwrap_or(ctx);
             let request = prepare_pow(ctx, client, request).await?;
             generated::execute_tx(ctx, client, &request, options, external, history).await
         }
