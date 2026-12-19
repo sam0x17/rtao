@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Immediate coldkey swaps require an independently confirmed destination
+  address in both `rtao wallet` and `rtao tx`. Dry runs remain available (D-341).
+
 ## 0.2.0 - 2026-12-19
 
 - `rtao overview` shows wallet hotkey registrations, activity, stake and

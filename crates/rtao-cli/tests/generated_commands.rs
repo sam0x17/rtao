@@ -239,6 +239,84 @@ fn context(
     );
     Ok((ctx, sink))
 }
+
+#[test]
+fn immediate_coldkey_swap_requires_the_same_destination_in_both_command_groups() -> TestResult {
+    let commands = commands::command_tree()?;
+    let reserved = generated::intent_reserved("swap_coldkey")?;
+    let destination = HOT.to_string();
+    let different = COLD.to_string();
+    let padded = format!("  {destination}  ");
+    for group in ["tx", "wallet"] {
+        for (flags, accepted) in [
+            (&[][..], false),
+            (&["--confirm-destination", different.as_str()][..], false),
+            (&["--confirm-destination", "wallet-name"][..], false),
+            (&["--confirm-destination", padded.as_str()][..], true),
+            (&["--dry-run"][..], true),
+        ] {
+            let argv = [
+                "rtao",
+                "--yes",
+                group,
+                "swap-coldkey",
+                "--new-coldkey",
+                &destination,
+            ]
+            .into_iter()
+            .chain(flags.iter().copied());
+            let parsed = commands.clone().try_get_matches_from(argv)?;
+            let (mut ctx, _) = context(&parsed, &reserved)?;
+            let request = TxRequest::from_matches(
+                &mut ctx,
+                "swap_coldkey",
+                leaf(&parsed)?,
+                &mut PromptHistory::default(),
+            );
+            if accepted {
+                let request = request?;
+                assert_eq!(request.args["new_coldkey_ss58"], json!(destination));
+                assert!(!request.args.contains_key("confirm_destination"));
+            } else {
+                let error = request
+                    .err()
+                    .ok_or("unconfirmed destination was accepted")?;
+                assert_eq!(error.code, 2);
+                assert!(error.message.contains("--confirm-destination"));
+            }
+        }
+    }
+    let argv = [
+        "rtao",
+        "--yes",
+        "tx",
+        "swap-coldkey",
+        "--new-coldkey",
+        &destination,
+    ];
+    let parsed = commands.try_get_matches_from(argv)?;
+    let (mut ctx, _) = context(&parsed, &reserved)?;
+    let messages = Arc::new(Mutex::new(Vec::new()));
+    ctx.terminal = Arc::new(Mutex::new(Box::new(PromptTerminal {
+        answers: VecDeque::from([padded]),
+        messages: messages.clone(),
+    })));
+    let mut history = PromptHistory::default();
+    TxRequest::from_matches(&mut ctx, "swap_coldkey", leaf(&parsed)?, &mut history)?;
+    let messages = messages.lock().map_err(|_| "swap confirmation messages")?;
+    assert!(messages.iter().any(|line| line.contains(&destination)));
+    assert!(
+        messages
+            .iter()
+            .any(|line| line == "Retype the destination address")
+    );
+    assert!(
+        history
+            .replay_command(&argv.map(str::to_owned))
+            .contains(&format!("--confirm-destination {destination}"))
+    );
+    Ok(())
+}
 #[derive(Clone)]
 struct Keys {
     key: KeypairSigner,
