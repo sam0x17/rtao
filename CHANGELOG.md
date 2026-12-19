@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+## 0.2.2 - 2026-12-19
+
 - Immediate coldkey swaps require an independently confirmed destination
   address in both `rtao wallet` and `rtao tx`. Dry runs remain available (D-341).
+- `rtao multisig add` accepts EVM addresses and contacts. It resolves them at
+  one finalized block and saves their native account IDs (D-343).
+- CLI output adds subnet names only to references with up to ten decimal
+  digits, matching the upstream display rule (D-344).
 
 ## 0.2.1 - 2026-12-19
 
