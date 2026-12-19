@@ -15393,14 +15393,14 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "v600",
         "oracle": "unverified",
         "python": "sdk/python/bittensor/cli/commands/lending.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v508, not yet classified or ported"
+          "crates/rtao-cli/src/commands/lending.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "f288df34b2bae5783a452ed1467e449375880987"
       },
       {
         "kind": "ported",

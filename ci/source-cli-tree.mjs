@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const base = 'vendor/upstream/src/sdk/python/bittensor/cli/';
 const sourceNames = [
   'main.py', 'globals.py', 'call.py', 'stake_exit.py', 'commands/wallet.py',
-  'commands/stake.py', 'commands/gamma.py', 'commands/root.py', 'commands/root_move.py',
+  'commands/stake.py', 'commands/gamma.py', 'commands/lending.py', 'commands/root.py', 'commands/root_move.py',
   'commands/root_swap.py', 'commands/subnets.py', 'commands/subnet_emission.py', 'commands/sudo.py',
   'commands/lock.py', 'commands/addresses.py', 'commands/proxy.py',
   'commands/multisig.py', 'commands/config.py', 'commands/misc.py',
@@ -133,6 +133,7 @@ function surface(parameters) {
     } else if (fallback.some(token => token.value === 'RPC_URL_OPTION')) options.add('--rpc-url');
     else if (fallback.some(token => token.value === '_proxy_type_option')) options.add('--proxy-type');
     else if (fallback[0]?.value === '_hotkey_option') options.add('--hotkey');
+    else if (fallback[0]?.value === '_coldkey_option') options.add('--coldkey');
     else if (!fallback.length || fallback.length === 1) positionals.push(name);
     else unresolved.push(name);
   }
@@ -163,6 +164,9 @@ for (const source of sources) {
   }
   containers.set('key_app', 'evm key');
   containers.set('stake_app', 'evm stake');
+  if (source.name === 'commands/lending.py') {
+    for (const side of ['short', 'borrow', 'long']) containers.set(`${side}_app`, `lending ${side}`);
+  }
   for (let index = 0; index < tokens.length - 4; index++) {
     if (!containers.has(tokens[index].value) || tokens[index + 1].value !== '.' || tokens[index + 2].value !== 'command' || tokens[index + 3].value !== '(') continue;
     const end = close(tokens, index + 3);
@@ -196,7 +200,7 @@ for (const source of sources) {
   }
 }
 
-for (const [group, stop] of [['stake', 'mount_stake_exit_commands'], ['gamma', 'app.command(_alias)']]) {
+for (const [group, stop] of [['stake', 'mount_stake_exit_commands'], ['gamma', 'app.command(_alias)'], ['lending', 'app.command(']]) {
   const name = `commands/${group}.py`;
   if (!include(name)) continue;
   const source = sources.find(item => item.name === name).source;

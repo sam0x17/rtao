@@ -29,6 +29,8 @@ pub mod axon;
 pub mod generated;
 /// Subnet owner settings and read commands.
 pub mod hparams;
+/// Lending markets, positions, quotes and transaction aliases.
+pub mod lending;
 /// Denomination conversion and existing-endpoint latency probes.
 pub mod misc;
 /// Saved multisig signer sets, public pending operations and proposal discovery.
@@ -69,6 +71,7 @@ pub fn command_tree() -> Result<clap::Command, crate::error::CliError> {
         hparams::command()?,
         stake::command()?,
         gamma::command()?,
+        lending::command()?,
         proxy::command()?,
         multisig::command(),
         wallet::command(),

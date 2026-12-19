@@ -348,3 +348,119 @@ fn doctor_without_the_republished_core_fails_through_the_binary()
     );
     Ok(())
 }
+
+#[tokio::test]
+async fn lending_reads_and_nested_intents_reach_the_installed_cli()
+-> Result<(), Box<dyn std::error::Error>> {
+    use rtao_primitives::{AccountId, DynBalance, NetUid};
+    use rtao_testkit::{FakeNode, FakeState};
+    use serde_json::{Value, json};
+    use std::sync::{Arc, Mutex};
+
+    let root = Root::new()?;
+    let owner = AccountId([1; 32]).to_string();
+    let mut state = FakeState::try_default()?;
+    let short = json!({
+        "netuid": 7,
+        "position": {"kind": "Lift", "q": 31, "proceeds": 13, "lifted_tao": 11, "collateral": 29,
+                     "opened_at": 100, "charge_by": 107},
+        "notional": 17, "rate_bps": 400, "ends_from": 110, "ends_by": 125,
+        "custody": AccountId([2; 32]),
+    });
+    let api = "LendingRuntimeApi";
+    state.seed_runtime(api, "market_v2", json!({
+        "netuid": 7, "in_emission_set": true, "is_dissolving": false,
+        "pool_tao": 11, "pool_alpha": 22, "spot_price": {"bits": 3u128 << 63},
+        "staker_yield_bps": 30, "long_staker_yield_bps": 31, "base_rate_bps": 40,
+        "synthetic_outstanding": 50, "short_proceeds_total": 60, "cap_room": 70,
+        "residual_alpha": 80, "long_base_rate_bps": 90, "long_lift_total": 100, "long_cap_room": 110,
+    }))?;
+    state.seed_runtime(api, "position", short.clone())?;
+    state.seed_runtime(api, "positions_of", json!([short]))?;
+    for method in ["long_position", "buy_long_position"] {
+        state.seed_runtime(api, method, Value::Null)?;
+    }
+    for method in ["longs_of", "buy_longs_of"] {
+        state.seed_runtime(api, method, json!([]))?;
+    }
+    // Finney 600 Lending.CloseInsolvent in the pinned fixture metadata.
+    state.seed_runtime(
+        api,
+        "quote_close_short",
+        json!({"Err":{"Module":{"index":35,"error":[13,0,0,0]}}}),
+    )?;
+    let node = FakeNode::with_state(Arc::new(Mutex::new(state))).await?;
+    let run = |args: &[&str]| {
+        let mut cmd = root.command();
+        cmd.args(["lending"]).args(args).args([
+            "--network",
+            node.url(),
+            "--fallback-endpoints",
+            "none",
+            "--archive-endpoints",
+            "none",
+        ]);
+        tokio::task::spawn_blocking(move || cmd.output())
+    };
+    let json_result = |result: std::process::Output| -> Result<Value, Box<dyn std::error::Error>> {
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        Ok(serde_json::from_slice(&result.stdout)?)
+    };
+    let params = json_result(run(&["params", "--json"]).await??)?;
+    assert_eq!(params["short_funding"], "lift");
+    assert_eq!(params["lending"]["apr_bps"], 1_800);
+    let market = json_result(run(&["market", "--netuid", "7", "--json"]).await??)?;
+    assert_eq!(market["spot_price"], 1.5);
+    assert_eq!(market["shorting_enabled"], params["shorting_enabled"]);
+    assert_eq!(
+        market["pool_tao"],
+        json!(DynBalance::from_rao(11, NetUid::ROOT))
+    );
+    let positions = json_result(run(&["positions", "--coldkey", &owner, "--json"]).await??)?;
+    assert_eq!(positions.as_array().map(Vec::len), Some(1));
+    assert_eq!(positions[0]["side"], "short");
+    assert_eq!(positions[0]["kind"], "lift");
+    let shown =
+        json_result(run(&["show", "--netuid", "7", "--coldkey", &owner, "--json"]).await??)?;
+    assert_eq!(shown["short"]["close"], json!({"error":"CloseInsolvent"}));
+    assert_eq!(shown["borrow"], Value::Null);
+    assert_eq!(shown["long"], Value::Null);
+    let human = run(&["show", "--netuid", "7", "--coldkey", &owner]).await??;
+    assert!(human.status.success());
+    let human = String::from_utf8(human.stdout)?;
+    assert!(human.contains("short on netuid 7"));
+    assert!(human.contains("not possible (LEND-E013 CloseInsolvent)"));
+    let requests = node.requests();
+    assert!(
+        requests
+            .iter()
+            .any(|request| request.params[0] == "LendingRuntimeApi_quote_close_short")
+    );
+    assert!(!requests.iter().any(|request| request.params[0]
+        == "LendingRuntimeApi_quote_close_long"
+        || request.params[0] == "LendingRuntimeApi_quote_close_buy_long"));
+    assert!(node.mutate_state(|state| state.submissions.is_empty()));
+    for (command, flag) in [
+        (["short", "open"], "--alpha"),
+        (["short", "open-with-root-stake"], "--hotkey"),
+        (["borrow", "open"], "--tao"),
+        (["long", "close"], "--netuid"),
+    ] {
+        let help = root
+            .command()
+            .arg("lending")
+            .args(command)
+            .arg("--help")
+            .output()?;
+        assert!(help.status.success(), "{command:?}");
+        assert!(
+            String::from_utf8(help.stdout)?.contains(flag),
+            "{command:?}"
+        );
+    }
+    Ok(())
+}

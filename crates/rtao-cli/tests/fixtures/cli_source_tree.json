@@ -31,6 +31,10 @@
       "sha256": "36d3c057da8d272184f286d8c533e6409e1bbfb9e2ab9099dd3d8e0606b77b2e"
     },
     {
+      "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "sha256": "e114e2785a9210ed29f65ff0847211937fd7fc61e3781fa4e5bce7ea916a7249"
+    },
+    {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root.py",
       "sha256": "57b61d72fa28e15b3ea13c00198a665f5bc0c8ee9529bd3382fe1770949b6d31"
     },
@@ -978,6 +982,189 @@
       "options": [
         "--netuid",
         "--target"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending borrow close",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "close_long",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending borrow open",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "open_long",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending long close",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "close_buy_long",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending long open",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "open_buy_long",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending market",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": "show_market",
+      "options": [
+        "--netuid"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending params",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": "show_params",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending positions",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": "list_positions",
+      "options": [
+        "--coldkey"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-buy-longing-enabled",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_buy_longing_enabled",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-lending-params",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_lending_params",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-long-params",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_long_params",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-long-yield-per-root-proportion",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_long_yield_per_root_proportion",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-longing-enabled",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_longing_enabled",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-short-funding",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_short_funding",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-short-params",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_short_params",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-short-yield-per-root-proportion",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_short_yield_per_root_proportion",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending set-shorting-enabled",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "set_shorting_enabled",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending short close",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "close_short",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending short open",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "open_short",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending short open-with-root-stake",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": null,
+      "generated_intent": "open_short_with_root_stake",
+      "options": [],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "lending show",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/lending.py",
+      "function": "show_position",
+      "options": [
+        "--coldkey",
+        "--netuid"
       ],
       "positionals": [],
       "unresolved": []

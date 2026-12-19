@@ -13,8 +13,8 @@ use crate::{
     application,
     commands::{
         addresses, axon, catalog, collateral, commitments, config, conviction, crowd, gamma,
-        generated, hparams, misc, multisig, proxy, root, stake, subnets, timelock, upgrade, wallet,
-        weights,
+        generated, hparams, lending, misc, multisig, proxy, root, stake, subnets, timelock,
+        upgrade, wallet, weights,
     },
     context::AppContext,
     error::CliError,
@@ -327,6 +327,7 @@ async fn run(
         "conviction" => conviction::reserved(matches)?,
         "collateral" => collateral::reserved(matches)?,
         "gamma" => gamma::reserved(matches)?,
+        "lending" => lending::reserved(matches)?,
         #[cfg(feature = "evm")]
         "evm" => evm::reserved(matches)?,
         _ => Vec::new(),
@@ -728,12 +729,29 @@ async fn run(
                     })
                     .await
             }
-            "tx" => {
-                let op = matches
-                    .subcommand()
-                    .ok_or_else(|| CliError::input("missing transaction"))?
-                    .0
-                    .replace('-', "_");
+            "lending" if lending::intent_op(matches).is_none() => {
+                let read = lending::prepare_read(&mut app, matches, &mut invocation.history)?;
+                let mut runner = app.clone();
+                runner.track_heads = false;
+                let app_ref = &app;
+                runner
+                    .run(|client| async move {
+                        lending::execute_prepared_read(app_ref, &client, &read).await
+                    })
+                    .await
+            }
+            "tx" | "lending" => {
+                let op = if name == "lending" {
+                    lending::intent_op(matches)
+                        .ok_or_else(|| CliError::input("missing lending transaction"))?
+                        .to_owned()
+                } else {
+                    matches
+                        .subcommand()
+                        .ok_or_else(|| CliError::input("missing transaction"))?
+                        .0
+                        .replace('-', "_")
+                };
                 let parsed = if !app.prompt_context().interactive(&app.terminal) {
                     Some(generated::TxRequest::from_matches(
                         &mut app,

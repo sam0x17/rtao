@@ -4972,12 +4972,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/lending.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-cli/src/commands/lending.rs"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "f288df34b2bae5783a452ed1467e449375880987"
+synced_tag = "v600"
+milestone = "v600"
+notes = "D-345: market, params, positions and show on one pinned native snapshot. An individual rejected close quote stays in its position record. Transport errors still fail the read. The installed command group mounts the short, borrow, buying-long and sudo aliases through the ordinary generated executor. Native help and presentation retain the same operation and result data. The loopback entry-point fixture checks machine and human output and verifies that the read paths send no extrinsics."
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/lending.py"
