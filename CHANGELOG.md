@@ -41,10 +41,13 @@
 
 - Remove the unused `serde_cbor` dependency from the timelock package
   (RUSTSEC-2021-0127, D-307). Timelock moves to `0.490.1` and the core
-  package that pins it moves to `0.490.2`.
+  package that pins it moves to `0.490.4`.
 - Replace `sodiumoxide` with maintained libsodium bindings in the core
   package (RUSTSEC-2021-0137, D-320). Existing NaCl keyfiles, encrypted JSON
   imports, and Ed25519 sealed messages retain their wire formats.
+- Upgrade the hashed decoder to Dalek 5 and the core Ed25519 signer to Zebra 5.
+  Use the reviewed registry packages for the remaining signing dependencies
+  (RUSTSEC-2026-0387, RUSTSEC-2026-0620, D-571, D-572, D-685).
 
 ### Finney runtime 509
 

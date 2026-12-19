@@ -757,6 +757,43 @@ impl Context_<'_> {
             );
             notes.push("[dependencies]: removed unused serde_cbor (RUSTSEC-2021-0127)".into());
         }
+        // Preserve the original published package and upgrade the next v490 patch (D-571).
+        if fork.key == "hashed"
+            && self.source.rev == "d967d13588834f4f5aaa8ef4c8fc1a865d581462"
+            && semver::Version::parse(version(self.pins, fork)?)? >= semver::Version::new(0, 490, 1)
+        {
+            let dalek = out["dependencies"]["curve25519-dalek"]
+                .as_inline_table_mut()
+                .context("expected the v490 hashed curve25519-dalek dependency")?;
+            ensure!(
+                dalek.get("version").and_then(Value::as_str) == Some("=4.1.3"),
+                "the v490 hashed curve25519-dalek pin changed"
+            );
+            dalek.insert("version", "=5.1.0".into());
+            notes.push(
+                "[dependencies]: curve25519-dalek =5.1.0 replaces =4.1.3 (RUSTSEC-2026-0620)"
+                    .into(),
+            );
+        }
+        // Keep the previous v490 core archives reproducible (D-572).
+        if fork.key == "core"
+            && self.source.rev == "cc0433f1f4247192484821aec21479880543c528"
+            && semver::Version::parse(version(self.pins, fork)?)? >= semver::Version::new(0, 490, 4)
+        {
+            let ed25519 = out["dependencies"]["ed25519-zebra"]
+                .as_inline_table_mut()
+                .context("expected the v490 core ed25519-zebra dependency")?;
+            ensure!(
+                ed25519.get("version").and_then(Value::as_str) == Some("4.0"),
+                "the v490 core ed25519-zebra requirement changed"
+            );
+            ed25519.insert("version", "=5.0.1".into());
+            notes.push(
+                "[dependencies]: ed25519-zebra =5.0.1 replaces 4.0 for the core Ed25519 signer"
+                    .into(),
+            );
+        }
+        self.replace_registry_dependencies(&mut out, &mut notes)?;
         if let Some(targets) = original.get("target").and_then(Item::as_table_like) {
             let mut translated = Table::new();
             translated.set_implicit(true);
@@ -929,6 +966,51 @@ impl Context_<'_> {
         header.push('\n');
         notes.dedup();
         Ok((format!("{header}{out}"), notes))
+    }
+
+    // Apply reviewed replacements to the generated manifest so the archived
+    // manifest and MODIFICATIONS still come from the same pin.
+    fn replace_registry_dependencies(
+        &self,
+        manifest: &mut DocumentMut,
+        notes: &mut Vec<String>,
+    ) -> Result<()> {
+        let Some(replacements) = entry(self.pins, self.fork)?.get("registry_replacements") else {
+            return Ok(());
+        };
+        let replacements = replacements
+            .as_table_like()
+            .context("registry_replacements must be a table")?;
+        let dependencies = manifest
+            .get_mut("dependencies")
+            .and_then(Item::as_table_mut)
+            .context("registry replacements require normal dependencies")?;
+        for (name, replacement) in replacements.iter() {
+            let from = field(replacement, "from")?;
+            let exact =
+                semver::Version::parse(field(replacement, "version")?).with_context(|| {
+                    format!("registry replacement for {name} needs an exact version")
+                })?;
+            let dependency = dependencies
+                .get_mut(name)
+                .and_then(Item::as_inline_table_mut)
+                .with_context(|| format!("registry replacement has no dependency {name}"))?;
+            let package = format!("rtao-upstream-{name}");
+            ensure!(
+                !FORKS.iter().any(|fork| fork.key == name)
+                    && dependency.get("path").is_none()
+                    && dependency.get("package").is_none()
+                    && dependency.get("version").and_then(Value::as_str) == Some(from),
+                "registry replacement for {name} expected an unaliased registry dependency at {from}"
+            );
+            dependency.insert("version", format!("={exact}").into());
+            dependency.insert("package", package.as_str().into());
+            dependency.fmt();
+            notes.push(format!(
+                "[dependencies]: {name} {from} replaced by {package} ={exact}; the dependency name is unchanged"
+            ));
+        }
+        Ok(())
     }
 
     fn dependencies(
@@ -1438,6 +1520,14 @@ pub(crate) fn refresh(root: &Path, pins: &mut DocumentMut) -> Result<bool> {
         {
             continue;
         }
+        ensure!(
+            entry(pins, &fork)
+                .ok()
+                .and_then(|entry| entry.get("registry_replacements"))
+                .is_none(),
+            "[publish.{}] has registry replacements that need review before changing the fork pin",
+            fork.key
+        );
         let mut table = Table::new();
         table.insert("package", value(fork.package()));
         table.insert("version", value(version));
@@ -1694,7 +1784,7 @@ fn verify_archive(
     // Cargo writes these itself.
     published.remove(".cargo_vcs_info.json");
     published.remove("Cargo.lock");
-    published
+    let normalized = published
         .remove("Cargo.toml")
         .with_context(|| format!("{name}: no normalised Cargo.toml"))?;
     let original = published
@@ -1704,6 +1794,11 @@ fn verify_archive(
         Some(&original) == package.files.get("Cargo.toml"),
         "{name}: the archived manifest differs from the generated one"
     );
+    verify_archive_registry_dependencies(&original, &normalized).with_context(|| {
+        format!(
+            "{name}: normalized archive registry dependencies differ from the generated manifest"
+        )
+    })?;
     let expected: BTreeMap<_, _> = package
         .files
         .iter()
@@ -1737,6 +1832,45 @@ fn verify_archive(
         })?;
     }
     Ok(actual)
+}
+
+fn verify_archive_registry_dependencies(original: &[u8], normalized: &[u8]) -> Result<()> {
+    let original: DocumentMut = std::str::from_utf8(original)?.parse()?;
+    let normalized: DocumentMut = std::str::from_utf8(normalized)?.parse()?;
+    let Some(dependencies) = original.get("dependencies").and_then(Item::as_table_like) else {
+        return Ok(());
+    };
+    for (name, dependency) in dependencies.iter() {
+        let expected = normalize(dependency)?;
+        let Some(package) = expected.get("package").and_then(Value::as_str) else {
+            continue;
+        };
+        if !package.starts_with("rtao-upstream-") || expected.get("path").is_some() {
+            continue;
+        }
+        let actual = normalized
+            .get("dependencies")
+            .and_then(|table| table.get(name))
+            .with_context(|| format!("missing registry dependency {name}"))?;
+        let actual = normalize(actual)?;
+        let flag = |table: &InlineTable, key, default| {
+            table.get(key).map_or(Some(default), Value::as_bool)
+        };
+        ensure!(
+            actual.get("package").and_then(Value::as_str) == Some(package)
+                && actual.get("version").and_then(Value::as_str)
+                    == expected.get("version").and_then(Value::as_str)
+                && flag(&actual, "default-features", true)
+                    == flag(&expected, "default-features", true)
+                && flag(&actual, "optional", false) == flag(&expected, "optional", false)
+                && string_array(actual.get("features"))? == string_array(expected.get("features"))?
+                && ["registry", "registry-index", "git", "path"]
+                    .iter()
+                    .all(|key| actual.get(key).is_none()),
+            "registry dependency {name} differs from the generated requirement"
+        );
+    }
+    Ok(())
 }
 
 fn existing_files(directory: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
@@ -1921,6 +2055,71 @@ mod tests {
     }
 
     #[test]
+    fn registry_replacements_require_the_recorded_dependency() -> Result<()> {
+        let pins = r#"
+            [publish.hashed.registry_replacements]
+            sp-core = { from = "37.0.0", version = "37.0.0" }
+        "#
+        .parse()?;
+        let context = Context_ {
+            pins: &pins,
+            fork: fork("hashed")?,
+            source: &Source {
+                repo: UPSTREAM.into(),
+                rev: "1".repeat(40),
+            },
+            workspace: None,
+            sdk_rev: "",
+            sdk: &BTreeMap::new(),
+        };
+        let mut manifest = r#"
+            [dependencies]
+            sp-core = { version = "37.0.0", optional = true, features = ["std"] }
+        "#
+        .parse()?;
+        let mut notes = Vec::new();
+        context.replace_registry_dependencies(&mut manifest, &mut notes)?;
+        let rule = manifest["dependencies"]["sp-core"]
+            .as_inline_table()
+            .context("missing sp-core")?;
+        assert_eq!(
+            rule.get("package").and_then(Value::as_str),
+            Some("rtao-upstream-sp-core")
+        );
+        assert_eq!(rule.get("version").and_then(Value::as_str), Some("=37.0.0"));
+        assert_eq!(rule.get("optional").and_then(Value::as_bool), Some(true));
+        assert_eq!(string_array(rule.get("features"))?, ["std"]);
+        assert_eq!(notes.len(), 1);
+        let original = manifest.to_string();
+        let normalized = br#"
+            [dependencies.sp-core]
+            version = "=37.0.0"
+            optional = true
+            features = ["std"]
+            package = "rtao-upstream-sp-core"
+        "#;
+        verify_archive_registry_dependencies(original.as_bytes(), normalized)?;
+        let changed = std::str::from_utf8(normalized)?.replace("=37.0.0", "=36.0.0");
+        assert!(
+            verify_archive_registry_dependencies(original.as_bytes(), changed.as_bytes()).is_err()
+        );
+
+        for spec in [
+            r#"{ version = "38.0.0" }"#,
+            r#"{ version = "37.0.0", package = "renamed-sp-core" }"#,
+            r#"{ version = "37.0.0", path = "../sp-core" }"#,
+        ] {
+            let mut manifest = format!("[dependencies]\nsp-core = {spec}").parse()?;
+            assert!(
+                context
+                    .replace_registry_dependencies(&mut manifest, &mut notes)
+                    .is_err()
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn publication_order_puts_dependencies_first() -> Result<()> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
@@ -1937,6 +2136,7 @@ mod tests {
                 {
                     if let Some(package) = dependency.get("package").and_then(Item::as_str)
                         && package.starts_with("rtao-upstream-")
+                        && dependency.get("path").is_some()
                     {
                         ensure!(
                             seen.contains(package),

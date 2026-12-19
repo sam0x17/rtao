@@ -74,11 +74,11 @@ Distinct package identities reached through normal and build edges, excluding de
 
 | target | profile | packages | core host | report |
 |---|---|---:|---|---|
-| `aarch64-apple-darwin` | `core-no-host` | 227 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `validator` | 389 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `miner` | 393 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
-| `aarch64-apple-darwin` | `owner` | 464 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `core-no-host` | 238 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `validator` | 373 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `miner` | 377 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
+| `aarch64-apple-darwin` | `owner` | 448 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 
-Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `a922d8f5eb96e308ba9dd352d53c7ee4f283e3ae` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
+Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `b17d383bb2eb0f41b9bd7b15c39269b52d1ad882` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
 
 Regenerate in hosted `pr-gates` with `refresh_compat=true`, then review and adopt its source reports. Validation evidence comes from `pr-gates` with `validate_compat=true` and is adopted with `ci/compat/adopt.sh`. CI verifies the committed outputs offline with `cargo xtask compat --check`. Validation report requirements are documented in [docs/compat/README.md](docs/compat/README.md).

@@ -63,9 +63,12 @@ Python behaviors still need ports in `parity/port_due.toml`.
   They pin the hash dependency used for frozen layouts and keep package
   verification on the published dependency checksums.
 - D-307 and D-320 update `rtao-upstream-tle` to 0.490.1 and
-  `rtao-upstream-core` to 0.490.2. They remove the unused CBOR dependency
+  `rtao-upstream-core` to 0.490.4. They remove the unused CBOR dependency
   and move to maintained libsodium bindings. Existing NaCl keyfiles,
   encrypted JSON and sealed messages keep their formats.
+- D-571, D-572 and D-685 update the pinned signing dependencies, including
+  `rtao-upstream-hashed` 0.490.1 and the reviewed registry packages used by
+  Substrate, Alloy and Subxt.
 - D-321 moves the public block and reveal timestamp APIs to
   `time::OffsetDateTime`. Update code that used Chrono timestamp, naive
   date-time or duration types. CLI and JSON timestamps keep the existing

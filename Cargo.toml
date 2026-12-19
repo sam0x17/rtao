@@ -44,7 +44,7 @@ rtao-testkit = { path = "crates/rtao-testkit", version = "0.2.0", default-featur
 # The core graph, republished on crates.io as rtao-upstream-* packages and
 # generated under upstream/ by `cargo xtask forks` (D-183). The dependency
 # names stay upstream's, so sources keep `use bittensor_core::`.
-bittensor-core = { package = "rtao-upstream-core", path = "upstream/core", version = "=0.490.2", default-features = false }
+bittensor-core = { package = "rtao-upstream-core", version = "=0.490.4", default-features = false, path = "upstream/core" }
 w3f-bls = { package = "rtao-upstream-w3f-bls", path = "upstream/w3f-bls", version = "=0.490.0", default-features = false, features = ["std"] }
 tle = { package = "rtao-upstream-tle", path = "upstream/tle", version = "=0.490.1", default-features = false }
 # xtask only (never published).
@@ -52,7 +52,7 @@ subtensor-linting = { git = "https://github.com/RaoFoundation/subtensor.git", ta
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
 tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util"] }
-schnorrkel = "0.11.5"
+schnorrkel = { version = "=0.11.6", package = "rtao-upstream-schnorrkel" }
 ed25519-zebra = "4.0"
 toml_edit = "0.23"
 serde = { version = "1.0.228", features = ["derive"] }
@@ -76,8 +76,8 @@ bytes = "1"
 # CPython 3.12 uses Unicode 15. Keep numeric syntax and diagnostic escaping
 # at the oracle's data version, independently of the Rust compiler's Unicode.
 unicode-general-category = "=0.6.0"
-subxt-rpcs = { version = "0.51.1", default-features = false, features = ["native"] }
-subxt = { version = "0.51.1", default-features = false, features = ["native"] }
+subxt-rpcs = { version = "=0.51.1", default-features = false, features = ["native"], package = "rtao-upstream-subxt-rpcs" }
+subxt = { version = "=0.51.1", default-features = false, features = ["native"], package = "rtao-upstream-subxt" }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "rustls-tls-native-roots"] }
 rustls-native-certs = "0.8"
 rustls-pki-types = "1"
@@ -112,16 +112,16 @@ rqrr = { version = "0.11.0", default-features = false }
 # RUSTSEC-2026-0220 is fixed in ruint 1.20.1, which alloy-primitives reaches
 # through rtao-evm; the direct requirement keeps a published rtao-evm's
 # consumers at or above it (D-183). 1.20.1 needs Rust 1.90.
-ruint = { version = "1.20.1", default-features = false }
-alloy-primitives = { version = "=1.7.3", default-features = false, features = ["std", "serde"] }
+ruint = { version = "=1.20.1", default-features = false, package = "rtao-upstream-ruint" }
+alloy-primitives = { version = "=1.7.3", default-features = false, features = ["std", "serde"], package = "rtao-upstream-alloy-primitives" }
 # External ECDSA recovery uses the elliptic-curve 0.14 dependency line (D-323).
 k256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "std"] }
-alloy-json-abi = { version = "=1.7.3", default-features = false, features = ["std"] }
-alloy-dyn-abi = { version = "=1.7.3", default-features = false, features = ["std"] }
-alloy-sol-types = { version = "=1.7.3", default-features = false, features = ["std"] }
+alloy-json-abi = { version = "=1.7.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-json-abi" }
+alloy-dyn-abi = { version = "=1.7.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-dyn-abi" }
+alloy-sol-types = { version = "=1.7.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-sol-types" }
 bip39 = { version = "=2.2.2", default-features = false, features = ["all-languages", "zeroize"] }
 coins-bip32 = "=0.17.2"
-alloy-consensus = { version = "=1.6.3", default-features = false, features = ["std"] }
+alloy-consensus = { version = "=1.6.3", default-features = false, features = ["std"], package = "rtao-upstream-alloy-consensus" }
 aes = { version = "0.8", features = ["zeroize"] }
 ctr = { version = "0.9", features = ["zeroize"] }
 pbkdf2 = "0.12"
