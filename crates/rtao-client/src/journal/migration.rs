@@ -199,8 +199,25 @@ pub(super) fn decode(
     // flattened Content adapter cannot represent. JSON's synthetic-number path
     // retains large integers/decimals/exponents without narrowing that domain.
     let encoded = serde_json::to_vec(&raw).map_err(|_| invalid())?;
-    let image: JournalImage = serde_json::from_slice(&encoded).map_err(|_| invalid())?;
+    let mut image: JournalImage = serde_json::from_slice(&encoded).map_err(|_| invalid())?;
+    drop(encoded);
+    // Check every operation independently so both complete JSON trees never
+    // have to coexist with the typed journal. The remaining envelope is
+    // checked under the same field-preservation rule below.
+    let raw_operations = raw
+        .get_mut("operations")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(invalid)?;
+    let operations = std::mem::take(&mut image.operations);
+    for (key, before) in std::mem::take(raw_operations) {
+        let record = operations.get(&key).ok_or_else(invalid)?;
+        let after = serde_json::to_value(record).map_err(|_| invalid())?;
+        if !preserves(&before, &after) {
+            return Err(invalid());
+        }
+    }
     let roundtrip = serde_json::to_value(&image).map_err(|_| invalid())?;
+    image.operations = operations;
     if !preserves(&raw, &roundtrip) {
         return Err(invalid());
     }
