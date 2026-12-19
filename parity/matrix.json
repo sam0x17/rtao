@@ -10643,7 +10643,7 @@
         "rust": [
           "rtao_cli::logs::{LogPolicy, setup_logging, subscriber, LoggingController}"
         ],
-        "synced_blob": "c9bdc15896815352daeeffc8248571f3bb0d1322"
+        "synced_blob": "fa6c97404886c89bfad5b43027b707baae6c7166"
       },
       {
         "kind": "ported",

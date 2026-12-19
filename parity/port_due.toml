@@ -325,14 +325,6 @@ tag = "v498"
 symbols = ["bittensor.cli.helpers.Any", "bittensor.cli.helpers.NEURON_METRIC_FIELDS", "bittensor.cli.helpers.Neuron", "bittensor.cli.helpers.Optional", "bittensor.cli.helpers.RAO_PER_TAO", "bittensor.cli.helpers.Snapshot", "bittensor.cli.helpers.StakePosition", "bittensor.cli.helpers.StakeValuation", "bittensor.cli.helpers.U16_MAX", "bittensor.cli.helpers.annotate_stake_groups_with_locks", "bittensor.cli.helpers.neuron_metrics", "bittensor.cli.helpers.wallet_neuron_rows", "bittensor.cli.helpers.wallet_registration_rows"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/logs.py"
-kind = "ported"
-from = "c9bdc15896815352daeeffc8248571f3bb0d1322"
-to = "fa6c97404886c89bfad5b43027b707baae6c7166"
-tag = "v508"
-symbols = ["bittensor.cli.logs.ContextVar", "bittensor.cli.logs.Iterator", "bittensor.cli.logs._session_handlers", "bittensor.cli.logs.cli_logging", "bittensor.cli.logs.contextmanager", "bittensor.cli.logs.setup_logging"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/main.py"
 kind = "ported"
 from = "ca4ee4e650e99e1fe09623aeef1fdad276aeb56b"

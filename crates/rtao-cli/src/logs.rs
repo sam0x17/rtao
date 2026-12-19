@@ -5,11 +5,14 @@
 //! stacked handlers on repeated initialization, and raw websocket frame DEBUG
 //! events remain opt-in even when ordinary SDK DEBUG diagnostics are enabled.
 
+use std::cell::Cell;
 use std::fmt;
+use std::future::Future;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use tracing::dispatcher::{self, DefaultGuard, Dispatch};
 use tracing::{Level, Metadata, Subscriber};
 use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields, format::Writer};
 use tracing_subscriber::layer::{Context, SubscriberExt};
@@ -225,6 +228,32 @@ pub fn subscriber(
     )
 }
 
+thread_local! {
+    static CLI_WORKER_LOGGING: Cell<Option<DefaultGuard>> = const { Cell::new(None) };
+}
+
+/// Scope diagnostics to the caller and the invocation's Tokio workers.
+/// The transport and head watchers spawn their own tasks, so scoping only
+/// the foreground future would lose their diagnostics.
+pub(crate) fn run_invocation<T>(
+    dispatch: Dispatch,
+    invocation: impl Future<Output = T>,
+) -> io::Result<T> {
+    let worker_dispatch = dispatch.clone();
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .on_thread_start(move || {
+            CLI_WORKER_LOGGING.set(Some(dispatcher::set_default(&worker_dispatch)));
+        })
+        .on_thread_stop(|| CLI_WORKER_LOGGING.set(None))
+        .build()?;
+    Ok(dispatcher::with_default(&dispatch, move || {
+        let result = runtime.block_on(invocation);
+        drop(runtime);
+        result
+    }))
+}
+
 static INSTALLED: OnceLock<Mutex<Option<LoggingController>>> = OnceLock::new();
 
 /// Set up process logging exactly once; later calls replace the effective policy.
@@ -246,4 +275,64 @@ pub fn setup_logging(verbosity: u8, quiet: bool) -> Result<(), LoggingError> {
         .map_err(|error| LoggingError(error.to_string()))?;
     *installed = Some(controller);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::output::MemorySink;
+
+    #[test]
+    fn invocation_logs_foreground_and_worker_diagnostics_and_restores_host()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let host_sink = MemorySink::default();
+        let cli_sink = MemorySink::default();
+        let (host, _) = subscriber(
+            LogPolicy::resolve(1, false, None),
+            Arc::new(host_sink.clone()),
+        );
+        let (cli, controller) = subscriber(
+            LogPolicy::resolve(3, false, None),
+            Arc::new(cli_sink.clone()),
+        );
+        tracing::subscriber::with_default(host, || -> Result<(), Box<dyn std::error::Error>> {
+            tracing::info!(target: "rtao::test", "host before invocation");
+            run_invocation(Dispatch::new(cli), async {
+                tracing::info!(target: "rtao::test", "foreground diagnostic");
+                tokio::spawn(async {
+                    tracing::debug!(target: "rtao::rpc::raw", "transport diagnostic");
+                })
+                .await?;
+                tokio::task::spawn_blocking(|| {
+                    tracing::info!(target: "rtao::test", "blocking worker diagnostic");
+                })
+                .await?;
+                controller.configure(LogPolicy::resolve(0, true, None))?;
+                tokio::spawn(async {
+                    tracing::debug!(target: "rtao::rpc::raw", "suppressed after reload");
+                })
+                .await?;
+                Ok::<_, Box<dyn std::error::Error>>(())
+            })??;
+            tracing::info!(target: "rtao::test", "host after invocation");
+            Ok(())
+        })?;
+
+        let host_text = host_sink.text(Stream::Stderr)?;
+        let cli_text = cli_sink.text(Stream::Stderr)?;
+        assert!(host_text.contains("host before invocation"));
+        assert!(host_text.contains("host after invocation"));
+        for diagnostic in [
+            "foreground diagnostic",
+            "transport diagnostic",
+            "blocking worker diagnostic",
+        ] {
+            assert!(cli_text.contains(diagnostic), "{cli_text}");
+            assert!(!host_text.contains(diagnostic), "{host_text}");
+        }
+        assert!(!cli_text.contains("host "), "{cli_text}");
+        assert!(!cli_text.contains("suppressed after reload"), "{cli_text}");
+        assert!(cli_sink.text(Stream::Stdout)?.is_empty());
+        Ok(())
+    }
 }
