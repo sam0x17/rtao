@@ -646,7 +646,7 @@ mod tests {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_time()
             .build()
-            .expect("build probe runtime");
+            .map_err(|error| RpcError::Protocol(format!("build probe runtime: {error}")))?;
         for method in [
             "author_generatePqConsensusKeys",
             "author_insertKey",
@@ -666,11 +666,15 @@ mod tests {
                     .supervisor
                     .pending
                     .get_mut(&1)
-                    .expect("authority request");
+                    .ok_or_else(|| RpcError::Protocol("authority request missing".into()))?;
                 pending.method = method.into();
                 pending.frame = frame[0].clone();
                 pending.sent = sent;
-                let read = probe.supervisor.pending.get_mut(&2).expect("read request");
+                let read = probe
+                    .supervisor
+                    .pending
+                    .get_mut(&2)
+                    .ok_or_else(|| RpcError::Protocol("read request missing".into()))?;
                 read.method = "system_chain".into();
 
                 if sent {
@@ -688,7 +692,10 @@ mod tests {
                             Ok(())
                         },
                     )?;
-                    let logged = capture.0.lock().expect("capture lock");
+                    let logged = capture
+                        .0
+                        .lock()
+                        .map_err(|_| RpcError::Protocol("capture lock poisoned".into()))?;
                     assert_eq!(logged.len(), 3);
                     assert!(logged.iter().all(|entry| entry.contains("<redacted>")));
                     assert!(
