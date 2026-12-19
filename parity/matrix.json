@@ -10139,7 +10139,7 @@
           "rtao_primitives::{Balance, DynBalance, Tao, Alpha, Symbol, UnitError}",
           "rtao_primitives::pyfmt"
         ],
-        "synced_blob": "9fdb0d2f1eebf71b22e4f8259e159297138a1e65"
+        "synced_blob": "eedb07503addf55b85da143c79dbfe662f7ed05f"
       },
       {
         "kind": "ported",
@@ -10150,7 +10150,7 @@
         "rust": [
           "crates/rtao-cli/src/root_helpers/basket_index.rs"
         ],
-        "synced_blob": "caa7830f5183fe3e22f8cacb8c130be0b86d8a18"
+        "synced_blob": "24f8b6aa42017af57d9b7e798749939f6e46d9ee"
       },
       {
         "kind": "extracted",
