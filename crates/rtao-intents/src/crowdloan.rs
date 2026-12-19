@@ -125,6 +125,10 @@ impl KeyView for CreatorOrigin<'_> {
         self.dispatch.bare_signer_account()
     }
 
+    fn hotkey_descriptor(&self) -> Option<Vec<u8>> {
+        self.dispatch.hotkey_descriptor()
+    }
+
     fn local_descriptor(&self, account: &AccountId) -> Option<Vec<u8>> {
         self.keys.local_descriptor(account)
     }

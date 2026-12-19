@@ -561,10 +561,7 @@ async fn set_children_checks_a_receiving_child_and_assigns_its_account() -> Resu
         .find(|arg| arg["name"] == "children")
         .unwrap()["value"]
         .clone();
-    assert_eq!(
-        children,
-        json!([[(0.5 * u64::MAX as f64).round() as u64, account.to_string()]])
-    );
+    assert_eq!(children, json!([[u64::MAX / 2, account.to_string()]]));
     executor.client().close().await;
     Ok(())
 }

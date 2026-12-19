@@ -513,10 +513,10 @@ mod tests {
                 {"unix":1_692_803_371u64,"result":{"ok":3}}
             ],
             "reveal_time":[
-                {"round":0,"result":{"ok":"2023-08-23T15:09:24+00:00"}},
                 {"round":1,"result":{"ok":"2023-08-23T15:09:27+00:00"}},
                 {"round":2,"result":{"ok":"2023-08-23T15:09:30+00:00"}},
-                {"round":3,"result":{"ok":"2023-08-23T15:09:33+00:00"}}
+                {"round":3,"result":{"ok":"2023-08-23T15:09:33+00:00"}},
+                {"round":4,"result":{"ok":"2023-08-23T15:09:36+00:00"}}
             ]
         });
         timelock(&vectors)?;
@@ -524,7 +524,7 @@ mod tests {
         changed_round["round_at"][1]["result"]["ok"] = json!(3);
         ensure!(timelock(&changed_round).is_err());
         let mut changed_time = vectors;
-        changed_time["reveal_time"][1]["result"]["ok"] = json!("2023-08-23T15:09:28+00:00");
+        changed_time["reveal_time"][0]["result"]["ok"] = json!("2023-08-23T15:09:28+00:00");
         ensure!(timelock(&changed_time).is_err());
         Ok(())
     }
