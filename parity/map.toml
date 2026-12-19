@@ -3417,10 +3417,10 @@ notes = "Added by the v488 runtime adoption (D-128). Ported 2026-11-08 (D-148): 
 py = "sdk/python/bittensor/cli/wallet_addresses.py"
 rs = ["crates/rtao-cli/src/commands/wallet.rs (address_fields, scheme_fields, check_registration, listed_address_fields)"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v488"
-milestone = "port due"
-notes = "Classified 2026-11-09 (D-156): public-only address fields (the receiving address is primary for keys needing registration) and the bounded finalized registration lookup for wallet show and list; rtao runs the lookup in-process under a 5 s timeout rather than in Python's isolated subprocess, and failures report unavailable, never a registration state."
+synced_blob = "7b666b132a91bc05eb42552cc3749f46b6e0a119"
+synced_tag = "v600"
+milestone = "v600"
+notes = "D-156 and D-346: wallet show and list retain the receiving address as primary. The plaintext descriptor projection validates only public identity fields. Registration lookup groups duplicate identities, runs up to eight public reads at one finalized block, and preserves unknown results. The in-process lookup uses a five-second deadline and up to one further second to close its connection."
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/hashed_accounts.py"

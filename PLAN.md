@@ -3395,6 +3395,15 @@ with its link, a wait on a prerequisite or on the maintainer.
 | 2026-11-04 | Shield guard default (D-124) | A third-party allowlist `ShieldProtocolGuard` refused every runtime it did not list unless it overrode `qualify_unlisted`. The default now qualifies from signing metadata; test adapters that exercise refusal opt out explicitly. |
 | 2026-11-07 | Runtime 488 adopted; automation fixes (D-125 to D-128) | Finney finalized spec 488 (`:code` 0x3147daab…) at block 9,442,816 on 2026-11-05 and testnet runs the same code. runtime-adopt failed six times per network: Finney at provenance (the fingerprint refused upstream's self-rooted `vendor/fips204`; behind it the projection could not parse `subtensor-hashed`, and the pin would then have moved the core, which needs a fork publication) and testnet at drift (the drift self-test assumed a scratch directory a fresh runner lacks). Fixed per D-126 to D-128 and adopted by hand with the stage commands; stage-487's `ProxyType` variants merged (D-125). The core stays at v478 with a recorded core bump due. |
 
+### D-346 Bound wallet registration reads to public data
+
+Wallet display validates the stored public descriptor and account fields
+without deriving a signing key. Duplicate identities share a registry read.
+At most eight reads run concurrently against one finalized block. An
+unresolved read reports unavailable alongside the validated receiving address.
+The display lookup has five seconds to connect and
+query, then up to one second to close its connection.
+
 ### D-347 Read the runtime spec version at the pinned block
 
 A snapshot queries `state_getRuntimeVersion` at its own state hash and
