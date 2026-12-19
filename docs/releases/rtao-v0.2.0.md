@@ -8,14 +8,16 @@ the minimum supported Rust version remains 1.90.
 Finney 509 begins collecting on-chain data for TaoFlow V2. The accounting
 tracks TAO retained by subnets, countervotes from short positions, conviction
 from staking and locking, and gamma revenue. Gamma purchases receive
-immediate flow credit. Ordinary stake earns credit over time. Flow-based
-emissions remain disabled, and this activation leaves subnet emissions
-unchanged.
+immediate flow credit. Ordinary stake earns credit over time. At activation,
+flow-based emissions stayed disabled and subnet emissions were unchanged.
 
 Applications that used the old Gamma spending types must migrate to the
 Gamma service payment APIs. Check generated descriptors and typed intent
-arguments when moving code from 0.1.2. The release records which upstream
-Python behaviors still need ports in `parity/port_due.toml`.
+arguments when moving code from 0.1.2. The Finney runtime pin and the Python
+SDK coverage are tracked independently. Outstanding Python ports are listed
+in `parity/port_due.toml` and `parity/map.toml`. The native SDK continues to
+quote direct Shield carriers. The newer Python proxy-carrier quote options and
+`BT_PQ_ROLLING_SCAN_LIMIT` are pending.
 
 ## Changes by decision
 
@@ -39,8 +41,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
   `--wallet` or `--netuid` to narrow the view (D-339).
 - Emission-weight displays use the v600 SDK rounding for percentages.
   Integer text such as `+1` represents a raw part count.
-- D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
-  508 uses transaction version 3 and the `CheckPqBinding` signed extension.
+- D-121 and D-322 release the changes since 0.1.2 as a minor version, with
+  the adopted Finney 600 pin. Finney 508 introduced the `CheckPqBinding`
+  signed extension and kept transaction version 3.
   Burned registration uses `register_limit` with a price cap. D-327 applies
   that policy to composed raw calls and requires MEV Shield for nested
   capped registrations. Multisig

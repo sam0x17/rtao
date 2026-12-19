@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - 2026-12-18
+## 0.2.0 - 2026-12-19
 
 - `rtao overview` shows wallet hotkey registrations, activity, stake and
   emission at one block. It defaults to all wallets and supports `--netuid`
