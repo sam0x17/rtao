@@ -205,6 +205,12 @@ pub fn describe_arguments(function: &Function, args: &[Value]) -> Result<BTreeMa
                     addresses::pubkey_to_ss58_with_prefix(word.as_slice(), crate::SS58_FORMAT)?;
                 format!("0x{} (ss58 {ss58})", hex::encode(word))
             }
+            DynSolValue::Uint(amount, _) if gamma_argument(&function.name, &param.name) => {
+                let units = U256::from(1_000_000_000u64);
+                let whole = grouped(*amount / units);
+                let fraction = (*amount % units).to::<u32>();
+                format!("{} (= {whole}.{fraction:09} gamma)", grouped(*amount))
+            }
             DynSolValue::Uint(amount, _) if RAO_PARAM_NAMES.contains(&param.name.as_str()) => {
                 let amount = native_amount(*amount, &param.name)?;
                 format!(
@@ -220,6 +226,23 @@ pub fn describe_arguments(function: &Function, args: &[Value]) -> Result<BTreeMa
         described.insert(param.name.clone(), text);
     }
     Ok(described)
+}
+
+// Parameter names follow `_GAMMA_PARAMS` in the pinned Python adapter.
+fn gamma_argument(function: &str, parameter: &str) -> bool {
+    matches!(
+        (function, parameter),
+        (
+            "mintGamma" | "mintGammaWithStake",
+            "minAmountOut" | "dailySpendCap"
+        ) | (
+            "setGammaDepositDailySpendCap" | "depositGamma",
+            "dailySpendCap"
+        ) | (
+            "moveGamma" | "spendGamma" | "depositGamma" | "withdrawGamma" | "transferGamma",
+            "amount"
+        )
+    )
 }
 
 pub(crate) fn find_function<'a>(
@@ -403,10 +426,12 @@ fn coerce_value(
         DynSolType::Bool => {
             budget.bytes(32)?;
             let text = argument_text(raw)?;
-            Ok(DynSolValue::Bool(matches!(
-                python_strip(&text).to_ascii_lowercase().as_str(),
-                "1" | "true" | "yes" | "y"
-            )))
+            let value = match python_strip(&text).to_ascii_lowercase().as_str() {
+                "1" | "true" | "yes" | "y" => true,
+                "0" | "false" | "no" | "n" => false,
+                _ => return Err(invalid("bool expects a boolean (true/false)")),
+            };
+            Ok(DynSolValue::Bool(value))
         }
         DynSolType::Bytes | DynSolType::FixedBytes(_) => {
             let bytes = argument_bytes(raw, budget)?;
@@ -739,7 +764,7 @@ fn native_amount(amount: U256, name: &str) -> Result<u64> {
         .map_err(|_| invalid(format!("native rao argument {name:?} exceeds u64::MAX")))
 }
 
-fn grouped(amount: u64) -> String {
+fn grouped(amount: impl std::fmt::Display) -> String {
     let digits = amount.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3);
     for (index, digit) in digits.chars().enumerate() {
@@ -1822,12 +1847,21 @@ mod tests {
         for (raw, expected) in [
             (json!(true), true),
             (json!(false), false),
-            (Value::Null, false),
+            (json!("N"), false),
+            (json!("y"), true),
         ] {
             assert_eq!(
                 coerce_argument("bool[]", &raw).unwrap(),
                 DynSolValue::Array(vec![DynSolValue::Bool(expected)])
             );
+        }
+        for raw in [
+            Value::Null,
+            json!("maybe"),
+            json!([false, "typo"]),
+            json!(2),
+        ] {
+            assert!(coerce_argument("bool[]", &raw).is_err());
         }
         let function = Function::parse("f(uint8[])").unwrap();
         let encoded = encode_call(&function, &[json!(7)]).unwrap();
@@ -1848,6 +1882,40 @@ mod tests {
         }
         assert!(coerce_argument("string", &deep).is_err());
         assert!(coerce_argument("string[]", &json!({"deep":deep})).is_err());
+    }
+
+    #[test]
+    fn gamma_amount_preview_preserves_exact_units_and_function_scope() {
+        let mint = get_precompile("gamma")
+            .unwrap()
+            .function("mintGamma")
+            .unwrap();
+        let key = format!("0x{}", "11".repeat(32));
+        let preview = describe_arguments(
+            &mint,
+            &[
+                json!(key),
+                json!(1),
+                json!(1),
+                json!(u64::MAX),
+                json!(true),
+                json!(2),
+            ],
+        )
+        .unwrap();
+        assert_eq!(preview["amount"], "1 rao (= 0.000000001 TAO/alpha)");
+        assert_eq!(
+            preview["minAmountOut"],
+            "18,446,744,073,709,551,615 (= 18,446,744,073.709551615 gamma)"
+        );
+        assert_eq!(preview["dailySpendCap"], "2 (= 0.000000002 gamma)");
+
+        let withdraw = Function::parse("withdrawGamma(uint256 amount)").unwrap();
+        let preview = describe_arguments(&withdraw, &[json!("18446744073709551616")]).unwrap();
+        assert_eq!(
+            preview["amount"],
+            "18,446,744,073,709,551,616 (= 18,446,744,073.709551616 gamma)"
+        );
     }
 
     #[test]
