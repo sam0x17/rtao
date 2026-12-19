@@ -63,6 +63,7 @@ version = "0.490.1"
 repo = "https://github.com/RaoFoundation/subtensor.git"
 rev = "d967d13588834f4f5aaa8ef4c8fc1a865d581462"
 path = "primitives/hashed"
+checksum = "f7248dadeb35eea6ffefcb007ebe1739bf902fa48b2d87d999f794c476e0076d"
 
 [publish.tle]
 package = "rtao-upstream-tle"
@@ -70,6 +71,7 @@ version = "0.490.1"
 repo = "https://github.com/ideal-lab5/timelock"
 rev = "5416406cfd32799e31e1795393d4916894de4468"
 path = "tle"
+checksum = "713928c9027359ec6fe523596ca77ac66132f39fac95de2d99c2dff4a1679226"
 
 [publish.core]
 package = "rtao-upstream-core"
@@ -77,6 +79,7 @@ version = "0.490.4"
 repo = "https://github.com/sam0x17/subtensor.git"
 rev = "cc0433f1f4247192484821aec21479880543c528"
 path = "sdk/bittensor-core"
+checksum = "9efa744989fe993529539b2c46b86699d60fca95c79d35a92dcff9bc090b0502"
 
 [parity]
 tag = "v600"
