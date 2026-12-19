@@ -10615,9 +10615,10 @@
         "rust": [
           "crates/rtao-cli/src/commands/stake_picker.rs",
           "crates/rtao-cli/src/commands/wallet.rs",
-          "crates/rtao-cli/src/commands/wallet_m8/views.rs"
+          "crates/rtao-cli/src/commands/wallet_m8/views.rs",
+          "crates/rtao-cli/src/commands/wallet_m8/neuron_overview.rs"
         ],
-        "synced_blob": "bcf33aaeaa7fb18c25067064767b7bde8bdec496"
+        "synced_blob": "9eb78c087888ff0b0245450d752c354becbae103"
       },
       {
         "kind": "ported",

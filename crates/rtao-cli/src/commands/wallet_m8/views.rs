@@ -249,7 +249,7 @@ pub(super) async fn overview(
                     fields.push(("lock".into(), json!(format!("lock → {target}"))));
                 }
                 if let Some(availability) = availability {
-                    availability_notes.push(format!("{} locked · {} free", availability.locked.to_python_string(), availability.available.to_python_string()));
+                    availability_notes.push(format!("{} locked · {} free", pyfmt::fmt_comma_9f(availability.locked.amount()), pyfmt::fmt_comma_9f(availability.available.amount())));
                 }
                 if !availability_notes.is_empty() {
                     fields.push(("availability".into(), json!(availability_notes.join(" · "))));
@@ -402,9 +402,101 @@ pub(super) async fn registrations(
     matches: &ArgMatches,
     history: &mut PromptHistory,
 ) -> Result<(), CliError> {
-    use rtao_reads::reads::m6_accounts;
     let all = enabled(matches, "all");
     let filter = matches.get_one::<u16>("netuid").copied().map(NetUid);
+    let targets = registration_targets(ctx, all, history).await?;
+    let view = snapshot(client, matches).await?;
+    let wallets = registration_records(&view, targets, filter).await?;
+    let mut table_rows = Vec::new();
+    let mut count = 0;
+    let mut registration_count = 0;
+    for wallet in &wallets {
+        for hotkey in &wallet.hotkeys {
+            count += 1;
+            registration_count += hotkey.registrations.len();
+            if let Some(label) = &hotkey.name {
+                ctx.output
+                    .name_address(&hotkey.hotkey.to_string(), label)
+                    .map_err(failure)?;
+            }
+            let row = |netuid, uid| {
+                vec![
+                    json!(wallet.wallet),
+                    json!(hotkey.name.as_deref().unwrap_or("—")),
+                    netuid,
+                    uid,
+                    json!(hotkey.hotkey),
+                ]
+            };
+            if hotkey.registrations.is_empty() {
+                table_rows.push(row(json!("—"), json!("—")));
+            } else {
+                table_rows.extend(
+                    hotkey.registrations.iter().map(|item| row(json!(item.netuid), json!(item.uid))),
+                );
+            }
+        }
+    }
+    let title = filter
+        .map(|n| format!("wallet registrations — netuid {n}"))
+        .unwrap_or_else(|| "wallet registrations".into());
+    if !all {
+        for row in &mut table_rows {
+            row.remove(0);
+        }
+    }
+    let columns = if all {
+        vec!["wallet", "hotkey", "netuid", "uid", "hotkey_ss58"]
+    } else {
+        vec!["hotkey", "netuid", "uid", "hotkey_ss58"]
+    };
+    let mut table = TableSpec::new(
+        title,
+        columns.into_iter().map(str::to_owned).collect(),
+        table_rows,
+    );
+    table.records = Some(json!(wallets));
+    table.right_align.extend(if all { [2, 3] } else { [1, 2] });
+    table.footer = Some(format!(
+        "{count} hotkey{}  ·  {registration_count} registration{}",
+        if count == 1 { "" } else { "s" },
+        if registration_count == 1 { "" } else { "s" }
+    ));
+    ctx.output.columns(&table).map_err(failure)
+}
+
+#[derive(Clone, Copy, serde::Serialize)]
+struct RegisteredUid {
+    netuid: NetUid,
+    uid: u16,
+}
+
+#[derive(serde::Serialize)]
+struct RegisteredHotkey<T = RegisteredUid> {
+    name: Option<String>,
+    hotkey: AccountId,
+    local: bool,
+    registrations: Vec<T>,
+}
+
+#[derive(serde::Serialize)]
+struct WalletRegistrations<T = RegisteredUid> {
+    wallet: String,
+    coldkey: AccountId,
+    hotkeys: Vec<RegisteredHotkey<T>>,
+}
+
+struct RegistrationTarget {
+    wallet: String,
+    coldkey: AccountId,
+    local: Vec<(String, AccountId)>,
+}
+
+async fn registration_targets(
+    ctx: &mut AppContext,
+    all: bool,
+    history: &mut PromptHistory,
+) -> Result<Vec<RegistrationTarget>, CliError> {
     let listed = super::list_records(&ctx.globals.wallet_path).await?;
     let mut targets = Vec::new();
     for row in listed {
@@ -430,7 +522,7 @@ pub(super) async fn registrations(
                 ));
             }
         }
-        targets.push((name.to_owned(), coldkey, local));
+        targets.push(RegistrationTarget { wallet: name.to_owned(), coldkey, local });
     }
     if targets.is_empty() {
         if all {
@@ -442,16 +534,23 @@ pub(super) async fn registrations(
         let address = ctx
             .resolve_target("coldkey_ss58", None, history)?
             .ok_or_else(|| input("missing coldkey"))?;
-        targets.push((ctx.globals.wallet_name.clone(), address, Vec::new()));
+        targets.push(RegistrationTarget {
+            wallet: ctx.globals.wallet_name.clone(), coldkey: address, local: Vec::new(),
+        });
     }
-    let view = snapshot(client, matches).await?;
+    Ok(targets)
+}
+
+async fn registration_records(
+    view: &Snapshot,
+    targets: Vec<RegistrationTarget>,
+    filter: Option<NetUid>,
+) -> Result<Vec<WalletRegistrations>, CliError> {
+    use rtao_reads::reads::m6_accounts;
     let mut wallets = Vec::new();
     let mut rows = Vec::new();
-    let mut table_rows = Vec::new();
-    let mut count = 0;
-    let mut registration_count = 0;
-    for (name, coldkey, local) in targets {
-        let owned = m6_accounts::owned_hotkeys(&view, coldkey)
+    for RegistrationTarget { wallet, coldkey, local } in targets {
+        let owned = m6_accounts::owned_hotkeys(view, coldkey)
             .await
             .map_err(CliError::from)?;
         let mut hotkeys = Vec::<(Option<String>, AccountId, bool)>::new();
@@ -475,7 +574,7 @@ pub(super) async fn registrations(
                 )
             })
         });
-        wallets.push((name, coldkey, hotkeys));
+        wallets.push((wallet, coldkey, hotkeys));
     }
     let mut netuids_by_hotkey = BTreeMap::new();
     let mut pairs = Vec::new();
@@ -486,7 +585,7 @@ pub(super) async fn registrations(
             {
                 let netuids = match filter {
                     Some(netuid) => vec![netuid],
-                    None => m6_accounts::netuids_for_hotkey(&view, *hotkey)
+                    None => m6_accounts::netuids_for_hotkey(view, *hotkey)
                         .await
                         .map_err(CliError::from)?,
                 };
@@ -495,7 +594,7 @@ pub(super) async fn registrations(
             }
         }
     }
-    let uids = batch_uids(&view, &pairs).await?;
+    let uids = batch_uids(view, &pairs).await?;
     for (name, coldkey, hotkeys) in wallets {
         let mut records = Vec::new();
         for (label, hotkey, local) in hotkeys {
@@ -505,66 +604,14 @@ pub(super) async fn registrations(
             let registrations = netuids
                 .iter()
                 .filter_map(|netuid| {
-                    uids.get(&(*netuid, hotkey))
-                        .map(|uid| json!({"netuid":netuid,"uid":uid}))
+                    uids.get(&(*netuid, hotkey)).map(|uid| RegisteredUid {
+                        netuid: *netuid, uid: *uid,
+                    })
                 })
                 .collect::<Vec<_>>();
-            count += 1;
-            registration_count += registrations.len();
-            if let Some(label) = &label {
-                ctx.output
-                    .name_address(&hotkey.to_string(), label)
-                    .map_err(failure)?;
-            }
-            if registrations.is_empty() {
-                table_rows.push(vec![
-                    json!(name),
-                    json!(label.as_deref().unwrap_or("—")),
-                    json!("—"),
-                    json!("—"),
-                    json!(hotkey),
-                ]);
-            } else {
-                for registration in &registrations {
-                    table_rows.push(vec![
-                        json!(name),
-                        json!(label.as_deref().unwrap_or("—")),
-                        registration["netuid"].clone(),
-                        registration["uid"].clone(),
-                        json!(hotkey),
-                    ]);
-                }
-            }
-            records.push(
-                json!({"name":label,"hotkey":hotkey,"local":local,"registrations":registrations}),
-            );
+            records.push(RegisteredHotkey { name: label, hotkey, local, registrations });
         }
-        rows.push(json!({"wallet":name,"coldkey":coldkey,"hotkeys":records}));
+        rows.push(WalletRegistrations { wallet: name, coldkey, hotkeys: records });
     }
-    let title = filter
-        .map(|n| format!("wallet registrations — netuid {n}"))
-        .unwrap_or_else(|| "wallet registrations".into());
-    if !all {
-        for row in &mut table_rows {
-            row.remove(0);
-        }
-    }
-    let columns = if all {
-        vec!["wallet", "hotkey", "netuid", "uid", "hotkey_ss58"]
-    } else {
-        vec!["hotkey", "netuid", "uid", "hotkey_ss58"]
-    };
-    let mut table = TableSpec::new(
-        title,
-        columns.into_iter().map(str::to_owned).collect(),
-        table_rows,
-    );
-    table.records = Some(json!(rows));
-    table.right_align.extend(if all { [2, 3] } else { [1, 2] });
-    table.footer = Some(format!(
-        "{count} hotkey{}  ·  {registration_count} registration{}",
-        if count == 1 { "" } else { "s" },
-        if registration_count == 1 { "" } else { "s" }
-    ));
-    ctx.output.columns(&table).map_err(failure)
+    Ok(rows)
 }

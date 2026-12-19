@@ -1321,12 +1321,12 @@ notes = "Terminal palette remains presentation-only. The semantic NoArgsIsHelpEr
 
 [[file]]
 py = "sdk/python/bittensor/cli/helpers.py"
-rs = ["crates/rtao-cli/src/commands/stake_picker.rs", "crates/rtao-cli/src/commands/wallet.rs", "crates/rtao-cli/src/commands/wallet_m8/views.rs"]
+rs = ["crates/rtao-cli/src/commands/stake_picker.rs", "crates/rtao-cli/src/commands/wallet.rs", "crates/rtao-cli/src/commands/wallet_m8/views.rs", "crates/rtao-cli/src/commands/wallet_m8/neuron_overview.rs"]
 kind = "ported"
-synced_blob = "bcf33aaeaa7fb18c25067064767b7bde8bdec496"
-synced_tag = "v497"
+synced_blob = "9eb78c087888ff0b0245450d752c354becbae103"
+synced_tag = "v600"
 milestone = "M4–M8"
-notes = "v484 source reconciliation: Stake JSON retains lifecycle. Grouped wallet output shows pending/in-progress automatic payout and unavailable-for-manual-unstaking notes, joining existing lock/free notes without losing lock-target details. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488 (D-157): reads key wallet rows by account (account_for_read); wallet balance's JSON coldkey keeps the given receiving address. rtao's wallet inspect and all-wallet rows report the account (wallet show/list carry the receiving address)."
+notes = "v484 source reconciliation: Stake JSON retains lifecycle. Grouped wallet output shows pending/in-progress automatic payout and unavailable-for-manual-unstaking notes, joining existing lock/free notes without losing lock-target details. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488 (D-157): reads key wallet rows by account (account_for_read); wallet balance's JSON coldkey keeps the given receiving address. rtao's wallet inspect and all-wallet rows report the account (wallet show/list carry the receiving address). v600 (D-339): grouped lock availability uses bare amounts. Wallet registrations and neuron metrics share one pinned snapshot and verify the hotkey at each UID."
 
 [[file]]
 py = "sdk/python/bittensor/cli/hyperparams_view.py"

@@ -100,7 +100,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/upgrade.py",
-      "sha256": "b79e75aac8a4fa90abe9c486ad5673f0486583582de417342b25ba403ff646c1"
+      "sha256": "11a8ba0e32ea712044377683397f52a08cb4c733cee077c0bf2ea0ed66b67529"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/timelock.py",
@@ -1446,6 +1446,18 @@
       "positionals": [
         "name"
       ],
+      "unresolved": []
+    },
+    {
+      "path": "overview",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/wallet.py",
+      "function": "neuron_overview",
+      "options": [
+        "--all",
+        "--netuid",
+        "-a"
+      ],
+      "positionals": [],
       "unresolved": []
     },
     {

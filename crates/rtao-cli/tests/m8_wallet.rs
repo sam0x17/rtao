@@ -252,18 +252,19 @@ fn context(
         "--json".into(),
         "--wallet-path".into(),
         root.0.to_string_lossy().into_owned(),
-        "--wallet".into(),
-        "alice".into(),
     ];
+    if args.first() != Some(&"overview") {
+        argv.extend(["--wallet".into(), "alice".into()]);
+    }
     argv.extend(args.iter().map(|s| s.to_string()));
-    let parsed = application::command_tree([wallet::command()]).try_get_matches_from(argv)?;
-    let leaf = parsed
-        .subcommand()
-        .ok_or("wallet group")?
-        .1
-        .subcommand()
-        .ok_or("wallet leaf")?
-        .1;
+    let parsed = application::command_tree([wallet::command(), wallet::neuron_overview_command()])
+        .try_get_matches_from(argv)?;
+    let (name, command) = parsed.subcommand().ok_or("wallet or overview command")?;
+    let leaf = if name == "wallet" {
+        command.subcommand().ok_or("wallet leaf")?.1
+    } else {
+        command
+    };
     let mut globals = Globals::resolve(&parsed, &Default::default(), &root.0, |_| None)?;
     globals.apply_with_env(leaf, &[], |_| None)?;
     let mut ctx = AppContext::new(
@@ -580,6 +581,190 @@ async fn sdk_decrypt_reuses_authenticated_password_policy_and_refuses_non_utf8()
         error.to_string(),
         "crypto error: decrypted message is not valid UTF-8"
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn neuron_overview_reads_matched_zero_and_missing_metrics_at_one_hash() -> TestResult {
+    let root = Root::new()?;
+    let other_coldkey = AccountId([10; 32]);
+    let wrong_hotkey = AccountId([11; 32]);
+    let absent_hotkey = AccountId([12; 32]);
+    root.public("alice", COLD)?;
+    root.public("bob", other_coldkey)?;
+
+    let mut state = FakeState::default();
+    for (coldkey, hotkeys) in [
+        (COLD, vec![HOT, OWNED]),
+        (other_coldkey, vec![wrong_hotkey, absent_hotkey]),
+    ] {
+        state.seed_python(
+            "SubtensorModule",
+            "OwnedHotkeys",
+            &[json!(coldkey)],
+            json!(hotkeys),
+        )?;
+        for hotkey in hotkeys {
+            state.seed_python(
+                "SubtensorModule",
+                "IsNetworkMember",
+                &[json!(hotkey), json!(2)],
+                json!(true),
+            )?;
+        }
+    }
+    for (uid, hotkey) in [HOT, OWNED, wrong_hotkey, absent_hotkey]
+        .into_iter()
+        .enumerate()
+    {
+        state.seed_python(
+            "SubtensorModule",
+            "Uids",
+            &[json!(2), json!(hotkey)],
+            json!(uid),
+        )?;
+    }
+    state.seed_runtime(
+        "NeuronInfoRuntimeApi",
+        "get_neurons_lite",
+        json!([
+            {"uid":0, "netuid":2, "hotkey":HOT, "coldkey":COLD,
+             "active":true, "validator_permit":true, "last_update":1,
+             "stake":[[COLD,2_000_000_000u64]], "emission":500_000_000u64,
+             "incentive":65535, "dividends":32768},
+            {"uid":1, "netuid":2, "hotkey":OWNED, "coldkey":COLD,
+             "active":false, "validator_permit":false, "last_update":0, "stake":[]},
+            {"uid":2, "netuid":2, "hotkey":HOT, "coldkey":COLD,
+             "active":true, "validator_permit":true, "last_update":1, "stake":[]}
+        ]),
+    )?;
+    let (client, chain) = client(state).await?;
+    for (args, count) in [
+        (vec!["overview"], 2),
+        (vec!["overview", "--wallet", "alice", "--netuid", "2"], 1),
+        (
+            vec!["overview", "--wallet", "bob", "--netuid", "2", "-a"],
+            2,
+        ),
+    ] {
+        let (parsed, mut ctx, sink) = context(&root, &args)?;
+        let before = chain.requests().len();
+        wallet::neuron_overview(
+            &mut ctx,
+            &client,
+            group(&parsed)?,
+            &mut PromptHistory::default(),
+        )
+        .await?;
+        let output = value(&sink)?;
+        let rows = output.as_array().ok_or("wallet array")?;
+        assert_eq!(rows.len(), count);
+        let hotkeys = rows[0]["hotkeys"].as_array().ok_or("hotkeys array")?;
+        let registration = |hotkey: AccountId| -> Result<&Value, Box<dyn Error>> {
+            hotkeys
+                .iter()
+                .find(|row| row["hotkey"] == json!(hotkey))
+                .and_then(|row| row["registrations"].get(0))
+                .ok_or_else(|| "missing registration".into())
+        };
+        let matched = registration(HOT)?;
+        assert_eq!(matched["active"], true);
+        assert_eq!(matched["validator_permit"], true);
+        assert_eq!(matched["stake_alpha"], 2.0);
+        assert_eq!(matched["emission_alpha"], 0.5);
+        assert_eq!(matched["incentive"], 1.0);
+        assert_eq!(matched["dividends"], 32768.0 / 65535.0);
+        assert_eq!(matched["last_update"], 1);
+        assert_eq!(matched["blocks_since_update"], 99);
+        let zero = registration(OWNED)?;
+        assert_eq!(zero["stake_alpha"], 0.0);
+        assert_eq!(zero["active"], false);
+        assert_eq!(zero["last_update"], 0);
+        assert_eq!(zero["blocks_since_update"], Value::Null);
+        if count == 2 {
+            for hotkey in rows[1]["hotkeys"].as_array().ok_or("bob's hotkeys")? {
+                let slot = hotkey["registrations"].get(0).ok_or("bob's registration")?;
+                assert_eq!(slot["netuid"], 2);
+                let uid = if hotkey["hotkey"] == json!(wrong_hotkey) {
+                    2
+                } else {
+                    3
+                };
+                assert_eq!(slot["uid"], uid);
+                for key in [
+                    "active",
+                    "validator_permit",
+                    "stake",
+                    "stake_alpha",
+                    "emission",
+                    "emission_alpha",
+                    "incentive",
+                    "dividends",
+                    "last_update",
+                    "blocks_since_update",
+                ] {
+                    assert_eq!(slot.get(key), Some(&Value::Null));
+                }
+            }
+        }
+        let mut hashes = std::collections::BTreeSet::new();
+        let mut runtime_calls = 0;
+        for request in &chain.requests()[before..] {
+            assert!(!request.method.starts_with("author_"));
+            let index = match request.method.as_str() {
+                "state_getStorage" | "state_getStorageAt" | "state_queryStorageAt" => 1,
+                "state_getKeysPaged" => 3,
+                "state_call" if request.params[0] == "NeuronInfoRuntimeApi_get_neurons_lite" => {
+                    runtime_calls += 1;
+                    2
+                }
+                _ => continue,
+            };
+            hashes.insert(
+                request
+                    .params
+                    .get(index)
+                    .and_then(Value::as_str)
+                    .ok_or("read lacks pinned hash")?
+                    .to_owned(),
+            );
+        }
+        assert_eq!(hashes.len(), 1);
+        assert_eq!(runtime_calls, 1);
+    }
+    let (parsed, mut ctx, sink) = context(&root, &["overview", "--netuid", "2"])?;
+    ctx.output = Output::with_sink(
+        OutputOptions {
+            json_mode: false,
+            quiet: false,
+            network: None,
+        },
+        Arc::new(sink.clone()),
+    );
+    ctx.output.update_token_symbols([(2, "ת".into())])?;
+    wallet::neuron_overview(
+        &mut ctx,
+        &client,
+        group(&parsed)?,
+        &mut PromptHistory::default(),
+    )
+    .await?;
+    let table = sink.text(Stream::Stdout)?;
+    assert!(table.contains("overview — netuid 2"));
+    assert!(table.contains("never"));
+    assert!(table.contains("4 neurons  ·  1 subnet"));
+    let rows = table
+        .lines()
+        .filter(|line| line.contains('ת'))
+        .collect::<Vec<_>>();
+    assert_eq!(rows.len(), 4);
+    assert!(rows[0].contains("2.0000"));
+    assert!(rows[0].contains("20m ago"));
+    assert!(rows[1].contains("0.0000"));
+    assert!(rows[2].contains("—"));
+    assert!(rows[3].contains("—"));
+    assert!(rows.iter().all(|row| row.ends_with('│')));
+    client.close().await;
     Ok(())
 }
 
@@ -1130,7 +1315,7 @@ async fn overview_human_groups_wallet_subtotals_and_lock_targets_without_repeati
         assert!(bob.contains("4.000000000Ω"));
         assert!(bob.contains("τ2.000000000"));
         assert_eq!(
-            text.matches("2.000000000Ω locked · 3.000000001Ω free")
+            text.matches("2.000000000 locked · 3.000000001 free")
                 .count(),
             1
         );

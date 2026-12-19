@@ -368,6 +368,17 @@ async fn run(
             "tools" => catalog::run_tools(&app.output, &generated::rust_tools()?),
             "explain" => catalog::run_explain(&app.output, matches),
             "wallet" => wallet::run(&mut app, matches, &mut invocation.history).await,
+            "overview" => {
+                let mut runner = app.clone();
+                runner.track_heads = false;
+                let context = &mut app;
+                let history = &mut invocation.history;
+                runner
+                    .run(|client| async move {
+                        wallet::neuron_overview(context, &client, matches, history).await
+                    })
+                    .await
+            }
             "addr" => addresses::run(&app, store.paths(), matches).await,
             "convert" | "latency" => {
                 misc::validate_before_connect(name, matches)?;

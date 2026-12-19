@@ -2,6 +2,9 @@
 
 ## 0.2.0 - 2026-12-18
 
+- `rtao overview` shows wallet hotkey registrations, activity, stake and
+  emission at one block. It defaults to all wallets and supports `--netuid`
+  (D-339).
 - `EvmAccount` is now an SDK type. Key imports, transaction signatures
   and EIP-191 association proofs keep their formats. Local account signing
   and external ECDSA recovery now use k256 0.14 (D-323).

@@ -72,6 +72,7 @@ pub fn command_tree() -> Result<clap::Command, crate::error::CliError> {
         proxy::command()?,
         multisig::command(),
         wallet::command(),
+        wallet::neuron_overview_command(),
         addresses::command(),
         root::command()?,
         conviction::command()?,

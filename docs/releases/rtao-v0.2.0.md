@@ -32,6 +32,9 @@ Python behaviors still need ports in `parity/port_due.toml`.
 - Runtime upgrade approval can discover a connected external signer's public
   account before review. Submission checks that the signing source still
   matches the reviewed sudo signatory.
+- `rtao overview` lists the neurons registered to wallet hotkeys and shows
+  their activity, stake, emission and last update at the same block. Use
+  `--wallet` or `--netuid` to narrow the view (D-339).
 - Emission-weight displays use the v600 SDK rounding for percentages.
   Integer text such as `+1` represents a raw part count.
 - D-121 and D-322 release the Finney 508 SDK as a minor version. Runtime
