@@ -19,6 +19,8 @@ Python behaviors still need ports in `parity/port_due.toml`.
 
 ## Changes by decision
 
+- Lending errors have stable explainer codes such as `LEND-E012`. The
+  CLI keeps the semantic code and distinguishes same-name errors by pallet.
 - Finney 509 adds generated runtime API descriptors for credited flow,
   emission-gate information, and flow parameters. The generated
   `add_stake_and_lock` call takes `Option<PriceRao>` for `limit_price`.

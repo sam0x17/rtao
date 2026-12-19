@@ -266,6 +266,14 @@ fn explain_binary_routes_semantic_and_chain_modes_without_connecting() -> TestRe
     let records = value.as_array().ok_or("chain error array")?;
     assert!(!records.is_empty());
     assert!(records.iter().all(|record| record["pallet"] == "Balances"));
+    let value = success_payload(
+        root.command()
+            .args(["explain", "lEnD-e012", "--json"])
+            .output()?,
+    )?;
+    assert_eq!(value["pallet"], "Lending");
+    assert_eq!(value["name"], "InsufficientBalance");
+    assert_eq!(value["guide"]["code"], "LEND-E012");
     assert!(std::fs::read_dir(&root.0)?.next().is_none());
     Ok(())
 }

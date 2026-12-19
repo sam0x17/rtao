@@ -4980,12 +4980,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/lending.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-catalog/src/lending.rs", "crates/rtao-cli/src/commands/catalog.rs", "crates/rtao-cli/src/output.rs"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "903027b32b6731bfccc6aea0ba5055567a0b2a07"
+synced_tag = "v600"
+milestone = "M8"
+notes = "D-340: stable guides, default and contextual placeholders, and pallet disambiguation. The separately checked description producer still supplies the technical text."
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/pq_keys.py"

@@ -35,6 +35,7 @@ pub struct ChainError {
     /// Semantic error taxonomy.
     pub code: ErrorCode,
     remediation_override: Option<String>,
+    pallet: Option<String>,
 }
 impl ChainError {
     /// Build an error with Python's semantic classifier.
@@ -46,6 +47,7 @@ impl ChainError {
             name,
             code,
             remediation_override: None,
+            pallet: None,
         }
     }
     /// Retain an explicit semantic code, as Python's optional constructor does.
@@ -55,8 +57,20 @@ impl ChainError {
             name,
             code,
             remediation_override: None,
+            pallet: None,
         }
     }
+    /// Retain the pallet decoded from the receipt's runtime metadata.
+    pub fn with_pallet(mut self, pallet: Option<String>) -> Self {
+        self.pallet = pallet;
+        self
+    }
+
+    /// Pallet identity from the runtime, when the transport provided it.
+    pub fn pallet(&self) -> Option<&str> {
+        self.pallet.as_deref()
+    }
+
     /// Recommended remedy: exact-name override, substring override, then code.
     pub fn remediation(&self) -> &str {
         if let Some(help) = &self.remediation_override {
@@ -122,11 +136,22 @@ impl ChainError {
             )
         })
     }
+    /// Plain-language guide when pallet identity or call context identifies Lending.
+    pub fn lending_guide(
+        &self,
+        lending_call: bool,
+    ) -> Option<&'static rtao_catalog::lending::LendingErrorGuide> {
+        rtao_catalog::lending::for_error(self.name.as_deref()?, self.pallet(), lending_call)
+    }
+
     /// Exact Python error-to-dict shape.
     pub fn to_json(&self) -> Value {
         let mut result = json!({"message":self.message,"name":self.name,"code":self.code.as_str(),"remediation":self.remediation()});
         if let Some(description) = self.description().filter(|text| !text.is_empty()) {
             result["description"] = json!(description);
+        }
+        if let Some(guide) = self.lending_guide(false) {
+            result["guide"] = json!(guide.render(None, None));
         }
         if let Some(url) = self.docs_url() {
             result["docs_url"] = json!(url);

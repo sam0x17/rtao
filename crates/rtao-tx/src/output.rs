@@ -139,10 +139,10 @@ impl ExtrinsicResult {
         network: &str,
         data: Map<String, Value>,
     ) -> Self {
-        let error = report
-            .error
-            .as_ref()
-            .map(|error| ChainError::new(report.message.clone(), Some(error.name.clone())));
+        let error = report.error.as_ref().map(|error| {
+            ChainError::new(report.message.clone(), Some(error.name.clone()))
+                .with_pallet(error.pallet.clone())
+        });
         let explorer_url = report.extrinsic_id.as_ref().and_then(|id| {
             rtao_catalog::py::EXPLORER_EXTRINSIC_URLS
                 .iter()
@@ -277,13 +277,23 @@ mod tests {
                     fee: fee.map(rtao_primitives::TaoBalance),
                     weight: rtao_core::DynValue::new(rtao_core::codec::Value::Null),
                     events: Vec::new(),
-                    error: None,
+                    error: (!success).then(|| rtao_core::ops::dispatch_error::DispatchErrorInfo {
+                        kind: rtao_core::ops::dispatch_error::DispatchErrorKind::Module,
+                        pallet: Some("Lending".into()),
+                        name: "InsufficientBalance".into(),
+                        docs: rtao_core::codec::Value::str("Lending fixture"),
+                    }),
                     shield: None,
                 };
                 let result = ExtrinsicResult::from_report(report, "finney", Map::new());
                 assert_eq!(result.success, success);
                 assert_eq!(result.extrinsic_id.as_deref(), Some("26-0007"));
                 assert_eq!(result.fee.map(|fee| fee.rao()), fee);
+                if let Some(error) = &result.error {
+                    assert_eq!(error.pallet(), Some("Lending"));
+                    assert_eq!(result.to_json()["error"]["guide"]["code"], "LEND-E012");
+                    assert!(result.to_json()["error"].get("pallet").is_none());
+                }
             }
         }
     }

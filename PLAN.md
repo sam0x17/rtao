@@ -1304,6 +1304,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-337 | Enforce typed EVM mirror addresses | Require twenty decoded address bytes before hashing with Frontier's mirror prefix. Preserve the Python text normalizer and verify malformed destinations fail both mirror derivation and native funding. | Finney 509 parity |
 | D-338 | Match v600 emission display and preserve raw share input | Use the shared policy's binary64 conversion for displayed shares. Keep signed integer text in raw parts under the existing native input contract, including `+1` as one part. Retain exact integer validation and historical policy selection at the pinned runtime. | Finney 600 parity |
 | D-339 | Display neuron registrations at one block | Use the wallet registration records for the top-level overview and read the lite neuron list once for each represented subnet. Match both UID and hotkey before attaching metrics. Render locked and available stake as bare amounts when the subnet heading supplies the unit. | Finney 600 parity |
+| D-340 | Explain Lending errors by stable code | Port the authenticated Lending guides. Preserve dispatch pallet identity for disambiguation. Explain codes and confirmed Lending failures. Add the pinned guide field to eligible receipts while preserving their existing fields. | Finney 600 parity |
 
 ## 9. Testing strategy
 

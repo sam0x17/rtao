@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 type TestResult = Result<(), Box<dyn Error>>;
 const RESULT: &str = "sdk/python/bittensor/result.py";
 const ERROR_MAP: &str = "sdk/python/bittensor/error_map.py";
+const GENERATED_ERRORS: &str = "sdk/python/bittensor/_generated/errors.py";
 
 struct Fixtures {
     tables: Value,
@@ -102,10 +103,23 @@ fn all_406_named_errors_have_exact_classification_description_remediation_and_js
         assert_eq!(error.docs_url().as_deref(), Some(url.as_str()), "{name}");
         assert_eq!(
             error.to_json(),
-            json!({
-                "message":"insufficient invalid transaction", "name":name, "code":token,
-                "remediation":expected_help, "description":expected_description, "docs_url":url,
-            }),
+            {
+                let mut expected = json!({
+                    "message":"insufficient invalid transaction", "name":name, "code":token,
+                    "remediation":expected_help, "description":expected_description, "docs_url":url,
+                });
+                let pallets = fixture.catalog["chain_errors"][name]["pallets"]
+                    .as_array()
+                    .ok_or("pallet list")?;
+                if pallets == &[json!("Lending")]
+                    && let Some(guide) = rtao_catalog::lending::GUIDES
+                        .iter()
+                        .find(|guide| guide.name == name)
+                {
+                    expected["guide"] = json!(guide.render(None, None));
+                }
+                expected
+            },
             "{name}"
         );
         let plain = ChainError::new("irrelevant", Some(name.into()));
@@ -128,7 +142,7 @@ fn all_dispatch_names_respect_module_precedence_and_semantic_docs_urls() -> Test
     let overrides = fixture.string_dict(RESULT, "_NAME_HELP_OVERRIDES")?;
     let explanations = fixture.string_dict(RESULT, "EXPLANATIONS")?;
     let rows = fixture.dict(ERROR_MAP, "DISPATCH_ERRORS")?;
-    assert_eq!(rows.len(), 52);
+    assert_eq!(rows.len(), rtao_catalog::errors::DISPATCH_ERRORS.len());
     for row in rows {
         let name = text(&row[0])?;
         let dispatch_token = &row[1]["tuple"][0];
@@ -320,13 +334,18 @@ fn pool_watch_standard_and_unknown_diagnostics_use_python_messages() -> TestResu
         .message,
         "The signature does not authorize this account and complete transaction."
     );
-    assert_eq!(
-        ChainError::from_pool(&PoolRejection::InvalidTransaction(
-            "InsufficientBalance".into()
-        ))
-        .message,
-        "The caller does not have enough balance for the operation."
-    );
+    let generated = fixture.dict(GENERATED_ERRORS, "ERRORS")?;
+    let latest_docs = generated
+        .iter()
+        .rev()
+        .map(|entry| &entry[1]["fields"])
+        .find(|fields| fields["name"] == "InsufficientBalance")
+        .ok_or("missing generated InsufficientBalance variant")?;
+    let shared_name = ChainError::from_pool(&PoolRejection::InvalidTransaction(
+        "InsufficientBalance".into(),
+    ));
+    assert_eq!(shared_name.message, text(&latest_docs["docs"])?);
+    assert!(shared_name.lending_guide(false).is_none());
     assert_eq!(
         ChainError::from_pool(&PoolRejection::InvalidTransaction("Unclassified".into())).message,
         "Unclassified"

@@ -407,6 +407,69 @@ fn explain_all_semantic_codes_preserves_exact_python_payloads() -> TestResult {
 }
 
 #[test]
+fn lending_guides_match_the_catalog_and_disambiguate_colliding_variants() -> TestResult {
+    use rtao_catalog::lending::{GUIDES, by_code, for_error};
+
+    let catalog = catalog::chain_catalog(None)?;
+    let errors = catalog.as_array().ok_or("chain error array")?;
+    let lending_count = errors
+        .iter()
+        .filter(|row| row["pallet"] == "Lending")
+        .count();
+    assert_eq!(lending_count, GUIDES.len());
+    for guide in GUIDES {
+        let aliases = errors
+            .iter()
+            .filter(|row| row["name"] == guide.name)
+            .count();
+        assert_eq!(for_error(guide.name, None, false).is_some(), aliases == 1);
+        assert_eq!(by_code(&guide.code.to_ascii_lowercase()), Some(guide));
+        assert_eq!(for_error(guide.name, Some("Lending"), false), Some(guide));
+        assert!(for_error(guide.name, Some("Balances"), true).is_none());
+        let matches = catalog::chain_matches(guide.code)?;
+        assert_eq!(matches.len(), 1);
+        let row = &matches[0];
+        assert_eq!(row["pallet"], "Lending");
+        assert_eq!(row["name"], guide.name);
+        assert_eq!(row["guide"], json!(guide.render(None, None)));
+        assert!(
+            !row["guide"]["next"]
+                .as_str()
+                .unwrap_or_default()
+                .contains('{')
+        );
+    }
+
+    let collision = catalog::chain_matches("InsufficientBalance")?;
+    assert!(collision.len() > 1);
+    assert_eq!(
+        collision
+            .iter()
+            .filter(|row| row.get("guide").is_some())
+            .count(),
+        1
+    );
+    assert_eq!(
+        for_error("InsufficientBalance", None, true).map(|guide| guide.code),
+        Some("LEND-E012"),
+    );
+    let slippage = by_code("LEND-E008").ok_or("slippage guide")?;
+    let next = slippage
+        .render(Some(7), rtao_catalog::lending::operation_group("open_long"))
+        .next;
+    assert!(next.contains("--netuid 7"));
+
+    let (out, sink) = capture(false, true);
+    explain(&["rtao", "explain", "lend-e008"], &out)?;
+    let human = sink.text(Stream::Stdout)?;
+    assert!(human.contains("error[LEND-E008]: Lending.SlippageExceeded"));
+    assert!(human.contains("What to do next:"));
+    assert!(human.contains("Technical details:"));
+    assert!(sink.bytes(Stream::Stderr)?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn explain_chain_single_collision_qualification_and_dispatch_shapes() -> TestResult {
     let (out, sink) = capture(true, false);
     explain(

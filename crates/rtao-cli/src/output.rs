@@ -1,6 +1,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/output.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/context.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/error_descriptions/lending.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! CLI data and diagnostics, with injectable streams and human renderers.
 //!
 //! Machine values bypass human rendering. Domain objects supply their existing
@@ -1880,6 +1881,12 @@ impl Output {
             }
             return self.json(Stream::Stderr, &payload);
         }
+        if !contextual_payment
+            && !uncertain
+            && let Some(guide) = error.lending_guide(false)
+        {
+            return self.lending_chain_error(error, &guide.render(None, None), explorer_url, help);
+        }
         self.line(
             Stream::Stderr,
             &format!(
@@ -1937,6 +1944,45 @@ impl Output {
             )?;
         }
         Ok(())
+    }
+
+    fn lending_chain_error(
+        &self,
+        error: &ChainError,
+        guide: &rtao_catalog::lending::RenderedGuide,
+        explorer_url: Option<&str>,
+        help: Option<&str>,
+    ) -> Result<(), OutputError> {
+        self.line(
+            Stream::Stderr,
+            &format!("error[{}]: {}", guide.code, guide.what),
+        )?;
+        self.sub_diag(Stream::Stderr, "why", guide.why)?;
+        self.sub_diag(Stream::Stderr, "next", &guide.next)?;
+        self.sub_diag(
+            Stream::Stderr,
+            "note",
+            &format!(
+                "chain error `Lending.{}` (code `{}`)",
+                guide.name, error.code
+            ),
+        )?;
+        if let Some(help) = help {
+            self.sub_diag(Stream::Stderr, "help", help)?;
+        }
+        if let Some(url) = error.docs_url() {
+            self.sub_diag(Stream::Stderr, "see", &url)?;
+        }
+        if let Some(url) = explorer_url.filter(|url| !url.is_empty()) {
+            self.sub_diag(Stream::Stderr, "see", url)?;
+        }
+        self.line(
+            Stream::Stderr,
+            &format!(
+                "for more information about this error, run `rtao explain {}`",
+                guide.code
+            ),
+        )
     }
 
     /// Multisig followup is optional chatter and therefore suppressed by quiet.

@@ -15403,14 +15403,16 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "M8",
         "oracle": "unverified",
         "python": "sdk/python/bittensor/error_descriptions/lending.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v508, not yet classified or ported"
+          "crates/rtao-catalog/src/lending.rs",
+          "crates/rtao-cli/src/commands/catalog.rs",
+          "crates/rtao-cli/src/output.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "903027b32b6731bfccc6aea0ba5055567a0b2a07"
       },
       {
         "kind": "ported",
