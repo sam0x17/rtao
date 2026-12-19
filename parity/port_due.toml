@@ -405,14 +405,6 @@ tag = "v508"
 symbols = ["bittensor.intents.multisig.MultisigApprove", "bittensor.intents.multisig.MultisigApprove.__post_init__", "bittensor.intents.multisig.MultisigApprove.build", "bittensor.intents.multisig.MultisigApprove.call_data", "bittensor.intents.multisig.MultisigApprove.call_hash", "bittensor.intents.multisig.MultisigApprove.call_spec_version", "bittensor.intents.multisig.MultisigCancel", "bittensor.intents.multisig.MultisigCancel.__init__", "bittensor.intents.multisig.MultisigCancel.build", "bittensor.intents.multisig.MultisigCancel.call", "bittensor.intents.multisig.MultisigCancel.call_hash", "bittensor.intents.multisig.MultisigCancel.summary", "bittensor.intents.multisig.MultisigExecute", "bittensor.intents.multisig.MultisigExecute.__post_init__", "bittensor.intents.multisig.MultisigExecute.build", "bittensor.intents.multisig.MultisigExecute.call_data", "bittensor.intents.multisig.MultisigExecute.call_hash", "bittensor.intents.multisig.MultisigExecute.call_spec_version", "bittensor.intents.multisig.MultisigThreshold1", "bittensor.intents.multisig.MultisigThreshold1.__post_init__", "bittensor.intents.multisig.MultisigThreshold1.build", "bittensor.intents.multisig.MultisigThreshold1.requires_build_for_policy", "bittensor.intents.multisig.Spend", "bittensor.intents.multisig._MultisigCall", "bittensor.intents.multisig._MultisigCall._inner", "bittensor.intents.multisig._MultisigCall.affects_all_subnets", "bittensor.intents.multisig._MultisigCall.origin_spend", "bittensor.intents.multisig._MultisigCall.requires_build_for_policy", "bittensor.intents.multisig._MultisigCall.spend", "bittensor.intents.multisig._MultisigCall.touches_netuids", "bittensor.intents.multisig._committed_inner", "bittensor.intents.multisig._compose_inner", "bittensor.intents.multisig._inner_call_extras", "bittensor.intents.multisig._inner_intent", "bittensor.intents.multisig._sorted_signatories", "bittensor.intents.multisig._validate_multisig", "bittensor.intents.multisig.contextlib"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/plan.py"
-kind = "ported"
-from = "da90a4a5964c0a1f3953577bdb0cca169c037f00"
-to = "f9d6ee127763dbb245e697bec92c4c0f5d88e0c7"
-tag = "v508"
-symbols = ["bittensor.intents.plan.Policy", "bittensor.intents.plan.Policy.check", "bittensor.intents.plan.Policy.check_raw_call", "bittensor.intents.plan.evaluate_policy"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/proxy.py"
 kind = "ported"
 from = "bdbf035ee7db391e1b6b0ce9e70b27966c97de18"
