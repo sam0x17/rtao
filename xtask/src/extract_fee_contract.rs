@@ -378,8 +378,8 @@ fn validate_reviewed_shape(file: &syn::File, expected: &syn::File) -> Result<()>
             "unsupported payment implementation item"
         );
     }
-    let mut context = production_context(&file)?;
-    let mut expected_context = production_context(&expected)?;
+    let mut context = production_context(file)?;
+    let mut expected_context = production_context(expected)?;
     context.sort();
     expected_context.sort();
     ensure!(

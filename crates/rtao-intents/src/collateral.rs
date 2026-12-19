@@ -262,7 +262,7 @@ mod tests {
                 CoreValue::List(vec![CoreValue::Int(i128::from(NETUID.0))]),
             ],
         )?;
-        state.seed_runtime_encoded(&format!("{api}_{method_name}"), args, encoded);
+        state.seed_runtime_encoded(format!("{api}_{method_name}"), args, encoded);
         Ok(())
     }
 

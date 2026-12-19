@@ -624,7 +624,7 @@ mod tests {
         assert_eq!(current_round(Some(genesis + 3.001))?, 2);
         assert_eq!(round_at(genesis - 100.0)?, 1);
         assert_eq!(round_at(genesis)?, 1);
-        assert_eq!(round_at(1_692_803_367.0001)?, 2);
+        assert_eq!(round_at(1_692_803_367.000_1)?, 2);
         assert_eq!(round_at(genesis + 0.0005)?, 2);
         assert_eq!(round_at(genesis + 0.002)?, 2);
         assert_eq!(round_at(genesis + 3.0)?, 2);

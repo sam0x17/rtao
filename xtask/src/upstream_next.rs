@@ -284,10 +284,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn plan_accepts_the_runtime_watchers_devnet_branch() {
+    fn plan_accepts_the_runtime_watchers_devnet_branch() -> Result<()> {
         let plan = |branch: &str| run(vec!["--branch".into(), branch.into(), "--plan".into()]);
-        plan("devnet").unwrap();
+        plan("devnet")?;
         assert!(plan("devnet~1").is_err());
+        Ok(())
     }
 
     #[test]

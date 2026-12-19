@@ -226,8 +226,7 @@ fn m4_pairs() -> Vec<Pair> {
                     netuid: NetUid(netuid),
                     hotkey_ss58,
                     max_burn_tao: None,
-                    rate_tolerance: rtao_primitives::Ratio::new(0.05)
-                        .expect("valid registration tolerance"),
+                    rate_tolerance: rtao_primitives::Ratio::new(0.05).unwrap(),
                 }),
             });
         }

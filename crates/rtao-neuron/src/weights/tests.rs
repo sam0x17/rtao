@@ -1091,12 +1091,10 @@ async fn null_mechanism_row_cap_preserves_raw_zero_pairs_and_clamps_the_minimum(
     let at_cap = prepare(raw(156))?;
     assert_eq!(at_cap.0.len(), 156);
     assert_eq!(at_cap.1.last(), Some(&0));
-    assert!(
-        prepare(raw(157))
-            .unwrap_err()
-            .to_string()
-            .contains("cap of 156 entries")
-    );
+    assert!(matches!(
+        prepare(raw(157)),
+        Err(error) if error.to_string().contains("cap of 156 entries")
+    ));
     let mut weights = vec![1.0; 157];
     weights[156] = 0.0;
     let normalized = prepare(WeightsInput::Parallel {

@@ -569,39 +569,29 @@ mod adoption_tests {
     use serde_json::json;
 
     #[test]
-    fn gamma_updates_normalize_targets_and_preserve_zero_removals() {
+    fn gamma_updates_normalize_targets_and_preserve_zero_removals()
+    -> Result<(), Box<dyn std::error::Error>> {
         let mut intent: SetSubnetEmissionWeights = serde_json::from_value(json!({
             "netuid": 1, "slots": [], "values": [], "gamma": {"03": "5%", "2": 0}
-        }))
-        .unwrap();
-        canonicalize(&mut intent).unwrap();
-        assert_eq!(
-            intent.gamma,
-            json!({"2": 0, "3": ew::parse_share("5%").unwrap()})
-        );
+        }))?;
+        canonicalize(&mut intent)?;
+        assert_eq!(intent.gamma, json!({"2": 0, "3": ew::parse_share("5%")?}));
         assert!(intent.summary().contains("gamma:2=0.00%, gamma:3=5.00%"));
         let duplicate: SetSubnetEmissionWeights = serde_json::from_value(json!({
             "netuid": 1, "slots": [], "values": [], "gamma": {"03": "5%", "3": "1%"}
-        }))
-        .unwrap();
-        assert!(
-            duplicate
-                .validate()
-                .unwrap_err()
-                .to_string()
-                .contains("at most once")
-        );
+        }))?;
+        assert!(matches!(
+            duplicate.validate(),
+            Err(error) if error.to_string().contains("at most once")
+        ));
         let bad_with_slot: SetSubnetEmissionWeights = serde_json::from_value(json!({
             "netuid": 1, "slots": ["owner"], "values": ["10%"], "gamma": {"-1": "5%"}
-        }))
-        .unwrap();
-        assert!(
-            bad_with_slot
-                .validate()
-                .unwrap_err()
-                .to_string()
-                .contains("not a netuid")
-        );
+        }))?;
+        assert!(matches!(
+            bad_with_slot.validate(),
+            Err(error) if error.to_string().contains("not a netuid")
+        ));
+        Ok(())
     }
 
     #[test]

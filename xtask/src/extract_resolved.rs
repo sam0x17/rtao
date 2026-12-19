@@ -4416,9 +4416,7 @@ HELP = _range_help("Rate.", LIMITS["rate"])
             .context("proxy type tuple")?;
         assert_eq!(
             &variants[..4],
-            json!(["Any", "Owner", "NonCritical", "NonTransfer"])
-                .as_array()
-                .unwrap()
+            &["Any", "Owner", "NonCritical", "NonTransfer"].map(|name| json!(name))
         );
         assert_eq!(variants.get(22), Some(&json!("GammaSpend")));
         if pins["parity"]["tag"].as_str() == Some("v508") {
@@ -4551,7 +4549,10 @@ HELP = _range_help("Rate.", LIMITS["rate"])
                     module.to_owned(),
                     format!("{source}\nraise RuntimeError('unexpected import action')\n"),
                 );
-                let error = changed.values(SAMPLES, &["ALICE"]).unwrap_err();
+                let error = changed
+                    .values(SAMPLES, &["ALICE"])
+                    .err()
+                    .context("unexpected import action was accepted")?;
                 assert!(format!("{error:#}").contains("sample producer policy import changed"));
             }
         }
