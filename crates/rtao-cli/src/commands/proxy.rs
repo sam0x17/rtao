@@ -1,6 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/proxy.py @ 8cf229f8ef969389d054a4c161b53ffd164a041f (Apache-2.0); modified by rtao.
 // Additional source at the same commit/license: sdk/python/bittensor/config.py.
-//! Proxy delegation commands and pure-account creation/retirement bookkeeping.
+//! Proxy delegation, saved announcements and pure-account bookkeeping.
 
 use super::{
     generated::{self, TxRequest},
@@ -154,6 +154,24 @@ pub fn command() -> Result<Command, CliError> {
             kill,
             list,
             execute,
+            with_globals(
+                Command::new("cancel")
+                    .about("Cancel a saved protected-account announcement as its controller.")
+                    .arg(
+                        Arg::new("cancel_index")
+                            .long("index")
+                            .value_name("NUMBER")
+                            .value_parser(clap::value_parser!(u64).range(1..))
+                            .required(true)
+                            .help("Cancel one saved announcement from the on-chain queue."),
+                    )
+                    .arg(
+                        Arg::new("__period")
+                            .long("period")
+                            .value_parser(clap::value_parser!(u32)),
+                    ),
+                Tier::Tx,
+            ),
             journal,
             with_globals(
                 Command::new("show")
@@ -200,6 +218,7 @@ pub fn reserved(matches: &ArgMatches) -> Result<Vec<&'static str>, CliError> {
             Ok(names)
         }
         "journal" => Ok(vec!["journal_index"]),
+        "cancel" => Ok(vec!["cancel_index"]),
         "show" => Ok(vec!["show_index"]),
         "book" => Ok(Vec::new()),
         _ => Err(CliError::input(format!("unknown proxy command {name:?}"))),
@@ -227,6 +246,10 @@ enum RequestKind {
         fee_payer: Option<String>,
         period: Option<u32>,
     },
+    CancelSaved {
+        index: u64,
+        period: Option<u32>,
+    },
 }
 
 /// Prepared command, including the pure-account lifecycle metadata.
@@ -252,6 +275,16 @@ impl Request {
         if name == "show" {
             return Ok(Self {
                 kind: RequestKind::ShowProtected(leaf.get_one::<u64>("show_index").copied()),
+            });
+        }
+        if name == "cancel" {
+            return Ok(Self {
+                kind: RequestKind::CancelSaved {
+                    index: *leaf.get_one::<u64>("cancel_index").ok_or_else(|| {
+                        CliError::input("cancel requires a saved announcement index")
+                    })?,
+                    period: period(leaf),
+                },
             });
         }
         if name == "execute"
@@ -611,6 +644,22 @@ pub async fn execute(
                 &saved,
                 fee_payer.as_deref(),
                 options,
+                external,
+                history,
+            )
+            .await
+        }
+        RequestKind::CancelSaved { index, period } => {
+            let paths = context_paths(ctx)?;
+            protected::cancel_saved(
+                ctx,
+                client,
+                &paths,
+                *index,
+                SubmissionOptions {
+                    period: period.or(options.period),
+                    ..options
+                },
                 external,
                 history,
             )
@@ -1168,11 +1217,11 @@ mod tests {
         output::{MemorySink, Output, OutputOptions, Stream},
     };
     use rtao_client::{ClientConfig, Network, config::ConfigFile};
-    use rtao_primitives::CryptoType;
+    use rtao_primitives::{CryptoType, IntoCoreValue};
     use rtao_signer::{
         BoxFuture, DynKeySource, KeyView, KeypairSigner, Signer, SignerError, SignerRole,
     };
-    use rtao_testkit::{FakeChain, FakeState, SubmitScript, rpc::RpcClient};
+    use rtao_testkit::{FakeChain, FakeState, Reply, SubmitScript, rpc::RpcClient};
     use std::{
         collections::VecDeque,
         path::{Path, PathBuf},
@@ -1620,6 +1669,186 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn saved_cancellation_requires_the_delegate_and_finalized_queue_removal() -> TestResult {
+        let files = Files::new()?;
+        let delegate = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let delegate_account = delegate.key.account();
+        let other = Keys {
+            key: KeypairSigner::from_seed(&[20; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let mut state = FakeState::try_default()?;
+        for account in [delegate_account, other.key.account()] {
+            state.seed_python(
+                "System",
+                "Account",
+                &[json!(account)],
+                json!({"data":{"free":10_000_000_000u64}}),
+            )?;
+        }
+        let announced_at = state.block;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let snapshot = client.at(rtao_client::BlockRef::Finalized).await?;
+        let call = rtao_runtime::calls::system::remark_with_event(vec![3, 4])
+            .compose(&snapshot.block().runtime)?;
+        let hash = format!("0x{}", hex::encode(call.hash()));
+        let item = json!({"real":PURE,"call_hash":hash,"height":announced_at});
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Proxy",
+                "Announcements",
+                &[json!(delegate_account)],
+                json!([[item], 420]),
+            )
+        })?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let binding = files.paths.protected_accounts();
+        std::fs::create_dir_all(binding.parent().ok_or("binding directory")?)?;
+        std::fs::write(
+            binding,
+            serde_json::to_vec(&json!([
+                {"controller_wallet":"owner","genesis_hash":genesis,"protected_ss58":PURE,
+                 "controller_ss58":delegate_account,"setup":{"status":"ready"}}
+            ]))?,
+        )?;
+        let journal = files.paths.proxy_announcements();
+        std::fs::create_dir_all(journal.parent().ok_or("journal directory")?)?;
+        let document = serde_json::to_vec(&json!({"version":1,"announcements":[
+            {"index":7,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
+             "real_ss58":PURE,"delegate_ss58":delegate_account,"call_hash":hash,
+             "announced_at_block":announced_at,"delay_blocks":20,
+             "call_data":format!("0x{}",hex::encode(call.as_bytes()))}
+        ]}))?;
+        std::fs::write(journal, &document)?;
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "cancel",
+            "--index",
+            "7",
+            "--wallet",
+            "owner",
+            "--signer",
+            "vault",
+            "--yes",
+            "--json",
+            "--no-mev-shield",
+        ])?;
+        let (mut ctx, _, _) = context(&parsed, Books::default(), false, &[])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut history = PromptHistory::default();
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut history,
+        )?;
+        let wrong_signer = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&Factory(other.clone())),
+            &mut history,
+        )
+        .await;
+        assert!(
+            wrong_signer
+                .err()
+                .ok_or("wrong signer must fail")?
+                .message
+                .contains("account that announced it")
+        );
+        assert_eq!(other.unlocks.load(Ordering::SeqCst), 0);
+
+        let factory = Factory(delegate.clone());
+        let still_live = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            still_live
+                .err()
+                .ok_or("an unchanged queue must fail")?
+                .message
+                .contains("remains in the finalized proxy queue")
+        );
+        assert_eq!(
+            journal::scoped_rows(journal, "owner", &genesis).await?[0]["status"],
+            "pending"
+        );
+
+        chain.mutate_state(|state| {
+            state.set_handler("author_submitAndWatchExtrinsic", move |state, request| {
+                let reply = state.dispatch(request);
+                if let Err(error) = state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate_account)],
+                    json!([[], 0]),
+                ) {
+                    return Reply::error(-32602, error.to_string(), None);
+                }
+                reply
+            });
+        });
+        let receipt = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?
+        .ok_or("missing cancellation receipt")?;
+        assert!(receipt.success);
+        let expected = rtao_runtime::calls::proxy::remove_announcement(
+            rtao_core::DynValue::new((&PURE).into_core_value()),
+            rtao_primitives::H256(call.hash()),
+        )
+        .compose(&snapshot.block().runtime)?;
+        let submissions = chain.mutate_state(|state| state.submissions.clone());
+        assert_eq!(submissions.len(), 2);
+        assert!(submissions[1].ends_with(expected.as_bytes()));
+        let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(rows[0]["status"], "cancelled");
+        assert_eq!(
+            rows[0]["cancellation_receipt"]["extrinsic_id"],
+            json!(receipt.extrinsic_id)
+        );
+        assert_eq!(std::fs::read(journal)?, document);
+
+        let repeat = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await;
+        assert!(
+            repeat
+                .err()
+                .ok_or("saved cancellation must prevent repeat dispatch")?
+                .message
+                .contains("no longer pending")
+        );
+        assert_eq!(delegate.unlocks.load(Ordering::SeqCst), 2);
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn saved_execution_waits_for_live_delay_and_records_finalized_execution() -> TestResult {
         let files = Files::new()?;
         let keys = Keys {
@@ -1830,6 +2059,24 @@ mod tests {
         let failed = journal::scoped_rows(&filtered, "owner", &genesis).await?;
         assert_eq!(failed[0]["status"], "execution_failed");
         assert_eq!(std::fs::read(&filtered)?, document);
+
+        let competing = files.root.join("competing-receipts.json");
+        std::fs::write(&competing, &document)?;
+        let (execution, cancellation) = tokio::join!(
+            journal::record_execution(&competing, &id, &receipt),
+            journal::record_cancellation(&competing, &id, &receipt),
+        );
+        assert_ne!(execution.is_ok(), cancellation.is_ok());
+        let rows = journal::scoped_rows(&competing, "owner", &genesis).await?;
+        assert_eq!(
+            rows[0]["status"],
+            if execution.is_ok() {
+                "executed"
+            } else {
+                "cancelled"
+            }
+        );
+        assert_eq!(std::fs::read(&competing)?, document);
 
         let mut reannounced: Value = serde_json::from_slice(&document)?;
         reannounced["announcements"][0]["announced_at_block"] = json!(announced_at + 1);

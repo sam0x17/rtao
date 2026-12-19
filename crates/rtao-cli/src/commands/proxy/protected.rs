@@ -9,7 +9,7 @@ use crate::{
     prompt::PromptHistory,
 };
 use rtao_client::{
-    BlockRef, Client, Snapshot,
+    BlockRef, Client, Inclusion, Snapshot,
     config::{Paths, read_bounded_json_file},
 };
 use rtao_primitives::{AccountId, json as exact_json};
@@ -268,6 +268,20 @@ pub(super) async fn prepare_saved_execution(
     index: u64,
     period: Option<u32>,
 ) -> Result<SavedExecution, CliError> {
+    let (row, announcement) = saved_announcement(ctx, client, paths, index).await?;
+    let saved = saved_execution(&row, announcement, period, paths.proxy_announcements())?;
+    saved
+        .check_ready(&client.at(BlockRef::Finalized).await?)
+        .await?;
+    Ok(saved)
+}
+
+async fn saved_announcement(
+    ctx: &AppContext,
+    client: &Client,
+    paths: &Paths,
+    index: u64,
+) -> Result<(Value, journal::AnnouncementId), CliError> {
     let wallet = &ctx.globals.wallet_name;
     let genesis = format!("0x{}", hex::encode(client.genesis().0));
     let path = paths.protected_accounts().to_owned();
@@ -280,7 +294,7 @@ pub(super) async fn prepare_saved_execution(
     })?;
     let rows = journal::scoped_rows(paths.proxy_announcements(), wallet, &genesis).await?;
     let mut matching = rows
-        .iter()
+        .into_iter()
         .filter(|row| journal::row_index(row) == Some(index));
     let row = matching.next().ok_or_else(|| {
         CliError::input(format!(
@@ -292,20 +306,6 @@ pub(super) async fn prepare_saved_execution(
             "multiple saved announcements share index #{index}"
         )));
     }
-    let saved = saved_execution(row, binding, index, period, paths.proxy_announcements())?;
-    saved
-        .check_ready(&client.at(BlockRef::Finalized).await?)
-        .await?;
-    Ok(saved)
-}
-
-fn saved_execution(
-    row: &Value,
-    binding: &Value,
-    index: u64,
-    period: Option<u32>,
-    journal: &Path,
-) -> Result<SavedExecution, CliError> {
     if !matches!(
         row["status"].as_str(),
         Some("pending" | "submitting" | "awaiting_approval")
@@ -314,7 +314,7 @@ fn saved_execution(
             "announcement #{index} is no longer pending"
         )));
     }
-    let announcement = journal::AnnouncementId::from_row(row).ok_or_else(|| {
+    let announcement = journal::AnnouncementId::from_row(&row).ok_or_else(|| {
         CliError::input("saved announcement has an incomplete chain or call identity")
     })?;
     if announcement.real != binding_account(binding, "protected_ss58")?
@@ -325,22 +325,20 @@ fn saved_execution(
             "announcement #{index} does not match the saved protected account and controller"
         )));
     }
-    if journal::hash_matches(row)? != Some(true) {
-        return Err(CliError::input(format!(
-            "announcement #{index} has no valid saved call bytes matching its hash"
-        )));
-    }
     if announcement.ordinal != 0 {
         return Err(CliError::input(
             "saved announcement selects a duplicate call hash",
         ));
     }
-    let force_proxy_type = if row["force_proxy_type"].is_null() {
-        ProxyType::Any
-    } else {
-        serde_json::from_value(row["force_proxy_type"].clone())
-            .map_err(|error| CliError::input(error.to_string()))?
-    };
+    Ok((row, announcement))
+}
+
+fn check_saved_call(row: &Value, index: u64) -> Result<(), CliError> {
+    if journal::hash_matches(row)? != Some(true) {
+        return Err(CliError::input(format!(
+            "announcement #{index} has no valid saved call bytes matching its hash"
+        )));
+    }
     if let Some(category) = row["category"].as_str()
         && (matches!(category, "rotate-controller" | "delay-change")
             || category.starts_with("allow:")
@@ -350,6 +348,22 @@ fn saved_execution(
             "this announcement requires the protected account's lifecycle command",
         ));
     }
+    Ok(())
+}
+
+fn saved_execution(
+    row: &Value,
+    announcement: journal::AnnouncementId,
+    period: Option<u32>,
+    journal: &Path,
+) -> Result<SavedExecution, CliError> {
+    let force_proxy_type = if row["force_proxy_type"].is_null() {
+        ProxyType::Any
+    } else {
+        serde_json::from_value(row["force_proxy_type"].clone())
+            .map_err(|error| CliError::input(error.to_string()))?
+    };
+    check_saved_call(row, announcement.index)?;
     let inner_args = if row["inner_args"].is_null() {
         json!({})
     } else {
@@ -387,44 +401,12 @@ fn saved_execution(
 
 impl SavedExecution {
     async fn check_ready(&self, state: &Snapshot) -> Result<(), CliError> {
-        // Account management needs the lifecycle command's queue and record
-        // updates. Check the committed call, including any nested calls.
-        let data = self.request.args["announced_call_data"]
-            .as_str()
-            .and_then(|data| data.strip_prefix("0x"))
-            .ok_or_else(|| CliError::input("missing saved call bytes"))?;
-        let bytes = hex::decode(data).map_err(failure)?;
-        let decoded = state
-            .block()
-            .runtime
-            .core()
-            .decode_spec(&rtao_core::runtime::TypeSpec::Call, &bytes, true)
-            .map_err(failure)?;
-        if changes_proxy_grants(&rtao_core::codec::value::to_corpus_json(&decoded)) {
-            return Err(CliError::input(
-                "a proxy grant change requires the protected account's lifecycle command",
-            ));
-        }
+        check_ordinary_call(state, &self.request.args["announced_call_data"])?;
         let (grants, queue) = futures::try_join!(
             proxies(state, self.announcement.real),
             proxy_announcements(state, self.announcement.delegate),
         )?;
-        let mut matching = queue.announcements.iter().filter(|item| {
-            item.real == self.announcement.real
-                && item.call_hash.eq_ignore_ascii_case(&self.announcement.hash)
-        });
-        let live = matching.next().ok_or_else(|| {
-            CliError::input(format!(
-                "announcement #{} is absent from the finalized proxy queue",
-                self.announcement.index
-            ))
-        })?;
-        if matching.next().is_some() || u64::from(live.height) != self.announcement.announced_at {
-            return Err(CliError::input(format!(
-                "announcement #{} is ambiguous or its inclusion block changed",
-                self.announcement.index
-            )));
-        }
+        check_live_commitment(&queue.announcements, &self.announcement)?;
         let live_delay = grants
             .proxies
             .iter()
@@ -448,6 +430,53 @@ impl SavedExecution {
         }
         Ok(())
     }
+}
+
+fn check_ordinary_call(state: &Snapshot, call_data: &Value) -> Result<(), CliError> {
+    // Account management needs the lifecycle command's queue and record updates.
+    let data = call_data
+        .as_str()
+        .and_then(|data| data.strip_prefix("0x"))
+        .ok_or_else(|| CliError::input("missing saved call bytes"))?;
+    let bytes = hex::decode(data).map_err(failure)?;
+    let decoded = state
+        .block()
+        .runtime
+        .core()
+        .decode_spec(&rtao_core::runtime::TypeSpec::Call, &bytes, true)
+        .map_err(failure)?;
+    if changes_proxy_grants(&rtao_core::codec::value::to_corpus_json(&decoded)) {
+        return Err(CliError::input(
+            "a proxy grant change requires the protected account's lifecycle command",
+        ));
+    }
+    Ok(())
+}
+
+fn same_commitment(item: &ProxyAnnouncement, announcement: &journal::AnnouncementId) -> bool {
+    item.real == announcement.real && item.call_hash.eq_ignore_ascii_case(&announcement.hash)
+}
+
+fn check_live_commitment(
+    queue: &[ProxyAnnouncement],
+    announcement: &journal::AnnouncementId,
+) -> Result<(), CliError> {
+    let mut matching = queue
+        .iter()
+        .filter(|item| same_commitment(item, announcement));
+    let live = matching.next().ok_or_else(|| {
+        CliError::input(format!(
+            "announcement #{} is absent from the proxy queue",
+            announcement.index
+        ))
+    })?;
+    if matching.next().is_some() || u64::from(live.height) != announcement.announced_at {
+        return Err(CliError::input(format!(
+            "announcement #{} is ambiguous or its inclusion block changed",
+            announcement.index
+        )));
+    }
+    Ok(())
 }
 
 fn changes_proxy_grants(call: &Value) -> bool {
@@ -503,8 +532,8 @@ pub(super) async fn execute_saved(
             "choose a single-key execution wallet with --fee-payer",
         ));
     }
-    let hook = ExecutionGuard {
-        saved,
+    let hook = AnnouncementGuard {
+        action: Action::Execute(saved),
         client,
         forwarded: options.hooks,
     };
@@ -524,17 +553,154 @@ pub(super) async fn execute_saved(
     .await
 }
 
-struct ExecutionGuard<'a> {
-    saved: &'a SavedExecution,
+pub(super) async fn cancel_saved(
+    ctx: &AppContext,
+    client: &Client,
+    paths: &Paths,
+    index: u64,
+    options: SubmissionOptions<'_>,
+    external: Option<&dyn ExternalSignerFactory>,
+    history: &mut PromptHistory,
+) -> Result<Option<ExtrinsicResult>, CliError> {
+    let (row, announcement) = saved_announcement(ctx, client, paths, index).await?;
+    check_saved_call(&row, index)?;
+    let threshold = if ctx.books.multisig(&ctx.globals.wallet_name).is_some() {
+        let group = crate::call::resolve_preset(ctx, &ctx.globals.wallet_name)?;
+        let (account, _) = rtao_primitives::multisig_account_id(
+            &group.signatories,
+            group.threshold,
+            group.account_mode,
+        )
+        .map_err(failure)?;
+        ensure_cancel_account(account, announcement.delegate)?;
+        Some(group.threshold)
+    } else {
+        None
+    };
+    let request = TxRequest {
+        op: "remove_proxy_announcement",
+        args: serde_json::Map::from_iter([
+            ("real_ss58".into(), json!(announcement.real)),
+            ("call_hash".into(), json!(announcement.hash)),
+        ]),
+        period: None,
+    };
+    let state = client.at(BlockRef::Finalized).await?;
+    check_ordinary_call(&state, &row["call_data"])?;
+    let queue = proxy_announcements(&state, announcement.delegate).await?;
+    check_live_commitment(&queue.announcements, &announcement)?;
+    let hook = AnnouncementGuard {
+        action: Action::Cancel {
+            announcement: &announcement,
+            journal: paths.proxy_announcements(),
+            call_data: &row["call_data"],
+            threshold,
+        },
+        client,
+        forwarded: options.hooks,
+    };
+    let mut controller = ctx.clone();
+    // The saved row identifies this wallet before the signing flow begins.
+    controller.globals.wallet_given = true;
+    controller.globals.proxy_for = Some("self".into());
+    controller.globals.force_proxy_type = None;
+    generated::execute_tx(
+        &mut controller,
+        client,
+        &request,
+        SubmissionOptions {
+            hooks: Some(&hook),
+            wait_for_finalization: true,
+            bind_reviewed_call: true,
+            ..options
+        },
+        external,
+        history,
+    )
+    .await
+}
+
+fn ensure_cancel_account(actual: AccountId, delegate: AccountId) -> Result<(), CliError> {
+    if actual != delegate {
+        return Err(CliError::input(
+            "cancel the announcement with the account that announced it",
+        ));
+    }
+    Ok(())
+}
+
+enum Action<'a> {
+    Execute(&'a SavedExecution),
+    Cancel {
+        announcement: &'a journal::AnnouncementId,
+        journal: &'a Path,
+        call_data: &'a Value,
+        threshold: Option<u16>,
+    },
+}
+
+struct AnnouncementGuard<'a> {
+    action: Action<'a>,
     client: &'a Client,
     forwarded: Option<&'a dyn SubmissionHooks>,
 }
 
-impl SubmissionHooks for ExecutionGuard<'_> {
+impl AnnouncementGuard<'_> {
+    async fn persist(&self, result: &ExtrinsicResult) -> Result<(), CliError> {
+        match self.action {
+            Action::Execute(saved) => {
+                journal::record_execution(&saved.journal, &saved.announcement, result).await
+            }
+            Action::Cancel {
+                announcement,
+                journal,
+                threshold,
+                ..
+            } => {
+                if !result.success
+                    || result.inclusion != Inclusion::Finalized
+                    || (threshold.is_some_and(|threshold| threshold > 1)
+                        && !crate::call::multisig_executed(result))
+                {
+                    return Ok(());
+                }
+                let hash = result.block_hash.ok_or_else(|| {
+                    CliError::failure("finalized cancellation has no inclusion block")
+                })?;
+                let included = self.client.at_receipt(hash).await?;
+                let parent_height = included.block().number.checked_sub(1).ok_or_else(|| {
+                    CliError::failure("cancellation receipt unexpectedly points to genesis")
+                })?;
+                let parent = included
+                    .client()
+                    .at(BlockRef::Number(parent_height))
+                    .await?;
+                let (before, after) = futures::try_join!(
+                    proxy_announcements(&parent, announcement.delegate),
+                    proxy_announcements(&included, announcement.delegate),
+                )?;
+                check_live_commitment(&before.announcements, announcement)?;
+                if after
+                    .announcements
+                    .iter()
+                    .any(|item| same_commitment(item, announcement))
+                {
+                    return Err(CliError::failure(format!(
+                        "announcement #{} remains in the finalized proxy queue",
+                        announcement.index
+                    )));
+                }
+                journal::record_cancellation(journal, announcement, result).await
+            }
+        }
+    }
+}
+
+impl SubmissionHooks for AnnouncementGuard<'_> {
     fn before_submit(&self) -> BoxFuture<'_, Result<(), CliError>> {
         Box::pin(async {
             Err(CliError::failure(
-                "saved execution requires a reviewed call",
+                "saved announcement operation requires a reviewed call",
             ))
         })
     }
@@ -544,9 +710,28 @@ impl SubmissionHooks for ExecutionGuard<'_> {
         plan: &'a Plan,
     ) -> BoxFuture<'a, Result<(), CliError>> {
         Box::pin(async move {
-            self.saved
-                .check_ready(&self.client.at(BlockRef::Finalized).await?)
-                .await?;
+            let finalized = self.client.at(BlockRef::Finalized).await?;
+            match self.action {
+                Action::Execute(saved) => saved.check_ready(&finalized).await?,
+                Action::Cancel {
+                    announcement,
+                    call_data,
+                    threshold,
+                    ..
+                } => {
+                    if threshold.is_none() {
+                        ensure_cancel_account(plan.signer_address, announcement.delegate)?;
+                    }
+                    check_ordinary_call(&finalized, call_data)?;
+                    let queue = proxy_announcements(&finalized, announcement.delegate).await?;
+                    check_live_commitment(&queue.announcements, announcement)?;
+                    let best = self.client.at(BlockRef::Best).await?;
+                    if best.block().hash != finalized.block().hash {
+                        let queue = proxy_announcements(&best, announcement.delegate).await?;
+                        check_live_commitment(&queue.announcements, announcement)?;
+                    }
+                }
+            }
             if let Some(hooks) = self.forwarded {
                 hooks.before_submit_with_plan(plan).await?;
             }
@@ -556,9 +741,7 @@ impl SubmissionHooks for ExecutionGuard<'_> {
 
     fn on_result<'a>(&'a self, result: &'a ExtrinsicResult) -> BoxFuture<'a, Result<(), CliError>> {
         Box::pin(async move {
-            let persisted =
-                journal::record_execution(&self.saved.journal, &self.saved.announcement, result)
-                    .await;
+            let persisted = self.persist(result).await;
             let forwarded = match self.forwarded {
                 Some(hooks) => hooks.on_result(result).await,
                 None => Ok(()),

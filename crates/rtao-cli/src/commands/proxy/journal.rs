@@ -1,5 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/proxy_announcements.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
-//! Inspect saved announcements and reconcile finalized native execution receipts.
+//! Inspect saved announcements and apply finalized native receipts.
 
 use super::{failure, show_detail};
 use crate::{
@@ -14,6 +14,7 @@ use rtao_tx::ExtrinsicResult;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
+    fs::{self, DirBuilder, OpenOptions},
     io,
     path::{Path, PathBuf},
 };
@@ -106,10 +107,15 @@ pub(super) async fn scoped_rows(
         rows.retain(|row| belongs_to(row, &wallet, &genesis));
         for row in &mut rows {
             if let Some(announcement) = AnnouncementId::from_row(row)
-                && let Some(receipt) = read_execution(&path, &announcement)?
+                && let Some(receipt) = read_receipt(&path, &announcement)?
             {
                 row["status"] = json!(receipt.outcome);
-                row["execution_receipt"] = json!(receipt);
+                let field = if receipt.outcome == Outcome::Cancelled {
+                    "cancellation_receipt"
+                } else {
+                    "execution_receipt"
+                };
+                row[field] = json!(receipt);
             }
         }
         Ok(rows)
@@ -219,34 +225,35 @@ impl AnnouncementId {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum ExecutionOutcome {
+enum Outcome {
     Executed,
     ExecutionFailed,
+    Cancelled,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
-struct ExecutionReceipt {
+struct AnnouncementReceipt {
     announcement: AnnouncementId,
-    outcome: ExecutionOutcome,
+    outcome: Outcome,
     block_hash: String,
     extrinsic_hash: String,
     extrinsic_id: Option<String>,
 }
 
-fn read_execution(
+fn read_receipt(
     journal: &Path,
     announcement: &AnnouncementId,
-) -> Result<Option<ExecutionReceipt>, CliError> {
+) -> Result<Option<AnnouncementReceipt>, CliError> {
     let path = announcement.receipt_path(journal)?;
     let bytes = match read_bounded_json_file(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(failure(error)),
     };
-    let receipt: ExecutionReceipt = exact_json::from_slice(&bytes).map_err(failure)?;
+    let receipt: AnnouncementReceipt = exact_json::from_slice(&bytes).map_err(failure)?;
     if receipt.announcement != *announcement {
         return Err(CliError::failure(
-            "saved execution receipt does not match the announcement",
+            "saved receipt does not match the announcement",
         ));
     }
     Ok(Some(receipt))
@@ -267,34 +274,81 @@ pub(super) async fn record_execution(
     {
         return Ok(());
     }
+    let outcome = if result.success {
+        Outcome::Executed
+    } else {
+        Outcome::ExecutionFailed
+    };
+    record_receipt(journal, announcement, result, outcome).await
+}
+
+/// The caller has verified the finalized dispatch and the removed commitment.
+pub(super) async fn record_cancellation(
+    journal: &Path,
+    announcement: &AnnouncementId,
+    result: &ExtrinsicResult,
+) -> Result<(), CliError> {
+    record_receipt(journal, announcement, result, Outcome::Cancelled).await
+}
+
+async fn record_receipt(
+    journal: &Path,
+    announcement: &AnnouncementId,
+    result: &ExtrinsicResult,
+    outcome: Outcome,
+) -> Result<(), CliError> {
     let (Some(block), Some(extrinsic)) = (result.block_hash, result.extrinsic_hash) else {
         return Err(CliError::failure(
-            "finalized proxy execution receipt is missing its chain identity",
+            "finalized proxy receipt is missing its chain identity",
         ));
     };
-    let receipt = ExecutionReceipt {
+    let receipt = AnnouncementReceipt {
         announcement: announcement.clone(),
-        outcome: if result.success {
-            ExecutionOutcome::Executed
-        } else {
-            ExecutionOutcome::ExecutionFailed
-        },
+        outcome,
         block_hash: format!("0x{}", hex::encode(block.0)),
         extrinsic_hash: format!("0x{}", hex::encode(extrinsic.0)),
         extrinsic_id: result.extrinsic_id.clone(),
     };
     let journal = journal.to_owned();
     rtao_core::offload(move || {
-        if let Some(saved) = read_execution(&journal, &receipt.announcement)? {
+        let path = receipt.announcement.receipt_path(&journal)?;
+        let directory = path
+            .parent()
+            .ok_or_else(|| CliError::failure("missing receipt directory"))?;
+        let mut directories = DirBuilder::new();
+        directories.recursive(true);
+        let mut options = OpenOptions::new();
+        options.create(true).read(true).write(true).truncate(false);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+            directories.mode(0o700);
+            options.mode(0o600);
+        }
+        directories.create(directory).map_err(failure)?;
+        let lock_path = directory.join(".lock");
+        match fs::symlink_metadata(&lock_path) {
+            Ok(metadata) if metadata.is_file() => (),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+            Ok(_) => {
+                return Err(CliError::failure(
+                    "proxy receipt lock must be a regular file",
+                ));
+            }
+            Err(error) => return Err(failure(error)),
+        }
+        let lock = options.open(lock_path).map_err(failure)?;
+        lock.lock().map_err(failure)?;
+        // Serialize competing writers before comparing the prior result and publishing a receipt.
+        if let Some(saved) = read_receipt(&journal, &receipt.announcement)? {
             return if saved == receipt {
                 Ok(())
             } else {
                 Err(CliError::failure(
-                    "an earlier finalized execution receipt already exists",
+                    "an earlier finalized receipt already exists for this announcement",
                 ))
             };
         }
-        let path = receipt.announcement.receipt_path(&journal)?;
         let data = serde_json::to_value(receipt).map_err(failure)?;
         write_public_json(&path, &data, false).map_err(failure)
     })

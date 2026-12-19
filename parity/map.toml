@@ -4175,7 +4175,7 @@ kind = "ported"
 synced_blob = "pending"
 synced_tag = "v491"
 milestone = "port due"
-notes = "The CLI reads the shared version-1 journal. Native finalized execution receipts are stored alongside the journal and applied by exact announcement identity. Reservation, external submission reconciliation and other lifecycle writes remain due."
+notes = "The CLI reads the shared version-1 journal. Native finalized execution and indexed cancellation receipts are stored alongside the journal and applied by exact announcement identity. Indexed cancellation checks the announcing controller and removal from the finalized queue before recording the outcome. Reservation, bulk cancellation, external submission reconciliation and protected-account lifecycle updates remain due."
 
 [[file]]
 py = "sdk/python/tests/e2e/test_protected_cli.py"
