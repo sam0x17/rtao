@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Wallet creation reports invalid mnemonic lengths before preparing hashed
+  registration, including when only the hotkey uses a post-quantum scheme
+  (D-351).
+
 ## 0.2.3 - 2026-12-20
 
 - The CLI recognizes Finney runtime 600 using this release’s attested

@@ -64,7 +64,7 @@ fn key_options(mut command: Command, generation: bool, cold: bool) -> Command {
             option(
                 "n_words",
                 "n-words",
-                "Number of words in the generated mnemonic: 12, 15, 18, 21, or 24. Post-quantum schemes require 24 words; sr/ed retain their existing defaults. Default: 12.",
+                "Number of words in the generated mnemonic: 12, 15, 18, 21, or 24. Defaults to 12 for sr/ed. Post-quantum schemes use 24 words.",
             )
             .value_parser(clap::value_parser!(usize)),
         );
@@ -839,6 +839,13 @@ async fn run_local(
             )
             .map_err(failure);
     }
+    let requested = matches.get_one::<usize>("n_words").copied();
+    if requested.is_some_and(|words| ![12, 15, 18, 21, 24].contains(&words)) {
+        return Err(failure("mnemonic word count must be 12, 15, 18, 21, or 24"));
+    }
+    // Validate both schemes before asking for registration approval or writing keys.
+    let words = scheme.mnemonic_words(requested).map_err(failure)?;
+    let hot_words = hot_scheme.mnemonic_words(requested).map_err(failure)?;
     // Hashed keys are registered (and their reserve approved) as they are
     // created; the approval and the payer's unlock precede any key write.
     let creating_roles: Vec<(SignerRole, KeyScheme)> = if both {
@@ -861,13 +868,6 @@ async fn run_local(
         hot && !both,
     )
     .await?;
-    let requested = matches.get_one::<usize>("n_words").copied();
-    if requested.is_some_and(|words| ![12, 15, 18, 21, 24].contains(&words)) {
-        return Err(failure("mnemonic word count must be 12, 15, 18, 21, or 24"));
-    }
-    // Reject a word count either scheme refuses before any key is written.
-    let words = scheme.mnemonic_words(requested).map_err(failure)?;
-    let hot_words = hot_scheme.mnemonic_words(requested).map_err(failure)?;
     let generated = if hot {
         wallet
             .create_new_hotkey_as(Some(words), scheme, options)

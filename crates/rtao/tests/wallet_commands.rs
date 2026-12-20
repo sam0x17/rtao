@@ -1085,6 +1085,55 @@ fn fifo_json_import_and_public_listing_refuse_without_a_writer() -> TestResult {
     Ok(())
 }
 
+#[tokio::test]
+async fn invalid_mnemonic_lengths_are_reported_before_hashed_registration() -> TestResult {
+    let root = Root::new()?;
+    let path = root.0.to_string_lossy().into_owned();
+    for (wallet, options) in [
+        (
+            "hashed-hotkey",
+            &["new-hotkey", "--crypto-type", "ms", "--type", "hashed"][..],
+        ),
+        (
+            "mixed",
+            &[
+                "create",
+                "--hotkey-crypto-type",
+                "ms",
+                "--hotkey-type",
+                "hashed",
+            ][..],
+        ),
+    ] {
+        let mut args = vec!["rtao", "wallet"];
+        args.extend_from_slice(options);
+        args.extend([
+            "--wallet-path",
+            &path,
+            "--wallet",
+            wallet,
+            "--n-words",
+            "12",
+            "--json",
+        ]);
+        let (matches, mut ctx, _, _) = fixture(&root, &args, true, false, &[])?;
+        let error = run(&mut ctx, &matches, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("expected a mnemonic validation error")?;
+        assert!(
+            error.message.contains("24-word"),
+            "{}: {}",
+            wallet,
+            error.message
+        );
+        let wallet_path = root.0.join(wallet);
+        assert!(!wallet_path.join("coldkey").exists());
+        assert!(!wallet_path.join("hotkeys").exists());
+    }
+    Ok(())
+}
+
 // v488 (D-152): hashed and post-quantum keys through the wallet commands.
 #[tokio::test]
 async fn post_quantum_schemes_and_hashed_registration_refusals() -> TestResult {
