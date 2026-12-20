@@ -116,8 +116,14 @@ impl ChainError {
             .find(|(code, _)| *code == self.code)
             .map_or("", |(_, text)| *text)
     }
-    /// Most specific classified docs page, absent for an unknown unnamed error.
+    /// Most specific classified docs page, when one applies to this error.
     pub fn docs_url(&self) -> Option<String> {
+        if matches!(
+            self.name.as_deref(),
+            Some("ShieldKeyExpired" | "ShieldInnerExpiredBeforeBroadcast" | "ShieldInnerExpired")
+        ) {
+            return None;
+        }
         if let Some(name) = self.name.as_deref().filter(|name| {
             rtao_catalog::errors::NAME_TO_CODE
                 .iter()

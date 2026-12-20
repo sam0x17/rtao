@@ -186,6 +186,24 @@ fn all_dispatch_names_respect_module_precedence_and_semantic_docs_urls() -> Test
 }
 
 #[test]
+fn shield_timing_errors_keep_their_remedy_without_a_docs_link() {
+    for name in [
+        "ShieldKeyExpired",
+        "ShieldInnerExpiredBeforeBroadcast",
+        "ShieldInnerExpired",
+    ] {
+        let error = ChainError::with_code(
+            "the deadline elapsed",
+            Some(name.into()),
+            ErrorCode::Expired,
+        );
+        assert_eq!(error.docs_url(), None, "{name}");
+        assert_eq!(error.to_json().get("docs_url"), None, "{name}");
+        assert!(error.remediation().contains("submit again"), "{name}");
+    }
+}
+
+#[test]
 fn every_semantic_code_retains_an_explicit_override_and_exact_explanation() -> TestResult {
     let fixture = Fixtures::read()?;
     let remediation = fixture.string_dict(RESULT, "REMEDIATION")?;
