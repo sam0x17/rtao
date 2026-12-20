@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- EVM ABI integer arguments accept uppercase hexadecimal prefixes and a minus
+  sign for signed integer types, matching the pinned Python SDK's width checks.
+
 ## 0.2.5 - 2026-12-20
 
 - `rtao lending` reads Finney lending markets, parameters, positions, and close

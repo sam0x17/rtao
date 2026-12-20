@@ -11432,7 +11432,7 @@
           "xtask/src/extract_precompiles.rs",
           "crates/rtao-catalog/src/py.rs"
         ],
-        "synced_blob": "ce5b43be2cb6c1477b970858bb9992bff348855e"
+        "synced_blob": "41c32b23d8771e65d4c37aef258c93d2ecf45742"
       },
       {
         "kind": "ported",
