@@ -1450,7 +1450,7 @@ impl Output {
         shielded: bool,
         required_shield: bool,
     ) -> Result<bool, OutputError> {
-        let mut recovery = result
+        let recovery = result
             .fate_unknown
             .as_ref()
             .filter(|_| !result.success)
@@ -1474,31 +1474,28 @@ impl Output {
         if !result.success {
             let unconfirmed_inner =
                 shielded && result.data.get("shielded").and_then(Value::as_bool) != Some(true);
-            let uncertain = unconfirmed_inner && result.fate_unknown.is_some();
-            let contextual_payment = (required_shield || unconfirmed_inner)
-                && result
-                    .error
-                    .as_ref()
-                    .and_then(|error| error.name.as_deref())
-                    == Some("Payment");
-            if contextual_payment {
-                let help = if required_shield {
+            if let Some(help) = recovery.as_deref() {
+                self.error(
+                    "the transaction outcome is unknown",
+                    DiagnosticContext {
+                        help: Some(help),
+                        see: result.explorer_url.as_deref(),
+                        ..Default::default()
+                    },
+                )?;
+            } else if let Some(error) = &result.error {
+                let contextual_payment = (required_shield || unconfirmed_inner)
+                    && error.name.as_deref() == Some("Payment");
+                let help = contextual_payment.then_some(if required_shield {
                     "fund the signing account with free TAO; this operation requires MEV shielding"
                 } else {
                     "fund the signing account with free TAO for the outer carrier fee; alpha cannot cover this fee"
-                };
-                recovery = Some(match recovery {
-                    Some(recovery) => format!("{help}; {recovery}"),
-                    None => help.into(),
                 });
-            }
-            if let Some(error) = &result.error {
                 self.chain_error_with_help(
                     error,
                     result.explorer_url.as_deref(),
-                    recovery.as_deref(),
+                    help,
                     contextual_payment,
-                    uncertain,
                 )?;
             } else {
                 self.line(
@@ -1508,12 +1505,9 @@ impl Output {
                 if let Some(url) = result.explorer_url.as_deref().filter(|url| !url.is_empty()) {
                     self.sub_diag(Stream::Stderr, "see", url)?;
                 }
-                if let Some(help) = recovery.as_deref() {
-                    self.sub_diag(Stream::Stderr, "help", help)?;
-                }
             }
             if unconfirmed_inner {
-                self.message(if uncertain {
+                self.message(if recovery.is_some() {
                     "the submission used MEV shielding; its outcome is unknown. The outer carrier fee requires free TAO, not alpha; inspect the transaction before any further submission"
                 } else if required_shield {
                     "the submission used MEV shielding; the outer carrier fee requires free TAO, not alpha. This operation requires shielding; fund the signing account with free TAO"
@@ -1865,7 +1859,7 @@ impl Output {
         error: &ChainError,
         explorer_url: Option<&str>,
     ) -> Result<(), OutputError> {
-        self.chain_error_with_help(error, explorer_url, None, false, false)
+        self.chain_error_with_help(error, explorer_url, None, false)
     }
 
     fn chain_error_with_help(
@@ -1874,7 +1868,6 @@ impl Output {
         explorer_url: Option<&str>,
         help: Option<&str>,
         contextual_payment: bool,
-        uncertain: bool,
     ) -> Result<(), OutputError> {
         if self.options.json_mode {
             let mut payload = error.to_json();
@@ -1883,10 +1876,7 @@ impl Output {
             }
             return self.json(Stream::Stderr, &payload);
         }
-        if !contextual_payment
-            && !uncertain
-            && let Some(guide) = error.lending_guide(false)
-        {
+        if !contextual_payment && let Some(guide) = error.lending_guide(false) {
             return self.lending_chain_error(error, &guide.render(None, None), explorer_url, help);
         }
         self.line(
@@ -1894,20 +1884,14 @@ impl Output {
             &format!(
                 "error[{}]: {}",
                 error.code.as_str(),
-                diagnostic(&self.prose(if uncertain {
-                    "the transaction outcome is unknown"
-                } else if contextual_payment {
+                diagnostic(&self.prose(if contextual_payment {
                     "the signing account cannot cover the transaction fee (and tip)"
                 } else {
                     &error.message
                 }))
             ),
         )?;
-        if let Some(name) = error
-            .name
-            .as_deref()
-            .filter(|name| !uncertain && !name.is_empty())
-        {
+        if let Some(name) = error.name.as_deref().filter(|name| !name.is_empty()) {
             self.sub_diag(
                 Stream::Stderr,
                 "note",
@@ -1916,7 +1900,7 @@ impl Output {
         }
         if let Some(description) = error
             .description()
-            .filter(|_| !contextual_payment && !uncertain)
+            .filter(|_| !contextual_payment)
             .filter(|description| *description != error.message)
         {
             self.sub_diag(Stream::Stderr, "note", description)?;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Receipts with an unknown transaction outcome direct users to check the
+  chain before resubmitting. Human diagnostics distinguish uncertainty from
+  a confirmed rejection for both shielded and unshielded submissions (D-350).
+
 ## 0.2.3 - 2026-12-20
 
 - The CLI recognizes Finney runtime 600 using this release’s attested
