@@ -97,7 +97,7 @@ fn fate_unknown_results_keep_complete_python_failure_json_and_native_recovery_ha
                 "message": "transmitted outcome sentinel",
                 "name": null,
                 "code": "unknown",
-                "remediation": "inspect the message for details"
+                "remediation": "The transaction may still land. Check the account or an explorer before resubmitting."
             }
         })
     );

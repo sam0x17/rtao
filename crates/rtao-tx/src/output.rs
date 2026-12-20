@@ -330,7 +330,7 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn unknown_fate_receipt_uses_safe_remediation_and_preserves_failure_fields() {
+    fn rejected_result_has_only_python_failure_fields_and_retains_native_fate() {
         let failure = ChainError::new("The author response was lost.", Some("Future".into()));
         let definite = ExtrinsicResult::rejected(failure.clone(), None);
         let expected = json!({"success":false,"message":failure.message,"error":failure.to_json()});
