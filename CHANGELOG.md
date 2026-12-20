@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.5 - 2026-12-20
+
+- `rtao lending` reads Finney lending markets, parameters, positions, and close
+  quotes at a pinned block. It also exposes reviewed open and close commands
+  and preserves the lending pallet in quote errors (D-345, D-348).
+- A pinned SDK snapshot reads the runtime spec at that block hash, including the
+  new spec at an upgrade boundary (D-347).
 - Wallet creation reports invalid mnemonic lengths before preparing hashed
   registration, including when only the hotkey uses a post-quantum scheme
   (D-353).
