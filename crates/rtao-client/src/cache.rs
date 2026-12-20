@@ -680,7 +680,7 @@ fn worker_error(error: tokio::task::JoinError) -> ClientError {
     ClientError::Protocol(format!("runtime metadata worker failed: {error}"))
 }
 
-fn parse_u32(value: Option<&Value>, field: &str) -> Result<u32, ClientError> {
+pub(crate) fn parse_u32(value: Option<&Value>, field: &str) -> Result<u32, ClientError> {
     let number = value.and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()));
     number
         .and_then(|number| u32::try_from(number).ok())

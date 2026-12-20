@@ -4414,12 +4414,12 @@ notes = "Added by the v494 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/tests/unit/test_runtime_spec_version_at_block.py"
-rs = ["pending: new upstream file at v495, not yet classified or ported"]
+rs = ["crates/rtao-client/tests/block_info.rs (block_execution_uses_parent_runtime_during_upgrade, pinned_spec_version_reads_only_runtime_version_at_the_selected_hash)"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v495"
-milestone = "port due"
-notes = "Added by the v495 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "8f441085c0e11f484b2d8c8461d91ec543994d68"
+synced_tag = "v600"
+milestone = "v600"
+notes = "D-347: version reads use the pinned state hash directly and reject missing runtime information. The upgrade fixture checks execution against the parent runtime and version against the requested state. The blocking facade preserves the selected snapshot and its unpinned accessor uses the head runtime cache."
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/services.py"
