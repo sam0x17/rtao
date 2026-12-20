@@ -5107,12 +5107,12 @@ notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/tests/unit/test_add_collateral_all.py"
-rs = ["pending: new upstream file at v508, not yet classified or ported"]
+rs = ["crates/rtao-intents/src/collateral.rs"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v508"
-milestone = "port due"
-notes = "Added by the v508 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "a93ebdebfb70e3935078c67b980d1e17a9aaa65b"
+synced_tag = "v600"
+milestone = "M5"
+notes = "D-352 maps all eight v600 cases to native fixtures. The build tests verify both free-stake caps, full conviction lock refusal, the explicit amount path, the hotkey and price limit. The preflight test verifies the conviction warning and the ALL free alpha summary."
 
 [[file]]
 py = "sdk/python/tests/unit/test_announced_registration_consent.py"
