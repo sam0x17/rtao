@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Wallet creation reports invalid mnemonic lengths before preparing hashed
+  registration, including when only the hotkey uses a post-quantum scheme
+  (D-353).
+
 ## 0.2.4 - 2026-12-20
 
 - Receipts with an unknown transaction outcome direct users to check the
