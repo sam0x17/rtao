@@ -11963,7 +11963,7 @@
         "rust": [
           "rtao_signer::ledger::{LedgerSigner,LedgerOptions,LedgerError} (feature ledger)"
         ],
-        "synced_blob": "ed3559de6b78fa6e5cf004e15d27f9bbadfba0ca"
+        "synced_blob": "5c02ad118a68254a9be8789144937ae9df5bc414"
       },
       {
         "kind": "ported",
@@ -12411,7 +12411,7 @@
         "rust": [
           "rtao_signer::vault::{VaultSessionServer,VaultServerOptions,VaultRequestTimeouts,VaultPageError}"
         ],
-        "synced_blob": "269cbc1b5dd1503b891ac4c1c807d5d225c20bfb"
+        "synced_blob": "a7a513ae159c1207e46090ae2971895cfa6624ef"
       },
       {
         "kind": "ported",

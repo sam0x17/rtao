@@ -421,14 +421,6 @@ tag = "v508"
 symbols = ["bittensor.intents.staking.ALL", "bittensor.intents.staking.AddStake", "bittensor.intents.staking.AddStake.build", "bittensor.intents.staking.AddStake.spend", "bittensor.intents.staking.AddStakeLimit", "bittensor.intents.staking.AddStakeLimit.build", "bittensor.intents.staking.AddStakeLimit.spend", "bittensor.intents.staking.Money", "bittensor.intents.staking.MoveStake", "bittensor.intents.staking.MoveStake.build", "bittensor.intents.staking.RAO_PER_TAO", "bittensor.intents.staking.RemoveStake", "bittensor.intents.staking.RemoveStake.build", "bittensor.intents.staking.RemoveStakeLimit", "bittensor.intents.staking.RemoveStakeLimit.build", "bittensor.intents.staking.SetAutoStake", "bittensor.intents.staking.SetAutoStake.build", "bittensor.intents.staking.SetRejectStakingHotkeyGrowth", "bittensor.intents.staking.SetRejectStakingHotkeyGrowth.build", "bittensor.intents.staking.Spend", "bittensor.intents.staking.StakeIntoBasket", "bittensor.intents.staking.StakeIntoBasket.build", "bittensor.intents.staking.StakeIntoBasket.spend", "bittensor.intents.staking.SwapBasket", "bittensor.intents.staking.SwapBasket.build", "bittensor.intents.staking.SwapBasketMany", "bittensor.intents.staking.SwapBasketMany.__post_init__", "bittensor.intents.staking.SwapBasketMany._policy_legs", "bittensor.intents.staking.SwapBasketMany.build", "bittensor.intents.staking.SwapBasketMany.touches_netuids", "bittensor.intents.staking.TransferStake", "bittensor.intents.staking.TransferStake.build", "bittensor.intents.staking.TransferStake.spend", "bittensor.intents.staking.UNBOUNDED", "bittensor.intents.staking.UnstakeAll", "bittensor.intents.staking.UnstakeAll.affects_all_subnets", "bittensor.intents.staking.UnstakeAllAlpha", "bittensor.intents.staking.UnstakeAllAlpha.affects_all_subnets", "bittensor.intents.staking._MAX_ALPHA_RAO", "bittensor.intents.staking._SHARE_POOL_FLOOR_RAO", "bittensor.intents.staking._check_rate_tolerance", "bittensor.intents.staking._compose_move_then_swap", "bittensor.intents.staking._compose_policy_staking", "bittensor.intents.staking._compose_swap_stake", "bittensor.intents.staking._compose_unstake_with_optional_claim", "bittensor.intents.staking._executable_after_same_subnet_move", "bittensor.intents.staking._lockable_rao", "bittensor.intents.staking._resolve_move_amount", "bittensor.intents.staking._resolve_unstake_amount", "bittensor.intents.staking._stake_limit_price_rao", "bittensor.intents.staking._stake_price_limit_rao", "bittensor.intents.staking._stakeable_rao", "bittensor.intents.staking._staked_rao", "bittensor.intents.staking._staking_route", "bittensor.intents.staking._swap_limit_price_rao", "bittensor.intents.staking.alpha_amount", "bittensor.intents.staking.call_amount", "bittensor.intents.staking.evaluate_policy", "bittensor.intents.staking.policy_arguments"]
 
 [[file]]
-py = "sdk/python/bittensor/ledger.py"
-kind = "ported"
-from = "ed3559de6b78fa6e5cf004e15d27f9bbadfba0ca"
-to = "5c02ad118a68254a9be8789144937ae9df5bc414"
-tag = "v508"
-symbols = ["bittensor.ledger.LedgerSigner", "bittensor.ledger.LedgerSigner.__init__"]
-
-[[file]]
 py = "sdk/python/bittensor/multisig.py"
 kind = "ported"
 from = "d71ba45340b9a019ac0f14bb7ad6e4bbba5e66a3"
@@ -475,14 +467,6 @@ from = "cf6b9ea077d0d5bca3823240868bd333a0481eba"
 to = "202ccfc196905f77e07dce7a3d8e5ed8bf8d9a85"
 tag = "v508"
 symbols = ["bittensor.sync.SyncClient", "bittensor.sync.SyncClient.__init__", "bittensor.sync.SyncClient.estimate_shielded_carrier_fee", "bittensor.sync.SyncClient.lending", "bittensor.sync.SyncClient.preflight", "bittensor.sync.SyncClient.query"]
-
-[[file]]
-py = "sdk/python/bittensor/vault/server.py"
-kind = "ported"
-from = "269cbc1b5dd1503b891ac4c1c807d5d225c20bfb"
-to = "a7a513ae159c1207e46090ae2971895cfa6624ef"
-tag = "v508"
-symbols = ["bittensor.vault.server.ConnectionClosed", "bittensor.vault.server.VaultSessionServer", "bittensor.vault.server.VaultSessionServer._request"]
 
 [[file]]
 py = "sdk/python/bittensor/vault/signer.py"
