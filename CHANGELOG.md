@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The macOS release builder reports shallow Git history before building and
+  checks installed Rust targets using the system grep (D-350).
+
 ## 0.2.3 - 2026-12-20
 
 - The CLI recognizes Finney runtime 600 using this release’s attested
