@@ -19,8 +19,10 @@ this runner does not build the supported macOS CLI targets.
    run's artifacts into `$RTAO_TEMP_ROOT/dist` with `gh run download <run-id>
    --repo sam0x17/rtao --pattern 'release-rtao-vX.Y.Z-*' --dir <scratch>`, then
    merge their files into that dist directory. Run `bash
-   ci/release/macos-build.sh rtao-vX.Y.Z`. It requires existing Rust targets and
-   Rosetta, checks both facade targets, runs the `ci` nextest suite and CLI tests
+   ci/release/macos-build.sh rtao-vX.Y.Z` from a checkout with complete Git
+   history. Use `git fetch --unshallow` first if the checkout is shallow. The
+   builder requires existing Rust targets and Rosetta, checks both facade
+   targets, runs the `ci` nextest suite and CLI tests
    on both targets, and runs the CLI's
    version/doctor checks natively and through Rosetta. It never installs or
    changes host settings. If the Intel Rust target is absent, `bash
