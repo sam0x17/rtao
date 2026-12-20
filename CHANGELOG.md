@@ -4,7 +4,15 @@
 
 - Wallet creation reports invalid mnemonic lengths before preparing hashed
   registration, including when only the hotkey uses a post-quantum scheme
-  (D-351).
+  (D-353).
+
+## 0.2.4 - 2026-12-20
+
+- Receipts with an unknown transaction outcome direct users to check the
+  chain before resubmitting. Human diagnostics distinguish uncertainty from
+  a confirmed rejection for both shielded and unshielded submissions (D-350).
+- The macOS release builder reports shallow Git history before building and
+  checks installed Rust targets using the system grep (D-351).
 
 ## 0.2.3 - 2026-12-20
 

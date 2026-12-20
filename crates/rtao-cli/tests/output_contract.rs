@@ -777,6 +777,32 @@ fn dry_run_payload_preserves_full_plan_and_exact_replay_command() -> TestResult 
 }
 
 #[test]
+fn unknown_fate_receipt_displays_uncertainty_for_unshielded_submissions() -> TestResult {
+    for quiet in [false, true] {
+        let (output, sink) = capture(false, quiet);
+        let mut result = outcome(false);
+        result.message = "The author response was lost.".into();
+        result.error = Some(ChainError::new(
+            result.message.clone(),
+            Some("Future".into()),
+        ));
+        result.fate_unknown = Some(rtao_primitives::H256([84; 32]));
+
+        assert!(!output.result(&result, "unused success")?);
+        let stderr = sink.text(Stream::Stderr)?;
+        assert!(
+            stderr.contains("the transaction outcome is unknown"),
+            "{stderr}"
+        );
+        assert!(stderr.contains("do not resubmit until its outcome is known"));
+        assert!(!stderr.contains("the chain rejected the call"), "{stderr}");
+        assert!(!stderr.contains("rtao explain"), "{stderr}");
+        assert!(sink.text(Stream::Stdout)?.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
 fn receipts_emit_canonical_domain_shape_including_failures_on_stdout() -> TestResult {
     for success in [false, true] {
         let (output, sink) = capture(true, false);

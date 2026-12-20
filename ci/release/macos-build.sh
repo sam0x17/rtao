@@ -13,10 +13,15 @@ fi
 source ci/release/license.sh
 test "$(uname -s)" = Darwin
 test "$(uname -m)" = arm64
+if test "$(git rev-parse --is-shallow-repository)" != false; then
+  echo 'macOS release tests require complete Git history. Run git fetch --unshallow in the release checkout.' >&2
+  exit 1
+fi
 test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$tag^{commit}")"
 test -z "$(git status --porcelain --untracked-files=normal)"
 # Prerequisites are inspected, never installed or changed on the build host.
-rustup target list --installed | rg -qx aarch64-apple-darwin
+installed_targets=$(rustup target list --installed)
+grep -Fxq aarch64-apple-darwin <<< "$installed_targets"
 if test -n "${RTAO_MAC_INTEL_SYSROOT:-}"; then
   RTAO_MAC_INTEL_SYSROOT=$(cd "$RTAO_MAC_INTEL_SYSROOT" && pwd -P)
   task_root=$(cd "$RTAO_TEMP_ROOT" && pwd -P)
@@ -26,7 +31,7 @@ if test -n "${RTAO_MAC_INTEL_SYSROOT:-}"; then
   test -d "$RTAO_MAC_INTEL_SYSROOT/lib/rustlib/x86_64-apple-darwin/lib"
   export CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS="--sysroot $RTAO_MAC_INTEL_SYSROOT"
 else
-  rustup target list --installed | rg -qx x86_64-apple-darwin
+  grep -Fxq x86_64-apple-darwin <<< "$installed_targets"
 fi
 arch -x86_64 /usr/bin/true
 dist="$RTAO_TEMP_ROOT/dist"

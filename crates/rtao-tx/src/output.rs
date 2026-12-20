@@ -244,7 +244,13 @@ impl<O> ExtrinsicResult<O> {
             payload.insert("fee_tao".into(), tao_json(fee));
         }
         if let Some(error) = &self.error {
-            payload.insert("error".into(), error.to_json());
+            let mut diagnostic = error.to_json();
+            if !self.success && self.fate_unknown.is_some() {
+                diagnostic["remediation"] = json!(
+                    "The transaction may still land. Check the account or an explorer before resubmitting."
+                );
+            }
+            payload.insert("error".into(), diagnostic);
         }
         if !self.data.is_empty() {
             payload.insert("data".into(), Value::Object(self.data.clone()));
@@ -325,14 +331,21 @@ mod tests {
     }
     #[test]
     fn rejected_result_has_only_python_failure_fields_and_retains_native_fate() {
-        let failure = ChainError::new("test rejection", None);
-        let result = ExtrinsicResult::rejected(failure.clone(), Some(H256([3; 32])));
-        assert_eq!(result.inclusion, Inclusion::Unobserved);
-        assert_eq!(
-            result.to_json(),
-            json!({"success":false,"message":"test rejection","error":failure.to_json()})
+        let failure = ChainError::new("The author response was lost.", Some("Future".into()));
+        let definite = ExtrinsicResult::rejected(failure.clone(), None);
+        let expected = json!({"success":false,"message":failure.message,"error":failure.to_json()});
+        assert_eq!(definite.to_json(), expected);
+
+        let hash = H256([3; 32]);
+        let uncertain = ExtrinsicResult::rejected(failure.clone(), Some(hash));
+        assert_eq!(uncertain.inclusion, Inclusion::Unobserved);
+        assert_eq!(uncertain.fate_unknown, Some(hash));
+        let mut expected_uncertain = expected;
+        expected_uncertain["error"]["remediation"] = json!(
+            "The transaction may still land. Check the account or an explorer before resubmitting."
         );
-        assert_eq!(result.raise_for_failure().err(), Some(failure));
+        assert_eq!(uncertain.to_json(), expected_uncertain);
+        assert_eq!(uncertain.raise_for_failure().err(), Some(failure));
     }
     #[test]
     fn multisig_hex_is_checked_without_erasing_original_fields() -> Result<(), IntentError> {
