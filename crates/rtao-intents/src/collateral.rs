@@ -1,6 +1,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/collateral.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Additional source at the same commit/license: sdk/python/bittensor/intents/staking.py.
 // Updated from RaoFoundation/subtensor sdk/python/bittensor/intents/collateral.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0).
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_add_collateral_all.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! Miner collateral top-ups and the emission-funded collateral floor.
 
 use rtao_client::{View, ViewExt};
@@ -230,15 +231,18 @@ mod tests {
         })
     }
 
-    fn seed_available(state: &mut FakeState, available: Option<u64>) -> anyhow::Result<()> {
+    fn seed_available(
+        state: &mut FakeState,
+        availability: Option<(u64, u64, u64)>,
+    ) -> anyhow::Result<()> {
         use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
 
-        let entries = available
-            .map(|amount| {
+        let entries = availability
+            .map(|(total, locked, available)| {
                 let row = CoreValue::record(vec![
-                    ("total".into(), CoreValue::Int(2_000_000_000)),
-                    ("locked".into(), CoreValue::Int(1)),
-                    ("available".into(), CoreValue::Int(i128::from(amount))),
+                    ("total".into(), CoreValue::Int(i128::from(total))),
+                    ("locked".into(), CoreValue::Int(i128::from(locked))),
+                    ("available".into(), CoreValue::Int(i128::from(available))),
                 ]);
                 (
                     CoreValue::Str(OWNER.to_ss58(state.runtime.ss58_format)),
@@ -449,7 +453,7 @@ mod tests {
                 ],
                 json!({"locked":1}),
             )?;
-            seed_available(state, Some(600_000_000))?;
+            seed_available(state, Some((2_000_000_000, 1, 600_000_000)))?;
             state.seed_runtime("SwapRuntimeApi", "current_alpha_price", json!(20))?;
             Ok(())
         })
@@ -510,6 +514,91 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn collateral_amounts_follow_free_stake_limits_and_keep_explicit_amounts()
+    -> anyhow::Result<()> {
+        const RAO: u64 = 1_000_000_000;
+        // Case, hotkey stake, coldkey total, miner collateral, conviction locks,
+        // requested amount, expected alpha. Integer positions are in whole alpha.
+        let cases = [
+            (
+                "partial conviction lock",
+                10,
+                10,
+                0,
+                4,
+                Amount::All,
+                Some(6),
+            ),
+            ("full conviction lock", 10, 10, 0, 10, Amount::All, None),
+            ("both kinds of lock", 10, 10, 2, 3, Amount::All, Some(5)),
+            ("coldkey-wide cap", 8, 12, 0, 10, Amount::All, Some(2)),
+            ("no locks", 7, 7, 0, 0, Amount::All, Some(7)),
+            ("hotkey stake cap", 7, 20, 2, 1, Amount::All, Some(5)),
+            (
+                "explicit alpha",
+                10,
+                10,
+                0,
+                9,
+                Money::from_rao(RAO).into(),
+                Some(1),
+            ),
+        ];
+        for (name, stake, total, collateral, conviction_locked, amount, expected) in cases {
+            let (_, client, snapshot) = fixture(|state| {
+                state.seed_runtime(
+                    "StakeInfoRuntimeApi",
+                    "get_stake_info_for_hotkey_coldkey_netuid",
+                    json!({"stake": stake * RAO}),
+                )?;
+                state.seed_python(
+                    "SubtensorModule",
+                    "MinerCollateral",
+                    &[
+                        json!(NETUID.0),
+                        json!(HOTKEY.to_ss58(42)),
+                        json!(OWNER.to_ss58(42)),
+                    ],
+                    json!({"locked": collateral * RAO}),
+                )?;
+                seed_available(
+                    state,
+                    Some((
+                        total * RAO,
+                        conviction_locked * RAO,
+                        (total - collateral - conviction_locked) * RAO,
+                    )),
+                )?;
+                state.seed_runtime("SwapRuntimeApi", "current_alpha_price", json!(RAO))?;
+                Ok(())
+            })
+            .await?;
+            let all = amount == Amount::All;
+            let recorded = RecordingView::new(&snapshot);
+            let result = add(amount)?
+                .build(&BuildCx {
+                    view: &recorded,
+                    origin: OriginView::Account(OWNER),
+                    runtime: &snapshot.block().runtime,
+                    clock: &SystemClock,
+                    spec: AddCollateral::SPEC,
+                })
+                .await;
+            if let Some(alpha) = expected {
+                let expected = expected_call(144, NETUID, alpha * RAO, Some(1_050_000_000));
+                assert_eq!(result?.call.as_bytes(), expected, "{name}");
+                assert_eq!(recorded.touches().len(), if all { 4 } else { 1 }, "{name}");
+            } else {
+                let error = result.expect_err("fully locked stake must be refused");
+                assert!(error.to_string().contains("nothing to lock as collateral"));
+                assert_eq!(recorded.touches().len(), 3, "{name}");
+            }
+            client.close().await;
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn all_collateral_refuses_empty_missing_and_overlocked_before_price_read()
     -> anyhow::Result<()> {
         for (stake, locked, available) in [
@@ -538,7 +627,7 @@ mod tests {
                         json!({"locked":locked}),
                     )?;
                 }
-                seed_available(state, available)?;
+                seed_available(state, available.map(|amount| (2_000_000_000, 1, amount)))?;
                 Ok(())
             })
             .await?;

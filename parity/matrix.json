@@ -15563,14 +15563,14 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "M5",
         "oracle": "unverified",
         "python": "sdk/python/tests/unit/test_add_collateral_all.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v508, not yet classified or ported"
+          "crates/rtao-intents/src/collateral.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "a93ebdebfb70e3935078c67b980d1e17a9aaa65b"
       },
       {
         "kind": "ported",
