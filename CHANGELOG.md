@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.2.3 - 2026-12-20
+
+- The CLI recognizes Finney runtime 600 using this release’s attested
+  compatibility evidence (D-349).
+
 ## 0.2.2 - 2026-12-19
 
 - Immediate coldkey swaps require an independently confirmed destination
