@@ -357,14 +357,6 @@ tag = "v508"
 symbols = ["bittensor.client.Balances", "bittensor.client.Chain", "bittensor.client.Client", "bittensor.client.Client.__init__", "bittensor.client.Client.estimate_shielded_carrier_fee", "bittensor.client.Client.preflight", "bittensor.client.Client.prepare_mldsa_call", "bittensor.client.Client.query", "bittensor.client.Client.submit_call", "bittensor.client.Collateral", "bittensor.client.Delegation", "bittensor.client.Epochs", "bittensor.client.Gamma", "bittensor.client.Hyperparameters", "bittensor.client.Identity", "bittensor.client.Leasing", "bittensor.client.Lending", "bittensor.client.Locks", "bittensor.client.Neurons", "bittensor.client.Prices", "bittensor.client.Staking", "bittensor.client.Subnets", "bittensor.client.Weights"]
 
 [[file]]
-py = "sdk/python/bittensor/evm/precompiles.py"
-kind = "ported"
-from = "ce5b43be2cb6c1477b970858bb9992bff348855e"
-to = "41c32b23d8771e65d4c37aef258c93d2ecf45742"
-tag = "v498"
-symbols = ["bittensor.evm.precompiles.CALLER_ROLES", "bittensor.evm.precompiles.DEPRECATED_FUNCTIONS", "bittensor.evm.precompiles.PRECOMPILES", "bittensor.evm.precompiles._GAMMA_PARAMS", "bittensor.evm.precompiles._RAO_PARAM_NAMES", "bittensor.evm.precompiles._nine_decimals", "bittensor.evm.precompiles.coerce_argument", "bittensor.evm.precompiles.describe_arguments"]
-
-[[file]]
 py = "sdk/python/bittensor/executor.py"
 kind = "ported"
 from = "d2ed00f7bbff3529efc57a847c92fad3901e1b35"

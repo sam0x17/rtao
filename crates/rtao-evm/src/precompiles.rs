@@ -483,14 +483,17 @@ fn hex_nibble(byte: u8) -> Option<u8> {
 }
 
 fn python_integer_text(text: &str) -> Result<String> {
-    // Python selects base16 only for a literal leading lowercase 0x. A sign
-    // before that prefix therefore follows base10 and is refused, as is 0X.
-    let (body, hexadecimal, negative) = if let Some(body) = text.strip_prefix("0x") {
-        (body, true, false)
-    } else if let Some(body) = text.strip_prefix('-') {
-        (body, false, true)
+    // The Python adapter recognizes 0x and 0X with an optional minus sign.
+    let (unsigned, negative) = text
+        .strip_prefix('-')
+        .map_or((text, false), |body| (body, true));
+    let (body, hexadecimal) = if let Some(body) = unsigned
+        .strip_prefix("0x")
+        .or_else(|| unsigned.strip_prefix("0X"))
+    {
+        (body, true)
     } else {
-        (text.strip_prefix('+').unwrap_or(text), false, false)
+        (text.strip_prefix('+').unwrap_or(unsigned), false)
     };
     let limit = if hexadecimal { 64 } else { 78 };
     let mut digits = String::with_capacity(limit);
@@ -549,13 +552,9 @@ fn python_integer_text(text: &str) -> Result<String> {
     if digits.is_empty() {
         digits.push('0');
     }
-    Ok(if hexadecimal {
-        format!("0x{digits}")
-    } else if negative && digits != "0" {
-        format!("-{digits}")
-    } else {
-        digits
-    })
+    let sign = if negative && digits != "0" { "-" } else { "" };
+    let prefix = if hexadecimal { "0x" } else { "" };
+    Ok(format!("{sign}{prefix}{digits}"))
 }
 
 fn python_fromhex(text: &str) -> Result<Vec<u8>> {
@@ -1497,6 +1496,8 @@ mod tests {
             ("٢_٥٥", "-１２_８"),
             ("\u{1c} +２٥_５ \u{1f}", "\u{a0}-١٢٨\u{a0}"),
             ("0x_f_f", "-00128"),
+            ("0X_FF", "-0x80"),
+            ("0xff", "-0X_80"),
         ] {
             assert_eq!(
                 encode_call(&small, &[json!(unsigned), json!(signed)]).unwrap(),
@@ -1507,7 +1508,7 @@ mod tests {
             &expected[10..],
             format!("{:064x}{}80", 255, "ff".repeat(31))
         );
-        for (text, value) in [("0x_١_f", 31u64), ("0x_१२", 18), ("-0_0", 0)] {
+        for (text, value) in [("0x_١_f", 31u64), ("0x_१२", 18), ("-0_0", 0), ("-0X0", 0)] {
             assert_eq!(
                 coerce_argument("uint8", &json!(text)).unwrap(),
                 DynSolValue::Uint(U256::from(value), 8)
@@ -1550,9 +1551,12 @@ mod tests {
         assert!(encode_call(&function, &[json!(format!("0x1{}", "0".repeat(64)))]).is_err());
         assert!(encode_call(&small, &[json!("٢٥٦"), json!(0)]).is_err());
         assert!(encode_call(&small, &[json!(0), json!("-１２９")]).is_err());
+        assert!(coerce_argument("uint8", &json!("0X100")).is_err());
+        assert!(coerce_argument("int8", &json!("0X80")).is_err());
+        assert!(coerce_argument("int8", &json!("-0X81")).is_err());
         for text in [
             "_1", "1_", "1__0", "+_1", "0x_", "0x__1", "0x1_", "0x1__f", "0x+1", "0x-1", "+0x1",
-            "-0x1", "0X1", "0xＦ", "¹", "1.0", "1e3", "1 ether", "1 0", "1\u{1c}0",
+            "-0x1", "+0X1", "-0X", "-+1", "0xＦ", "¹", "1.0", "1e3", "1 ether", "1 0", "1\u{1c}0",
         ] {
             assert!(
                 coerce_argument("uint256", &json!(text)).is_err(),
