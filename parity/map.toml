@@ -4419,7 +4419,7 @@ kind = "ported"
 synced_blob = "8f441085c0e11f484b2d8c8461d91ec543994d68"
 synced_tag = "v600"
 milestone = "v600"
-notes = "D-347: version reads use the pinned state hash directly and reject missing runtime information. The upgrade fixture checks execution against the parent runtime and version against the requested state. The blocking facade preserves the selected snapshot and its unpinned accessor uses the head runtime cache."
+notes = "Added by the v495 runtime adoption (D-128). D-347: version reads use the pinned state hash directly and reject missing runtime information. The upgrade fixture checks execution against the parent runtime and version against the requested state. The blocking facade preserves the selected snapshot and its unpinned accessor uses the head runtime cache."
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/services.py"
@@ -4977,7 +4977,7 @@ kind = "ported"
 synced_blob = "f288df34b2bae5783a452ed1467e449375880987"
 synced_tag = "v600"
 milestone = "v600"
-notes = "D-345: market, params, positions and show on one pinned native snapshot. An individual rejected close quote stays in its position record. Transport errors still fail the read. The installed command group mounts the short, borrow, buying-long and sudo aliases through the ordinary generated executor. Native help and presentation retain the same operation and result data. The loopback entry-point fixture checks machine and human output and verifies that the read paths send no extrinsics."
+notes = "Added by the v508 runtime adoption (D-128). D-345: market, params, positions and show on one pinned native snapshot. An individual rejected close quote stays in its position record. Transport errors still fail the read. The installed command group mounts the short, borrow, buying-long and sudo aliases through the ordinary generated executor. Native help and presentation retain the same operation and result data. The loopback entry-point fixture checks machine and human output and verifies that the read paths send no extrinsics."
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/lending.py"
