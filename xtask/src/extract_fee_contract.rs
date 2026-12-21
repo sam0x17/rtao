@@ -18,8 +18,16 @@ const SOURCE: &str = "runtime/src/transaction_payment_wrapper.rs";
 // v508 moves sponsorship into a shared resolver used by nonce admission and
 // fee validation. Keep its reviewed policy separate from the pre-v508
 // projection, which does not require the new proxy or freeze checks.
-const V508_PAYMENT_SHA256: &str =
-    "14af81c663fa82253e1792fa23cf4f900b0304e9cf3bc0dbf0e88a2d3d31225c";
+const SPONSORSHIP_PAYMENT_SHA256: &[&str] = &[
+    "14af81c663fa82253e1792fa23cf4f900b0304e9cf3bc0dbf0e88a2d3d31225c",
+    // v601 charges one extra database read in the extension's weight.
+    "c383e3ea37ba446f618d0274e507b0cbf227e693f4dbab535f69aec017193404",
+];
+
+fn reviewed_sponsorship_wrapper(source: &str) -> bool {
+    let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
+    SPONSORSHIP_PAYMENT_SHA256.contains(&digest.as_str())
+}
 
 // Reviewed executable declarations and methods only. syn ignores ordinary
 // comments; method document attributes are excluded below. Exact signatures, bindings,
@@ -421,8 +429,8 @@ fn validate_reviewed_shape(file: &syn::File, expected: &syn::File) -> Result<()>
 }
 
 fn values(source: &str) -> Result<Value> {
-    let v508 = format!("{:x}", Sha256::digest(source.as_bytes())) == V508_PAYMENT_SHA256;
-    let sudo_only = if v508 {
+    let sponsorship = reviewed_sponsorship_wrapper(source);
+    let sudo_only = if sponsorship {
         true
     } else {
         let file = syn::parse_file(source)?;
@@ -448,7 +456,7 @@ fn values(source: &str) -> Result<Value> {
         "fee_pricing":"call_weight.saturating_sub(runtime_fee_weight_discount)",
         "metadata":"ChargeTransactionPayment::metadata"
     });
-    if v508 {
+    if sponsorship {
         let proxy = &mut projection["proxy"];
         proxy["every_hop_requires_zero_delay"] = json!(true);
         proxy["every_hop_requires_permitted_inner_call"] = json!(true);
@@ -535,9 +543,9 @@ mod tests {
     }
 
     #[test]
-    fn supplied_v508_fee_source_enforces_sponsorship_and_freeze_contracts() -> Result<()> {
+    fn supplied_fee_source_enforces_sponsorship_and_freeze_contracts() -> Result<()> {
         let source = source()?;
-        if format!("{:x}", Sha256::digest(source.as_bytes())) != V508_PAYMENT_SHA256 {
+        if !reviewed_sponsorship_wrapper(&source) {
             return Ok(());
         }
         let projected = values(&source)?;
