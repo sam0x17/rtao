@@ -560,19 +560,35 @@ upcoming_loop() {
     bash "$script" notify "$1" none >/dev/null
 }
 upcoming_loop "$work/upstream-ahead.decision.json"
-check upcoming-opens-once 'grep -Fqx "Upcoming runtime on upstream: main $upcoming" "$upcoming_fake/1.title" &&
-  grep -Fq "observed by this workflow on Finney and Testnet" "$upcoming_fake/1.open" &&
-  [[ $(wc -l <"$upcoming_fake/log") -eq 1 ]]'
+if ! grep -Fqx "Upcoming runtime on upstream: main $upcoming" "$upcoming_fake/1.title" ||
+  ! grep -Fq "observed by this workflow on Finney and Testnet" "$upcoming_fake/1.open" ||
+  [[ $(wc -l <"$upcoming_fake/log") -ne 1 ]]; then
+  echo "FAIL loop upcoming-opens-once"
+  exit 1
+fi
+echo "ok   loop upcoming-opens-once"
 upcoming_loop "$work/upstream-ahead.decision.json"
-check upcoming-repeat-is-read-only '[[ $(wc -l <"$upcoming_fake/log") -eq 1 ]]'
+if [[ $(wc -l <"$upcoming_fake/log") -ne 1 ]]; then
+  echo "FAIL loop upcoming-repeat-is-read-only"
+  exit 1
+fi
+echo "ok   loop upcoming-repeat-is-read-only"
 jq '.upcoming[0].spec += 1' "$work/upstream-ahead.decision.json" >"$work/upcoming-changed.json"
 upcoming_loop "$work/upcoming-changed.json"
-check upcoming-refreshes-title-and-body 'grep -Fqx "Upcoming runtime on upstream: main $((upcoming + 1))" "$upcoming_fake/1.title" &&
-  grep -Fq "declares spec $((upcoming + 1)) " "$upcoming_fake/1.open" &&
-  [[ $(grep -c "^edit 1 " "$upcoming_fake/log") -eq 1 ]]'
+if ! grep -Fqx "Upcoming runtime on upstream: main $((upcoming + 1))" "$upcoming_fake/1.title" ||
+  ! grep -Fq "declares spec $((upcoming + 1)) " "$upcoming_fake/1.open" ||
+  [[ $(grep -c "^edit 1 " "$upcoming_fake/log") -ne 1 ]]; then
+  echo "FAIL loop upcoming-refreshes-title-and-body"
+  exit 1
+fi
+echo "ok   loop upcoming-refreshes-title-and-body"
 upcoming_loop "$work/current.decision.json"
 upcoming_loop "$work/current.decision.json"
-check upcoming-closes-once '[[ -f $upcoming_fake/1.closed && $(wc -l <"$upcoming_fake/log") -eq 3 ]]'
+if [[ ! -f $upcoming_fake/1.closed || $(wc -l <"$upcoming_fake/log") -ne 3 ]]; then
+  echo "FAIL loop upcoming-closes-once"
+  exit 1
+fi
+echo "ok   loop upcoming-closes-once"
 
 # run <name> <observation> <outcome> [stage] [finished at]: decide on the
 # observation with the stand-in issue's states, then notify the outcome at
