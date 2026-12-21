@@ -50,7 +50,7 @@ pub struct ClientConfig {
     pub metagraph_view: bool,
     /// Optional separate transport for transaction submission (rtao addition).
     ///
-    /// When set, the account nonce query, the fee estimate, the `author_*`
+    /// When set, the pool nonce query, head fee estimates, the `author_*`
     /// submission and watch calls, and the receipt reads at the inclusion
     /// block (with the finality waits that resolve a receipt) use this
     /// endpoint. Every other read stays on [`Self::session`]. Reads can then

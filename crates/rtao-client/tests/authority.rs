@@ -501,6 +501,39 @@ async fn fee_probes_price_the_signing_scheme_proof_length() {
 }
 
 #[tokio::test]
+async fn pinned_fee_probe_quotes_the_snapshot_without_using_the_pool_nonce() {
+    let signer = signer(CRYPTO_HASHED);
+    let (client, fake) = connect(state(&signer, 0, 64)).await;
+    let snapshot = rtao_client::View::pin(&client).await.unwrap();
+    let call = remark(&client).await;
+    let start = fake.requests().len();
+    snapshot
+        .estimate_weight_as(
+            call,
+            signer.account(),
+            rtao_client::ProbeSigner::Classical(rtao_primitives::CryptoType::Sr25519),
+        )
+        .await
+        .unwrap();
+
+    let requests = fake.requests();
+    let requests = &requests[start..];
+    let query = requests
+        .iter()
+        .find(|row| {
+            row.method == "state_call" && row.params[0] == "TransactionPaymentApi_query_info"
+        })
+        .expect("snapshot fee probe");
+    let hash = format!("0x{}", hex::encode(snapshot.block().hash.0));
+    assert_eq!(query.params[2], hash);
+    assert!(
+        !requests
+            .iter()
+            .any(|row| row.method == "system_accountNextIndex")
+    );
+}
+
+#[tokio::test]
 async fn offline_post_quantum_requests_round_trip_sign_and_submit() {
     use rtao_client::{PreparedPqExtrinsic, sign_prepared_pq};
     use rtao_core::keys::CRYPTO_MLDSA65;
