@@ -512,7 +512,12 @@ const FUND_SIZED_FIXTURE_FUNCTIONS: &[&str] = &[
     "test_plan_blocks_a_fund_that_only_the_old_runtime_refuses",
 ];
 
-fn envelope(suite: &[ast::Stmt], fund_sized: bool) -> Result<()> {
+const FEE_MULTIPLIER_FIXTURE_FUNCTIONS: &[&str] = &[
+    "test_spent_scales_weight_parts_by_next_fee_multiplier",
+    "test_fee_multiplier_preserves_zero",
+];
+
+fn envelope(suite: &[ast::Stmt], fund_sized: bool, fee_multiplier: bool) -> Result<()> {
     // One entry per reviewed import statement; v488 imports from
     // bittensor.intents twice (Policy for a new test) and adds Keypair.
     let mut expected_imports = [
@@ -677,12 +682,21 @@ fn envelope(suite: &[ast::Stmt], fund_sized: bool) -> Result<()> {
             && recording_substrate == fund_sized,
         "fixture imports/declarations missing"
     );
+    let mut expected_functions = 36;
+    for (present, names) in [
+        (fund_sized, FUND_SIZED_FIXTURE_FUNCTIONS),
+        (fee_multiplier, FEE_MULTIPLIER_FIXTURE_FUNCTIONS),
+    ] {
+        if present {
+            expected_functions += names.len();
+            ensure!(
+                names.iter().all(|name| functions.contains(name)),
+                "reviewed fixture functions missing"
+            );
+        }
+    }
     ensure!(
-        functions.len() == if fund_sized { 47 } else { 36 }
-            && (!fund_sized
-                || FUND_SIZED_FIXTURE_FUNCTIONS
-                    .iter()
-                    .all(|name| functions.contains(name)))
+        functions.len() == expected_functions
             && functions
                 .contains("test_single_hotkey_admission_covers_full_subnet_limit_plus_root_basket")
             && functions.contains("_seed_claim_quote")
@@ -1195,10 +1209,10 @@ fn project(resolver: &mut Resolver<'_>, pins: &DocumentMut) -> Result<Value> {
     let fees = resolver.source(FEES)?;
     let suite =
         ast::Suite::parse(&test, TEST).map_err(|error| anyhow::anyhow!("{TEST}: {error}"))?;
-    let fund_sized = pins["parity"]["spec_version"]
-        .as_integer()
-        .is_some_and(|spec| spec >= 495);
-    envelope(&suite, fund_sized)?;
+    let spec = pins["parity"]["spec_version"].as_integer();
+    let fund_sized = spec.is_some_and(|spec| spec >= 495);
+    let fee_multiplier = spec.is_some_and(|spec| spec >= 601);
+    envelope(&suite, fund_sized, fee_multiplier)?;
     preview_shape(&suite)?;
     let mut inputs = Vec::new();
     for (path, source) in [(TEST, &test), (FEES, &fees)] {
