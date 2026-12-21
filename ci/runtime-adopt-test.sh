@@ -550,6 +550,46 @@ else
   echo "FAIL due-port-title-refresh"
   failures=$((failures + 1))
 fi
+# Upcoming branches are advisory for Finney and Testnet. Repeated observations
+# are read-only, and changes refresh the existing issue's title and body together.
+upcoming_fake=$work/upcoming-fake
+mkdir -p "$upcoming_fake"
+upcoming_loop() {
+  FAKE_GH=$upcoming_fake RTAO_ADOPT_PORT_DUE=$work/no-port-due.toml \
+    PATH=$fake/bin:$PATH GITHUB_REPOSITORY=owner/repo \
+    bash "$script" notify "$1" none >/dev/null
+}
+upcoming_loop "$work/upstream-ahead.decision.json"
+if ! grep -Fqx "Upcoming runtime on upstream: main $upcoming" "$upcoming_fake/1.title" ||
+  ! grep -Fq "observed by this workflow on Finney and Testnet" "$upcoming_fake/1.open" ||
+  [[ $(wc -l <"$upcoming_fake/log") -ne 1 ]]; then
+  echo "FAIL loop upcoming-opens-once"
+  exit 1
+fi
+echo "ok   loop upcoming-opens-once"
+upcoming_loop "$work/upstream-ahead.decision.json"
+if [[ $(wc -l <"$upcoming_fake/log") -ne 1 ]]; then
+  echo "FAIL loop upcoming-repeat-is-read-only"
+  exit 1
+fi
+echo "ok   loop upcoming-repeat-is-read-only"
+jq '.upcoming[0].spec += 1' "$work/upstream-ahead.decision.json" >"$work/upcoming-changed.json"
+upcoming_loop "$work/upcoming-changed.json"
+if ! grep -Fqx "Upcoming runtime on upstream: main $((upcoming + 1))" "$upcoming_fake/1.title" ||
+  ! grep -Fq "declares spec $((upcoming + 1)) " "$upcoming_fake/1.open" ||
+  [[ $(grep -c "^edit 1 " "$upcoming_fake/log") -ne 1 ]]; then
+  echo "FAIL loop upcoming-refreshes-title-and-body"
+  exit 1
+fi
+echo "ok   loop upcoming-refreshes-title-and-body"
+upcoming_loop "$work/current.decision.json"
+upcoming_loop "$work/current.decision.json"
+if [[ ! -f $upcoming_fake/1.closed || $(wc -l <"$upcoming_fake/log") -ne 3 ]]; then
+  echo "FAIL loop upcoming-closes-once"
+  exit 1
+fi
+echo "ok   loop upcoming-closes-once"
+
 # run <name> <observation> <outcome> [stage] [finished at]: decide on the
 # observation with the stand-in issue's states, then notify the outcome at
 # the time the run finished (default: when it observed).
