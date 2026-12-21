@@ -10431,7 +10431,7 @@
         "rust": [
           "crates/rtao-cli/src/commands/multisig.rs"
         ],
-        "synced_blob": "b15a90ddad10e266c73f2f4da4b482c083265487"
+        "synced_blob": "36e732cd854b57ba5924902dd92c10e266860896"
       },
       {
         "kind": "ported",

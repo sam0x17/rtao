@@ -237,14 +237,6 @@ tag = "v508"
 symbols = ["bittensor.cli.commands.evm.precompiles_cmd.Balance", "bittensor.cli.commands.evm.precompiles_cmd.call", "bittensor.cli.commands.evm.precompiles_cmd.evm_rpc"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/multisig.py"
-kind = "ported"
-from = "b15a90ddad10e266c73f2f4da4b482c083265487"
-to = "36e732cd854b57ba5924902dd92c10e266860896"
-tag = "v508"
-symbols = ["bittensor.cli.commands.multisig._parse_signatory_refs", "bittensor.cli.commands.multisig.multisig_add", "bittensor.cli.commands.multisig.multisig_show"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/proxy.py"
 kind = "ported"
 from = "805279ee0c84b2162d372ac03f002b91d3aa516b"
