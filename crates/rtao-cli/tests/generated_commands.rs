@@ -566,6 +566,38 @@ fn catalog_interface_metadata_covers_every_operation_and_pending_body() -> TestR
 }
 
 #[test]
+fn lending_help_uses_the_currency_of_each_amount() -> TestResult {
+    for (operation, collateral_description) in [
+        ("open_short", "TAO collateral to lock"),
+        ("open_long", "Alpha to lock"),
+        ("open_buy_long", "Alpha to lock"),
+    ] {
+        let command = generated::intent_command(operation)?;
+        let help = |field| -> TestResult<String> {
+            Ok(command
+                .get_arguments()
+                .find(|arg| arg.get_id().as_str() == field)
+                .and_then(|arg| arg.get_help())
+                .ok_or("Lending argument help")?
+                .to_string())
+        };
+        let alpha = help("alpha")?;
+        assert!(alpha.contains("Amount in subnet alpha"), "{operation}");
+        assert!(!alpha.contains("Amount in TAO."), "{operation}");
+        let collateral = help("collateral")?;
+        assert!(
+            collateral.starts_with(collateral_description),
+            "{operation}"
+        );
+        assert!(!collateral.contains("Amount in TAO."), "{operation}");
+        if operation != "open_short" {
+            assert!(help("tao")?.contains("Amount in TAO."), "{operation}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn complete_query_tree_exposes_every_read_and_authenticated_parameter() -> TestResult {
     let query = generated::query_command()?;
     let actual = query

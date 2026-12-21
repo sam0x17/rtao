@@ -117,12 +117,15 @@ fn field(
         }
         help.push_str(&format!(" {note}"));
     } else if annotation_base == "Money" {
-        help.push_str(if param.name.ends_with("_alpha") {
-            " Amount in subnet alpha (TAO for netuid0)."
-        } else if param.name.ends_with("_gamma") {
-            " Amount in gamma."
-        } else {
-            " Amount in TAO."
+        let denomination = param.name.rsplit('_').next().unwrap_or(param.name);
+        help.push_str(match denomination {
+            "alpha" => " Amount in subnet alpha (TAO for netuid 0).",
+            "gamma" => " Amount in gamma.",
+            "tao" => " Amount in TAO.",
+            "rao" => " Amount in rao (1 TAO = 1,000,000,000 rao).",
+            // The source help supplies the unit for names like Lending's
+            // collateral, which can mean alpha or TAO depending on the call.
+            _ => "",
         });
     } else if kind == "array" {
         help.push_str(if query {
