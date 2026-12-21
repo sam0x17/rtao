@@ -15,7 +15,9 @@ pub use authority::{
 use crate::{BlockRef, Client, ClientError, NonceLease, View, ViewExt};
 use bytes::Bytes;
 use futures::StreamExt;
-use rtao_core::{CoreError, DynValue, codec::Value, digest::ChainInfo, extrinsic::TxParams};
+use rtao_core::{
+    CoreError, DynValue, codec::Value, digest::ChainInfo, extrinsic::TxParams, value_ext::ValueExt,
+};
 use rtao_primitives::{AccountId, CryptoType, H256, SignatureScheme, TaoBalance};
 use rtao_runtime::{CallBytes, RuntimeHandle};
 use rtao_signer::{
@@ -518,6 +520,90 @@ impl From<CoreError> for SubmitFailure {
     }
 }
 
+fn fee_probe_bytes(
+    runtime: &RuntimeHandle,
+    call: &CallBytes,
+    account: AccountId,
+    signer: ProbeSigner<'_>,
+    nonce: u64,
+    genesis: [u8; 32],
+) -> Result<Vec<u8>, ClientError> {
+    let probe = match signer {
+        ProbeSigner::Classical(crypto_type) => rtao_core::ops::fee::probe(
+            runtime.core(),
+            call.as_bytes(),
+            account.0,
+            u8::from(crypto_type),
+            nonce,
+            genesis,
+        )
+        .map_err(CoreError::from)?,
+        authority => {
+            let (proof, version) = authority.placeholder(account);
+            runtime
+                .core()
+                .encode_signed_extrinsic(
+                    call.as_bytes(),
+                    account.0,
+                    &proof,
+                    version,
+                    &TxParams {
+                        era: Value::str("00"),
+                        nonce,
+                        tip: 0,
+                        tip_asset_id: None,
+                        genesis_hash: genesis,
+                        era_block_hash: genesis,
+                        metadata_hash: None,
+                    },
+                )
+                .map_err(CoreError::from)?
+                .0
+        }
+    };
+    Ok(probe)
+}
+
+impl crate::Snapshot {
+    /// Estimate the fee against this snapshot's state with a zero-signature probe.
+    ///
+    /// The nonce, runtime and fee query all use the same pinned block. This
+    /// neither reserves a nonce nor requests a signature.
+    pub async fn estimate_weight_as(
+        &self,
+        call: CallBytes,
+        account: AccountId,
+        signer: ProbeSigner<'_>,
+    ) -> Result<rtao_core::ops::fee::FeeEstimate, ClientError> {
+        let client = self.client();
+        client.ensure_signing_network()?;
+        let runtime = self.state_runtime().await?;
+        runtime
+            .signing_status()
+            .map_err(|error| ClientError::SigningDisabled {
+                reason: error.to_string(),
+            })?;
+        call.ensure_runtime(&runtime).map_err(ClientError::from)?;
+        let account_info = self
+            .storage_in_state(&rtao_runtime::storage::system::ACCOUNT, (account,))
+            .await?
+            .ok_or_else(|| ClientError::Protocol("System.Account is missing".into()))?;
+        let nonce = account_info
+            .as_core()
+            .field("nonce")
+            .and_then(Value::as_u128)
+            .and_then(|nonce| u64::try_from(nonce).ok())
+            .ok_or_else(|| ClientError::Protocol("System.Account.nonce is not a u64".into()))?;
+        let probe = fee_probe_bytes(&runtime, &call, account, signer, nonce, client.genesis().0)?;
+        let at = crate::hash_hex(self.block().hash);
+        let request = rtao_core::ops::fee::request(&probe, Some(&at)).map_err(CoreError::from)?;
+        let response = client.request(request.method, request.params).await?;
+        rtao_core::ops::fee::decode(runtime.core(), &response)
+            .map_err(CoreError::from)
+            .map_err(ClientError::from)
+    }
+}
+
 impl Client {
     /// Estimate dispatch weight and fee using public identity only.
     ///
@@ -546,40 +632,7 @@ impl Client {
         let runtime = self.refresh_runtime().await?;
         call.ensure_runtime(&runtime).map_err(ClientError::from)?;
         let nonce = self.nonces().reported(&account).await?;
-        let probe = match signer {
-            crate::ProbeSigner::Classical(crypto_type) => rtao_core::ops::fee::probe(
-                runtime.core(),
-                call.as_bytes(),
-                account.0,
-                u8::from(crypto_type),
-                nonce,
-                self.genesis().0,
-            )
-            .map_err(CoreError::from)?,
-            authority => {
-                let (proof, version) = authority.placeholder(account);
-                let genesis = self.genesis().0;
-                runtime
-                    .core()
-                    .encode_signed_extrinsic(
-                        call.as_bytes(),
-                        account.0,
-                        &proof,
-                        version,
-                        &TxParams {
-                            era: Value::str("00"),
-                            nonce,
-                            tip: 0,
-                            tip_asset_id: None,
-                            genesis_hash: genesis,
-                            era_block_hash: genesis,
-                            metadata_hash: None,
-                        },
-                    )
-                    .map_err(CoreError::from)?
-                    .0
-            }
-        };
+        let probe = fee_probe_bytes(&runtime, &call, account, signer, nonce, self.genesis().0)?;
         let request = rtao_core::ops::fee::request(&probe, None).map_err(CoreError::from)?;
         // The fee is queried at the head of the node that receives submissions.
         let response: serde_json::Value = self

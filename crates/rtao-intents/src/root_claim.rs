@@ -27,6 +27,7 @@ const MAX_WORK: u64 = 256;
 const MAX_HOTKEY_WORK_BEFORE_495: u64 = 130;
 const MAX_HOTKEY_WORK: u64 = 258;
 const FUND_SIZED_CLAIM_SPEC: u32 = 495;
+const COMBINED_CLAIM_FEE_WEIGHT_SPEC: u32 = 488;
 const FEE_ALLOWANCE: u64 = 4;
 const DEFAULT_THRESHOLD_RAO: u64 = 500_000;
 
@@ -43,8 +44,12 @@ fn claim_root_scan_ref_time(units: u64) -> u128 {
     309_208_000 + 263_604_241 * units + (6 + 21 * units) * 25_000_000
 }
 
+fn basket_nav_sweep_ref_time(quotes: u64) -> u128 {
+    u128::from(quotes) * (10_000_000 + 4 * 25_000_000)
+}
+
 fn claim_ref_time(units: u64, quotes: u64, rows: u64) -> u128 {
-    let sweep = u128::from(quotes) * (10_000_000 + 4 * 25_000_000);
+    let sweep = basket_nav_sweep_ref_time(quotes);
     let redeem = if rows == 0 {
         0
     } else {
@@ -53,21 +58,128 @@ fn claim_ref_time(units: u64, quotes: u64, rows: u64) -> u128 {
     claim_root_ref_time(units) + claim_root_scan_ref_time(units) + sweep + redeem
 }
 
-fn weight_fee_rao(ref_time: u128) -> u128 {
-    // LinearWeightToFee rounds to nearest rao; exact ties round down.
-    let scaled = ref_time * 250_000;
-    scaled / 1_000_000_000 + u128::from((scaled % 1_000_000_000) * 2 > 1_000_000_000)
+const WEIGHT_FEE_PALLET: &str = "TransactionFeeParameters";
+const WEIGHT_FEE_ITEM: &str = "WeightFeePerRefTime";
+const PERBILL: u128 = 1_000_000_000;
+const FIXED_U128_ONE: u128 = 1_000_000_000_000_000_000;
+
+#[derive(Clone, Copy)]
+struct FeeSchedule {
+    spec_version: u32,
+    weight_fee_parts: u32,
+    multiplier: u128,
 }
 
-fn charged_ref_time(limit: u64) -> u128 {
-    let units = limit.min(FEE_ALLOWANCE);
-    claim_ref_time(units, 6 * units, units).min(249_916_000_000 - 60_000_000)
+impl FeeSchedule {
+    #[cfg(test)]
+    const LEGACY: Self = Self::fixed(0);
+
+    const fn fixed(spec_version: u32) -> Self {
+        Self {
+            spec_version,
+            weight_fee_parts: 250_000,
+            multiplier: FIXED_U128_ONE,
+        }
+    }
+
+    fn charged_ref_time(self, limit: u64) -> u128 {
+        let units = limit.min(FEE_ALLOWANCE);
+        let weight = if self.spec_version >= COMBINED_CLAIM_FEE_WEIGHT_SPEC {
+            // The allowance bills one claim weight for both sets of units.
+            // Adding two claim weights would also bill the fixed work twice.
+            claim_root_ref_time(2 * units)
+                + claim_root_scan_ref_time(units)
+                + basket_nav_sweep_ref_time(6 * units)
+        } else {
+            claim_ref_time(units, 6 * units, units)
+        };
+        weight.min(249_916_000_000 - 60_000_000)
+    }
+
+    fn weight_fee_rao(self, ref_time: u128) -> u128 {
+        // LinearWeightToFee rounds to nearest rao; exact ties round down.
+        let scaled = ref_time * u128::from(self.weight_fee_parts);
+        let weight_fee = scaled / PERBILL + u128::from((scaled % PERBILL) * 2 > PERBILL);
+        // TransactionPayment truncates after applying the fixed-point multiplier.
+        weight_fee
+            .checked_mul(self.multiplier)
+            .map_or(u128::MAX, |fee| fee / FIXED_U128_ONE)
+    }
 }
 
-fn approximate_reserve(limit: u64) -> Result<Balance<Tao>, IntentError> {
-    Ok(Balance::<Tao>::try_from(weight_fee_rao(charged_ref_time(
-        limit.max(1),
-    )))?)
+async fn pinned_fee_schedule<V: View + ?Sized>(
+    cx: &PreflightCx<'_, V>,
+) -> Result<FeeSchedule, IntentError> {
+    let snapshot = cx.view.pin().await?;
+    let runtime = snapshot.state_runtime().await?;
+    cx.call
+        .ensure_runtime(&runtime)
+        .map_err(rtao_client::ClientError::from)?;
+    let parts = runtime
+        .storage_entry(WEIGHT_FEE_PALLET, WEIGHT_FEE_ITEM)
+        .ok_or_else(|| {
+            IntentError::validation("TransactionFeeParameters.WeightFeePerRefTime is missing")
+        })?;
+    let multiplier = runtime
+        .storage_entry("TransactionPayment", "NextFeeMultiplier")
+        .ok_or_else(|| {
+            IntentError::validation("TransactionPayment.NextFeeMultiplier is missing")
+        })?;
+    let entries = [parts, multiplier];
+    let keys = entries
+        .iter()
+        .zip(["Perbill", "FixedU128"])
+        .map(|(entry, expected)| {
+            if entry.modifier != "Default"
+                || runtime.core().type_ident(entry.value_type) != expected
+            {
+                return Err(IntentError::validation(format!(
+                    "unexpected root-claim fee parameter type for {}",
+                    entry.name
+                )));
+            }
+            Ok(runtime
+                .core()
+                .storage_key(entry, &[])
+                .map_err(rtao_core::CoreError::from)?)
+        })
+        .collect::<Result<Vec<_>, IntentError>>()?;
+    let values = snapshot.storage_raw_many(&keys).await?;
+    let [stored_parts, stored_multiplier] = values.as_slice() else {
+        return Err(IntentError::validation(
+            "incomplete root-claim fee parameters",
+        ));
+    };
+    let weight_fee_parts = u32::from_le_bytes(
+        stored_parts
+            .as_deref()
+            .unwrap_or(parts.default_bytes.as_slice())
+            .try_into()
+            .map_err(|_| IntentError::validation("invalid weight fee coefficient"))?,
+    );
+    if u128::from(weight_fee_parts) > PERBILL {
+        return Err(IntentError::validation(
+            "weight fee coefficient exceeds one Perbill",
+        ));
+    }
+    let multiplier = u128::from_le_bytes(
+        stored_multiplier
+            .as_deref()
+            .unwrap_or(multiplier.default_bytes.as_slice())
+            .try_into()
+            .map_err(|_| IntentError::validation("invalid applied fee multiplier"))?,
+    );
+    Ok(FeeSchedule {
+        spec_version: runtime.spec_version(),
+        weight_fee_parts,
+        multiplier,
+    })
+}
+
+fn approximate_reserve(limit: u64, schedule: FeeSchedule) -> Result<Balance<Tao>, IntentError> {
+    Ok(Balance::<Tao>::try_from(
+        schedule.weight_fee_rao(schedule.charged_ref_time(limit.max(1))),
+    )?)
 }
 
 fn money(rao: u64) -> String {
@@ -244,6 +356,7 @@ struct Reserve {
     reserved: Balance<Tao>,
     free: Balance<Tao>,
     exact: bool,
+    schedule: Option<FeeSchedule>,
 }
 
 impl Reserve {
@@ -275,14 +388,33 @@ async fn reserve<V: View + ?Sized>(
         .and_then(Value::as_u128)
         .and_then(|value| u64::try_from(value).ok())
         .ok_or_else(|| IntentError::validation("System.Account.data.free is not native u64"))?;
-    let (reserved, exact) = match cx.estimate_fee().await {
-        Ok(fee) => (fee, true),
-        Err(_) => (approximate_reserve(limit)?, false),
+    let (estimate, schedule) = if cx
+        .runtime
+        .storage_entry(WEIGHT_FEE_PALLET, WEIGHT_FEE_ITEM)
+        .is_some()
+    {
+        (
+            cx.estimate_pinned_fee().await,
+            pinned_fee_schedule(cx).await,
+        )
+    } else {
+        (
+            cx.estimate_fee().await,
+            Ok(FeeSchedule::fixed(cx.runtime.spec_version())),
+        )
+    };
+    let (reserved, exact, schedule) = match estimate {
+        Ok(fee) => (fee, true, schedule.ok()),
+        Err(_) => {
+            let schedule = schedule?;
+            (approximate_reserve(limit, schedule)?, false, Some(schedule))
+        }
     };
     Ok(Reserve {
         reserved,
         free: Balance::from_rao(free),
         exact,
+        schedule,
     })
 }
 
@@ -366,6 +498,7 @@ async fn claim_previews<V: View + ?Sized>(
 // The spent estimate excludes actual flush work, fund counts, and deferred
 // debt settlement. The node's charged allowance still caps the estimate.
 fn spent_fee(
+    schedule: FeeSchedule,
     reserved: Balance<Tao>,
     hotkeys: u64,
     redeem_holdings: u64,
@@ -374,13 +507,13 @@ fn spent_fee(
     limit: u64,
 ) -> Balance<Tao> {
     let reserved_rao = u128::from(reserved.rao());
-    let charged = weight_fee_rao(charged_ref_time(limit));
+    let charged = schedule.weight_fee_rao(schedule.charged_ref_time(limit));
     let base = reserved_rao - reserved_rao.min(charged);
     let active = redeem_holdings.max(hotkeys).max(selection_scans).max(1);
-    let actual =
-        weight_fee_rao(claim_root_ref_time(active) + claim_root_scan_ref_time(scan_holdings));
+    let actual = schedule
+        .weight_fee_rao(claim_root_ref_time(active) + claim_root_scan_ref_time(scan_holdings));
     // min with a native u64 reserve proves this conversion cannot overflow.
-    Balance::from_rao((base + actual).min(reserved_rao) as u64)
+    Balance::from_rao(base.saturating_add(actual).min(reserved_rao) as u64)
 }
 
 struct Quote {
@@ -402,6 +535,9 @@ async fn quote<V: View + ?Sized>(
     reserve: &Reserve,
     coldkey_wide: bool,
 ) -> Result<Quote, IntentError> {
+    let schedule = reserve.schedule.ok_or_else(|| {
+        IntentError::validation("the applied root-claim fee parameters are unavailable")
+    })?;
     let claimant = cx.dispatch_origin;
     // Missing or failed dust preview alone falls back to the older payout API.
     let previews = if coldkey_wide {
@@ -499,6 +635,7 @@ async fn quote<V: View + ?Sized>(
     Ok(Quote {
         holdings: admission.holdings()?,
         spent: spent_fee(
+            schedule,
             reserve.reserved,
             hotkeys.max(1),
             native_sum(redeemed)?,
@@ -872,7 +1009,7 @@ mod tests {
     fn model_reserve(case: &ModelCase) -> anyhow::Result<Balance<Tao>> {
         let rao = match case.reserve_rao {
             Some(rao) => rao,
-            None => approximate_reserve(case.reserve_limit)?
+            None => approximate_reserve(case.reserve_limit, FeeSchedule::LEGACY)?
                 .rao()
                 .checked_add(case.base)
                 .ok_or_else(|| anyhow::anyhow!("model reserve exceeds native balance"))?,
@@ -882,6 +1019,7 @@ mod tests {
 
     fn model_spent(case: &ModelCase) -> anyhow::Result<Balance<Tao>> {
         Ok(spent_fee(
+            FeeSchedule::LEGACY,
             model_reserve(case)?,
             case.hotkeys,
             case.redeem_holdings,
@@ -1207,6 +1345,8 @@ mod tests {
             "get_root_basket_positions",
             json!([[HOTKEY.to_string(), 1, 900_000]]),
         )?;
+        // Preserve the reference quote amounts. On runtimes with the
+        // combined allowance, the balance above its weight fee is overhead.
         state.fee = 8_209_263;
         setup(&mut state)?;
         let chain = FakeChain::from_state(state);
@@ -1344,8 +1484,8 @@ mod tests {
         let with_queue = fund_declared_ref_time(129, 128, 0);
         assert!(floor < held && held < with_queue && with_queue < ceiling);
         assert_eq!(
-            charged_ref_time(MAX_WORK),
-            charged_ref_time(MAX_HOTKEY_WORK)
+            FeeSchedule::LEGACY.charged_ref_time(MAX_WORK),
+            FeeSchedule::LEGACY.charged_ref_time(MAX_HOTKEY_WORK)
         );
     }
 
@@ -1388,7 +1528,7 @@ mod tests {
         for ref_time in [2_000, 6_000, 6_001, 1_000_000_001] {
             let scaled = ref_time * parts;
             assert_eq!(
-                weight_fee_rao(ref_time),
+                FeeSchedule::LEGACY.weight_fee_rao(ref_time),
                 scaled / perbill + u128::from((scaled % perbill) * 2 > perbill)
             );
         }
@@ -1414,14 +1554,17 @@ mod tests {
                 let (declared, limit) = declared_call(input);
                 let units = limit.min(FEE_ALLOWANCE);
                 assert_eq!(
-                    charged_ref_time(limit),
+                    FeeSchedule::LEGACY.charged_ref_time(limit),
                     claim_ref_time(units, 6 * units, units).min(cap)
                 );
-                discount += declared - charged_ref_time(limit);
-                assert_eq!(approximate_reserve(limit)?.rao(), 8_209_263);
+                discount += declared - FeeSchedule::LEGACY.charged_ref_time(limit);
+                assert_eq!(
+                    approximate_reserve(limit, FeeSchedule::LEGACY)?.rao(),
+                    8_209_263
+                );
             }
             assert_eq!(
-                weight_fee_rao(node.weight - discount),
+                FeeSchedule::LEGACY.weight_fee_rao(node.weight - discount),
                 node.weight_fee,
                 "{}",
                 node.name
@@ -1430,26 +1573,34 @@ mod tests {
                 let (declared, limit) = declared_call(input);
                 assert_eq!(declared + extension, node.weight, "{}", node.name);
                 assert_eq!(
-                    charged_ref_time(limit) + extension,
+                    FeeSchedule::LEGACY.charged_ref_time(limit) + extension,
                     node.weight - discount,
                     "{}",
                     node.name
                 );
             }
         }
-        assert_eq!(weight_fee_rao(2_000), 0);
-        assert_eq!(weight_fee_rao(6_000), 1);
-        assert_eq!(weight_fee_rao(6_001), 2);
+        assert_eq!(FeeSchedule::LEGACY.weight_fee_rao(2_000), 0);
+        assert_eq!(FeeSchedule::LEGACY.weight_fee_rao(6_000), 1);
+        assert_eq!(FeeSchedule::LEGACY.weight_fee_rao(6_001), 2);
         for &limit in &data.allowance_units.value {
             let units = limit.min(FEE_ALLOWANCE);
             assert_eq!(
-                charged_ref_time(limit),
+                FeeSchedule::LEGACY.charged_ref_time(limit),
                 claim_ref_time(units, 6 * units, units).min(cap)
             );
         }
-        assert_eq!(charged_ref_time(129), claim_ref_time(4, 24, 4));
-        assert_eq!(charged_ref_time(129), charged_ref_time(256));
-        let discount = |limit| claim_ref_time(limit, quotes, rows) - charged_ref_time(limit);
+        assert_eq!(
+            FeeSchedule::LEGACY.charged_ref_time(129),
+            claim_ref_time(4, 24, 4)
+        );
+        assert_eq!(
+            FeeSchedule::LEGACY.charged_ref_time(129),
+            FeeSchedule::LEGACY.charged_ref_time(256)
+        );
+        let discount = |limit| {
+            claim_ref_time(limit, quotes, rows) - FeeSchedule::LEGACY.charged_ref_time(limit)
+        };
         assert!(discount(MAX_HOTKEY_WORK_BEFORE_495) < discount(MAX_WORK));
         for (function, expected) in [
             ("test_spent_caps_at_the_fee_allowance", 8_209_263u64),
@@ -1475,7 +1626,47 @@ mod tests {
                 assert!(spent < model_reserve(case)?);
             }
         }
-        assert_eq!(spent_fee(Balance::ZERO, 1, 32, 0, 0, 129), Balance::ZERO);
+        assert_eq!(
+            spent_fee(FeeSchedule::LEGACY, Balance::ZERO, 1, 32, 0, 0, 129),
+            Balance::ZERO
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn dynamic_fees_apply_the_weight_coefficient_before_the_multiplier() -> anyhow::Result<()> {
+        let schedule = FeeSchedule {
+            spec_version: 601,
+            weight_fee_parts: 500_000,
+            multiplier: FIXED_U128_ONE / 2,
+        };
+        assert_eq!(schedule.weight_fee_rao(6_000), 1);
+        assert_eq!(schedule.weight_fee_rao(7_001), 2);
+        let reserve = approximate_reserve(4, schedule)?;
+        assert_eq!(reserve.rao(), 7_473_653);
+        let free = Reserve {
+            reserved: reserve,
+            free: Balance::from_rao(reserve.rao() - 1),
+            exact: false,
+            schedule: Some(schedule),
+        };
+        assert_eq!(free.blocks().len(), 1);
+        assert_eq!(spent_fee(schedule, reserve, 4, 128, 128, 4, 4), reserve,);
+        Ok(())
+    }
+
+    #[test]
+    fn root_claim_allowance_prices_the_combined_weight_after_spec_487() -> anyhow::Result<()> {
+        let prior = FeeSchedule::fixed(487);
+        let active = FeeSchedule::fixed(488);
+        assert_eq!(approximate_reserve(4, prior)?.rao(), 8_209_263);
+        assert_eq!(approximate_reserve(4, active)?.rao(), 7_473_653);
+
+        let reserve = Balance::from_rao(7_534_497);
+        let spent = spent_fee(active, reserve, 1, 0, 0, 0, 4);
+        let overhead = reserve.rao() - 7_473_653;
+        let work = active.weight_fee_rao(claim_root_ref_time(1) + claim_root_scan_ref_time(0));
+        assert_eq!(u128::from(spent.rao()), u128::from(overhead) + work);
         Ok(())
     }
 
@@ -2289,7 +2480,7 @@ mod tests {
                 let built = build(&intent, &snapshot).await?;
                 inspect(&intent, &snapshot, &snapshot, &client, &built.call, PAYER).await?
             };
-            assert_eq!(preview.required_free, Some(Balance::from_rao(8_209_263)));
+            assert_eq!(preview.required_free, Some(Balance::from_rao(7_473_653)));
             assert_eq!(
                 preview.available_free,
                 Some(Balance::from_rao(1_000_000_000))
@@ -2298,7 +2489,7 @@ mod tests {
             assert!(preview.blocks.is_empty());
             assert_eq!(
                 fact(&preview, "reserved"),
-                Some("τ0.008209263 at inclusion")
+                Some("τ0.007473653 at inclusion")
             );
             client.close().await;
         }
@@ -2410,9 +2601,9 @@ mod tests {
         let built = build(&intent, &snapshot).await?;
         let preview = inspect(&intent, &snapshot, &snapshot, &client, &built.call, PAYER).await?;
         assert_eq!(preview.effects,[intent.summary(),"3 basket holdings (fee scales with ALPHA types)".into(),
-            "reserved τ0.008221608 at inclusion; spent ~τ0.002353567; ~τ0.005868041 refunded".into(),
+            "reserved τ0.008221608 at inclusion; spent ~τ0.003089177; ~τ0.005132431 refunded".into(),
             "accrued τ0.002250000".into(),"1 dust row skipped: redeems τ0.002200000, ~τ0.000050000 stays in the fund".into(),
-            "this claim loses money: spent fee ~τ0.002353567 exceeds redeemable accrued τ0.002200000".into()]);
+            "this claim loses money: spent fee ~τ0.003089177 exceeds redeemable accrued τ0.002200000".into()]);
         assert_eq!(
             preview.facts,
             [
@@ -2421,8 +2612,8 @@ mod tests {
                     "3 basket holdings (fee scales with ALPHA types)".into()
                 ),
                 ("reserved".into(), "τ0.008221608 at inclusion".into()),
-                ("spent".into(), "~τ0.002353567".into()),
-                ("refunded".into(), "~τ0.005868041".into()),
+                ("spent".into(), "~τ0.003089177".into()),
+                ("refunded".into(), "~τ0.005132431".into()),
                 ("accrued".into(), "τ0.002250000".into()),
                 ("redeemable".into(), "τ0.002200000".into()),
                 (
@@ -2434,7 +2625,7 @@ mod tests {
         assert_eq!(
             preview.warnings,
             [
-                "this claim loses money: spent fee ~τ0.002353567 exceeds redeemable accrued τ0.002200000; wait until more yield accrues"
+                "this claim loses money: spent fee ~τ0.003089177 exceeds redeemable accrued τ0.002200000; wait until more yield accrues"
             ]
         );
         let cx = PreflightCx {
@@ -2496,7 +2687,7 @@ mod tests {
             Some("4 rows skipped; ~τ0.000320000 stays in the fund")
         );
         assert!(preview.warnings[0].starts_with("1 of 2 validators are individually below"));
-        assert_eq!(fact(&preview, "spent"), Some("~τ0.003129827"));
+        assert_eq!(fact(&preview, "spent"), Some("~τ0.003865437"));
         // Legacy fallback omits the other validator entirely; its three rows
         // incur no scan and do not count as a below-threshold entitlement.
         chain.mutate_state(|state| {
@@ -2513,7 +2704,7 @@ mod tests {
         })?;
         let fallback = inspect(&intent, &snapshot, &snapshot, &client, &built.call, PAYER).await?;
         assert_eq!(fact(&fallback, "accrued"), Some("τ0.000900000"));
-        assert_eq!(fact(&fallback, "spent"), Some("~τ0.003437731"));
+        assert_eq!(fact(&fallback, "spent"), Some("~τ0.004173341"));
         assert!(
             !fallback
                 .warnings
@@ -2555,7 +2746,7 @@ mod tests {
                 0,
                 0,
                 2,
-                3_129_827,
+                3_865_437,
             ),
             (
                 "test_coldkey_quote_separates_eligible_and_below_threshold_hotkeys",
@@ -2563,7 +2754,7 @@ mod tests {
                 900_000,
                 1,
                 1,
-                2_735_525,
+                3_471_135,
             ),
             (
                 "test_coldkey_quote_does_not_scan_validator_without_owed_shares",
@@ -2571,7 +2762,7 @@ mod tests {
                 0,
                 0,
                 1,
-                2_538_374,
+                3_273_984,
             ),
         ] {
             let seed = extracted(&data.seed_cases, function)?;
@@ -2645,8 +2836,8 @@ mod tests {
             (3, 0, 0, 0)
         );
         assert_eq!((raw.eligible_hotkeys, raw.below_threshold_hotkeys), (0, 0));
-        assert_eq!(raw.spent.rao(), 2_790_901);
-        assert_eq!(raw.spent, model_spent(model)?);
+        assert_eq!(raw.spent.rao(), 3_526_511);
+        assert_eq!(raw.spent.rao() - model_spent(model)?.rao(), 735_610);
         client.close().await;
         Ok(())
     }
@@ -2699,7 +2890,7 @@ mod tests {
             assert_eq!(fact(&preview, "accrued"), Some("τ0.000900000"));
             assert_eq!(fact(&preview, "redeemable"), None);
             assert_eq!(fact(&preview, "dust"), None);
-            assert_eq!(fact(&preview, "spent"), Some("~τ0.002790901"));
+            assert_eq!(fact(&preview, "spent"), Some("~τ0.003526511"));
             client.close().await;
         }
         Ok(())
@@ -2718,21 +2909,21 @@ mod tests {
                 8_000u64,
                 0u64,
                 2,
-                1_891_544,
+                2_627_154,
             ),
             (
                 "test_quote_counts_consolidation_even_when_the_claim_is_below_threshold",
                 300_000,
                 300_000,
                 8,
-                5_322_843,
+                6_058_453,
             ),
             (
                 "test_quote_prices_consolidated_rows_as_full_claim_units",
                 2_700_000_000u64,
                 2_700_000_000u64,
                 8,
-                6_671_879,
+                7_407_489,
             ),
         ] {
             let seed = extracted(&data.seed_cases, function)?;

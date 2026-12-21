@@ -241,6 +241,16 @@ impl<V: View + ?Sized> PreflightCx<'_, V> {
                 .partial_fee,
         ))
     }
+
+    /// Price the wrapped call at the same pinned state used for preflight reads.
+    pub async fn estimate_pinned_fee(&self) -> Result<Balance<Tao>, IntentError> {
+        let probe = fee_probe();
+        let snapshot = self.view.pin().await?;
+        let estimate = snapshot
+            .estimate_weight_as(self.call.clone(), self.fee_payer, probe.signer())
+            .await?;
+        Ok(Balance::from_rao(estimate.partial_fee))
+    }
 }
 
 /// Generated, typed metadata for one intent.
