@@ -722,6 +722,11 @@ async fn shield_unknown_fate_keeps_attempted_carrier_identity_without_retry() {
         .unwrap();
     assert!(!result.success);
     let hash = result.fate_unknown.unwrap();
+    assert_eq!(result.data["submission_outcome_unknown"], json!(true));
+    assert_eq!(
+        result.to_json()["data"]["submission_outcome_unknown"],
+        json!(true)
+    );
     let submissions = fake.state().lock().unwrap().submissions.clone();
     assert_eq!(submissions.len(), 1);
     assert_eq!(

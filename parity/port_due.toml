@@ -405,14 +405,6 @@ tag = "v508"
 symbols = ["bittensor.pow_registration.CHALLENGE_REFRESH_SECONDS", "bittensor.pow_registration.MAX_WORK_AGE_BLOCKS", "bittensor.pow_registration._POLICY_CONSTANTS", "bittensor.pow_registration._mine_chunk", "bittensor.pow_registration.effective_difficulty", "bittensor.pow_registration.evaluate_policy", "bittensor.pow_registration.hashlib", "bittensor.pow_registration.keccak", "bittensor.pow_registration.mine_registration", "bittensor.pow_registration.registration_prefix", "bittensor.pow_registration.registration_seal"]
 
 [[file]]
-py = "sdk/python/bittensor/result.py"
-kind = "ported"
-from = "e07f33c7287a3472e6b4dd9ff56ddb74566648a9"
-to = "3d37ae310a756151cc0f067fe4f86db68a95bab6"
-tag = "v498"
-symbols = ["bittensor.result.Awaitable", "bittensor.result.BittensorError", "bittensor.result.BittensorError.submission_not_broadcast", "bittensor.result.Callable", "bittensor.result.ChainError", "bittensor.result.ChainError.__init__", "bittensor.result.ChainError.docs_url", "bittensor.result.ChainError.lending_guide", "bittensor.result.ChainError.to_dict", "bittensor.result.ExtrinsicResult", "bittensor.result.ExtrinsicResult._finish_shield_receipt", "bittensor.result.ExtrinsicResult._record_shield_inner", "bittensor.result.ExtrinsicResult.to_dict", "bittensor.result.LendingErrorGuide", "bittensor.result.OUTCOME_UNKNOWN_HELP", "bittensor.result.SHIELD_TIMING_ERRORS", "bittensor.result._NAME_HELP_OVERRIDES", "bittensor.result.chain_error_from_dispatch", "bittensor.result.lending_guide"]
-
-[[file]]
 py = "sdk/python/bittensor/signing.py"
 kind = "ported"
 from = "98e1ec5934be865830ee493ec6e54f7820803d88"

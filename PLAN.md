@@ -1119,7 +1119,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-020 | `execute_proxy_announced` | composes the inner call against the real account with its sudo wrapper and adapters, as Python v488 does (D-133); until v486 both built it against the signing wallet | kept |
 | D-021 | `Policy.allowed_netuids` | intents without a `netuid` field pass any allowlist, as in Python | kept |
 | D-022 | `limit_price` call arguments and `add_stake_burn.limit` (call 132) | `PriceRao` instead of `TaoBalance` | typed-only |
-| D-023 | `ExtrinsicResult` | adds `inclusion` and `fate_unknown`; `to_json()` unchanged | addition |
+| D-023 | `ExtrinsicResult` | retains native inclusion and the recovery hash. JSON follows upstream field presence and includes the unresolved submission marker | addition |
 | D-024 | watch statuses | `retracted` keeps watching, then reconciles; `finalityTimeout(h)` resolves from block h; `dropped` reconciles when `reconcile` is on (Python treats all three as fatal) | improved |
 | D-025 | shielded submission era | refused with `TxError::ShieldEraExpired` when B + 2 ≥ F + p (Python submits and fails) | stricter |
 | D-026 | shielded submission nonces | `lease_pair` leaves the next nonce at n + 2 (Python leaves its cache at n, so the next submission reuses n + 1) | improved |

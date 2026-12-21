@@ -803,6 +803,33 @@ fn unknown_fate_receipt_displays_uncertainty_for_unshielded_submissions() -> Tes
 }
 
 #[test]
+fn unknown_fate_marker_suppresses_retry_advice_without_a_native_hash() -> TestResult {
+    for json_mode in [false, true] {
+        let (output, sink) = capture(json_mode, false);
+        let mut result = outcome(false);
+        result.error = Some(ChainError::new(
+            "Unexpected pool response",
+            Some("Future".into()),
+        ));
+        result
+            .data
+            .insert("submission_outcome_unknown".into(), json!(true));
+        assert!(result.fate_unknown.is_none());
+        assert!(!output.result(&result, "unused success")?);
+        let stderr = sink.text(Stream::Stderr)?;
+        assert!(stderr.contains("check the account or an explorer before resubmitting"));
+        assert!(!stderr.contains("resubmit with the current on-chain nonce"));
+        if json_mode {
+            let payload: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            assert_eq!(payload["data"]["submission_outcome_unknown"], json!(true));
+            assert_eq!(payload["data"]["netuid"], json!(4));
+            assert!(payload.get("fate_unknown").is_none());
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn receipts_emit_canonical_domain_shape_including_failures_on_stdout() -> TestResult {
     for success in [false, true] {
         let (output, sink) = capture(true, false);
