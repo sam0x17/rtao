@@ -1,4 +1,4 @@
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/result.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/result.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/_substrate.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Typed views of Python result data and JSON-compatible submission results.
 
@@ -7,6 +7,9 @@ use rtao_client::{EventRecord, ExtrinsicReport, Inclusion};
 use rtao_primitives::{AccountId, Balance, H256, NetUid, Tao};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+
+const SUBMISSION_OUTCOME_UNKNOWN: &str = "submission_outcome_unknown";
+const OUTCOME_UNKNOWN_HELP: &str = "the outcome is unknown and the transaction may still land; check the account or an explorer before resubmitting";
 
 /// Typed interpretation of the unchanged operation-specific data map.
 pub trait IntentOutput: Send + Sync + 'static + Sized {
@@ -124,7 +127,7 @@ pub struct ExtrinsicResult<O = ()> {
     pub events: Vec<EventRecord>,
     /// Python-shaped classified chain failure.
     pub error: Option<ChainError>,
-    /// Unchanged operation-specific Python data.
+    /// Operation-specific data, including any Python submission outcome marker.
     pub data: Map<String, Value>,
     /// Typed view decoded from the same data.
     pub output: O,
@@ -168,6 +171,10 @@ impl ExtrinsicResult {
         }
     }
     pub(crate) fn rejected(error: ChainError, fate_unknown: Option<H256>) -> Self {
+        let mut data = Map::new();
+        if fate_unknown.is_some() {
+            data.insert(SUBMISSION_OUTCOME_UNKNOWN.into(), Value::Bool(true));
+        }
         Self {
             success: false,
             message: error.message.clone(),
@@ -178,7 +185,7 @@ impl ExtrinsicResult {
             fee: None,
             events: Vec::new(),
             error: Some(error),
-            data: Map::new(),
+            data,
             output: (),
             inclusion: Inclusion::Unobserved,
             fate_unknown,
@@ -222,6 +229,13 @@ impl<O> ExtrinsicResult<O> {
             }))
         }
     }
+    /// Guidance when the submission may still land, even if its hash is unavailable.
+    pub fn outcome_unknown_remediation(&self) -> Option<&'static str> {
+        ((self.fate_unknown.is_some() && !self.success)
+            || self.data.get(SUBMISSION_OUTCOME_UNKNOWN) == Some(&Value::Bool(true)))
+        .then_some(OUTCOME_UNKNOWN_HELP)
+    }
+
     /// Match Python's to_dict field-presence and float-TAO conventions.
     pub fn to_json(&self) -> Value {
         let mut payload = Map::from_iter([
@@ -243,17 +257,20 @@ impl<O> ExtrinsicResult<O> {
         if let Some(fee) = self.fee {
             payload.insert("fee_tao".into(), tao_json(fee));
         }
+        let unknown_help = self.outcome_unknown_remediation();
         if let Some(error) = &self.error {
             let mut diagnostic = error.to_json();
-            if !self.success && self.fate_unknown.is_some() {
-                diagnostic["remediation"] = json!(
-                    "The transaction may still land. Check the account or an explorer before resubmitting."
-                );
+            if let Some(help) = unknown_help {
+                diagnostic["remediation"] = json!(help);
             }
             payload.insert("error".into(), diagnostic);
         }
-        if !self.data.is_empty() {
-            payload.insert("data".into(), Value::Object(self.data.clone()));
+        let mut data = self.data.clone();
+        if unknown_help.is_some() {
+            data.insert(SUBMISSION_OUTCOME_UNKNOWN.into(), Value::Bool(true));
+        }
+        if !data.is_empty() {
+            payload.insert("data".into(), Value::Object(data));
         }
         Value::Object(payload)
     }
@@ -341,8 +358,11 @@ mod tests {
         assert_eq!(uncertain.inclusion, Inclusion::Unobserved);
         assert_eq!(uncertain.fate_unknown, Some(hash));
         let mut expected_uncertain = expected;
-        expected_uncertain["error"]["remediation"] = json!(
-            "The transaction may still land. Check the account or an explorer before resubmitting."
+        expected_uncertain["error"]["remediation"] = json!(OUTCOME_UNKNOWN_HELP);
+        expected_uncertain["data"] = json!({"submission_outcome_unknown":true});
+        assert_eq!(
+            uncertain.data[SUBMISSION_OUTCOME_UNKNOWN],
+            Value::Bool(true)
         );
         assert_eq!(uncertain.to_json(), expected_uncertain);
         assert_eq!(uncertain.raise_for_failure().err(), Some(failure));

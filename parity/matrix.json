@@ -12291,9 +12291,10 @@
         "rtao": "reconciled",
         "rust": [
           "rtao_tx::{ExtrinsicResult,ChainError,TxError,PolicyError,classify}",
-          "rtao_catalog::{errors,py}; rtao_client::{PoolRejection,SubmitFailure}"
+          "rtao_catalog::{errors,py}; rtao_client::{PoolRejection,SubmitFailure}",
+          "crates/rtao-cli/src/output.rs"
         ],
-        "synced_blob": "e07f33c7287a3472e6b4dd9ff56ddb74566648a9"
+        "synced_blob": "3d37ae310a756151cc0f067fe4f86db68a95bab6"
       },
       {
         "kind": "extracted",

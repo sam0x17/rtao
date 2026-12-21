@@ -2,6 +2,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/context.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/error_descriptions/lending.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/result.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! CLI data and diagnostics, with injectable streams and human renderers.
 //!
 //! Machine values bypass human rendering. Domain objects supply their existing
@@ -1454,12 +1455,12 @@ impl Output {
             .fate_unknown
             .as_ref()
             .filter(|_| !result.success)
-            .map(|hash| crate::error::unknown_fate_help(&hash.0));
+            .map(|hash| crate::error::unknown_fate_help(&hash.0))
+            .or_else(|| result.outcome_unknown_remediation().map(str::to_owned));
         if self.options.json_mode {
             self.json(Stream::Stdout, &result.to_json())?;
             if let Some(help) = recovery.as_deref() {
-                // D-023 keeps the canonical receipt unchanged. Native recovery
-                // identity belongs in a separate CLI diagnostic on stderr.
+                // The native recovery hash stays in the separate diagnostic.
                 self.error(
                     &result.message,
                     DiagnosticContext {

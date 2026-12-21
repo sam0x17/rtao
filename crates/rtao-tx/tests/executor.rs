@@ -577,6 +577,11 @@ async fn unknown_transmitted_fate_is_retained_as_a_typed_result() {
         .unwrap();
     assert!(!result.success);
     assert!(result.fate_unknown.is_some());
+    assert_eq!(result.data["submission_outcome_unknown"], json!(true));
+    assert_eq!(
+        result.to_json()["data"]["submission_outcome_unknown"],
+        json!(true)
+    );
     assert_eq!(result.inclusion, Inclusion::Unobserved);
     assert!(result.message.contains("in flight"));
 }
