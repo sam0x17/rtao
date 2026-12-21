@@ -2,9 +2,18 @@
 
 ## Unreleased
 
+## 0.2.9 - 2026-12-21
+
+- The Rust client and blocking facade can quote the fee for a
+  proxy-wrapped Shield carrier from its encoded call (D-686).
+
 ### Testnet runtime 601 recorded automatically
 
-- Testnet finalized spec 601 (`:code` `0xa98bc8fce22ffcf5217bc9dffb6a459369be1e0fc29be14467c75121b2c2bf7c`) at block 8712135; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/50907611882)). No upstream source is recorded: upstream has published no v601 release. The parity pin is unchanged.
+- The adoption workflow recorded Testnet spec 601 at block 8,712,135.
+  The SDK indexes its V15/V16 metadata and regenerates the probe pins.
+  The indexed Testnet code hash matches the upstream v601 prerelease
+  WASM from commit `26b0fa5537fa93668b3292f3f00563fcc9e291f3` (D-687).
+  [Adoption run](https://github.com/sam0x17/rtao/actions/runs/50907611882)
 
 ## 0.2.8 - 2026-12-21
 

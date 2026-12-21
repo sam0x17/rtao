@@ -1327,6 +1327,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-572 | Move the republished core Ed25519 signer to Zebra 5 | Generate `rtao-upstream-core 0.490.4` with `ed25519-zebra 5.0.1` and retain the v490 core source pin. | Dependency maintenance |
 | D-685 | Verify registry replacements in republished runtime forks | Pin the exact reviewed Substrate and schnorrkel replacements for the hashed and core packages. Generation preserves their dependency names, features and optionality, and archive verification checks the normalized requirements. Apply the same reviewed replacement graph, datetime conversion and k256 recovery changes as the SDK 0.2.0 candidate. The SDK publication requires that minor release. | Dependency maintenance |
 | D-686 | Quote a proxy-wrapped Shield carrier | Use the caller's composed inner call to size the ciphertext. Price `Proxy.proxy(real, submit_encrypted)` with the delegate's public signing envelope and next nonce. Use the runtime's proxy type encoding and send only the fee inquiry. | Shield fee quotes |
+| D-687 | Index Testnet 601 from finalized public state | The Testnet metadata index is keyed by the network and finalized runtime code. Corroborate the V15/V16 metadata and code hash on independent RPCs. The upstream v601 prerelease WASM matches the indexed Testnet code. | Runtime adoption |
 
 ## 9. Testing strategy
 
