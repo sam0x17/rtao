@@ -11606,7 +11606,7 @@
           "rtao_btauth::{build_payload, sign, Verifier, VerifyConfig, Caller, AuthError, WrappedPolicy}",
           "rtao_btauth::{NonceStore, InMemoryNonceStore, NonceStoreConfig}"
         ],
-        "synced_blob": "52320132b82502d1c821f2309e92e0d1a2128c05"
+        "synced_blob": "8feb09b7e3689490a15e5c61feb3567d58eebb28"
       },
       {
         "kind": "extracted",
