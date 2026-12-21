@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.2.6 - 2026-12-21
+
+- Generated Lending and basket swap help displays the correct currency for
+  alpha and TAO inputs (D-356).
+- Wallet display looks up registration status on one finalized snapshot using
+  saved public wallet data (D-346).
+- Shield timing failures show focused recovery guidance (D-354).
+- Ledger adapters accept the client's signing purpose. Vault adapters retain
+  requests while a browser tab reconnects (D-355).
+
 - EVM ABI integer arguments accept uppercase hexadecimal prefixes and a minus
   sign for signed integer types, matching the pinned Python SDK's width checks.
 

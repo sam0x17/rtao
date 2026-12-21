@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1797779502,
+        "measured_unix_seconds": 1797816217,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -20,7 +20,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "eba51c3b056da8f3ea4ce3f1a77f06e610c6eb8c5dfac09784f2c990d85cb9c8",
+            "feature_graph_sha256": "15b2624773a147bdc7b2f243420bba4494f01b70032f8ad6db428730bebde639",
             "features": [],
             "normal_build_packages": 238,
             "package": "rtao-core",
@@ -186,8 +186,8 @@
               "regex-automata v0.4.18",
               "regex-syntax v0.8.11",
               "rfc6979 v0.6.0",
-              "rtao-core v0.2.5 ($WORKSPACE/crates/rtao-core)",
-              "rtao-core-ext v0.2.5 ($WORKSPACE/crates/rtao-core-ext)",
+              "rtao-core v0.2.6 ($WORKSPACE/crates/rtao-core)",
+              "rtao-core-ext v0.2.6 ($WORKSPACE/crates/rtao-core-ext)",
               "rtao-upstream-core v0.490.4 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
@@ -269,7 +269,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "bfa770a583e27681ec583cd024f350beb6c74ccc98b5f75f095d8a4b23336896",
+            "feature_graph_sha256": "51c674da2a15057d97ac3680a3c39d81f86b36c28cdde5a2694c8da9fae10e5e",
             "features": [
               "validator"
             ],
@@ -503,21 +503,21 @@
               "reqwest v0.13.5",
               "rfc6979 v0.6.0",
               "ring v0.17.14",
-              "rtao v0.2.5 ($WORKSPACE/crates/rtao)",
-              "rtao-btauth v0.2.5 ($WORKSPACE/crates/rtao-btauth)",
-              "rtao-catalog v0.2.5 ($WORKSPACE/crates/rtao-catalog)",
-              "rtao-client v0.2.5 ($WORKSPACE/crates/rtao-client)",
-              "rtao-core v0.2.5 ($WORKSPACE/crates/rtao-core)",
-              "rtao-core-ext v0.2.5 ($WORKSPACE/crates/rtao-core-ext)",
-              "rtao-intents v0.2.5 ($WORKSPACE/crates/rtao-intents)",
-              "rtao-jsonrpc v0.2.5 ($WORKSPACE/crates/rtao-jsonrpc)",
-              "rtao-metagraph v0.2.5 ($WORKSPACE/crates/rtao-metagraph)",
-              "rtao-neuron v0.2.5 ($WORKSPACE/crates/rtao-neuron)",
-              "rtao-primitives v0.2.5 ($WORKSPACE/crates/rtao-primitives)",
-              "rtao-reads v0.2.5 ($WORKSPACE/crates/rtao-reads)",
-              "rtao-runtime v0.2.5 ($WORKSPACE/crates/rtao-runtime)",
-              "rtao-signer v0.2.5 ($WORKSPACE/crates/rtao-signer)",
-              "rtao-tx v0.2.5 ($WORKSPACE/crates/rtao-tx)",
+              "rtao v0.2.6 ($WORKSPACE/crates/rtao)",
+              "rtao-btauth v0.2.6 ($WORKSPACE/crates/rtao-btauth)",
+              "rtao-catalog v0.2.6 ($WORKSPACE/crates/rtao-catalog)",
+              "rtao-client v0.2.6 ($WORKSPACE/crates/rtao-client)",
+              "rtao-core v0.2.6 ($WORKSPACE/crates/rtao-core)",
+              "rtao-core-ext v0.2.6 ($WORKSPACE/crates/rtao-core-ext)",
+              "rtao-intents v0.2.6 ($WORKSPACE/crates/rtao-intents)",
+              "rtao-jsonrpc v0.2.6 ($WORKSPACE/crates/rtao-jsonrpc)",
+              "rtao-metagraph v0.2.6 ($WORKSPACE/crates/rtao-metagraph)",
+              "rtao-neuron v0.2.6 ($WORKSPACE/crates/rtao-neuron)",
+              "rtao-primitives v0.2.6 ($WORKSPACE/crates/rtao-primitives)",
+              "rtao-reads v0.2.6 ($WORKSPACE/crates/rtao-reads)",
+              "rtao-runtime v0.2.6 ($WORKSPACE/crates/rtao-runtime)",
+              "rtao-signer v0.2.6 ($WORKSPACE/crates/rtao-signer)",
+              "rtao-tx v0.2.6 ($WORKSPACE/crates/rtao-tx)",
               "rtao-upstream-core v0.490.4 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
@@ -528,7 +528,7 @@
               "rtao-upstream-subxt-rpcs v0.51.1",
               "rtao-upstream-tle v0.490.1 ($WORKSPACE/upstream/tle)",
               "rtao-upstream-w3f-bls v0.490.0 ($WORKSPACE/upstream/w3f-bls)",
-              "rtao-wallet v0.2.5 ($WORKSPACE/crates/rtao-wallet)",
+              "rtao-wallet v0.2.6 ($WORKSPACE/crates/rtao-wallet)",
               "rustc-hex v2.1.0",
               "rustc_version v0.4.1",
               "rustix v1.1.6",
@@ -655,7 +655,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "519f8f2424f5611a84e1dc29e0ca4ab359b85217aa2f2d0405554f4bd09b73cd",
+            "feature_graph_sha256": "4442d323776018bb45b709b2276c37b05dcea4a1b8c92b961c4f124583d05a1d",
             "features": [
               "miner"
             ],
@@ -892,21 +892,21 @@
               "reqwest v0.13.5",
               "rfc6979 v0.6.0",
               "ring v0.17.14",
-              "rtao v0.2.5 ($WORKSPACE/crates/rtao)",
-              "rtao-btauth v0.2.5 ($WORKSPACE/crates/rtao-btauth)",
-              "rtao-catalog v0.2.5 ($WORKSPACE/crates/rtao-catalog)",
-              "rtao-client v0.2.5 ($WORKSPACE/crates/rtao-client)",
-              "rtao-core v0.2.5 ($WORKSPACE/crates/rtao-core)",
-              "rtao-core-ext v0.2.5 ($WORKSPACE/crates/rtao-core-ext)",
-              "rtao-intents v0.2.5 ($WORKSPACE/crates/rtao-intents)",
-              "rtao-jsonrpc v0.2.5 ($WORKSPACE/crates/rtao-jsonrpc)",
-              "rtao-metagraph v0.2.5 ($WORKSPACE/crates/rtao-metagraph)",
-              "rtao-neuron v0.2.5 ($WORKSPACE/crates/rtao-neuron)",
-              "rtao-primitives v0.2.5 ($WORKSPACE/crates/rtao-primitives)",
-              "rtao-reads v0.2.5 ($WORKSPACE/crates/rtao-reads)",
-              "rtao-runtime v0.2.5 ($WORKSPACE/crates/rtao-runtime)",
-              "rtao-signer v0.2.5 ($WORKSPACE/crates/rtao-signer)",
-              "rtao-tx v0.2.5 ($WORKSPACE/crates/rtao-tx)",
+              "rtao v0.2.6 ($WORKSPACE/crates/rtao)",
+              "rtao-btauth v0.2.6 ($WORKSPACE/crates/rtao-btauth)",
+              "rtao-catalog v0.2.6 ($WORKSPACE/crates/rtao-catalog)",
+              "rtao-client v0.2.6 ($WORKSPACE/crates/rtao-client)",
+              "rtao-core v0.2.6 ($WORKSPACE/crates/rtao-core)",
+              "rtao-core-ext v0.2.6 ($WORKSPACE/crates/rtao-core-ext)",
+              "rtao-intents v0.2.6 ($WORKSPACE/crates/rtao-intents)",
+              "rtao-jsonrpc v0.2.6 ($WORKSPACE/crates/rtao-jsonrpc)",
+              "rtao-metagraph v0.2.6 ($WORKSPACE/crates/rtao-metagraph)",
+              "rtao-neuron v0.2.6 ($WORKSPACE/crates/rtao-neuron)",
+              "rtao-primitives v0.2.6 ($WORKSPACE/crates/rtao-primitives)",
+              "rtao-reads v0.2.6 ($WORKSPACE/crates/rtao-reads)",
+              "rtao-runtime v0.2.6 ($WORKSPACE/crates/rtao-runtime)",
+              "rtao-signer v0.2.6 ($WORKSPACE/crates/rtao-signer)",
+              "rtao-tx v0.2.6 ($WORKSPACE/crates/rtao-tx)",
               "rtao-upstream-core v0.490.4 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
@@ -917,7 +917,7 @@
               "rtao-upstream-subxt-rpcs v0.51.1",
               "rtao-upstream-tle v0.490.1 ($WORKSPACE/upstream/tle)",
               "rtao-upstream-w3f-bls v0.490.0 ($WORKSPACE/upstream/w3f-bls)",
-              "rtao-wallet v0.2.5 ($WORKSPACE/crates/rtao-wallet)",
+              "rtao-wallet v0.2.6 ($WORKSPACE/crates/rtao-wallet)",
               "rustc-hex v2.1.0",
               "rustc_version v0.4.1",
               "rustix v1.1.6",
@@ -1045,7 +1045,7 @@
           {
             "core_host_enabled": true,
             "default_features": false,
-            "feature_graph_sha256": "ced9ec7543f396cfcff7ce49e92493532401538617ea8e78c8885289726ea84a",
+            "feature_graph_sha256": "fc2be41f4ad5c18accc07fabece7d4485d578b8a8b42c031735157828dba2a55",
             "features": [
               "owner"
             ],
@@ -1335,21 +1335,21 @@
               "rfc6979 v0.6.0",
               "ring v0.17.14",
               "rle-decode-fast v1.0.3",
-              "rtao v0.2.5 ($WORKSPACE/crates/rtao)",
-              "rtao-btauth v0.2.5 ($WORKSPACE/crates/rtao-btauth)",
-              "rtao-catalog v0.2.5 ($WORKSPACE/crates/rtao-catalog)",
-              "rtao-client v0.2.5 ($WORKSPACE/crates/rtao-client)",
-              "rtao-core v0.2.5 ($WORKSPACE/crates/rtao-core)",
-              "rtao-core-ext v0.2.5 ($WORKSPACE/crates/rtao-core-ext)",
-              "rtao-intents v0.2.5 ($WORKSPACE/crates/rtao-intents)",
-              "rtao-jsonrpc v0.2.5 ($WORKSPACE/crates/rtao-jsonrpc)",
-              "rtao-metagraph v0.2.5 ($WORKSPACE/crates/rtao-metagraph)",
-              "rtao-neuron v0.2.5 ($WORKSPACE/crates/rtao-neuron)",
-              "rtao-primitives v0.2.5 ($WORKSPACE/crates/rtao-primitives)",
-              "rtao-reads v0.2.5 ($WORKSPACE/crates/rtao-reads)",
-              "rtao-runtime v0.2.5 ($WORKSPACE/crates/rtao-runtime)",
-              "rtao-signer v0.2.5 ($WORKSPACE/crates/rtao-signer)",
-              "rtao-tx v0.2.5 ($WORKSPACE/crates/rtao-tx)",
+              "rtao v0.2.6 ($WORKSPACE/crates/rtao)",
+              "rtao-btauth v0.2.6 ($WORKSPACE/crates/rtao-btauth)",
+              "rtao-catalog v0.2.6 ($WORKSPACE/crates/rtao-catalog)",
+              "rtao-client v0.2.6 ($WORKSPACE/crates/rtao-client)",
+              "rtao-core v0.2.6 ($WORKSPACE/crates/rtao-core)",
+              "rtao-core-ext v0.2.6 ($WORKSPACE/crates/rtao-core-ext)",
+              "rtao-intents v0.2.6 ($WORKSPACE/crates/rtao-intents)",
+              "rtao-jsonrpc v0.2.6 ($WORKSPACE/crates/rtao-jsonrpc)",
+              "rtao-metagraph v0.2.6 ($WORKSPACE/crates/rtao-metagraph)",
+              "rtao-neuron v0.2.6 ($WORKSPACE/crates/rtao-neuron)",
+              "rtao-primitives v0.2.6 ($WORKSPACE/crates/rtao-primitives)",
+              "rtao-reads v0.2.6 ($WORKSPACE/crates/rtao-reads)",
+              "rtao-runtime v0.2.6 ($WORKSPACE/crates/rtao-runtime)",
+              "rtao-signer v0.2.6 ($WORKSPACE/crates/rtao-signer)",
+              "rtao-tx v0.2.6 ($WORKSPACE/crates/rtao-tx)",
               "rtao-upstream-core v0.490.4 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
@@ -1360,7 +1360,7 @@
               "rtao-upstream-subxt-rpcs v0.51.1",
               "rtao-upstream-tle v0.490.1 ($WORKSPACE/upstream/tle)",
               "rtao-upstream-w3f-bls v0.490.0 ($WORKSPACE/upstream/w3f-bls)",
-              "rtao-wallet v0.2.5 ($WORKSPACE/crates/rtao-wallet)",
+              "rtao-wallet v0.2.6 ($WORKSPACE/crates/rtao-wallet)",
               "rustc-hex v2.1.0",
               "rustc_version v0.4.1",
               "rustix v1.1.6",
@@ -1504,12 +1504,12 @@
             "profile": "owner"
           }
         ],
-        "rtao_version": "0.2.5",
+        "rtao_version": "0.2.6",
         "schema": 1,
         "source": {
           "dependency_inputs": {
-            "Cargo.lock": "6b1b78fda1c86ce535e0af423a42d5c6fdf23e68ccf59d44761dd5d116afd9d6",
-            "Cargo.toml": "cd997c2dbf8289b269748c7cc453cfd6f24ae7512d08ce76166788398f529cc4",
+            "Cargo.lock": "aad0af37f52f14af2f92e44b454a77654d1b00127ac8372c73047b97dbee9900",
+            "Cargo.toml": "24abeb242a8c6a83d2c9b1f7e57dadf13cd525c78eeaf32a2fb7b0784bbbfe7a",
             "crates/rtao-arena/Cargo.toml": "b65a3acbbcd90d186c46e3db776336665a38fea5b2cbac7a6cccf8f2ae1833ea",
             "crates/rtao-btauth/Cargo.toml": "650c1ccaa7c178499fb6c63aa3da6a21c03fbeec578c244ba176dc8b7c5a4a5f",
             "crates/rtao-catalog/Cargo.toml": "82ea6c2ca4ac486e020b9c51b07334c7e8f744d8bdfaf118653e187d22928510",
@@ -1537,13 +1537,13 @@
             "upstream.toml": "56a41e6ba6f18855530d67329c6378d5a30ea20c2b663235ad9b1b975493d4c2",
             "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
           },
-          "dependency_inputs_sha256": "20287575394c2ca72f335854b6386ffefd3688c380259790ae402058093e3ea9",
+          "dependency_inputs_sha256": "6bebf79138724261515b5e66ab1253268aa64fac16c9df11754b7dfd6e4c5f1c",
           "dirty": true,
-          "head_commit": "7128d5e787fb780256fdcd5af458541f7b0ae2f2"
+          "head_commit": "f51da94ce2cc6f3619f698c7cac1f12cf911b4ef"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "ccef8ce9f167363b0e6f51df4acd1801c76fc033a8908ecf3e988bb877491aae"
+      "sha256": "85b5cf530a8f75b20adde8d7bd4c0fc3d6eac851338e5274470601bc2d2ee556"
     }
   ],
   "core": {
@@ -2148,75 +2148,12 @@
     "python_source_version": "11.3.15.dev0",
     "tag": "v600"
   },
-  "rtao_version": "0.2.5",
+  "rtao_version": "0.2.6",
   "schema": 1,
-  "validated_runtimes": [
-    {
-      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
-      "metadata_hash": {
-        "kind": "blake2b-256-raw",
-        "value": "0x5516fe99069e7cf4efbc688de0371720a49b2c601a344f45b1b31cbb2b9177e2"
-      },
-      "network": "finney",
-      "spec_version": 600
-    },
-    {
-      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
-      "metadata_hash": {
-        "kind": "blake2b-256-raw",
-        "value": "0x7a69ae5658496e2547a3899bf1be022adb3fb9104e09e12d8f81f63176fd78c4"
-      },
-      "network": "finney",
-      "spec_version": 600
-    }
-  ],
-  "validated_spec_range": {
-    "max": 600,
-    "min": 600
-  },
+  "validated_runtimes": [],
+  "validated_spec_range": null,
   "validation": {
-    "inputs_sha256": "0adbd99ad027f736b2c979fec62546c187039d00c8e31a587faaa64628719246",
-    "reports": [
-      {
-        "path": "docs/compat/reports/50646064457-drift-600-600-5516fe99069e.json",
-        "sha256": "ad50e43861b65a056a0dbac04b04abe4b63c1cb8000a03ca0ffcf5ed912bb1aa"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-drift-600-600-7a69ae565849.json",
-        "sha256": "e56594a0145462205f5ff79643384ac62aa6777f2203a832309485b61d67351d"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-e2e-0e10978c9909.json",
-        "sha256": "13fb70c52e6599974a5dc45ecf7af21301272437ead9792fef86b6e3cb4f90e7"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-e2e-25a92f19d6c3.json",
-        "sha256": "80921a6550263c11b95ab40a3a6ea00cfba789e134426d1758aceee8184190a4"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-e2e-2e9d962773a3.json",
-        "sha256": "b4f0e53d2c6c9d08c9d77d45cefa7c28722ee646ed321d552ea081fd3333748c"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-e2e-8f5122aab0e1.json",
-        "sha256": "6fe7d42cefa76131b519c30772e846300ed39b4b238ab47ca4e511544ebed414"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-interop-0e10978c9909.json",
-        "sha256": "c488901bb17143a80938e58a32985e7269de75d0f1693a3c4e0e4078e234dc2e"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-interop-25a92f19d6c3.json",
-        "sha256": "4991bc4982971b9e5cc33c313d144c34344bf5e0a2480c0bbeca79e862957481"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-interop-2e9d962773a3.json",
-        "sha256": "6442bfd386726c1c1a37606e1abcadd5f0107bfa97156617395934d7841e36c9"
-      },
-      {
-        "path": "docs/compat/reports/50646064457-interop-8f5122aab0e1.json",
-        "sha256": "64f2f276812035ce5e5631bfe0f31887a0ca82c4275328a17fe1a5c4b0dff839"
-      }
-    ]
+    "inputs_sha256": "f1869e7b60665421bbc6f513c981761d4c0e697bba7b4d45b4833c81a011925a",
+    "reports": []
   }
 }
