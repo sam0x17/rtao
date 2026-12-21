@@ -1826,6 +1826,23 @@ mod tests {
         let address =
             rtao_primitives::multisig_account_id(&[native, owner, mirror], 2, AccountMode::Safe)?;
         assert_eq!(output(&sink)?["multisig_address"], json!(address.0));
+
+        // Finalizing the reassignment must not retarget an existing preset.
+        chain.mutate_state(|state| state.set_finalized(state.block))?;
+        let finalized = client.at(BlockRef::Finalized).await?;
+        assert_eq!(
+            finalized
+                .storage(&st::hashed_accounts::EVM_ALIASES, ([0xab; 20],))
+                .await?,
+            Some(best_owner)
+        );
+        let saved_books = Books::from_values(json!([]), json!([]), json!(saved));
+        let (mut ctx, matches, sink) = context(&["show", "evm-team"], saved_books)?;
+        let request = Request::prepare(&mut ctx, &matches, &mut PromptHistory::default())?;
+        execute_prepared(&ctx, &files.paths, &request, Some(&client), None).await?;
+        let shown = output(&sink)?;
+        assert_eq!(shown["multisig_address"], json!(address.0));
+        assert_eq!(shown["signatories"], json!([native, owner, mirror]));
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;
         Ok(())
