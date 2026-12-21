@@ -6,10 +6,12 @@
 use bytes::Bytes;
 use rtao_client::{
     Client, ClientConfig, ClientError, Inclusion, Mortality, Network, NoncePolicy, Period,
-    ShieldCiphertext, ShieldOptions, ShieldPeriod, SubmitFailure, SubmitOptions, Wait,
+    ProbeSigner, ShieldCarrierProxy, ShieldCiphertext, ShieldOptions, ShieldPeriod, SubmitFailure,
+    SubmitOptions, Wait,
 };
 use rtao_core::{codec::Value, value_ext::ValueExt};
 use rtao_primitives::{Balance, H256, Tao};
+use rtao_runtime::models::ProxyType;
 use rtao_signer::{
     AccountId, BoxFuture, CryptoType, KeypairSigner, MultiSignature, SignPurpose, Signer,
     SignerCaps, SignerError, SigningRequest,
@@ -256,8 +258,7 @@ async fn pool_transmits_only_signed_carrier_and_preserves_pair_nonce_and_anchor(
     next.settle();
 }
 
-/// Ciphertext length of the carrier in the `index`-th fee probe.
-fn probed_ciphertext_length(fake: &FakeChain, index: usize) -> usize {
+fn decoded_fee_probe(fake: &FakeChain, index: usize) -> Value {
     let request = fake
         .requests()
         .into_iter()
@@ -268,8 +269,10 @@ fn probed_ciphertext_length(fake: &FakeChain, index: usize) -> usize {
     let probe = &args[..args.len() - 4];
     let state = fake.state();
     let state = state.lock().unwrap();
-    let decoded = state.runtime.decode_extrinsic(probe, true).unwrap();
-    let call = decoded.field("call").unwrap();
+    state.runtime.decode_extrinsic(probe, true).unwrap()
+}
+
+fn ciphertext_length(call: &Value) -> usize {
     assert_eq!(
         call.field("call_module").and_then(|v| v.as_str()),
         Some("MevShield")
@@ -298,7 +301,8 @@ async fn carrier_probe_is_sized_from_the_actual_inner_call_and_does_not_mutate_n
             .await
             .unwrap();
         assert_eq!(fee.rao(), fake.state().lock().unwrap().fee);
-        lengths.push(probed_ciphertext_length(&fake, index));
+        let decoded = decoded_fee_probe(&fake, index);
+        lengths.push(ciphertext_length(decoded.field("call").unwrap()));
     }
     // The carrier holds the signed inner transaction plus the sealing
     // overhead, never the runtime's whole ciphertext bound.
@@ -328,6 +332,72 @@ async fn carrier_probe_is_sized_from_the_actual_inner_call_and_does_not_mutate_n
             .unwrap(),
         maximum
     );
+}
+
+#[tokio::test]
+async fn proxied_carrier_fee_probe_wraps_only_the_carrier_and_uses_the_delegate() {
+    let (client, fake, signer) = fixture().await;
+    let delegate = signer.account();
+    let real = AccountId([0x52; 32]);
+    fake.mutate_state(|state| {
+        state.set_nonce(delegate.to_string(), 17);
+        state.set_nonce(real.to_string(), 29);
+    });
+    client.nonces().pin(&delegate, 44);
+    let call = call(&client, 10).await;
+    let direct = client
+        .estimate_shielded_carrier_fee(delegate, call.clone(), 8)
+        .await
+        .unwrap();
+    let fee = client
+        .estimate_proxied_shielded_carrier_fee(
+            delegate,
+            ProbeSigner::of(&signer),
+            call,
+            8,
+            ShieldCarrierProxy {
+                real,
+                force_proxy_type: Some(ProxyType::Any),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(fee, direct);
+    let direct = decoded_fee_probe(&fake, 0);
+    let proxied = decoded_fee_probe(&fake, 1);
+    assert_eq!(
+        proxied.field("address").and_then(ValueExt::as_str),
+        Some(delegate.to_string().as_str())
+    );
+    assert_eq!(proxied.field("nonce").and_then(ValueExt::as_u128), Some(17));
+    let outer = proxied.field("call").unwrap();
+    assert_eq!(
+        outer.field("call_module").and_then(ValueExt::as_str),
+        Some("Proxy")
+    );
+    assert_eq!(
+        outer.field("call_function").and_then(ValueExt::as_str),
+        Some("proxy")
+    );
+    let Value::List(args) = outer.field("call_args").unwrap() else {
+        panic!("proxy arguments are not a list");
+    };
+    let values = args
+        .iter()
+        .map(|arg| arg.field("value").unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(values[0].as_str(), Some(real.to_string().as_str()));
+    assert!(values[1].field("Any").is_some() || values[1].as_str() == Some("Any"));
+    assert_eq!(
+        ciphertext_length(values[2]),
+        ciphertext_length(direct.field("call").unwrap())
+    );
+    assert_eq!(
+        client.nonces().cached(&delegate.to_string()).await,
+        Some(44)
+    );
+    assert!(signer.signed.lock().unwrap().is_empty());
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
 }
 
 #[tokio::test]

@@ -10,6 +10,7 @@ use crate::{
 };
 use rtao_core::CoreError;
 use rtao_primitives::{AccountId, Balance, CryptoType, H256, Tao, TaoBalance};
+use rtao_runtime::models::ProxyType;
 use rtao_signer::{SignPurpose, Signer};
 use serde_json::json;
 use std::{
@@ -20,6 +21,15 @@ use std::{
 /// Bytes ML-KEM-768 sealing adds to a signed inner transaction.
 #[doc(alias = "bittensor._transport.extrinsics.SHIELD_ENCRYPTION_OVERHEAD")]
 pub const SHIELD_ENCRYPTION_OVERHEAD: usize = 16 + 2 + 1088 + 24 + 16;
+
+/// The real account and optional forced permission of a proxied Shield carrier.
+#[derive(Clone, Debug)]
+pub struct ShieldCarrierProxy {
+    /// The real account in the outer `Proxy.proxy` call.
+    pub real: AccountId,
+    /// The proxy type required by that outer call, when explicitly selected.
+    pub force_proxy_type: Option<ProxyType>,
+}
 
 /// Ciphertext size for a signed inner transaction of `extrinsic_size` bytes.
 #[doc(alias = "bittensor._transport.extrinsics.shielded_ciphertext_size")]
@@ -304,6 +314,33 @@ impl Client {
         call: CallBytes,
         period: u64,
     ) -> Result<Balance<Tao>, ClientError> {
+        self.quote_shielded_carrier_fee(payer, signer, call, period, None)
+            .await
+    }
+
+    /// Quote `Proxy.proxy(real, submit_encrypted)` with the delegate's signing
+    /// envelope. The caller supplies the already composed inner call and the
+    /// delegate's public signing identity.
+    pub async fn estimate_proxied_shielded_carrier_fee(
+        &self,
+        delegate: AccountId,
+        signer: crate::ProbeSigner<'_>,
+        call: CallBytes,
+        period: u64,
+        proxy: ShieldCarrierProxy,
+    ) -> Result<Balance<Tao>, ClientError> {
+        self.quote_shielded_carrier_fee(delegate, signer, call, period, Some(proxy))
+            .await
+    }
+
+    async fn quote_shielded_carrier_fee(
+        &self,
+        payer: AccountId,
+        signer: crate::ProbeSigner<'_>,
+        call: CallBytes,
+        period: u64,
+        proxy: Option<ShieldCarrierProxy>,
+    ) -> Result<Balance<Tao>, ClientError> {
         self.ensure_signing().await?;
         let runtime = self.refresh_runtime().await?;
         call.ensure_runtime(&runtime).map_err(ClientError::from)?;
@@ -341,6 +378,13 @@ impl Client {
         let carrier = rtao_runtime::calls::mev_shield::submit_encrypted(vec![0; size])
             .compose(&runtime)
             .map_err(ClientError::from)?;
+        let carrier = match proxy {
+            Some(proxy) => {
+                crate::compose::proxy(&runtime, proxy.real, proxy.force_proxy_type, carrier)
+                    .map_err(ClientError::from)?
+            }
+            None => carrier,
+        };
         let (outer, _) = runtime
             .core()
             .encode_signed_extrinsic(
