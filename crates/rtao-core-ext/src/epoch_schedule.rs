@@ -95,8 +95,13 @@ pub fn predict_first_reveal_block(
     let end = extrinsic_block
         .checked_add(budget)
         .ok_or(EpochScheduleError::BoundExceeded)?;
-    let mut previous = before_extrinsic;
-    for block in extrinsic_block..=end {
+    let first_reveal = extrinsic_block
+        .checked_add(1)
+        .ok_or(EpochScheduleError::BoundExceeded)?;
+    // Reveal processing in the inclusion block has already run by the time
+    // the commit is stored. Start with that block's post-coinbase state.
+    let mut previous = after_extrinsic;
+    for block in first_reveal..=end {
         if current_epoch_pre_run_coinbase(&previous, block) == target_epoch {
             return Ok(block);
         }

@@ -198,7 +198,7 @@ fn ordinary_schedules_match_the_core_across_tempos_offsets_and_periods()
 -> Result<(), EpochScheduleError> {
     for tempo in [1, 2, 5, 20, 100] {
         for offset in 0..u64::from(tempo) {
-            for period in [0, 1, 2, 4] {
+            for period in [1, 2, 4] {
                 let head = EpochScheduleState {
                     tempo,
                     current_block: 100 + offset,
@@ -217,6 +217,25 @@ fn ordinary_schedules_match_the_core_across_tempos_offsets_and_periods()
         }
     }
     Ok(())
+}
+
+#[test]
+fn zero_period_still_starts_after_the_commit_block() {
+    let head = state();
+    assert_eq!(predict_first_reveal_block(&head, 0), Ok(102));
+
+    let epoch_boundary = EpochScheduleState {
+        current_block: 119,
+        blocks_since_last_step: 19,
+        ..head.clone()
+    };
+    assert_eq!(predict_first_reveal_block(&epoch_boundary, 0), Ok(121));
+
+    let every_block_is_an_epoch = EpochScheduleState { tempo: 1, ..head };
+    assert_eq!(
+        predict_first_reveal_block(&every_block_is_an_epoch, 0),
+        Err(EpochScheduleError::BoundExceeded)
+    );
 }
 
 #[test]
