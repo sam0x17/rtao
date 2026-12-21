@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.2.8 - 2026-12-21
+
+- Raw multisig approval requires Shield when it contains a capped burned
+  registration, including nested calls. Current runtimes reject uncapped
+  registration during preparation.
+- JSON transaction receipts flag unknown submission outcomes and direct
+  callers to check the chain before resubmitting.
+- Multisig commands resolve eligible EVM aliases at the same finalized block
+  used for the rest of the operation. The CLI accepts `--wallet.name` and
+  `--wallet-name` as wallet selectors.
+- Lending error guidance uses runnable `rtao` commands.
+- The weight reveal predictor starts after commit inclusion, including for
+  a zero-period schedule.
+
 ## 0.2.7 - 2026-12-21
 
 - Root-claim previews use the applied fee schedule and quote from the same
