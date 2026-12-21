@@ -1326,6 +1326,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-571 | Upgrade the republished v490 hashed-account point decoder | Generate `rtao-upstream-hashed 0.490.1` with `curve25519-dalek 5.1.0` for the fixed v490 source. Preserve the original published manifest for `0.490.0` archive verification. | Dependency maintenance |
 | D-572 | Move the republished core Ed25519 signer to Zebra 5 | Generate `rtao-upstream-core 0.490.4` with `ed25519-zebra 5.0.1` and retain the v490 core source pin. | Dependency maintenance |
 | D-685 | Verify registry replacements in republished runtime forks | Pin the exact reviewed Substrate and schnorrkel replacements for the hashed and core packages. Generation preserves their dependency names, features and optionality, and archive verification checks the normalized requirements. Apply the same reviewed replacement graph, datetime conversion and k256 recovery changes as the SDK 0.2.0 candidate. The SDK publication requires that minor release. | Dependency maintenance |
+| D-686 | Quote a proxy-wrapped Shield carrier | Use the caller's composed inner call to size the ciphertext. Price `Proxy.proxy(real, submit_encrypted)` with the delegate's public signing envelope and next nonce. Use the runtime's proxy type encoding and send only the fee inquiry. | Shield fee quotes |
 
 ## 9. Testing strategy
 

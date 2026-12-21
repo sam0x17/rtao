@@ -1004,6 +1004,27 @@ impl SyncClient {
         })
     }
 
+    /// Quote a proxy-wrapped Shield carrier using the delegate's Sr25519 envelope.
+    pub fn estimate_proxied_shielded_carrier_fee(
+        &self,
+        delegate: AccountId,
+        call: rtao_client::CallBytes,
+        period: u64,
+        proxy: rtao_client::ShieldCarrierProxy,
+    ) -> Result<rtao_primitives::Balance<rtao_primitives::Tao>, Error> {
+        self.view.with_view(move |view| async move {
+            view.client()
+                .estimate_proxied_shielded_carrier_fee(
+                    delegate,
+                    rtao_client::ProbeSigner::Classical(CryptoType::Sr25519),
+                    call,
+                    period,
+                    proxy,
+                )
+                .await
+        })
+    }
+
     /// Validate and derive a multisig account of `account_mode` against the
     /// current runtime (Python's `multisig(signatories, threshold,
     /// account_mode=)`; [`AccountMode::Legacy`](rtao_primitives::AccountMode)
