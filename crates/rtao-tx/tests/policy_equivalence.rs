@@ -4,6 +4,7 @@
 //! balances. Compare fee/spend/global diagnostic categories in order and subnet
 //! violation sets. Python retains origin/destination ordering and duplicates;
 //! the core canonicalizes its private scope. Both tails are asserted explicitly.
+//! Root registration uses the current runtime's spend and subnet scope.
 //! Amounts outside native u64 are intentionally excluded (Q25).
 #![allow(clippy::unwrap_used, clippy::panic)]
 
@@ -348,6 +349,30 @@ fn categories(messages: &[String]) -> Vec<Violation> {
         .collect()
 }
 
+fn expected_m4_violations(pair: &Pair, policy: &CorePolicy, fee: Option<u128>) -> Vec<Violation> {
+    if pair.constructor != "root_register" {
+        return categories(&policy.check(&pair.core, fee));
+    }
+
+    // The v490 core constructor treats root registration as free and scoped
+    // to netuid 0. The current call burns TAO and can set subnet childkeys.
+    let fee_policy = CorePolicy {
+        max_fee_rao: policy.max_fee_rao,
+        ..CorePolicy::default()
+    };
+    let mut expected = categories(&fee_policy.check(&pair.core, fee));
+    if policy.max_spend_rao.is_some() {
+        expected.push(Violation::SpendUnbounded);
+    }
+    if let Some(allowed) = &policy.allowed_netuids {
+        expected.push(Violation::AllSubnets);
+        if !allowed.contains(&0) {
+            expected.push(Violation::Netuid(0));
+        }
+    }
+    expected
+}
+
 #[test]
 fn trusted_m2_constructors_have_identical_policy_violation_sets() {
     let pairs = m2_pairs();
@@ -412,7 +437,7 @@ fn trusted_m2_constructors_have_identical_policy_violation_sets() {
 }
 
 #[test]
-fn trusted_m4_constructors_have_identical_policy_violation_sets() {
+fn trusted_m4_constructors_match_current_policy_violation_sets() {
     let pairs = m4_pairs();
     assert_eq!(pairs.len(), 112);
     assert_eq!(
@@ -462,19 +487,20 @@ fn trusted_m4_constructors_have_identical_policy_violation_sets() {
                         };
                         let core_policy = core_policy(&policy);
                         for fee in FEES {
-                            let core = core_policy.check(&pair.core, fee.map(u128::from));
+                            let expected =
+                                expected_m4_violations(&pair, &core_policy, fee.map(u128::from));
                             let actual = policy.check(
                                 pair.intent.semantic_intent_dyn(),
                                 fee.map(Balance::<Tao>::from_rao),
                             );
                             assert_eq!(
                                 categories(&actual),
-                                categories(&core),
+                                expected,
                                 "{} {:?}, fee={fee:?}, core_policy={core_policy:?}",
                                 pair.constructor,
                                 pair.intent.to_json_dyn()
                             );
-                            assert_eq!(actual.is_empty(), core.is_empty());
+                            assert_eq!(actual.is_empty(), expected.is_empty());
                             checks += 1;
                         }
                     }
@@ -652,9 +678,10 @@ async fn m4_actual_direct_and_proxy_plans_preserve_call_and_policy_semantics() {
                 assert_eq!(plan.signer_address, keys.0);
                 assert_eq!(
                     categories(&plan.violations),
-                    categories(
-                        &core_policy(&policy)
-                            .check(&pair.core, plan.fee.map(|fee| u128::from(fee.rao())))
+                    expected_m4_violations(
+                        &pair,
+                        &core_policy(&policy),
+                        plan.fee.map(|fee| u128::from(fee.rao())),
                     ),
                     "{} proxy={proxy_for:?}",
                     pair.constructor

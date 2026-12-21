@@ -72,7 +72,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/multisig.py",
-      "sha256": "cf1ccb809ff4d9f0ff3972394edfbb9d54d8256d0887098ae0d8081043ad9fbc"
+      "sha256": "434bfaff3cd9356078ce8edf87149ae1804687a9a52b03b08da8cb807035d812"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/config.py",
