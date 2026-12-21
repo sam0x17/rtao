@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/precompiles.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! The pinned Bittensor precompile catalog and dynamic Solidity ABI helpers.
 //!
 //! ABI JSON is embedded directly from the reviewed upstream vendor directory.
@@ -1488,7 +1489,12 @@ mod tests {
     }
 
     #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_integer_coercion_checks_bounds_and_nine_decimals_handles_negatives
     fn integer_text_keeps_python_separators_unicode_digits_and_abi_widths() {
+        assert!(coerce_argument("uint64", &json!("0")).is_ok());
+        assert!(coerce_argument("uint64", &json!("-1")).is_err());
+        assert!(coerce_argument("int8", &json!("127")).is_ok());
+        assert!(coerce_argument("int8", &json!("128")).is_err());
         let small = Function::parse("f(uint8,int8)").unwrap();
         let expected = encode_call(&small, &[json!(255), json!(-128)]).unwrap();
         for (unsigned, signed) in [
@@ -1889,6 +1895,57 @@ mod tests {
     }
 
     #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_gamma_precompile_is_registered_at_its_index
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_gamma_params_name_gamma_abi_inputs
+    fn gamma_registration_and_amount_hints_use_the_bundled_abi() {
+        let gamma = get_precompile("gamma").unwrap();
+        assert_eq!(
+            gamma.address(),
+            "0x0000000000000000000000000000000000000814"
+        );
+        assert!(gamma.functions().unwrap().iter().all(|function| {
+            function.state_mutability != alloy_json_abi::StateMutability::Payable
+        }));
+        for (name, expected) in [
+            ("mintGamma", &["minAmountOut", "dailySpendCap"][..]),
+            ("mintGammaWithStake", &["minAmountOut", "dailySpendCap"]),
+            ("moveGamma", &["amount"]),
+            ("setGammaDepositDailySpendCap", &["dailySpendCap"]),
+            ("spendGamma", &["amount"]),
+            ("depositGamma", &["amount", "dailySpendCap"]),
+            ("withdrawGamma", &["amount"]),
+            ("transferGamma", &["amount"]),
+        ] {
+            let function = gamma.function(name).unwrap();
+            let rendered_in_gamma: Vec<_> = function
+                .inputs
+                .iter()
+                .filter(|param| gamma_argument(name, &param.name))
+                .map(|param| param.name.as_str())
+                .collect();
+            assert_eq!(rendered_in_gamma, expected, "{name}");
+        }
+    }
+
+    #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_bool_arguments_refuse_unknown_spellings
+    fn gamma_cap_encodes_only_recognized_boolean_text() {
+        let function = get_precompile("gamma")
+            .unwrap()
+            .function("setGammaDepositDailySpendCap")
+            .unwrap();
+        let key = format!("0x{}", "11".repeat(32));
+        for (text, flag) in [("false", false), ("true", true)] {
+            assert_eq!(
+                encode_call(&function, &[json!(key), json!(1), json!(text), json!(0)]).unwrap(),
+                encode_call(&function, &[json!(key), json!(1), json!(flag), json!(0)]).unwrap()
+            );
+        }
+        assert!(encode_call(&function, &[json!(key), json!(1), json!("ture"), json!(0)]).is_err());
+    }
+
+    #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_gamma_previews_show_gamma_amounts_in_gamma_and_tao_in_tao
     fn gamma_amount_preview_preserves_exact_units_and_function_scope() {
         let mint = get_precompile("gamma")
             .unwrap()
@@ -1913,6 +1970,17 @@ mod tests {
             "18,446,744,073,709,551,615 (= 18,446,744,073.709551615 gamma)"
         );
         assert_eq!(preview["dailySpendCap"], "2 (= 0.000000002 gamma)");
+
+        let native_withdraw = get_precompile("gamma")
+            .unwrap()
+            .function("withdrawGamma")
+            .unwrap();
+        let preview =
+            describe_arguments(&native_withdraw, &[json!(key), json!(1), json!(u64::MAX)]).unwrap();
+        assert_eq!(
+            preview["amount"],
+            "18,446,744,073,709,551,615 (= 18,446,744,073.709551615 gamma)"
+        );
 
         let withdraw = Function::parse("withdrawGamma(uint256 amount)").unwrap();
         let preview = describe_arguments(&withdraw, &[json!("18446744073709551616")]).unwrap();
