@@ -1330,6 +1330,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-687 | Index Testnet 601 from finalized public state | The Testnet metadata index is keyed by the network and finalized runtime code. Corroborate the V15/V16 metadata and code hash on independent RPCs. The upstream v601 prerelease WASM matches the indexed Testnet code. | Runtime adoption |
 | D-688 | Review the Finney 601 root-claim fixture additions | Require the two new multiplier tests in the authenticated fixture inventory beginning at spec 601. The existing extracted cases keep their literal fixtures and source spans. | Runtime adoption |
 | D-689 | Review the Finney 601 fee wrapper weight change | Accept the exact authenticated wrapper with an eighth database read in its weight calculation. The projected payer, priority, tip and dispatch policies match the reviewed v508 wrapper. | Runtime adoption |
+| D-690 | Retire prior release validation when adopting upstream inputs | Preserve the old ledger in the adoption evidence and Git history. Generate compatibility outputs for the new metadata, images or core with fresh attested validation due. | Runtime adoption |
 
 ## 9. Testing strategy
 

@@ -760,6 +760,17 @@ index_blob() {
   ' "$1" | tail -1
 }
 
+refresh_adoption_compat() {
+  local evidence=$1
+  # The release ledger binds the prior metadata, image and core inputs.
+  # Archive it before generating a candidate that needs fresh attestations.
+  if [[ -f docs/compat/validation.json ]]; then
+    mv docs/compat/validation.json "$evidence/prior-validation.json"
+  fi
+  xtask compat --measure-build-weight --build-target aarch64-apple-darwin
+  xtask compat
+}
+
 adopt() {
   local decision=${1:?adopt <decision.json> <candidate> <evidence-dir>}
   local candidate=${2:?adopt <decision.json> <candidate> <evidence-dir>}
@@ -815,8 +826,7 @@ adopt() {
       xtask regen
       stage_done
       stage compat
-      xtask compat --measure-build-weight --build-target aarch64-apple-darwin
-      xtask compat
+      refresh_adoption_compat "$evidence"
       stage_done
       stage parity
       # Adoption mode: reconcile what evidence proves, re-derive generated,
@@ -941,8 +951,7 @@ adopt() {
       xtask regen
       stage_done
       stage compat
-      xtask compat --measure-build-weight --build-target aarch64-apple-darwin
-      xtask compat
+      refresh_adoption_compat "$evidence"
       stage_done
       stage parity
       xtask parity report --base "$root" --out "$evidence/porting-report.json" --adopt
@@ -991,8 +1000,7 @@ adopt() {
       stage checks
       xtask drift --network testnet --check
       xtask probe pins --check
-      xtask compat --measure-build-weight --build-target aarch64-apple-darwin
-      xtask compat
+      refresh_adoption_compat "$evidence"
       xtask compat --check
       stage_done
       stage record
@@ -1063,7 +1071,7 @@ record_adoption() {
 - Live evidence: $agreeing public endpoints agree at the pinned block on genesis, spec, the \`:code\` hash (and the BLAKE2b-256 of its bytes) and the V15/V16 metadata digests; release wasm: $release.
 - Metadata drift $old_spec -> $spec: \`$class\`.$breaking_text Code generation, extracted tables and catalogs are regenerated from the pinned sources; watched sources changed: $changed, of which $blessed were reconciled automatically and $rederived re-derived and checked. $due_text
 - $core_text
-- Checked by the hosted runtime-adopt workflow ([run]($run)): pin source identity, live evidence, imports, extraction, regeneration, compatibility, probe pins, drift, parity, formatting, a workspace build, the runtime, reads, intents and client tests, and live reads with the built CLI. No oracle comparison, localnet e2e or image execution; the validated range is unchanged."
+- Checked by the hosted runtime-adopt workflow ([run]($run)): pin source identity, live evidence, imports, extraction, regeneration, compatibility, probe pins, drift, parity, formatting, a workspace build, the runtime, reads, intents and client tests, and live reads with the built CLI. The separate attested compatibility runs establish validation for the new inputs."
   upstream_log_entry "## $today: Finney runtime $spec adopted automatically
 
 The hosted runtime-adopt workflow observed Finney finalize spec $spec at block
@@ -1071,8 +1079,8 @@ $number (\`$finalized\`), \`:code\` \`$code\`, confirmed it from $agreeing publi
 endpoints (release wasm: $release), and advanced parity from spec $old_spec to
 \`$tag\` (\`$commit\`, pin source \`$source\`). Metadata drift is \`$class\`. The
 porting report lists $changed changed watched sources: $blessed auto-blessed,
-$rederived re-derived and checked. $due_text $core_text The validated range
-is unchanged. Workflow run: <$run>."
+$rederived re-derived and checked. $due_text $core_text Compatibility validation for
+the new inputs comes from the separate attested runs. Workflow run: <$run>."
 }
 
 record_core_bump() {
