@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 601 recorded automatically
+
+- Testnet finalized spec 601 (`:code` `0xa98bc8fce22ffcf5217bc9dffb6a459369be1e0fc29be14467c75121b2c2bf7c`) at block 8712135; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/50907611882)). No upstream source is recorded: upstream has published no v601 release. The parity pin is unchanged.
+
 ## 0.2.8 - 2026-12-21
 
 - Raw multisig approval requires Shield when it contains a capped burned

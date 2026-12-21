@@ -2,7 +2,7 @@
   "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
   "host": "x86_64-unknown-linux-gnu",
-  "measured_unix_seconds": 1797874853,
+  "measured_unix_seconds": 1797890350,
   "method": {
     "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
     "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -12,7 +12,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "e0aae8d6aed2eaf6ec2e9102660db8442f897a5571b6a54a0817ce978f60a29c",
+      "feature_graph_sha256": "fec7f1fa95b31d73bdb6bb91a4c2e2f6b6a6e6a091400abdd58e3e931f551170",
       "features": [],
       "normal_build_packages": 238,
       "package": "rtao-core",
@@ -261,7 +261,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "1873c9c309695ac4b5ff215642a8c4b1c004a01eaed2d2105f4408d35c2f8d0f",
+      "feature_graph_sha256": "5f1df261ad2d1f7cc0147b9bafb20d1b5fdd7315e38cd2c46ff535a39426582b",
       "features": [
         "validator"
       ],
@@ -647,7 +647,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "471f26297dfeb46c4eec4f4a21ef88bcd5641a9879b0e73cbedbafc8c81dc8a6",
+      "feature_graph_sha256": "c8f8329245bbc341c1697ccc4fb12faadea88a5da74931c834e147fc6525730c",
       "features": [
         "miner"
       ],
@@ -1037,7 +1037,7 @@
     {
       "core_host_enabled": true,
       "default_features": false,
-      "feature_graph_sha256": "8dfc45c6f6ed05f73c60e699e6dcc11b2950032d1576ab51dd353d2227af0389",
+      "feature_graph_sha256": "1e38aa8b12386b19f608b733d86fa545a42dfa80570cc03a2394d7390c7cba5a",
       "features": [
         "owner"
       ],
@@ -1531,7 +1531,7 @@
     },
     "dependency_inputs_sha256": "1a63805b3164de7e981a17e697bf1f587aacac5b3e98c47fe8e85cdc33b12877",
     "dirty": true,
-    "head_commit": "5ac8f5c2be0082e4f89a6c805474bd5df27041cf"
+    "head_commit": "bbc33c5a178ca84fe9f35cb922de911d7c2ebf68"
   },
   "target": "aarch64-apple-darwin"
 }
