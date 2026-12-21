@@ -117,22 +117,6 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/src/timelock/epoch_schedule.rs"
-kind = "n/a"
-from = "1f0780d20a21fc845f843fd8c04c6023dd06dbd7"
-to = "14b192f2ce7ed4c829918e12fbd3793606a033fd"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core/src/timelock/epoch_schedule_vectors.rs"
-kind = "n/a"
-from = "68847d9b422705ba46ae717b496313749d9da861"
-to = "df43a19a3b8d90c20a7cb36f119047068d53bfd0"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/src/timelock/mod.rs"
 kind = "n/a"
 from = "aec057443ad430fdc96db518cfea5aacdacf9a51"

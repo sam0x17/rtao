@@ -647,8 +647,8 @@ notes = "Source reconciliation 2026-10-15: retained source blob authenticated ag
 py = "sdk/bittensor-core/src/timelock/epoch_schedule.rs"
 rs = ["guarded by `core-surface` and `staged --check` (§1.6, §1.9)"]
 kind = "n/a"
-synced_blob = "1f0780d20a21fc845f843fd8c04c6023dd06dbd7"
-synced_tag = "v499"
+synced_blob = "14b192f2ce7ed4c829918e12fbd3793606a033fd"
+synced_tag = "v600"
 milestone = "M0"
 notes = "Source reconciliation 2026-10-15: retained source blob authenticated against tree.txt. Core dependency-owned primitive, module or package configuration. rtao-core explicitly forwards the needed portable codec/keys/metadata/digest/ML-KEM/timelock/PoW/Ledger surface; other dependency internals remain upstream. core-surface/staged are curated API probes, not blanket behavioral coverage of this entire file. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
 
@@ -656,8 +656,8 @@ notes = "Source reconciliation 2026-10-15: retained source blob authenticated ag
 py = "sdk/bittensor-core/src/timelock/epoch_schedule_vectors.rs"
 rs = ["guarded by `core-surface` and `staged --check` (§1.6, §1.9)"]
 kind = "n/a"
-synced_blob = "68847d9b422705ba46ae717b496313749d9da861"
-synced_tag = "v499"
+synced_blob = "df43a19a3b8d90c20a7cb36f119047068d53bfd0"
+synced_tag = "v600"
 milestone = "M0"
 notes = "Source reconciliation 2026-10-15: retained source blob authenticated against tree.txt. Core-owned vector module included verbatim by crates/rtao-core-ext/tests/epoch_schedule.rs; every_upstream_prediction_and_commit_epoch_vector_matches covers those actual cases. No duplicate product implementation of the vector file is needed. v482 source identity 2026-10-22: exact old/new upstream tree, Git blob and pinned artifact SHA256 match; see this source's row in parity/v482-sources.json. No provenance-associated extracted fragment exists for this row; only exact source identity is carried forward, with normal producer/generator checks where applicable. Prior declared scope is retained; this carry-forward does not approve changed native consumers or establish runtime/oracle execution. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
 
