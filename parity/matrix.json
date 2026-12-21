@@ -12012,7 +12012,7 @@
         "rust": [
           "rtao_tx::multisig::{Multisig,ApproveOptions,FundsRequest,check_multisig_funds,multisig_opening_shortfall}; rtao_client::compose::{as_multi,as_multi_existing,approve_as_multi}"
         ],
-        "synced_blob": "d71ba45340b9a019ac0f14bb7ad6e4bbba5e66a3"
+        "synced_blob": "a92d2c64f013621f82c8dbe4d22b2c3402e1cb51"
       },
       {
         "kind": "ported",

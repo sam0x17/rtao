@@ -709,11 +709,53 @@ async fn composition_checks_stamps_and_refuses_batch_inside_origin_wrappers() {
 // Owned receipt fields replace Python Mock identity; finalization is observed
 // on threshold-one and threshold-two wrapper submissions through FakeChain.
 #[tokio::test]
+async fn raw_multisig_refuses_uncapped_registration_before_signing() {
+    let (executor, fake, keys, _) = fixture(1_000_000_000).await;
+    let group = group(&executor, &keys, 2).await;
+    let runtime = View::runtime(executor.client()).await.unwrap();
+    let registration = rtao_runtime::calls::subtensor_module::burned_register(
+        rtao_primitives::NetUid(3),
+        keys.key.account(),
+    )
+    .compose(&runtime)
+    .unwrap();
+    let batch = rtao_runtime::calls::utility::batch_all(vec![registration])
+        .compose(&runtime)
+        .unwrap();
+    let failure = group
+        .approve(&executor, batch, &keys, &ApproveOptions::default())
+        .await
+        .unwrap_err();
+    assert!(
+        failure
+            .to_string()
+            .contains("use SubtensorModule.register_limit")
+    );
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
+}
+
+#[tokio::test]
 async fn shielded_approval_preserves_full_wrapper_and_propagates_finalization() {
-    for threshold in [1, 2] {
+    for (threshold, mandatory) in [(1, false), (2, false), (2, true)] {
         let (executor, fake, keys, call) = fixture(1_000_000_000).await;
         let multisig = group(&executor, &keys, threshold).await;
         let client = executor.client();
+        let call = if mandatory {
+            let runtime = View::runtime(client).await.unwrap();
+            let registration = rtao_runtime::calls::subtensor_module::register_limit(
+                rtao_primitives::NetUid(3),
+                keys.key.account(),
+                42,
+            )
+            .compose(&runtime)
+            .unwrap();
+            rtao_runtime::calls::utility::batch_all(vec![registration])
+                .compose(&runtime)
+                .unwrap()
+        } else {
+            call
+        };
         let estimate = client
             .estimate_weight(call.clone(), keys.key.account(), CryptoType::Ed25519)
             .await
@@ -760,7 +802,7 @@ async fn shielded_approval_preserves_full_wrapper_and_propagates_finalization() 
                 call,
                 &keys,
                 &ApproveOptions {
-                    shielded: true,
+                    shielded: !mandatory,
                     wait_for_finalization: true,
                     ..Default::default()
                 },

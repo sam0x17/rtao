@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/_pinned.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/shielding.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! Approved dynamic inputs reused while a later multisig round rebuilds a call.
 //!
 //! A later approval round that must rebuild its call (for example to recover a
@@ -31,6 +32,48 @@ pub struct PinnedInputs {
     calls: Vec<(String, String, Map<String, Value>)>,
     /// Calls consumed so far for each `(module, function)`.
     indices: Mutex<HashMap<(String, String), usize>>,
+}
+
+/// Validate fresh raw registration calls and report whether Shield is required.
+/// Older runtimes retain their registration calls when the replacements are absent.
+#[doc(alias = "bittensor.shielding.burned_registration_requires_shield")]
+pub fn raw_registration_requires_shield(
+    calls: &PinnedInputs,
+    runtime: &RuntimeHandle,
+) -> Result<bool, IntentError> {
+    let has_call =
+        |calls: &PinnedInputs, name| calls.matching("SubtensorModule", name).next().is_some();
+    let supports_cap = runtime
+        .call_index("SubtensorModule", "register_limit")
+        .is_some();
+    let supports_pow = runtime
+        .call_index("SubtensorModule", "pow_register")
+        .is_some();
+    for callback in calls
+        .matching("Crowdloan", "create")
+        .filter_map(|args| args.get("call"))
+    {
+        let deferred = PinnedInputs::from_decoded(callback);
+        if has_call(&deferred, "register_limit")
+            || (supports_cap && has_call(&deferred, "burned_register"))
+            || (supports_pow && has_call(&deferred, "register"))
+        {
+            return Err(IntentError::validation(
+                "Crowdloan finalization cannot include burned registration",
+            ));
+        }
+    }
+    if supports_cap && has_call(calls, "burned_register") {
+        return Err(IntentError::validation(
+            "use SubtensorModule.register_limit with limit_price in RAO for burned registration",
+        ));
+    }
+    if supports_pow && has_call(calls, "register") {
+        return Err(IntentError::validation(
+            "use SubtensorModule.pow_register for proof-of-work registration",
+        ));
+    }
+    Ok(has_call(calls, "register_limit"))
 }
 
 impl PinnedInputs {

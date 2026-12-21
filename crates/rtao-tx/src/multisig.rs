@@ -1,4 +1,4 @@
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/multisig.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/multisig.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/_transport/contract.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Multisig account approvals and best-effort funding checks.
 
@@ -42,7 +42,7 @@ pub struct ApproveOptions {
     pub wait_for_inclusion: bool,
     /// Await finalized inclusion, including the shield's inner approval.
     pub wait_for_finalization: bool,
-    /// Encrypt the complete multisig approval with an eight-block era.
+    /// Request encryption for the complete approval. Burned registration always uses Shield.
     pub shielded: bool,
     /// Bound approval preparation, signing and waiting together.
     pub deadline: Option<Duration>,
@@ -267,13 +267,15 @@ impl Multisig {
                 )
                 .into());
             }
-            call.ensure_runtime(&snapshot.block().runtime)
-                .map_err(ClientError::from)?;
-            // Python v488: account registration defaults to Shield when it is
-            // active, unless the executor opted out (D-170).
+            let runtime = &snapshot.block().runtime;
+            call.ensure_runtime(runtime).map_err(ClientError::from)?;
+            let calls = crate::pinned::PinnedInputs::decode(&call, runtime)?;
+            let registration_requires_shield =
+                crate::pinned::raw_registration_requires_shield(&calls, runtime)?;
             let shielded = options.shielded
+                || registration_requires_shield
                 || executor
-                    .auto_shield_route(&snapshot, &snapshot.block().runtime, &call, &mut Vec::new())
+                    .auto_shield_route(&snapshot, runtime, &call, &mut Vec::new())
                     .await?;
             // A hashed or post-quantum signer's fee probes price its proof.
             let descriptor = keys

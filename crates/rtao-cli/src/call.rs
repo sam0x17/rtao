@@ -789,41 +789,10 @@ fn review_raw_policy(
     target: &str,
 ) -> Result<RawShield, CliError> {
     let calls = PinnedInputs::decode(call, runtime).map_err(public_input)?;
-    let registration = |name| calls.matching("SubtensorModule", name).next().is_some();
-    let supports_cap = runtime
-        .call_index("SubtensorModule", "register_limit")
-        .is_some();
-    let supports_pow = runtime
-        .call_index("SubtensorModule", "pow_register")
-        .is_some();
-
-    for callback in calls
-        .matching("Crowdloan", "create")
-        .filter_map(|args| args.get("call"))
-    {
-        let deferred = PinnedInputs::from_decoded(callback);
-        let dispatches = |name| deferred.matching("SubtensorModule", name).next().is_some();
-        if dispatches("register_limit")
-            || (supports_cap && dispatches("burned_register"))
-            || (supports_pow && dispatches("register"))
-        {
-            return Err(CliError::input(
-                "Crowdloan finalization cannot include burned registration",
-            ));
-        }
-    }
-    if supports_cap && registration("burned_register") {
-        return Err(CliError::input(
-            "use SubtensorModule.register_limit with limit_price in RAO for burned registration",
-        ));
-    }
-    if supports_pow && registration("register") {
-        return Err(CliError::input(
-            "use SubtensorModule.pow_register for proof-of-work registration",
-        ));
-    }
     let (default, required) = shield_policy_for_target(target);
-    let required = required || registration("register_limit");
+    let required_registration =
+        rtao_tx::pinned::raw_registration_requires_shield(&calls, runtime).map_err(public_input)?;
+    let required = required || required_registration;
     let registration =
         rtao_tx::contains_account_registration(runtime, call).map_err(CliError::transaction)?;
     let choice = ctx.resolve_mev_shield(default || required || registration, required, target)?;
