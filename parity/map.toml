@@ -3420,7 +3420,7 @@ kind = "ported"
 synced_blob = "7b666b132a91bc05eb42552cc3749f46b6e0a119"
 synced_tag = "v600"
 milestone = "v600"
-notes = "D-156 and D-346: wallet show and list retain the receiving address as primary. The plaintext descriptor projection validates only public identity fields. Registration lookup groups duplicate identities, runs up to eight public reads at one finalized block, and preserves unknown results. The in-process lookup uses a five-second deadline and up to one further second to close its connection."
+notes = "Added by the v488 runtime adoption (D-128). D-156 and D-346: wallet show and list retain the receiving address as primary. The plaintext descriptor projection validates only public identity fields. Registration lookup groups duplicate identities, runs up to eight public reads at one finalized block, and preserves unknown results. The in-process lookup uses a five-second deadline and up to one further second to close its connection."
 
 [[file]]
 py = "sdk/python/bittensor/error_descriptions/hashed_accounts.py"
@@ -5112,7 +5112,7 @@ kind = "ported"
 synced_blob = "a93ebdebfb70e3935078c67b980d1e17a9aaa65b"
 synced_tag = "v600"
 milestone = "M5"
-notes = "D-352 maps all eight v600 cases to native fixtures. The build tests verify both free-stake caps, full conviction lock refusal, the explicit amount path, the hotkey and price limit. The preflight test verifies the conviction warning and the ALL free alpha summary."
+notes = "Added by the v508 runtime adoption (D-128). D-352 maps all eight v600 cases to native fixtures. The build tests verify both free-stake caps, full conviction lock refusal, the explicit amount path, the hotkey and price limit. The preflight test verifies the conviction warning and the ALL free alpha summary."
 
 [[file]]
 py = "sdk/python/tests/unit/test_announced_registration_consent.py"
