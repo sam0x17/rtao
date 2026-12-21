@@ -417,6 +417,7 @@ fn lending_guides_match_the_catalog_and_disambiguate_colliding_variants() -> Tes
         .filter(|row| row["pallet"] == "Lending")
         .count();
     assert_eq!(lending_count, GUIDES.len());
+    let commands = rtao_cli::commands::command_tree()?;
     for guide in GUIDES {
         let aliases = errors
             .iter()
@@ -432,12 +433,17 @@ fn lending_guides_match_the_catalog_and_disambiguate_colliding_variants() -> Tes
         assert_eq!(row["pallet"], "Lending");
         assert_eq!(row["name"], guide.name);
         assert_eq!(row["guide"], json!(guide.render(None, None)));
-        assert!(
-            !row["guide"]["next"]
-                .as_str()
-                .unwrap_or_default()
-                .contains('{')
-        );
+        let next = row["guide"]["next"]
+            .as_str()
+            .ok_or("lending guide action")?;
+        assert!(!next.contains('{'));
+        assert!(!next.contains("`btcli "));
+        for example in next.split('`').filter(|part| part.starts_with("rtao ")) {
+            let args = example
+                .split_whitespace()
+                .map(|arg| if arg == "N" { "7" } else { arg });
+            commands.clone().try_get_matches_from(args)?;
+        }
     }
 
     let collision = catalog::chain_matches("InsufficientBalance")?;
@@ -458,12 +464,18 @@ fn lending_guides_match_the_catalog_and_disambiguate_colliding_variants() -> Tes
         .render(Some(7), rtao_catalog::lending::operation_group("open_long"))
         .next;
     assert!(next.contains("--netuid 7"));
+    let position = by_code("LEND-E003").ok_or("position exists guide")?;
+    let next = position
+        .render(Some(7), rtao_catalog::lending::operation_group("open_long"))
+        .next;
+    assert!(next.contains("`rtao lending borrow close --netuid 7`"));
+    assert!(!next.contains("short close"));
 
     let (out, sink) = capture(false, true);
     explain(&["rtao", "explain", "lend-e008"], &out)?;
     let human = sink.text(Stream::Stdout)?;
     assert!(human.contains("error[LEND-E008]: Lending.SlippageExceeded"));
-    assert!(human.contains("What to do next:"));
+    assert!(human.contains("What to do next: Check the price with `rtao lending market"));
     assert!(human.contains("Technical details:"));
     assert!(sink.bytes(Stream::Stderr)?.is_empty());
     Ok(())
