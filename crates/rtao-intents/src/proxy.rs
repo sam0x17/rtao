@@ -296,6 +296,9 @@ pub async fn compose_announceable_call<V: View + ?Sized>(
     intent: &dyn rtao_tx::DynIntent,
     real: &Ss58Address,
 ) -> Result<(Built, String), IntentError> {
+    let spec = intent.to_json_dyn();
+    crate::arguments::check_nested_json(&spec)?;
+    crate::registration_policy::require_explicit_burn_limits(std::slice::from_ref(&spec))?;
     let borrowed = cx.view;
     let nested_cx = BuildCx {
         view: &borrowed as &dyn DynView,
@@ -760,7 +763,11 @@ impl Intent for ExecuteProxyAnnounced {
         let built = if let Some(call) = self.saved_call(cx.runtime)? {
             Built::new(call)
         } else {
-            compose_announceable_call(cx, inner.as_dyn(), &self.real_ss58)
+            crate::registration_policy::ANNOUNCED_REPLAY
+                .scope(
+                    (),
+                    compose_announceable_call(cx, inner.as_dyn(), &self.real_ss58),
+                )
                 .await?
                 .0
         };

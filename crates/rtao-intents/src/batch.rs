@@ -496,7 +496,9 @@ impl Intent for Batch {
     }
 
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
-        build_children(&refs(&children(self)?), cx).await
+        let children = children(self)?;
+        crate::registration_policy::require_explicit_burn_limits(&self.intents)?;
+        build_children(&refs(&children), cx).await
     }
 
     fn requires_build_for_policy(&self) -> bool {

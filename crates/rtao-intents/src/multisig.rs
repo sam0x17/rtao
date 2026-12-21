@@ -337,6 +337,9 @@ async fn build_approval<V: View + ?Sized>(
             "runtime changed since multisig approval; verify the original call",
         ));
     }
+    if commitment.data.is_none() || when.is_none_or(Value::is_null) {
+        crate::registration_policy::require_explicit_burn_limits(std::slice::from_ref(call))?;
+    }
     let expected_hash = commitment.hash.map(committed_call_hash).transpose()?;
     let build_inner = compose_inner(cx, account, call);
     let built = if let Some(saved) = commitment.data {
@@ -814,6 +817,7 @@ impl Intent for MultisigThreshold1 {
             &self.other_signatories,
             &self.account_mode,
         )?;
+        crate::registration_policy::require_explicit_burn_limits(std::slice::from_ref(&self.call))?;
         let inner = compose_inner(cx, account, &self.call).await?;
         let others = sorted_others(&self.other_signatories)?;
         Ok(Built {
@@ -932,7 +936,7 @@ mod tests {
     use rtao_client::{BlockRef, Client, ClientConfig, Network, Snapshot};
     #[cfg(feature = "transfer")]
     use rtao_primitives::H256;
-    #[cfg(any(feature = "transfer", feature = "evm"))]
+    #[cfg(any(feature = "transfer", feature = "evm", feature = "registration"))]
     use rtao_runtime::RuntimeHandle;
     #[cfg(feature = "transfer")]
     use rtao_testkit::RecordingView;
@@ -966,7 +970,7 @@ mod tests {
         Ok((chain, client, snapshot))
     }
 
-    #[cfg(any(feature = "transfer", feature = "evm"))]
+    #[cfg(any(feature = "transfer", feature = "evm", feature = "registration"))]
     fn decode(call: &CallBytes, runtime: &RuntimeHandle) -> anyhow::Result<Value> {
         let decoded = runtime
             .core()
@@ -975,7 +979,7 @@ mod tests {
         Ok(rtao_core::codec::value::to_corpus_json(&decoded))
     }
 
-    #[cfg(any(feature = "transfer", feature = "evm"))]
+    #[cfg(any(feature = "transfer", feature = "evm", feature = "registration"))]
     fn arg<'a>(call: &'a Value, name: &str) -> anyhow::Result<&'a Value> {
         call["call_args"]
             .as_array()
@@ -1219,6 +1223,73 @@ mod tests {
                 .expect_err("changed timepoint")
                 .to_string()
                 .contains("hash and timepoint")
+        );
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "registration")]
+    #[tokio::test]
+    async fn later_round_replays_the_original_registration_cap() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture(1_000).await?;
+        let runtime = &snapshot.block().runtime;
+        let others = vec![json!(OTHER)];
+        let account = group_account(runtime, MEMBER, 2, &others, "safe")?;
+        let when = json!({"height":12,"index":3});
+        let inner = rtao_runtime::calls::subtensor_module::register_limit(NetUid(3), OTHER, 17)
+            .compose(runtime)?;
+        let hash = format!("0x{}", hex::encode(inner.hash()));
+        chain.mutate_state(|state| {
+            state.seed_python("SubtensorModule", "Burn", &[json!(3)], json!(100))?;
+            state.seed_python(
+                "Multisig",
+                "Multisigs",
+                &[json!(account), json!(hash)],
+                json!({"when":when,"deposit":100,"depositor":OTHER,"approvals":[OTHER]}),
+            )
+        })?;
+        let mut intent = MultisigApprove {
+            account_mode: "safe".to_owned(),
+            threshold: 2,
+            other_signatories: others,
+            call: json!({"op":"burned_register","netuid":3,"hotkey_ss58":OTHER}),
+            call_data: Some(format!("0x{}", hex::encode(inner.as_bytes()))),
+            call_hash: Some(hash.clone()),
+            call_spec_version: Some(u64::from(runtime.spec_version())),
+            timepoint: Some(when),
+        };
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Account(MEMBER),
+            runtime,
+            clock: &SystemClock,
+            spec: MultisigApprove::SPEC,
+        };
+        let built = intent.build(&cx).await?;
+        assert_eq!(
+            arg(&decode(&built.call, runtime)?, "call_hash")?,
+            &json!(hash)
+        );
+        intent.call["netuid"] = json!(4);
+        let error = intent
+            .build(&cx)
+            .await
+            .expect_err("changed registration subnet");
+        assert!(
+            error
+                .to_string()
+                .contains("differs from the verified intent")
+        );
+        intent.timepoint = None;
+        let error = intent
+            .build(&cx)
+            .await
+            .expect_err("new approval with implicit cap");
+        assert!(
+            error
+                .to_string()
+                .contains("requires an explicit max_burn_tao")
         );
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;

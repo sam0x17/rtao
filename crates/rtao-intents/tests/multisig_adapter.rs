@@ -463,27 +463,64 @@ async fn plan_preserves_the_semantic_contract_and_exact_python_dispatch_shape() 
 
 // pyt: sdk/python/tests/unit/test_multisig_safety.py::test_saved_multisig_preserves_inner_policy_and_mev_contract
 #[tokio::test]
+async fn a_new_typed_multisig_requires_an_explicit_registration_cap() {
+    let (executor, fake, keys) = fixture(1_000_000_000).await;
+    let registration = rtao_intents::BurnedRegister {
+        netuid: NetUid(7),
+        hotkey_ss58: Some(AccountId([4; 32]).into()),
+        max_burn_tao: None,
+        rate_tolerance: rtao_primitives::Ratio::new(0.05).unwrap(),
+    };
+    let signer = keys.signer.account();
+    let group = group(&executor, &keys, 1).await;
+    let implicit = MultisigThreshold1Adapter::new(
+        registration.clone(),
+        executor.client(),
+        group.clone(),
+        signer,
+        CryptoType::Ed25519,
+        None,
+    )
+    .await;
+    let error = implicit
+        .err()
+        .expect("implicit registration cap is refused");
+    assert!(
+        error
+            .to_string()
+            .contains("requires an explicit max_burn_tao")
+    );
+    let explicit = registration.pin_limit(Balance::from_rao(100)).unwrap();
+    let adapter = MultisigThreshold1Adapter::new(
+        explicit,
+        executor.client(),
+        group,
+        signer,
+        CryptoType::Ed25519,
+        None,
+    )
+    .await
+    .unwrap();
+    let plan = executor
+        .plan(&adapter, &keys, &PlanOptions::default())
+        .await
+        .unwrap();
+    assert_eq!(plan.spend, Spend::Bounded(Balance::from_rao(105)));
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
+    executor.client().close().await;
+}
+
+#[tokio::test]
 async fn unbounded_multisig_policy_checks_match_the_semantic_plan_before_unlock() {
     let (executor, fake, keys) = fixture(1_000_000_000).await;
     fake.mutate_state(|state| {
-        state
-            .seed_python("SubtensorModule", "Burn", &[json!(7)], json!(2_000_000))
-            .unwrap();
-        state
-            .seed_python(
-                "SubtensorModule",
-                "CollateralLockShare",
-                &[json!(7)],
-                json!(0),
-            )
-            .unwrap();
-    });
+        state.seed_python("SubtensorModule", "Burn", &[json!(0)], json!(2_000_000))
+    })
+    .unwrap();
     let hotkey = AccountId([4; 32]);
-    let semantic = rtao_intents::BurnedRegister {
-        netuid: NetUid(7),
+    let semantic = rtao_intents::RootRegister {
         hotkey_ss58: Some(hotkey.into()),
-        max_burn_tao: None,
-        rate_tolerance: rtao_primitives::Ratio::new(0.05).expect("valid registration tolerance"),
     };
     let adapter = MultisigThreshold1Adapter::new(
         semantic,
@@ -501,8 +538,9 @@ async fn unbounded_multisig_policy_checks_match_the_semantic_plan_before_unlock(
         ..Default::default()
     };
     let expected = vec![
-        "burned_register spends an amount that cannot be bounded before execution; max_spend_tao τ1.000000000 blocks it".to_owned(),
-        "netuid 7 not in allowed_netuids [1]".to_owned(),
+        "root_register spends an amount that cannot be bounded before execution; max_spend_tao τ1.000000000 blocks it".to_owned(),
+        "root_register acts on all subnets, not just allowed_netuids [1]".to_owned(),
+        "netuid 0 not in allowed_netuids [1]".to_owned(),
     ];
     let direct = policy.check(&adapter, None);
     assert_eq!(direct, expected);
@@ -526,7 +564,7 @@ async fn unbounded_multisig_policy_checks_match_the_semantic_plan_before_unlock(
     let outer = decode(&runtime, plan.call());
     assert_eq!(outer["call_module"], "Multisig");
     assert_eq!(outer["call_function"], "as_multi_threshold_1");
-    let inner = rtao_runtime::calls::subtensor_module::register_limit(NetUid(7), hotkey, 2_100_000)
+    let inner = rtao_runtime::calls::subtensor_module::root_register(hotkey)
         .compose(&runtime)
         .unwrap();
     assert_eq!(arg(&outer, "call"), &decode(&runtime, &inner));

@@ -133,6 +133,8 @@ pub mod proxy;
 #[cfg(feature = "registration")]
 #[cfg_attr(docsrs, doc(cfg(feature = "registration")))]
 pub mod registration;
+#[cfg(any(feature = "batch", feature = "multisig", feature = "crowdloan"))]
+mod registration_policy;
 #[cfg(feature = "registration")]
 mod registration_pow;
 #[cfg(feature = "registration")]

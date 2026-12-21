@@ -2282,12 +2282,12 @@ notes = "v482 source mapping 2026-10-22: Adds Validate/Weights, HOTKEY_PROXY_TYP
 
 [[file]]
 py = "sdk/python/bittensor/intents/registration.py"
-rs = ["rtao_intents::{registration,registration_pow,root_claim,registration_swap}", "rtao_cli::context::registration"]
+rs = ["rtao_intents::{registration,registration_pow,root_claim,registration_swap}", "rtao_cli::context::registration", "crates/rtao-intents/src/registration_policy.rs"]
 kind = "ported"
-synced_blob = "e62eddabebc67c5a857c1052789d42eea0740a0d"
-synced_tag = "v499"
+synced_blob = "5c8942baf45974c04afe3b475fd665fcc8f35952"
+synced_tag = "v600"
 milestone = "M4–M5"
-notes = "v482 source mapping 2026-10-22: Only descriptions change: pool-side emission flag initially true and owner start_call still gates activation. Call shapes and policy declarations remain unchanged under normal extraction; orchestration is not a chain scheduler. Consumers: rtao_intents::registration; rtao_neuron::owner_ops. Exact source/output identities are in parity/v482-sources.json; independent semantic review of the inherited production port remains OPEN. No runtime, oracle or milestone acceptance is established. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
+notes = "v482 source mapping 2026-10-22: Only descriptions change: pool-side emission flag initially true and owner start_call still gates activation. Call shapes and policy declarations remain unchanged under normal extraction; orchestration is not a chain scheduler. Consumers: rtao_intents::registration; rtao_neuron::owner_ops. Exact source/output identities are in parity/v482-sources.json; independent semantic review of the inherited production port remains OPEN. No runtime, oracle or milestone acceptance is established. v484: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v484-sources.json; no oracle/runtime claim. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v508: Burned registration composes register_limit from a caller supplied or pinned derived cap. The registration policy checks new batch, multisig and proxy announcements, preserves the approved limits of earlier calls, and excludes burned registrations from crowdloan callbacks. Root registration and hotkey swaps report unbounded spend, and root registration reports its effect on all subnets. The native builders and fake-chain fixtures cover call bytes, spend limits and subnet policy through wrappers."
 
 [[file]]
 py = "sdk/python/bittensor/intents/registry.py"
