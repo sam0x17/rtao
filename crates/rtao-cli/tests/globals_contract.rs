@@ -80,6 +80,39 @@ fn context(
 }
 
 #[test]
+fn wallet_aliases_select_the_wallet_at_root_and_leaf() -> TestResult {
+    let command = commands::command_tree()?;
+    let reads = Arc::new(AtomicUsize::new(0));
+    for flag in ["--wallet.name", "--wallet-name"] {
+        let parsed = command.clone().try_get_matches_from([
+            "rtao",
+            flag,
+            "root-wallet",
+            "wallet",
+            "balance",
+        ])?;
+        let app = context(&parsed, &[], &reads)?;
+        assert_eq!(app.globals.wallet_name, "root-wallet");
+        assert!(app.globals.wallet_given);
+
+        let parsed = command.clone().try_get_matches_from([
+            "rtao",
+            "-w",
+            "root-wallet",
+            "wallet",
+            "balance",
+            flag,
+            "leaf-wallet",
+        ])?;
+        let app = context(&parsed, &[], &reads)?;
+        assert_eq!(app.globals.wallet_name, "leaf-wallet");
+        assert!(app.globals.wallet_given);
+    }
+    assert_eq!(reads.load(Ordering::SeqCst), 0);
+    Ok(())
+}
+
+#[test]
 fn every_global_proxy_choice_reaches_the_typed_raw_request() -> TestResult {
     let command = commands::command_tree()?;
     let proxy = AccountId([31; 32]);

@@ -138,7 +138,9 @@ fn common() -> Vec<Arg> {
             "retry-forever",
             "Keep cycling the endpoint pool on connection failures.",
         ),
-        option("wallet", "wallet", "Coldkey wallet name.").short('w'),
+        option("wallet", "wallet", "Coldkey wallet name.")
+            .short('w')
+            .aliases(["wallet.name", "wallet-name"]),
         option(
             "wallet_hotkey",
             "wallet-hotkey",
