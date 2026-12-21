@@ -493,14 +493,6 @@ tag = "v497"
 symbols = ["tests.unit.test_cli.ComposedCall", "tests.unit.test_cli.FakeSubstrate", "tests.unit.test_cli.TestPowRegistration", "tests.unit.test_cli.TestPowRegistration.test_max_burn_requires_a_burned_registration", "tests.unit.test_cli.TestResolveHotkeySs58", "tests.unit.test_cli.TestResolveHotkeySs58.test_subnets_register_resolves_local_hotkey_name", "tests.unit.test_cli.TestTransactions", "tests.unit.test_cli.TestTransactions.test_pinned_raw_call_never_falls_back_to_another_wallet", "tests.unit.test_cli.TestTransactions.test_pinned_raw_call_resolves_explicit_preset_signer", "tests.unit.test_cli.TestTransactions.test_raw_call_refuses_mismatched_reviewed_hash", "tests.unit.test_cli.Text", "tests.unit.test_cli.test_burned_registration_uses_the_displayed_cap_after_confirmation", "tests.unit.test_cli.test_child_set_submits_guarded_hashed_receiving_address", "tests.unit.test_cli.test_prompted_boolean_flag_selects_its_flag", "tests.unit.test_cli.test_prompted_tx_boolean_replays_as_its_flag", "tests.unit.test_cli.test_raw_pinned_approval_checks_spec_even_if_hash_matches", "tests.unit.test_cli.test_root_swap_aborts_on_a_zero_quote", "tests.unit.test_cli.test_root_trade_aborts_when_its_quote_is_interrupted", "tests.unit.test_cli.test_saved_multisig_burned_registration_requires_an_explicit_cap", "tests.unit.test_cli.test_upgrade_sign_checks_membership_of_the_external_signer"]
 
 [[file]]
-py = "sdk/python/tests/unit/test_evm.py"
-kind = "ported"
-from = "f69e75ab6d302a2f39e11366e7f0dd36c0c00974"
-to = "3848184283872d1ae1e446588d7ab8e9cf89f19d"
-tag = "v498"
-symbols = ["tests.unit.test_evm.TestKeystorePermissions", "tests.unit.test_evm.TestKeystorePermissions.test_key_names_cannot_leave_the_wallet_dir", "tests.unit.test_evm.TestKeystorePermissions.test_overwriting_a_readable_keystore_makes_it_owner_only", "tests.unit.test_evm.TestPrecompileEncoding", "tests.unit.test_evm.TestPrecompileEncoding.test_bool_arguments_refuse_unknown_spellings", "tests.unit.test_evm.TestPrecompileEncoding.test_gamma_params_name_gamma_abi_inputs", "tests.unit.test_evm.TestPrecompileEncoding.test_gamma_precompile_is_registered_at_its_index", "tests.unit.test_evm.TestPrecompileEncoding.test_gamma_previews_show_gamma_amounts_in_gamma_and_tao_in_tao", "tests.unit.test_evm.TestPrecompileEncoding.test_integer_coercion_checks_bounds_and_nine_decimals_handles_negatives", "tests.unit.test_evm.abi_decode", "tests.unit.test_evm.create_evm_key", "tests.unit.test_evm.keyfile_path", "tests.unit.test_evm.write_keystore_file"]
-
-[[file]]
 py = "sdk/python/tests/unit/test_intents_table.py"
 kind = "ported"
 from = "404691c5884514f8497c0d89cddadb6bd6d0299f"

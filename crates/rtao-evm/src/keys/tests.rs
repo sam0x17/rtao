@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
@@ -272,6 +273,7 @@ fn empty_explicit_password_falls_through_environment_then_explicit_resolver() {
 }
 
 #[test]
+// pyt: tests/unit/test_evm.py::TestKeystorePermissions::test_key_names_cannot_leave_the_wallet_dir
 fn paths_reject_escape_and_list_sorted_metadata_without_unlocking() {
     let root = tempfile::tempdir().unwrap();
     for name in [
@@ -506,6 +508,45 @@ fn public_creation_stores_fresh_independent_encrypted_accounts_and_preserves_nat
             0o600
         );
     }
+}
+
+#[cfg(unix)]
+#[test]
+// pyt: tests/unit/test_evm.py::TestKeystorePermissions::test_overwriting_a_readable_keystore_makes_it_owner_only
+fn public_creation_replaces_a_keystore_with_owner_only_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let mut options = EvmKeyOptions {
+        name: "account".into(),
+        wallet_name: "wallet".into(),
+        wallet_path: root.path().into(),
+        password: Some(Zeroizing::new("fixture-password".into())),
+        ..Default::default()
+    };
+    let path = keyfile_path(&options.name, &options.wallet_name, &options.wallet_path).unwrap();
+    write_keystore_file(&path, &cheap_document(), false).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+
+    options.overwrite = true;
+    let replaced = create_evm_key(&options, None).unwrap();
+    assert_eq!(replaced.path, path);
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert_eq!(
+        read_document(&path).unwrap()["address"]
+            .as_str()
+            .unwrap()
+            .to_ascii_lowercase(),
+        replaced
+            .address
+            .strip_prefix("0x")
+            .unwrap()
+            .to_ascii_lowercase(),
+    );
+    assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
 }
 
 #[test]
