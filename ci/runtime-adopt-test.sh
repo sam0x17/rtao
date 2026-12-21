@@ -550,6 +550,30 @@ else
   echo "FAIL due-port-title-refresh"
   failures=$((failures + 1))
 fi
+# Upcoming branches are advisory for Finney and Testnet. Repeated observations
+# are read-only, and changes refresh the existing issue's title and body together.
+upcoming_fake=$work/upcoming-fake
+mkdir -p "$upcoming_fake"
+upcoming_loop() {
+  FAKE_GH=$upcoming_fake RTAO_ADOPT_PORT_DUE=$work/no-port-due.toml \
+    PATH=$fake/bin:$PATH GITHUB_REPOSITORY=owner/repo \
+    bash "$script" notify "$1" none >/dev/null
+}
+upcoming_loop "$work/upstream-ahead.decision.json"
+check upcoming-opens-once 'grep -Fqx "Upcoming runtime on upstream: main $upcoming" "$upcoming_fake/1.title" &&
+  grep -Fq "observed by this workflow on Finney and Testnet" "$upcoming_fake/1.open" &&
+  [[ $(wc -l <"$upcoming_fake/log") -eq 1 ]]'
+upcoming_loop "$work/upstream-ahead.decision.json"
+check upcoming-repeat-is-read-only '[[ $(wc -l <"$upcoming_fake/log") -eq 1 ]]'
+jq '.upcoming[0].spec += 1' "$work/upstream-ahead.decision.json" >"$work/upcoming-changed.json"
+upcoming_loop "$work/upcoming-changed.json"
+check upcoming-refreshes-title-and-body 'grep -Fqx "Upcoming runtime on upstream: main $((upcoming + 1))" "$upcoming_fake/1.title" &&
+  grep -Fq "declares spec $((upcoming + 1)) " "$upcoming_fake/1.open" &&
+  [[ $(grep -c "^edit 1 " "$upcoming_fake/log") -eq 1 ]]'
+upcoming_loop "$work/current.decision.json"
+upcoming_loop "$work/current.decision.json"
+check upcoming-closes-once '[[ -f $upcoming_fake/1.closed && $(wc -l <"$upcoming_fake/log") -eq 3 ]]'
+
 # run <name> <observation> <outcome> [stage] [finished at]: decide on the
 # observation with the stand-in issue's states, then notify the outcome at
 # the time the run finished (default: when it observed).

@@ -1974,25 +1974,32 @@ notify() {
   stage=$(jq -r '.stage // "decide"' "$evidence/stage.json" 2>/dev/null || echo decide)
 
   # Upcoming upstream runtimes: one informational issue, refreshed or closed.
-  local upcoming number_up body_up
+  local upcoming number_up body_up title_up current_up
   upcoming=$(jq -r '.upcoming | map("- `\(.branch)` declares spec \(.spec) at `\(.head)`") | join("\n")' "$decision")
   number_up=$(open_issue "$upcoming_marker")
   if [[ -n "$upcoming" ]]; then
+    title_up="Upcoming runtime on upstream: $(jq -r '.upcoming | map("\(.branch) \(.spec)") | join(", ")' "$decision")"
     body_up="$upcoming_marker
-Upstream branches declare a runtime newer than any network runs:
+Upstream branches declare a newer runtime than the finalized runtimes
+observed by this workflow on Finney and Testnet:
 
 $upcoming
 
-Nothing is pinned until a network finalizes it (the parity pin follows Finney).
+Adoption follows finality on the monitored networks. The parity pin follows Finney.
 Pre-stage with \`cargo xtask upstream-next --branch <branch>\` and the drift
 preview. Refreshed by the runtime-adopt workflow; closed when no branch is ahead."
     if [[ -z "$number_up" ]]; then
-      gh issue create --repo "$GITHUB_REPOSITORY" --title "Upcoming runtime on upstream: $(jq -r '.upcoming | map("\(.branch) \(.spec)") | join(", ")' "$decision")" --body "$body_up" >/dev/null
+      gh issue create --repo "$GITHUB_REPOSITORY" --title "$title_up" --body "$body_up" >/dev/null
     else
-      gh issue edit "$number_up" --repo "$GITHUB_REPOSITORY" --body "$body_up" >/dev/null
+      current_up=$(gh issue view "$number_up" --repo "$GITHUB_REPOSITORY" --json title,body --jq .)
+      if ! jq -e --arg title "$title_up" --arg body "$body_up" '
+        .title == $title and .body == $body
+      ' <<<"$current_up" >/dev/null; then
+        gh issue edit "$number_up" --repo "$GITHUB_REPOSITORY" --title "$title_up" --body "$body_up" >/dev/null
+      fi
     fi
   elif [[ -n "$number_up" ]]; then
-    gh issue close "$number_up" --repo "$GITHUB_REPOSITORY" --comment "No upstream branch is ahead of the networks now." >/dev/null
+    gh issue close "$number_up" --repo "$GITHUB_REPOSITORY" --comment "No upstream branch is ahead of the finalized runtimes observed on Finney and Testnet." >/dev/null
   fi
 
   # Due hand ports: the adopted candidate's list after a successful adoption,
