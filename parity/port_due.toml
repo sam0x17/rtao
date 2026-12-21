@@ -69,14 +69,6 @@ tag = "v499"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/src/keys/base58.rs"
-kind = "n/a"
-from = "1b6369dbd9498ecbe2f3a79681e7598970f0f088"
-to = "793a5c9373c435c96e9634593c611e6ba3b84502"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/src/keys/encrypted_json.rs"
 kind = "n/a"
 from = "8f68dbdab11bb7033533ac3a07000046c7608c5d"
