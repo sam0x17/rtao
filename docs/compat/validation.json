@@ -1,0 +1,70 @@
+{
+  "inputs_sha256": "133d0faf183377c9e816f505ded0f3738a206999ead168ba8d2d8aa1fc3aec39",
+  "reports": [
+    {
+      "path": "docs/compat/reports/50861941442-drift-600-600-5516fe99069e.json",
+      "sha256": "38ac0cda592802071827e301d0332b05412ea19526a991a56f647b495d41b287"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-drift-600-600-7a69ae565849.json",
+      "sha256": "56ec17562fa15c7a3b35dd7cc9c87c318d438a9f861afbe353fbd11730e22703"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-e2e-0e10978c9909.json",
+      "sha256": "0bc977083169b5e5e012a5561e0e6bcaf919d5a37f29ae3c6774b3d0da776a1b"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-e2e-25a92f19d6c3.json",
+      "sha256": "e87bcf3f07fdbd9202fc31a21cd0c4777414cc7ce356fa5674383f46aaa45689"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-e2e-2e9d962773a3.json",
+      "sha256": "eb1c688d3ef1de67dc807f07d15a15997595d7c779dc761fd93a42a66e53ade3"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-e2e-8f5122aab0e1.json",
+      "sha256": "f91d97937cdd424996c83bb52b0ea4be53ef4205bcd9aaef36ddb1e038b241f0"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-interop-0e10978c9909.json",
+      "sha256": "d08e03c259a7126e29d2b6718735cb08c0512b8bcb99a493c28126b6815132e6"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-interop-25a92f19d6c3.json",
+      "sha256": "7e85a3afa4b54d3fcd74c7743fe550455e05364f858888bd17e9cb8d88dbb121"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-interop-2e9d962773a3.json",
+      "sha256": "d44e2b3dd84e64ca1f60b63452bb36aaa04b762617082adf17fd1eae50e4a7e9"
+    },
+    {
+      "path": "docs/compat/reports/50861941442-interop-8f5122aab0e1.json",
+      "sha256": "d49db23575a85e732dcee6f2370079447750b952b0377906a458579c5994c86a"
+    }
+  ],
+  "runtimes": [
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0x5516fe99069e7cf4efbc688de0371720a49b2c601a344f45b1b31cbb2b9177e2"
+      },
+      "network": "finney",
+      "spec_version": 600
+    },
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0x7a69ae5658496e2547a3899bf1be022adb3fb9104e09e12d8f81f63176fd78c4"
+      },
+      "network": "finney",
+      "spec_version": 600
+    }
+  ],
+  "schema": 1,
+  "validated_spec_range": {
+    "max": 600,
+    "min": 600
+  }
+}
