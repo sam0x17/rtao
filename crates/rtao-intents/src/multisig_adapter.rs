@@ -128,6 +128,11 @@ impl<I: Intent> Adapter<I> {
             proof.call.ensure_runtime(&runtime)?;
         }
         inner.validate()?;
+        if continuation.is_none() {
+            let spec = inner.to_json();
+            crate::arguments::check_nested_json(&spec)?;
+            crate::registration_policy::require_explicit_burn_limits(std::slice::from_ref(&spec))?;
+        }
         let others = group
             .signatories
             .iter()

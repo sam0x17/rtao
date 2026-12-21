@@ -355,6 +355,8 @@ fn leaf_safety(
             "SubtensorModule",
             "register_network"
             | "register_leased_network"
+            | "root_register"
+            | "swap_hotkey"
             | "swap_coldkey_announced"
             | "transfer_stake"
             | "transfer_stake_and_hotkey",
@@ -400,7 +402,6 @@ fn leaf_safety(
             | "remove_stake"
             | "remove_stake_limit"
             | "reveal_weights"
-            | "root_register"
             | "serve_axon"
             | "serve_axon_tls"
             | "serve_prometheus"
@@ -418,7 +419,6 @@ fn leaf_safety(
             | "start_call"
             | "swap_basket"
             | "swap_basket_many"
-            | "swap_hotkey"
             | "swap_stake"
             | "swap_stake_limit"
             | "terminate_lease"
@@ -476,7 +476,7 @@ fn leaf_safety(
     }
     safety.affects_all_subnets = matches!(
         name,
-        "swap_coldkey_announced" | "unstake_all" | "unstake_all_alpha"
+        "root_register" | "swap_coldkey_announced" | "unstake_all" | "unstake_all_alpha"
     );
     if (pallet, name) == ("SubtensorModule", "root_register") {
         safety.netuids.push(NetUid::ROOT);
@@ -857,12 +857,17 @@ impl Intent for CreateCrowdloan {
                 "provide exactly one of target_ss58 or call",
             ));
         }
+        if let Some(call) = &self.call {
+            check_call_budget(call)?;
+            if crate::registration_policy::has_burned_registration(call, false) {
+                return Err(IntentError::validation(
+                    "Crowdloan finalization cannot include burned registration",
+                ));
+            }
+        }
         crate::arguments::tao_amount(&self.deposit_tao)?;
         crate::arguments::tao_amount(&self.min_contribution_tao)?;
         crate::arguments::tao_amount(&self.cap_tao)?;
-        if let Some(call) = &self.call {
-            check_call_budget(call)?;
-        }
         Ok(())
     }
 }

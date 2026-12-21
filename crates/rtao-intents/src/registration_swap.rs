@@ -2,12 +2,17 @@
 //! Hotkey rotation through Python's pinned legacy call.
 
 use rtao_client::View;
+use rtao_primitives::Spend;
 use rtao_runtime::calls::subtensor_module;
 use rtao_tx::{BuildCx, Built, Intent, IntentError, PreflightCx};
 
 pub use crate::SwapHotkey;
 
 impl Intent for SwapHotkey {
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
+    }
+
     fn summary(&self) -> String {
         let scope = self
             .netuid
@@ -39,7 +44,7 @@ impl Intent for SwapHotkey {
 mod tests {
     use super::*;
     use rtao_client::{BlockRef, Client, ClientConfig, Network, Snapshot};
-    use rtao_primitives::{AccountId, NetUid, Spend};
+    use rtao_primitives::{AccountId, NetUid};
     use rtao_runtime::{CallBytes, RuntimeHandle};
     use rtao_signer::{KeyView, SignerError};
     use rtao_testkit::{FakeChain, FakeState, RecordingView, rpc::RpcClient};
@@ -130,9 +135,7 @@ mod tests {
                 format!("swap hotkey to {NEW_HOTKEY} ({scope})")
             );
             assert_eq!(intent.touches_netuids().as_slice(), netuid.as_slice());
-            // Preserve the base Python policy hooks even for the all-subnets
-            // variant: it does not override spend or affects_all_subnets.
-            assert_eq!(intent.spend(), Spend::None);
+            assert_eq!(intent.spend(), Spend::Unbounded);
             assert!(!intent.affects_all_subnets());
         }
         assert!(recorded.touches().is_empty());
@@ -255,7 +258,7 @@ mod tests {
             assert!(preview.required_free.is_none());
             assert!(preview.available_free.is_none());
             assert!(preview.estimated_fee.is_none());
-            assert_eq!(intent.spend(), Spend::None);
+            assert_eq!(intent.spend(), Spend::Unbounded);
             assert!(!intent.affects_all_subnets());
         }
         assert_eq!(SwapHotkey::SPEC.signer, "coldkey");

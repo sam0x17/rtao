@@ -11863,9 +11863,10 @@
         "rtao": "reconciled",
         "rust": [
           "rtao_intents::{registration,registration_pow,root_claim,registration_swap}",
-          "rtao_cli::context::registration"
+          "rtao_cli::context::registration",
+          "crates/rtao-intents/src/registration_policy.rs"
         ],
-        "synced_blob": "e62eddabebc67c5a857c1052789d42eea0740a0d"
+        "synced_blob": "5c8942baf45974c04afe3b475fd665fcc8f35952"
       },
       {
         "kind": "generated",

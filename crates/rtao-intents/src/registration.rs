@@ -65,6 +65,19 @@ fn registration_limit(price: u64, tolerance: Ratio) -> Result<u64, IntentError> 
 }
 
 impl BurnedRegister {
+    /// Retain the maximum price for this reviewed quote or keep the caller's cap.
+    pub fn pin_limit(&self, price: Balance<Tao>) -> Result<Self, IntentError> {
+        self.validate()?;
+        if self.max_burn_tao.is_some() {
+            return Ok(self.clone());
+        }
+        let cap = registration_limit(price.rao(), self.rate_tolerance)?;
+        Ok(Self {
+            max_burn_tao: Some(Balance::<Tao>::from_rao(cap).into()),
+            ..self.clone()
+        })
+    }
+
     fn explicit_limit(&self) -> Result<Option<Balance<Tao>>, IntentError> {
         match &self.max_burn_tao {
             Some(Amount::Exact(amount)) => Ok(Some(amount.resolve(NetUid::ROOT)?.tao()?)),
@@ -201,8 +214,16 @@ impl Intent for RootRegister {
         ])
     }
 
+    fn spend(&self) -> Spend {
+        Spend::Unbounded
+    }
+
     fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
         SmallVec::from_slice(&[NetUid::ROOT])
+    }
+
+    fn affects_all_subnets(&self) -> bool {
+        true
     }
 }
 
@@ -360,8 +381,8 @@ mod tests {
                 "auto-childkey to every subnet owner unless opted out",
             ]
         );
-        // RootRegister inherits Python's base spend default despite its burn preview.
-        assert_eq!(root.spend(), Spend::None);
+        assert_eq!(root.spend(), Spend::Unbounded);
+        assert!(root.affects_all_subnets());
         assert_eq!(root.touches_netuids().as_slice(), &[NetUid::ROOT]);
         assert_eq!(
             RegisterSubnet { hotkey_ss58: None }.spend(),
@@ -411,6 +432,15 @@ mod tests {
         assert_eq!(registration_limit(u64::MAX, Ratio::new(-0.0)?)?, u64::MAX);
         assert_eq!(registration_limit(u64::MAX, Ratio::new(1e-30)?)?, u64::MAX);
         assert!(registration_limit(u64::MAX, Ratio::new(0.05)?).is_err());
+        let intent = BurnedRegister {
+            netuid: NETUID,
+            hotkey_ss58: None,
+            max_burn_tao: None,
+            rate_tolerance: Ratio::new(0.05)?,
+        };
+        let pinned = intent.pin_limit(Balance::from_rao(99))?;
+        assert_eq!(pinned.spend(), Spend::Bounded(Balance::from_rao(103)));
+        assert_eq!(pinned.pin_limit(Balance::from_rao(1))?, pinned);
         Ok(())
     }
 

@@ -1173,10 +1173,51 @@ async fn batch_sums_spend_through_distinct_wrappers_and_rejects_native_overflow(
 }
 
 #[tokio::test]
+async fn newly_composed_wrappers_require_a_registration_cap() -> Result<()> {
+    let (executor, chain, keys) = fixture().await?;
+    let registration = json!({"op":"burned_register","netuid":3,"hotkey_ss58":DEST});
+    for mut spec in wrappers(registration) {
+        let child = match spec["op"].as_str().expect("operation") {
+            "multisig_execute" | "multisig_approve" | "multisig_threshold_1" => &mut spec["call"],
+            "batch" if spec["intents"][0]["op"] == "burned_register" => &mut spec["intents"][0],
+            _ => continue,
+        };
+        // A cap of zero is explicit and should survive SCALE composition.
+        child["max_burn_tao"] = json!("0");
+        let explicit = spec.clone();
+        match spec["op"].as_str().expect("operation") {
+            "batch" => spec["intents"][0]["max_burn_tao"] = Value::Null,
+            _ => spec["call"]["max_burn_tao"] = Value::Null,
+        }
+        let error = child_bytes(&executor, &keys, spec)
+            .await
+            .expect_err("missing cap");
+        assert!(
+            error
+                .to_string()
+                .contains("requires an explicit max_burn_tao"),
+            "{error}"
+        );
+        child_bytes(&executor, &keys, explicit.clone()).await?;
+        let callback = create_with(explicit);
+        let error = rtao_intents::AnyIntent::from_tool("create_crowdloan", callback)
+            .expect_err("deferred burned registration is refused");
+        assert!(
+            error
+                .to_string()
+                .contains("Crowdloan finalization cannot include burned registration")
+        );
+    }
+    no_private_or_submit(&chain, &keys);
+    executor.client().close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn mandatory_child_shielding_survives_tools_and_preserves_reviewed_inner_bytes() -> Result<()>
 {
     for args in [
-        json!({"op":"burned_register","netuid":3,"hotkey_ss58":DEST}),
+        json!({"op":"burned_register","netuid":3,"hotkey_ss58":DEST,"max_burn_tao":"0.000000002"}),
         json!({"op":"add_collateral","netuid":3,"hotkey_ss58":DEST,"amount_alpha":"0.000000001"}),
     ]
     .into_iter()
