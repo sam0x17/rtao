@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.2.7 - 2026-12-21
+
+- Root-claim previews use the applied fee schedule and quote from the same
+  pinned state when the runtime exposes dynamic fees (D-357).
+- The root-claim spent-fee estimate uses the runtime's combined claim weight
+  allowance from spec 488 onward (D-357).
+- Runtime adoption skips edits to an unchanged upcoming-runtime issue and
+  refreshes the title and body together when the observation changes (D-358).
+
 ## 0.2.6 - 2026-12-21
 
 - Generated Lending and basket swap help displays the correct currency for
