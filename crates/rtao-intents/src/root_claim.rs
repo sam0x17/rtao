@@ -1656,6 +1656,58 @@ mod tests {
     }
 
     #[test]
+    fn root_claim_spent_fee_scales_weight_and_preserves_base() -> anyhow::Result<()> {
+        // pyt: unit/test_root_claim_fee.py::test_spent_scales_weight_parts_by_next_fee_multiplier
+        let schedule = FeeSchedule {
+            multiplier: FIXED_U128_ONE / 5,
+            ..FeeSchedule::fixed(601)
+        };
+        let base = 100_000;
+        let charged = approximate_reserve(MAX_WORK, schedule)?;
+        let reserved = Balance::from_rao(base + charged.rao());
+
+        assert_eq!(
+            spent_fee(schedule, reserved, 1, 1, 0, 0, MAX_WORK).rao(),
+            399_448
+        );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn root_claim_fee_multiplier_preserves_explicit_zero() -> anyhow::Result<()> {
+        // pyt: unit/test_root_claim_fee.py::test_fee_multiplier_preserves_zero
+        for (stored, expected) in [(Some(0u128), 0), (None, FIXED_U128_ONE)] {
+            let (_chain, client, snapshot) = fixture(|state| {
+                let entry = state
+                    .runtime
+                    .storage_entry("TransactionPayment", "NextFeeMultiplier")
+                    .ok_or_else(|| anyhow::anyhow!("missing fee multiplier storage"))?;
+                let key = state.runtime.storage_key(entry, &[])?;
+                state.seed_encoded(key, stored.map(|value| value.to_le_bytes().to_vec()));
+                Ok(())
+            })
+            .await?;
+            let intent = single();
+            let built = build(&intent, &snapshot).await?;
+            let schedule = pinned_fee_schedule(&PreflightCx {
+                view: &snapshot,
+                runtime: &snapshot.block().runtime,
+                clock: &SystemClock,
+                spec: ClaimRootWithHotkey::SPEC,
+                client: &client,
+                dispatch_origin: CLAIMANT,
+                fee_payer: PAYER,
+                call: &built.call,
+            })
+            .await?;
+
+            assert_eq!(schedule.multiplier, expected);
+            client.close().await;
+        }
+        Ok(())
+    }
+
+    #[test]
     fn root_claim_allowance_prices_the_combined_weight_after_spec_487() -> anyhow::Result<()> {
         let prior = FeeSchedule::fixed(487);
         let active = FeeSchedule::fixed(488);
