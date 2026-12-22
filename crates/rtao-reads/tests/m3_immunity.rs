@@ -73,13 +73,10 @@ async fn native_values_and_metadata_default_match_all_public_entry_points() {
 }
 
 #[tokio::test]
-async fn optional_signature_default_and_invalid_native_keys_do_no_io() {
+async fn missing_and_invalid_native_keys_do_no_io() {
     let (client, chain) = client(FakeState::default()).await;
     let name = ReadName::ImmunityPeriod;
-    assert_eq!(
-        fill_defaults(name, &Map::new()).unwrap(),
-        params(json!({"netuid":null}))
-    );
+    assert!(name.catalog_spec().params[0].required);
     let supplied = params(json!({"netuid":0}));
     assert_eq!(fill_defaults(name, &supplied).unwrap(), supplied);
     let before = chain.requests().len();
