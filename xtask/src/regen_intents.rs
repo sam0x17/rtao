@@ -497,9 +497,14 @@ fn default_expr(ty: &str, value: &Value) -> Result<String> {
         ));
     }
     if ty == "rtao_primitives::Amount" {
+        let input = match value {
+            Value::String(text) => text.clone(),
+            Value::Number(number) => number.to_string(),
+            _ => bail!("native amount default must be a string or number"),
+        };
+        rtao_primitives::Amount::parse(&input).context("invalid native amount default")?;
         return Ok(format!(
-            "rtao_primitives::Amount::parse({:?}).expect(\"authenticated native amount default\")",
-            value.to_string()
+            "rtao_primitives::Amount::parse({input:?}).expect(\"authenticated native amount default\")"
         ));
     }
     if ty == "serde_json::Number" {
@@ -1498,6 +1503,17 @@ mod tests {
             "rtao_primitives::Ratio::new(300.0).expect(\"authenticated finite ratio default\")"
         );
         assert!(default_expr("u64", &Value::Null).is_err());
+    }
+
+    #[test]
+    fn native_amount_defaults_pass_exact_text_to_the_parser() -> Result<()> {
+        let ty = "rtao_primitives::Amount";
+        assert_eq!(
+            default_expr(ty, &serde_json::json!("all"))?,
+            "rtao_primitives::Amount::parse(\"all\").expect(\"authenticated native amount default\")"
+        );
+        assert!(default_expr(ty, &serde_json::json!("invalid")).is_err());
+        Ok(())
     }
 
     #[test]

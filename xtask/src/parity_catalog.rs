@@ -235,8 +235,11 @@ fn default_value(expression: &syn::Expr) -> Result<Value> {
                     .context("invalid literal JSON default");
             }
             if path == "rtao_primitives::Amount::parse" {
-                ensure!(argument == json!("0"), "unknown native amount default");
-                return Ok(json!(0));
+                return match argument.as_str() {
+                    Some("0") => Ok(json!(0)),
+                    Some("all") => Ok(argument),
+                    _ => bail!("unknown native amount default"),
+                };
             }
             ensure!(
                 matches!(
@@ -1713,6 +1716,19 @@ mod tests {
         assert!(default_value(&syn::parse_str("arbitrary_function()")?).is_err());
         Ok(())
     }
+    #[test]
+    fn amount_defaults_include_the_all_sentinel() -> Result<()> {
+        let parse = |source: &str| -> Result<Value> {
+            default_value(&syn::parse_str(&format!(
+                "rtao_primitives::Amount::parse({source})"
+            ))?)
+        };
+        assert_eq!(parse("\"0\"")?, json!(0));
+        assert_eq!(parse("\"all\"")?, json!("all"));
+        assert!(parse("\"invalid\"").is_err());
+        Ok(())
+    }
+
     #[test]
     fn json_default_parity_checks_values_without_accepting_extractor_envelopes() -> Result<()> {
         let parse = |source: &str| -> Result<Value> {
