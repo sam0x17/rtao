@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.2.9 - 2026-12-22
+
+- The Rust client and blocking facade can quote the fee for a
+  proxy-wrapped Shield carrier from its encoded call (D-686).
+
 ### Finney runtime 601 adopted automatically
 
 - The parity pin moves from spec 600 to v601 (`26b0fa5537fa93668b3292f3f00563fcc9e291f3`, pinned as `v601`), the runtime Finney finalized at block 9774745 with `:code` `0xa98bc8fce22ffcf5217bc9dffb6a459369be1e0fc29be14467c75121b2c2bf7c`.

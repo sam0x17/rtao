@@ -3,7 +3,7 @@
 
 | rtao | core tag (commit) | parity tag (Python source version) | validated spec range | btauth | interop target |
 |---|---|---|---|---|---|
-| 0.2.8 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v601 (11.3.16.dev0) | None recorded | btauth/1 | `bittensor` @ v601 (`26b0fa5537fa93668b3292f3f00563fcc9e291f3`) |
+| 0.2.9 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v601 (11.3.16.dev0) | None recorded | btauth/1 | `bittensor` @ v601 (`26b0fa5537fa93668b3292f3f00563fcc9e291f3`) |
 
 No PyPI release has been verified from the pinned Python commit. The Python version above is the source project version.
 
@@ -81,6 +81,6 @@ Distinct package identities reached through normal and build edges, excluding de
 | `aarch64-apple-darwin` | `miner` | 377 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 | `aarch64-apple-darwin` | `owner` | 448 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 
-Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `cbaddabf17e2f15e71ad815109ee26a5def030a3` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
+Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `e797c13d561c45bebe468818a80db98da880432d` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
 
 Regenerate in hosted `pr-gates` with `refresh_compat=true`, then review and adopt its source reports. Validation evidence comes from `pr-gates` with `validate_compat=true` and is adopted with `ci/compat/adopt.sh`. CI verifies the committed outputs offline with `cargo xtask compat --check`. Validation report requirements are documented in [docs/compat/README.md](docs/compat/README.md).
