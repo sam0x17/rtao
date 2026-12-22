@@ -13,14 +13,6 @@ tag = "v494"
 symbols = []
 
 [[file]]
-py = "pallets/subtensor/src/subnets/subnet.rs"
-kind = "ported"
-from = "8c57b4dfb94cfad930c9ce1cd0bb6bebdbcfd48e"
-to = "30342289dd6fd92a63a8a5f7359aa0575801922d"
-tag = "v601"
-symbols = []
-
-[[file]]
 py = "pallets/subtensor/src/utils/misc.rs"
 kind = "ported"
 from = "88c689ad71a097b2d44fcead9b866f6443c7f81b"

@@ -9225,7 +9225,7 @@
           "crates/rtao-neuron/src/owner_ops.rs (registration and activation orchestration)",
           "crates/rtao-tx/src/registration.rs (immediate and queued completion correlation)"
         ],
-        "synced_blob": "8c57b4dfb94cfad930c9ce1cd0bb6bebdbcfd48e"
+        "synced_blob": "30342289dd6fd92a63a8a5f7359aa0575801922d"
       },
       {
         "kind": "ported",
