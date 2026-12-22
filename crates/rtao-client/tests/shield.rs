@@ -335,6 +335,49 @@ async fn carrier_probe_is_sized_from_the_actual_inner_call_and_does_not_mutate_n
 }
 
 #[tokio::test]
+async fn shield_carrier_quote_refuses_an_unsupported_era_before_requesting_a_fee() {
+    let (client, fake, signer) = fixture().await;
+    let payer = signer.account();
+    let call = call(&client, 10).await;
+
+    let invalid_period = client
+        .estimate_shielded_carrier_fee(payer, call, 16)
+        .await
+        .unwrap_err();
+    assert!(matches!(invalid_period, ClientError::Protocol(message)
+        if message == "shield period must be exactly 4 or 8 blocks"));
+    assert!(!fake.requests().iter().any(|request| {
+        request.method == "state_call" && request.params[0] == "TransactionPaymentApi_query_info"
+    }));
+}
+
+#[tokio::test]
+async fn shield_carrier_quote_refuses_an_unrepresentable_inner_nonce() {
+    let (client, fake, signer) = fixture().await;
+    let payer = signer.account();
+    let call = call(&client, 10).await;
+    fake.mutate_state(|state| state.set_nonce(payer.to_string(), u64::MAX));
+    let exhausted = client
+        .estimate_proxied_shielded_carrier_fee(
+            payer,
+            ProbeSigner::of(&signer),
+            call,
+            4,
+            ShieldCarrierProxy {
+                real: AccountId([0x52; 32]),
+                force_proxy_type: Some(ProxyType::Any),
+            },
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(exhausted, ClientError::Protocol(message)
+        if message == "account nonce overflow"));
+    assert!(!fake.requests().iter().any(|request| {
+        request.method == "state_call" && request.params[0] == "TransactionPaymentApi_query_info"
+    }));
+}
+
+#[tokio::test]
 async fn proxied_carrier_fee_probe_wraps_only_the_carrier_and_uses_the_delegate() {
     let (client, fake, signer) = fixture().await;
     let delegate = signer.account();

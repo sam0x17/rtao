@@ -990,7 +990,7 @@ impl SyncClient {
         })
     }
 
-    /// Quote the MEV shield carrier for `call` at a `period`-block era.
+    /// Quote the MEV shield carrier for `call` at a 4- or 8-block era.
     pub fn estimate_shielded_carrier_fee(
         &self,
         fee_payer: AccountId,
@@ -1004,7 +1004,8 @@ impl SyncClient {
         })
     }
 
-    /// Quote a proxy-wrapped Shield carrier using the delegate's Sr25519 envelope.
+    /// Quote a proxy-wrapped Shield carrier using the delegate's Sr25519 envelope
+    /// at a 4- or 8-block era.
     pub fn estimate_proxied_shielded_carrier_fee(
         &self,
         delegate: AccountId,

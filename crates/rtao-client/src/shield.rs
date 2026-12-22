@@ -284,8 +284,8 @@ impl Client {
     ///
     /// The inner transaction is sized as it would be signed: a zero
     /// signature in the complete envelope at the next nonce plus one, with a
-    /// mortal era of `period` blocks; the carrier holds a zero ciphertext of
-    /// that size plus [`SHIELD_ENCRYPTION_OVERHEAD`] and is priced at the next
+    /// mortal era of `period` blocks (exactly 4 or 8); the carrier holds a zero
+    /// ciphertext of that size plus [`SHIELD_ENCRYPTION_OVERHEAD`] and is priced at the next
     /// nonce with the same era. A call whose encrypted size would exceed the
     /// runtime's ciphertext bound is refused, as its submission would be.
     #[doc(alias = "bittensor.executor.estimate_shielded_carrier_fee")]
@@ -341,10 +341,14 @@ impl Client {
         period: u64,
         proxy: Option<ShieldCarrierProxy>,
     ) -> Result<Balance<Tao>, ClientError> {
+        let period = ShieldPeriod::try_from(period)?.get();
         self.ensure_signing().await?;
         let runtime = self.refresh_runtime().await?;
         call.ensure_runtime(&runtime).map_err(ClientError::from)?;
         let nonce = self.nonces().reported(&payer).await?;
+        let inner_nonce = nonce
+            .checked_add(1)
+            .ok_or_else(|| ClientError::Protocol("account nonce overflow".into()))?;
         let genesis = self.genesis().0;
         let params = |nonce| rtao_core::extrinsic::TxParams {
             // Only the encoded length matters for the quote: a mortal era is
@@ -371,7 +375,7 @@ impl Client {
                 payer.0,
                 &placeholder,
                 version,
-                &params(nonce + 1),
+                &params(inner_nonce),
             )
             .map_err(CoreError::from)?;
         let size = shielded_ciphertext_size(inner.len())?;
