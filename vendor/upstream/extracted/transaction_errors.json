@@ -3,9 +3,9 @@
     "format": 1,
     "provenance": {
       "blob": "afac36b2f1bea0889e5b2222ebcc7fbbcce305f5",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "runtime/src/evm_origin.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "values": {
       "220": "PqAuthorizationRequired",
@@ -15,20 +15,20 @@
   "format": 1,
   "provenance": {
     "blob": "0b735429b0e11a172e6079ca7ba561cd7d350cfb",
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "path": "common/src/transaction_error.rs",
-    "tag": "v600"
+    "tag": "v601"
   },
   "python_mirror": {
     "provenance": {
-      "blob": "661c03f751d976f3804f68aae490a83cf1b5f789",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v600"
+      "tag": "v601"
     },
     "source": {
-      "end_line": 648,
-      "line": 616,
+      "end_line": 649,
+      "line": 617,
       "value": {
         "dict": [
           [

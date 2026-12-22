@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "path": "website/apps/bittensor-website/public/catalog/reads.json",
-    "sha256": "bd3bab2b3c144cb97392985018dfa430de7c2c62b12d753eb11939f06bf3f5bc",
-    "tag": "v600"
+    "sha256": "82371b9249fe34a44b4fec668319bcf52295da2ef80f525796a301577b55be5b",
+    "tag": "v601"
   },
   "format": 1,
   "modules": {
@@ -19,8 +19,8 @@
     ]
   },
   "parity": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
-    "tag": "v600"
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "tag": "v601"
   },
   "reads": [
     {
@@ -36,32 +36,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 5185,
-            "end_line": 137,
-            "line": 137,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 6999,
+            "end_line": 184,
+            "line": 184,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 5168
+            "start_byte": 6982
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 5130,
-          "end_line": 136,
-          "line": 131,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 6944,
+          "end_line": 183,
+          "line": 178,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 4940
+          "start_byte": 6754
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 5566,
-          "end_line": 145,
-          "line": 137,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 7380,
+          "end_line": 192,
+          "line": 184,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 5131
+          "start_byte": 6945
         }
       }
     },
@@ -1134,12 +1134,12 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 2618,
-            "end_line": 74,
-            "line": 74,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 3796,
+            "end_line": 107,
+            "line": 107,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 2601
+            "start_byte": 3779
           },
           "required": false
         },
@@ -1152,32 +1152,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 2631,
-            "end_line": 74,
-            "line": 74,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 3809,
+            "end_line": 107,
+            "line": 107,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 2620
+            "start_byte": 3798
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 2571,
-          "end_line": 73,
-          "line": 65,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 3749,
+          "end_line": 106,
+          "line": 98,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 2339
+          "start_byte": 3517
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 3142,
-          "end_line": 84,
-          "line": 74,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 4416,
+          "end_line": 119,
+          "line": 107,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 2572
+          "start_byte": 3750
         }
       }
     },
@@ -2123,12 +2123,12 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 5861,
-            "end_line": 157,
-            "line": 157,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 7675,
+            "end_line": 204,
+            "line": 204,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 5845
+            "start_byte": 7659
           },
           "required": false
         },
@@ -2141,32 +2141,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 5874,
-            "end_line": 157,
-            "line": 157,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 7688,
+            "end_line": 204,
+            "line": 204,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 5863
+            "start_byte": 7677
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 5810,
-          "end_line": 156,
-          "line": 148,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 7624,
+          "end_line": 203,
+          "line": 195,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 5570
+          "start_byte": 7384
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 6434,
-          "end_line": 167,
-          "line": 157,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 8248,
+          "end_line": 214,
+          "line": 204,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 5811
+          "start_byte": 7625
         }
       }
     },
@@ -2563,32 +2563,32 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 3362,
-            "end_line": 93,
-            "line": 93,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 4636,
+            "end_line": 128,
+            "line": 128,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 3345
+            "start_byte": 4619
           },
           "required": false
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 3310,
-          "end_line": 92,
-          "line": 87,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 4584,
+          "end_line": 127,
+          "line": 122,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3146
+          "start_byte": 4420
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 3747,
-          "end_line": 100,
-          "line": 93,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 5561,
+          "end_line": 147,
+          "line": 128,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3311
+          "start_byte": 4585
         }
       }
     },
@@ -2605,12 +2605,12 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 4032,
-            "end_line": 112,
-            "line": 112,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 5846,
+            "end_line": 159,
+            "line": 159,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 4016
+            "start_byte": 5830
           },
           "required": false
         },
@@ -2623,32 +2623,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 4045,
-            "end_line": 112,
-            "line": 112,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 5859,
+            "end_line": 159,
+            "line": 159,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 4034
+            "start_byte": 5848
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 3982,
-          "end_line": 111,
-          "line": 103,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 5796,
+          "end_line": 158,
+          "line": 150,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3751
+          "start_byte": 5565
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 4936,
-          "end_line": 128,
-          "line": 112,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 6750,
+          "end_line": 175,
+          "line": 159,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 3983
+          "start_byte": 5797
         }
       }
     },
@@ -3193,32 +3193,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 6633,
-            "end_line": 176,
-            "line": 176,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 8447,
+            "end_line": 223,
+            "line": 223,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 6622
+            "start_byte": 8436
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 6583,
-          "end_line": 175,
-          "line": 170,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 8397,
+          "end_line": 222,
+          "line": 217,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 6438
+          "start_byte": 8252
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 6875,
-          "end_line": 181,
-          "line": 176,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 8689,
+          "end_line": 228,
+          "line": 223,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 6584
+          "start_byte": 8398
         }
       }
     },
@@ -5274,32 +5274,32 @@
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-            "end_byte": 10038,
-            "end_line": 287,
-            "line": 287,
+            "blob": "df24a677421479215657569c3370861da476b672",
+            "end_byte": 11852,
+            "end_line": 334,
+            "line": 334,
             "path": "sdk/python/bittensor/reads/locks.py",
-            "start_byte": 10027
+            "start_byte": 11841
           },
           "required": true
         }
       ],
       "provenance": {
         "declaration": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 9991,
-          "end_line": 286,
-          "line": 281,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 11805,
+          "end_line": 333,
+          "line": 328,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 9849
+          "start_byte": 11663
         },
         "fetch": {
-          "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
-          "end_byte": 15629,
-          "end_line": 406,
-          "line": 287,
+          "blob": "df24a677421479215657569c3370861da476b672",
+          "end_byte": 17443,
+          "end_line": 453,
+          "line": 334,
           "path": "sdk/python/bittensor/reads/locks.py",
-          "start_byte": 9992
+          "start_byte": 11806
         }
       }
     },

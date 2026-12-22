@@ -2,10 +2,10 @@
   "fee_contract": {
     "format": 1,
     "provenance": {
-      "blob": "6df5ed4f413dfa14ff0630b7848b68aae358f889",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "blob": "86b0502d55c0ae97521f497938048c4da39dbcf0",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "runtime/src/transaction_payment_wrapper.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "scope": "Reviewed validate-time payer/priority/tip policy and fee-dispatch projection only. Concrete priority values, discount implementations, preparation, account debits/refunds and runtime admission are runtime-owned and unexecuted; the client's any-leaf coldkey warning is not a payer resolver.",
     "values": {
@@ -59,9 +59,9 @@
     "format": 1,
     "provenance": {
       "blob": "a45553611d5d4467aa815044aecc53f12fca3e66",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "runtime/src/check_mortality.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "values": {
       "MAX_SHIELD_ERA_PERIOD": {
@@ -72,27 +72,27 @@
     }
   },
   "provenance": {
-    "blob": "fee5b9975920484b1cba5f7945dc2756e1961467",
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "blob": "57c17a7d3fb2e1fc8d2d699e12c9b7be2ae346ea",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "path": "pallets/subtensor/src/lib.rs",
-    "sha256": "17493e3211419f9b023a6e3fb4182a2b106952dc73fb4195a7e7bdc3810756b4",
-    "tag": "v600"
+    "sha256": "ab6c10aede98813f3ec54e1a2715276254d24bdb5f41647c3b6f532b60253bbd",
+    "tag": "v601"
   },
   "proxy_contract": {
     "format": 1,
     "provenance": {
       "blob": "4cd3a42653da334145d23c71f1f1f9c7646b9a2e",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "common/src/proxy.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "python_mirror": {
       "path": "sdk/python/bittensor/intents/proxy.py",
       "provenance": {
         "blob": "85a4e152c55dc5ad95220db8d164ca7c884b22c8",
-        "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
         "path": "sdk/python/bittensor/intents/proxy.py",
-        "tag": "v600"
+        "tag": "v601"
       },
       "table": "PROXY_TYPES"
     },
@@ -200,23 +200,23 @@
   },
   "rate_limiting_provenance": {
     "blob": "f500eb5e957248e633178e94707fbe93a09aad65",
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "path": "pallets/subtensor/src/utils/rate_limiting.rs",
-    "tag": "v600"
+    "tag": "v601"
   },
   "reveal_contract": {
     "core_provenance": {
       "blob": "0ca4d78662ea8e685aa02fff4426ab30c2d62f65",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "sdk/bittensor-core/src/timelock/mod.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "format": 1,
     "provenance": {
       "blob": "32b0f98a75e383a2e34d3328561761ee506084d9",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "pallets/subtensor/src/coinbase/reveal_commits.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "scope": "SCALE payload fields and first three reveal-epoch bindings only; runtime reveal/decryption/dispatch acceptance is not certified",
     "values": {

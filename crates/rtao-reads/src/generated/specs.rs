@@ -812,6 +812,11 @@ pub static READ_SPECS: [ReadSpec; 132] = [
             },
             Hit {
                 kind: HitKind::Storage,
+                container: "Lending",
+                name: "BuyLongLockedCollateral",
+            },
+            Hit {
+                kind: HitKind::Storage,
                 container: "SubtensorModule",
                 name: "DecayingLock",
             },
@@ -1698,6 +1703,16 @@ pub static READ_SPECS: [ReadSpec; 132] = [
                 kind: HitKind::RuntimeApi,
                 container: "StakeInfoRuntimeApi",
                 name: "get_coldkey_lock",
+            },
+            Hit {
+                kind: HitKind::Storage,
+                container: "Lending",
+                name: "BuyLongLockedCollateral",
+            },
+            Hit {
+                kind: HitKind::Storage,
+                container: "Lending",
+                name: "HolderPositions",
             },
             Hit {
                 kind: HitKind::Storage,

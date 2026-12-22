@@ -575,3 +575,6 @@ pending = "M9"
 
 [tests.test_coldkey_swap]
 pending = "M9"
+
+[tests."pyt:e2e/test_protected_cli.py::test_cli_protected_controller_refill"]
+pending = "M9"

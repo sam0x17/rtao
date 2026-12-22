@@ -3,9 +3,9 @@
     "format": 1,
     "provenance": {
       "blob": "4a4787a3dfcbec988e0fbd1975b0e4054ad0dc1d",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "runtime/src/hashed_extrinsic.rs",
-      "tag": "v600"
+      "tag": "v601"
     },
     "values": {
       "first": "HashedAccounts.check_registration_deposit",
@@ -17,16 +17,16 @@
   "format": 1,
   "provenance": {
     "blob": "fbdc1e81f3c9764aa8eb1e2d535f776d23d3c31e",
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "path": "runtime/src/fee_filters.rs",
-    "tag": "v600"
+    "tag": "v601"
   },
   "python_mirror": {
     "provenance": {
       "blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9",
-      "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
       "path": "sdk/python/bittensor/fee_filters.py",
-      "tag": "v600"
+      "tag": "v601"
     },
     "source": {
       "derived": {

@@ -6,11 +6,11 @@
   ],
   "admission_hard_stop": {
     "source": {
-      "end_byte": 24113,
-      "end_line": 608,
-      "line": 605,
+      "end_byte": 25019,
+      "end_line": 636,
+      "line": 633,
       "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-      "start_byte": 23942,
+      "start_byte": 24848,
       "symbol": "test_root_claim_too_heavy_is_a_hard_stop"
     },
     "value": [
@@ -30,11 +30,11 @@
   },
   "admission_inclusive": {
     "source": {
-      "end_byte": 30252,
-      "end_line": 789,
-      "line": 785,
+      "end_byte": 31158,
+      "end_line": 817,
+      "line": 813,
       "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-      "start_byte": 30163,
+      "start_byte": 31069,
       "symbol": "test_admission_limit_is_inclusive_at_256"
     },
     "value": [
@@ -76,77 +76,77 @@
   "constants": {
     "_DEFAULT_THRESHOLD_RAO": {
       "source": {
-        "end_byte": 11961,
-        "end_line": 260,
-        "line": 260,
+        "end_byte": 11986,
+        "end_line": 261,
+        "line": 261,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 11954,
+        "start_byte": 11979,
         "symbol": "_DEFAULT_THRESHOLD_RAO"
       },
       "value": 500000
     },
     "_EXTENSION_FOLD_REF_TIME": {
       "source": {
-        "end_byte": 4071,
-        "end_line": 75,
-        "line": 75,
+        "end_byte": 4096,
+        "end_line": 76,
+        "line": 76,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 4061,
+        "start_byte": 4086,
         "symbol": "_EXTENSION_FOLD_REF_TIME"
       },
       "value": 60000000
     },
     "_FLUSH_BOUND_QUOTES": {
       "source": {
-        "end_byte": 3660,
-        "end_line": 68,
-        "line": 68,
+        "end_byte": 3685,
+        "end_line": 69,
+        "line": 69,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 3639,
+        "start_byte": 3664,
         "symbol": "_FLUSH_BOUND_QUOTES"
       },
       "value": 2560
     },
     "_FLUSH_BOUND_ROWS": {
       "source": {
-        "end_byte": 3701,
-        "end_line": 69,
-        "line": 69,
+        "end_byte": 3726,
+        "end_line": 70,
+        "line": 70,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 3681,
+        "start_byte": 3706,
         "symbol": "_FLUSH_BOUND_ROWS"
       },
       "value": 512
     },
     "_MAX_BASKET_ROWS": {
       "source": {
-        "end_byte": 3616,
-        "end_line": 67,
-        "line": 67,
+        "end_byte": 3641,
+        "end_line": 68,
+        "line": 68,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 3613,
+        "start_byte": 3638,
         "symbol": "_MAX_BASKET_ROWS"
       },
       "value": 256
     },
     "_MAX_ROOT_CLAIM_HOTKEY_WORK": {
       "source": {
-        "end_byte": 2570,
-        "end_line": 50,
-        "line": 50,
+        "end_byte": 2595,
+        "end_line": 51,
+        "line": 51,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 2567,
+        "start_byte": 2592,
         "symbol": "_MAX_ROOT_CLAIM_HOTKEY_WORK"
       },
       "value": 258
     },
     "_MAX_ROOT_CLAIM_WORK": {
       "source": {
-        "end_byte": 2361,
-        "end_line": 47,
-        "line": 47,
+        "end_byte": 2386,
+        "end_line": 48,
+        "line": 48,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 2358,
+        "start_byte": 2383,
         "symbol": "_MAX_ROOT_CLAIM_WORK"
       },
       "value": 256
@@ -186,22 +186,22 @@
     },
     "_ROOT_CLAIM_CAP_459_REF_TIME": {
       "source": {
-        "end_byte": 4033,
-        "end_line": 74,
-        "line": 74,
+        "end_byte": 4058,
+        "end_line": 75,
+        "line": 75,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 4018,
+        "start_byte": 4043,
         "symbol": "_ROOT_CLAIM_CAP_459_REF_TIME"
       },
       "value": 249916000000
     },
     "_ROOT_CLAIM_FEE_ALLOWANCE": {
       "source": {
-        "end_byte": 3812,
-        "end_line": 71,
-        "line": 71,
+        "end_byte": 3837,
+        "end_line": 72,
+        "line": 72,
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "start_byte": 3811,
+        "start_byte": 3836,
         "symbol": "_ROOT_CLAIM_FEE_ALLOWANCE"
       },
       "value": 4
@@ -221,20 +221,20 @@
   "eligibility_cases": {
     "test_coldkey_wide_admission_ignores_non_root_hotkeys": {
       "source": {
-        "end_byte": 31493,
-        "end_line": 825,
-        "line": 818,
+        "end_byte": 32399,
+        "end_line": 853,
+        "line": 846,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 31220,
+        "start_byte": 32126,
         "symbol": "test_coldkey_wide_admission_ignores_non_root_hotkeys"
       },
       "sources": [
         {
-          "end_byte": 31493,
-          "end_line": 825,
-          "line": 818,
+          "end_byte": 32399,
+          "end_line": 853,
+          "line": 846,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 31220
+          "start_byte": 32126
         }
       ],
       "value": {
@@ -257,27 +257,27 @@
     },
     "test_coldkey_wide_admission_keeps_unstaked_basket_claimant": {
       "source": {
-        "end_byte": 32162,
-        "end_line": 843,
-        "line": 843,
+        "end_byte": 33068,
+        "end_line": 871,
+        "line": 871,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 32083,
+        "start_byte": 32989,
         "symbol": "test_coldkey_wide_admission_keeps_unstaked_basket_claimant"
       },
       "sources": [
         {
-          "end_byte": 32162,
-          "end_line": 843,
-          "line": 843,
+          "end_byte": 33068,
+          "end_line": 871,
+          "line": 871,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 32083
+          "start_byte": 32989
         },
         {
-          "end_byte": 32241,
-          "end_line": 844,
-          "line": 844,
+          "end_byte": 33147,
+          "end_line": 872,
+          "line": 872,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 32167
+          "start_byte": 33073
         }
       ],
       "value": {
@@ -300,11 +300,11 @@
   "format": 1,
   "helper_threshold_bits": {
     "source": {
-      "end_byte": 18274,
-      "end_line": 443,
-      "line": 443,
+      "end_byte": 19180,
+      "end_line": 471,
+      "line": 471,
       "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-      "start_byte": 18251,
+      "start_byte": 19157,
       "symbol": "_seed_claim_quote.RootClaimableThreshold"
     },
     "value": 2147483648000000
@@ -312,20 +312,20 @@
   "model_cases": {
     "test_coldkey_wide_empty_baskets_floor_to_hotkey_count": {
       "source": {
-        "end_byte": 17416,
-        "end_line": 417,
-        "line": 414,
+        "end_byte": 18322,
+        "end_line": 445,
+        "line": 442,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 17301,
+        "start_byte": 18207,
         "symbol": "test_coldkey_wide_empty_baskets_floor_to_hotkey_count"
       },
       "sources": [
         {
-          "end_byte": 17416,
-          "end_line": 417,
-          "line": 414,
+          "end_byte": 18322,
+          "end_line": 445,
+          "line": 442,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 17301
+          "start_byte": 18207
         }
       ],
       "value": [
@@ -343,27 +343,27 @@
     },
     "test_quote_prices_consolidated_rows_as_full_claim_units": {
       "source": {
-        "end_byte": 42440,
-        "end_line": 1138,
-        "line": 1134,
+        "end_byte": 43346,
+        "end_line": 1166,
+        "line": 1162,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 42283,
+        "start_byte": 43189,
         "symbol": "test_quote_prices_consolidated_rows_as_full_claim_units"
       },
       "sources": [
         {
-          "end_byte": 42440,
-          "end_line": 1138,
-          "line": 1134,
+          "end_byte": 43346,
+          "end_line": 1166,
+          "line": 1162,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 42283
+          "start_byte": 43189
         },
         {
-          "end_byte": 42615,
-          "end_line": 1143,
-          "line": 1139,
+          "end_byte": 43521,
+          "end_line": 1171,
+          "line": 1167,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 42458
+          "start_byte": 43364
         }
       ],
       "value": [
@@ -391,20 +391,20 @@
     },
     "test_scan_only_uses_scan_ref_time": {
       "source": {
-        "end_byte": 16950,
-        "end_line": 404,
-        "line": 401,
+        "end_byte": 17856,
+        "end_line": 432,
+        "line": 429,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 16834,
+        "start_byte": 17740,
         "symbol": "test_scan_only_uses_scan_ref_time"
       },
       "sources": [
         {
-          "end_byte": 16950,
-          "end_line": 404,
-          "line": 401,
+          "end_byte": 17856,
+          "end_line": 432,
+          "line": 429,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 16834
+          "start_byte": 17740
         }
       ],
       "value": [
@@ -422,27 +422,27 @@
     },
     "test_single_hotkey_quote_uses_the_dust_aware_preview_on_mixed_dust": {
       "source": {
-        "end_byte": 36990,
-        "end_line": 981,
-        "line": 977,
+        "end_byte": 37896,
+        "end_line": 1009,
+        "line": 1005,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 36833,
+        "start_byte": 37739,
         "symbol": "test_single_hotkey_quote_uses_the_dust_aware_preview_on_mixed_dust"
       },
       "sources": [
         {
-          "end_byte": 36990,
-          "end_line": 981,
-          "line": 977,
+          "end_byte": 37896,
+          "end_line": 1009,
+          "line": 1005,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 36833
+          "start_byte": 37739
         },
         {
-          "end_byte": 37171,
-          "end_line": 986,
-          "line": 982,
+          "end_byte": 38077,
+          "end_line": 1014,
+          "line": 1010,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 37014
+          "start_byte": 37920
         }
       ],
       "value": [
@@ -470,20 +470,20 @@
     },
     "test_single_hotkey_spent_caps_at_the_same_allowance": {
       "source": {
-        "end_byte": 17899,
-        "end_line": 430,
-        "line": 426,
+        "end_byte": 18805,
+        "end_line": 458,
+        "line": 454,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 17746,
+        "start_byte": 18652,
         "symbol": "test_single_hotkey_spent_caps_at_the_same_allowance"
       },
       "sources": [
         {
-          "end_byte": 17899,
-          "end_line": 430,
-          "line": 426,
+          "end_byte": 18805,
+          "end_line": 458,
+          "line": 454,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 17746
+          "start_byte": 18652
         }
       ],
       "value": [
@@ -564,11 +564,11 @@
   },
   "network_population": {
     "source": {
-      "end_byte": 32908,
-      "end_line": 865,
-      "line": 865,
+      "end_byte": 33814,
+      "end_line": 893,
+      "line": 893,
       "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-      "start_byte": 32820,
+      "start_byte": 33726,
       "symbol": "test_network_count_does_not_affect_admission"
     },
     "value": {
@@ -617,11 +617,11 @@
   "payout_failures": {
     "test_admission_hard_stop_survives_unavailable_payout_preview": {
       "source": {
-        "end_byte": 27175,
-        "end_line": 699,
-        "line": 699,
+        "end_byte": 28081,
+        "end_line": 727,
+        "line": 727,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 27133,
+        "start_byte": 28039,
         "symbol": "test_admission_hard_stop_survives_unavailable_payout_preview"
       },
       "value": [
@@ -637,11 +637,11 @@
     },
     "test_reserve_hard_stop_survives_unavailable_payout_preview": {
       "source": {
-        "end_byte": 28331,
-        "end_line": 730,
-        "line": 730,
+        "end_byte": 29237,
+        "end_line": 758,
+        "line": 758,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 28289,
+        "start_byte": 29195,
         "symbol": "test_reserve_hard_stop_survives_unavailable_payout_preview"
       },
       "value": [
@@ -659,27 +659,27 @@
   "preview_cases": {
     "test_coldkey_quote_applies_the_threshold_to_the_dust_aware_payout": {
       "source": {
-        "end_byte": 38952,
-        "end_line": 1038,
-        "line": 1038,
+        "end_byte": 39858,
+        "end_line": 1066,
+        "line": 1066,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 38880,
+        "start_byte": 39786,
         "symbol": "test_coldkey_quote_applies_the_threshold_to_the_dust_aware_payout"
       },
       "sources": [
         {
-          "end_byte": 38952,
-          "end_line": 1038,
-          "line": 1038,
+          "end_byte": 39858,
+          "end_line": 1066,
+          "line": 1066,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 38880
+          "start_byte": 39786
         },
         {
-          "end_byte": 39082,
-          "end_line": 1040,
-          "line": 1040,
+          "end_byte": 39988,
+          "end_line": 1068,
+          "line": 1068,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 39012
+          "start_byte": 39918
         }
       ],
       "value": [
@@ -705,20 +705,20 @@
     },
     "test_quote_counts_consolidation_even_when_the_claim_is_below_threshold": {
       "source": {
-        "end_byte": 43263,
-        "end_line": 1161,
-        "line": 1161,
+        "end_byte": 44169,
+        "end_line": 1189,
+        "line": 1189,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 43182,
+        "start_byte": 44088,
         "symbol": "test_quote_counts_consolidation_even_when_the_claim_is_below_threshold"
       },
       "sources": [
         {
-          "end_byte": 43263,
-          "end_line": 1161,
-          "line": 1161,
+          "end_byte": 44169,
+          "end_line": 1189,
+          "line": 1189,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 43182
+          "start_byte": 44088
         }
       ],
       "value": [
@@ -735,20 +735,20 @@
     },
     "test_quote_prices_consolidated_rows_as_full_claim_units": {
       "source": {
-        "end_byte": 41330,
-        "end_line": 1108,
-        "line": 1106,
+        "end_byte": 42236,
+        "end_line": 1136,
+        "line": 1134,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 41215,
+        "start_byte": 42121,
         "symbol": "test_quote_prices_consolidated_rows_as_full_claim_units"
       },
       "sources": [
         {
-          "end_byte": 41330,
-          "end_line": 1108,
-          "line": 1106,
+          "end_byte": 42236,
+          "end_line": 1136,
+          "line": 1134,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 41215
+          "start_byte": 42121
         }
       ],
       "value": [
@@ -765,20 +765,20 @@
     },
     "test_single_hotkey_quote_reports_an_all_dust_claim_as_a_noop": {
       "source": {
-        "end_byte": 37717,
-        "end_line": 1003,
-        "line": 1003,
+        "end_byte": 38623,
+        "end_line": 1031,
+        "line": 1031,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 37653,
+        "start_byte": 38559,
         "symbol": "test_single_hotkey_quote_reports_an_all_dust_claim_as_a_noop"
       },
       "sources": [
         {
-          "end_byte": 37717,
-          "end_line": 1003,
-          "line": 1003,
+          "end_byte": 38623,
+          "end_line": 1031,
+          "line": 1031,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 37653
+          "start_byte": 38559
         }
       ],
       "value": [
@@ -795,20 +795,20 @@
     },
     "test_single_hotkey_quote_uses_the_dust_aware_preview_on_mixed_dust": {
       "source": {
-        "end_byte": 36042,
-        "end_line": 956,
-        "line": 956,
+        "end_byte": 36948,
+        "end_line": 984,
+        "line": 984,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 35966,
+        "start_byte": 36872,
         "symbol": "test_single_hotkey_quote_uses_the_dust_aware_preview_on_mixed_dust"
       },
       "sources": [
         {
-          "end_byte": 36042,
-          "end_line": 956,
-          "line": 956,
+          "end_byte": 36948,
+          "end_line": 984,
+          "line": 984,
           "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-          "start_byte": 35966
+          "start_byte": 36872
         }
       ],
       "value": [
@@ -825,29 +825,29 @@
     }
   },
   "provenance": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "inputs": [
       {
-        "blob": "d7a10cf714c0d807bc4450792c719d2fff1e4758",
+        "blob": "1f46a418077e1136917edbaa820ff748e7076d79",
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "sha256": "d7d412ea40bae99bd4ce3b681927ca1af38ac31c33995e49e484a3d9c73969d9"
+        "sha256": "9d3b2dc70d832925f0f8f48f4334c1fc45c86e17c64ee6ae75f34b55a024f84c"
       },
       {
-        "blob": "0c2814db22c339a93f22a8346a338d5366517d72",
+        "blob": "3e463ea9efc6f8634d19fcee0ec0ca982ec959c9",
         "path": "sdk/python/bittensor/intents/_root_claim_fee.py",
-        "sha256": "a900ac4146f1936f70dc9ba219c2e56088bcf76ea19e919b1efd5b3425013223"
+        "sha256": "e45889476bd16db4d8754d7bd3580241294b258789fb22172c855df2fa854592"
       }
     ],
-    "tag": "v600"
+    "tag": "v601"
   },
   "seed_cases": {
     "test_carrier_hard_stop_survives_unavailable_payout_preview": {
       "source": {
-        "end_byte": 29616,
-        "end_line": 767,
-        "line": 762,
+        "end_byte": 30522,
+        "end_line": 795,
+        "line": 790,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 29471,
+        "start_byte": 30377,
         "symbol": "test_carrier_hard_stop_survives_unavailable_payout_preview"
       },
       "value": {
@@ -865,11 +865,11 @@
     },
     "test_coldkey_quote_applies_the_threshold_to_the_dust_aware_payout": {
       "source": {
-        "end_byte": 38668,
-        "end_line": 1032,
-        "line": 1027,
+        "end_byte": 39574,
+        "end_line": 1060,
+        "line": 1055,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 38486,
+        "start_byte": 39392,
         "symbol": "test_coldkey_quote_applies_the_threshold_to_the_dust_aware_payout"
       },
       "value": {
@@ -890,11 +890,11 @@
     },
     "test_coldkey_quote_does_not_scan_validator_without_owed_shares": {
       "source": {
-        "end_byte": 23345,
-        "end_line": 580,
-        "line": 575,
+        "end_byte": 24251,
+        "end_line": 608,
+        "line": 603,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 23181,
+        "start_byte": 24087,
         "symbol": "test_coldkey_quote_does_not_scan_validator_without_owed_shares"
       },
       "value": {
@@ -914,11 +914,11 @@
     },
     "test_coldkey_quote_separates_eligible_and_below_threshold_hotkeys": {
       "source": {
-        "end_byte": 22576,
-        "end_line": 555,
-        "line": 550,
+        "end_byte": 23482,
+        "end_line": 583,
+        "line": 578,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 22394,
+        "start_byte": 23300,
         "symbol": "test_coldkey_quote_separates_eligible_and_below_threshold_hotkeys"
       },
       "value": {
@@ -939,11 +939,11 @@
     },
     "test_coldkey_threshold_is_applied_per_hotkey_not_to_aggregate": {
       "source": {
-        "end_byte": 21801,
-        "end_line": 530,
-        "line": 525,
+        "end_byte": 22707,
+        "end_line": 558,
+        "line": 553,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 21619,
+        "start_byte": 22525,
         "symbol": "test_coldkey_threshold_is_applied_per_hotkey_not_to_aggregate"
       },
       "value": {
@@ -964,11 +964,11 @@
     },
     "test_coldkey_wide_admission_ignores_non_root_hotkeys": {
       "source": {
-        "end_byte": 31215,
-        "end_line": 817,
-        "line": 811,
+        "end_byte": 32121,
+        "end_line": 845,
+        "line": 839,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 31025,
+        "start_byte": 31931,
         "symbol": "test_coldkey_wide_admission_ignores_non_root_hotkeys"
       },
       "value": {
@@ -988,11 +988,11 @@
     },
     "test_coldkey_wide_admission_keeps_unstaked_basket_claimant": {
       "source": {
-        "end_byte": 32078,
-        "end_line": 842,
-        "line": 837,
+        "end_byte": 32984,
+        "end_line": 870,
+        "line": 865,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 31933,
+        "start_byte": 32839,
         "symbol": "test_coldkey_wide_admission_keeps_unstaked_basket_claimant"
       },
       "value": {
@@ -1010,11 +1010,11 @@
     },
     "test_quote_counts_consolidation_even_when_the_claim_is_below_threshold": {
       "source": {
-        "end_byte": 42945,
-        "end_line": 1155,
-        "line": 1150,
+        "end_byte": 43851,
+        "end_line": 1183,
+        "line": 1178,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 42802,
+        "start_byte": 43708,
         "symbol": "test_quote_counts_consolidation_even_when_the_claim_is_below_threshold"
       },
       "value": {
@@ -1032,11 +1032,11 @@
     },
     "test_quote_falls_back_to_full_entitlement_without_the_preview_api": {
       "source": {
-        "end_byte": 39898,
-        "end_line": 1068,
-        "line": 1063,
+        "end_byte": 40804,
+        "end_line": 1096,
+        "line": 1091,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 39755,
+        "start_byte": 40661,
         "symbol": "test_quote_falls_back_to_full_entitlement_without_the_preview_api"
       },
       "value": {
@@ -1054,11 +1054,11 @@
     },
     "test_quote_prices_consolidated_rows_as_full_claim_units": {
       "source": {
-        "end_byte": 41110,
-        "end_line": 1102,
-        "line": 1097,
+        "end_byte": 42016,
+        "end_line": 1130,
+        "line": 1125,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 40961,
+        "start_byte": 41867,
         "symbol": "test_quote_prices_consolidated_rows_as_full_claim_units"
       },
       "value": {
@@ -1076,11 +1076,11 @@
     },
     "test_reserve_hard_stop_survives_unavailable_payout_preview": {
       "source": {
-        "end_byte": 28600,
-        "end_line": 738,
-        "line": 733,
+        "end_byte": 29506,
+        "end_line": 766,
+        "line": 761,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 28455,
+        "start_byte": 29361,
         "symbol": "test_reserve_hard_stop_survives_unavailable_payout_preview"
       },
       "value": {
@@ -1098,11 +1098,11 @@
     },
     "test_shielded_claim_reserves_free_tao_for_inner_and_carrier": {
       "source": {
-        "end_byte": 25527,
-        "end_line": 656,
-        "line": 651,
+        "end_byte": 26433,
+        "end_line": 684,
+        "line": 679,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 25382,
+        "start_byte": 26288,
         "symbol": "test_shielded_claim_reserves_free_tao_for_inner_and_carrier"
       },
       "value": {
@@ -1120,11 +1120,11 @@
     },
     "test_shielded_root_claim_refuses_too_heavy_work_before_signing": {
       "source": {
-        "end_byte": 25045,
-        "end_line": 640,
-        "line": 635,
+        "end_byte": 25951,
+        "end_line": 668,
+        "line": 663,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 24898,
+        "start_byte": 25804,
         "symbol": "test_shielded_root_claim_refuses_too_heavy_work_before_signing"
       },
       "value": {
@@ -1142,11 +1142,11 @@
     },
     "test_single_hotkey_quote_reports_an_all_dust_claim_as_a_noop": {
       "source": {
-        "end_byte": 37548,
-        "end_line": 999,
-        "line": 994,
+        "end_byte": 38454,
+        "end_line": 1027,
+        "line": 1022,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 37407,
+        "start_byte": 38313,
         "symbol": "test_single_hotkey_quote_reports_an_all_dust_claim_as_a_noop"
       },
       "value": {
@@ -1164,11 +1164,11 @@
     },
     "test_single_hotkey_quote_uses_the_dust_aware_preview_on_mixed_dust": {
       "source": {
-        "end_byte": 35780,
-        "end_line": 951,
-        "line": 946,
+        "end_byte": 36686,
+        "end_line": 979,
+        "line": 974,
         "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-        "start_byte": 35635,
+        "start_byte": 36541,
         "symbol": "test_single_hotkey_quote_uses_the_dust_aware_preview_on_mixed_dust"
       },
       "value": {
@@ -1187,11 +1187,11 @@
   },
   "shielded_heavy": {
     "source": {
-      "end_byte": 27551,
-      "end_line": 709,
-      "line": 703,
+      "end_byte": 28457,
+      "end_line": 737,
+      "line": 731,
       "path": "sdk/python/tests/unit/test_root_claim_fee.py",
-      "start_byte": 27351,
+      "start_byte": 28257,
       "symbol": "test_admission_hard_stop_survives_unavailable_payout_preview"
     },
     "value": {

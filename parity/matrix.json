@@ -4,7 +4,7 @@
     "hosted-scenario-source": 7,
     "intent-plan": 71,
     "not-required": 19,
-    "pending": 66,
+    "pending": 67,
     "read-fixture": 6
   },
   "families": {
@@ -2177,6 +2177,11 @@
       },
       {
         "name": "SubnetNotInEmission",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
+        "name": "SubnetOwnerRemarkTooLong",
         "oracle": "unverified",
         "rtao": "generated"
       },
@@ -5687,6 +5692,17 @@
         "oracle": "unverified",
         "rtao": "pending",
         "test": null
+      },
+      {
+        "evidence": {
+          "runtime": "unverified",
+          "runtime_limits": [],
+          "scope": "pending"
+        },
+        "name": "pyt:e2e/test_protected_cli.py::test_cli_protected_controller_refill",
+        "oracle": "unverified",
+        "rtao": "pending",
+        "test": null
       }
     ],
     "environment": [
@@ -9067,7 +9083,7 @@
         "rust": [
           "vendor/upstream/extracted/owner_map.json (framework_rules.blocks_until_next_auto_epoch client projection)"
         ],
-        "synced_blob": "4e1036fbec3eb0e4f45acd85eb4a8e279b8ed87c"
+        "synced_blob": "2e04b18f2bb93ff1be953b58e8e122798b61ccdf"
       },
       {
         "kind": "extracted",
@@ -9281,7 +9297,7 @@
           "xtask/src/extract_fee_contract.rs",
           "vendor/upstream/extracted/chain_rules.json"
         ],
-        "synced_blob": "6df5ed4f413dfa14ff0630b7848b68aae358f889"
+        "synced_blob": "86b0502d55c0ae97521f497938048c4da39dbcf0"
       },
       {
         "kind": "oracle-only",
@@ -9857,7 +9873,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "0bbcb486366d563df308df1c664cfafd9dd537ad"
+        "synced_blob": "64e3286caaf138aa8668e08e6d96dc6591008a0b"
       },
       {
         "kind": "generated",
@@ -9879,7 +9895,7 @@
         "rust": [
           "`rtao_runtime::generated::errors::MODULE_ERRORS`"
         ],
-        "synced_blob": "d9f5b4764817570ff34f1669b0be25f1d244c4a2"
+        "synced_blob": "d567017b524b2715c8e6dfb31be86e0cd83bde2c"
       },
       {
         "kind": "generated",
@@ -9901,7 +9917,7 @@
         "rust": [
           "`rtao_runtime::generated::storage`"
         ],
-        "synced_blob": "b43aa99475c3cbf4ce2ab6fe2401a598faff5d5e"
+        "synced_blob": "54273ef894ead989715df2bd4476f07ada1b93ca"
       },
       {
         "kind": "n/a",
@@ -11053,7 +11069,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "55d2da8bedcd073e213b5c18aef3fa7f9a3c8ae4"
+        "synced_blob": "2448a01ea8ff06c63c5177df5f79c5843c55bb00"
       },
       {
         "kind": "generated",
@@ -11108,7 +11124,7 @@
         "rust": [
           "rtao_catalog::errors::{ErrorCode, CHAIN_ERRORS}; rtao_catalog::py"
         ],
-        "synced_blob": "661c03f751d976f3804f68aae490a83cf1b5f789"
+        "synced_blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5"
       },
       {
         "kind": "n/a",
@@ -12519,7 +12535,7 @@
           "rtao_catalog::py::PYTHON_TABLES",
           "xtask/src/parity_catalog.rs"
         ],
-        "synced_blob": "302b407fc3b00abb19c081fa431715c5853a02e1"
+        "synced_blob": "273668bcb3f0456ef2bea7aaf770279dcc1f97d1"
       },
       {
         "kind": "n/a",
@@ -12596,7 +12612,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "ca824f89a219614f63cb91717fde9a2248efce2e"
+        "synced_blob": "a24c425d667eef6cdd5a3c85b21a8321a27c60c6"
       },
       {
         "kind": "oracle-only",
@@ -12731,7 +12747,7 @@
         "rust": [
           "rtao_testkit::fakes::FakeState"
         ],
-        "synced_blob": "2ffd7fd0e42a70a3284cc1fd2b9662e2afd5fe73"
+        "synced_blob": "0c6f99c0a38c65137e6178c6cfe0aeda82e02c59"
       },
       {
         "kind": "extracted",
@@ -13217,7 +13233,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "efce267231ff0e00da249330222739ba201091fc"
+        "synced_blob": "67a434090da7ddcfa848cafdb86ab635904f6948"
       },
       {
         "kind": "vendored",
@@ -13229,7 +13245,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "2304368f5d708a75901482d50a947585ef0ef7b4"
+        "synced_blob": "fea20f9733dc9b256a0ca65819c82a68e57424cc"
       },
       {
         "kind": "vendored",
@@ -13241,7 +13257,7 @@
           "vendor/upstream/catalog/reads.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "b99f63b6610e321e0c7b6c98736320c8213f6a88"
+        "synced_blob": "e0ee8876e4911e33891317999803e2daf032f184"
       },
       {
         "kind": "extracted",
@@ -16002,6 +16018,17 @@
           "`rtao_runtime::generated::runtime_apis`"
         ],
         "synced_blob": "61ea0bad774ef76b8f4e12fee51fb05396c14894"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_buy_long_lock_reads.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v601, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
       }
     ],
     "intents": [
@@ -17518,8 +17545,8 @@
     ]
   },
   "pin": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
-    "tag": "v600"
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "tag": "v601"
   },
   "schema": 1,
   "status_semantics": {

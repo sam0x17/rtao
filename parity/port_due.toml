@@ -8,8 +8,32 @@
 py = "pallets/admin-utils/src/lib.rs"
 kind = "ported"
 from = "a81c0740bd8d8555c095ccc5cea744a635eb451d"
-to = "f26f96e5688a1c2d7ced8fdc7112f9dc7889bf6f"
+to = "0aa851f2923ba66227523531ea2b8f4669010382"
 tag = "v494"
+symbols = []
+
+[[file]]
+py = "pallets/subtensor/src/subnets/subnet.rs"
+kind = "ported"
+from = "8c57b4dfb94cfad930c9ce1cd0bb6bebdbcfd48e"
+to = "30342289dd6fd92a63a8a5f7359aa0575801922d"
+tag = "v601"
+symbols = []
+
+[[file]]
+py = "pallets/subtensor/src/utils/misc.rs"
+kind = "ported"
+from = "88c689ad71a097b2d44fcead9b866f6443c7f81b"
+to = "70ce4e55f04ea59ed4bd420c0e09a5da3a073567"
+tag = "v601"
+symbols = []
+
+[[file]]
+py = "sdk/bittensor-core-py/pyproject.toml"
+kind = "oracle-only"
+from = "091640b9e6c663dab0f2755a11407c4d72fa28e5"
+to = "e1f4c7a7c73ccecfad6214a0060753c35b31433d"
+tag = "v601"
 symbols = []
 
 [[file]]
@@ -130,6 +154,14 @@ kind = "n/a"
 from = "ac12f18a9edc1470d0dc67ed74b87f577454ac85"
 to = "862aa3ecaad0f668bfd8a2fd750c801c3283b11e"
 tag = "v508"
+symbols = []
+
+[[file]]
+py = "sdk/bittensor-core/tests/e2e-manifest.json"
+kind = "n/a"
+from = "b417467aa22284b3aad73ed87a2bfb97291c5b70"
+to = "8e93e01220dc9f42e2025ab389269798205b87da"
+tag = "v601"
 symbols = []
 
 [[file]]
@@ -325,6 +357,14 @@ tag = "v498"
 symbols = ["bittensor.executor.CallBytes", "bittensor.executor.ChainError", "bittensor.executor.ErrorCode", "bittensor.executor.Executor", "bittensor.executor.Executor._await_finalized", "bittensor.executor.Executor._preflight", "bittensor.executor.Executor._quote_submission", "bittensor.executor.Executor._resolve_shielded_inner", "bittensor.executor.Executor._setup_reserve", "bittensor.executor.Executor._shield_key", "bittensor.executor.Executor._submit_encrypted_call", "bittensor.executor.Executor._submit_shielded_pair", "bittensor.executor.Executor._submit_shielded_prepared", "bittensor.executor.Executor._use_shield", "bittensor.executor.Executor.execute", "bittensor.executor.Executor.plan", "bittensor.executor.Executor.preflight", "bittensor.executor.Executor.prepare_call", "bittensor.executor.Executor.submit_call", "bittensor.executor.Executor.submit_shielded", "bittensor.executor.ExtrinsicResult", "bittensor.executor.HASHED_CRYPTO_TYPES", "bittensor.executor.Keypair", "bittensor.executor.PQ_CRYPTO_TYPES", "bittensor.executor.PolicyError", "bittensor.executor.REGISTERED_CRYPTO_TYPES", "bittensor.executor.RpcConnectionError", "bittensor.executor.UnsignedExtrinsic", "bittensor.executor._FeePeriodView", "bittensor.executor._FeePeriodView.estimate_weight", "bittensor.executor._MULTISIG_CARRIER_OPS", "bittensor.executor._SHIELDED_MAX_POLLS", "bittensor.executor._SHIELDED_POLL_ATTEMPTS_PER_BLOCK", "bittensor.executor._carrier_options", "bittensor.executor._compose_intent_call", "bittensor.executor._compose_nested_intent_call", "bittensor.executor._confirm_no_broadcast_on_failure", "bittensor.executor._next_block", "bittensor.executor._prepare_shielded_signer", "bittensor.executor._sender_auto_register_deposit_quote", "bittensor.executor._with_sender_auto_register_deposit_guard", "bittensor.executor._with_shield_carrier_deposit_extras", "bittensor.executor.atomic_calls", "bittensor.executor.burned_registration_requires_shield", "bittensor.executor.chain_error_from_dispatch", "bittensor.executor.compose_shield_carrier", "bittensor.executor.contains_account_registration", "bittensor.executor.descriptor_bytes", "bittensor.executor.estimate_shielded_carrier_fee", "bittensor.executor.evaluate_policy", "bittensor.executor.has_receiving_setup_inputs", "bittensor.executor.hashed_accounts_enabled", "bittensor.executor.is_hashed_account_key", "bittensor.executor.is_off_curve", "bittensor.executor.is_stateless_pq", "bittensor.executor.needs_explicit_burn_limit", "bittensor.executor.prepare_recipient_intent", "bittensor.executor.protected_account_record", "bittensor.executor.quote_hashed_registration_deposit", "bittensor.executor.registration_shield_default", "bittensor.executor.shield_carrier_fee_payer", "bittensor.executor.ss58_decode", "bittensor.executor.with_recipient_registration"]
 
 [[file]]
+py = "sdk/python/bittensor/intents/_root_claim_fee.py"
+kind = "ported"
+from = "0c2814db22c339a93f22a8346a338d5366517d72"
+to = "3e463ea9efc6f8634d19fcee0ec0ca982ec959c9"
+tag = "v601"
+symbols = ["bittensor.intents._root_claim_fee.RootClaimReserve", "bittensor.intents._root_claim_fee.RootClaimReserve.fee_multiplier", "bittensor.intents._root_claim_fee._FIXED_U128_DIV", "bittensor.intents._root_claim_fee._fee_multiplier", "bittensor.intents._root_claim_fee._quote", "bittensor.intents._root_claim_fee._reserved_fee_with_status", "bittensor.intents._root_claim_fee._scale_fee_rao", "bittensor.intents._root_claim_fee._spent_fee", "bittensor.intents._root_claim_fee.root_claim_reserve"]
+
+[[file]]
 py = "sdk/python/bittensor/intents/base.py"
 kind = "ported"
 from = "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed"
@@ -339,6 +379,14 @@ from = "42465794f5f27077b356427dac8c46a16187f590"
 to = "c5a992de0b1d285441f1f7fe8d28b9e025d31b7e"
 tag = "v508"
 symbols = ["bittensor.intents.batch.Batch", "bittensor.intents.batch.Batch.__post_init__", "bittensor.intents.batch.Batch._aggregate", "bittensor.intents.batch.Batch.affects_all_subnets", "bittensor.intents.batch.Batch.build", "bittensor.intents.batch.Batch.origin_spend", "bittensor.intents.batch.Batch.spend", "bittensor.intents.batch.Batch.touches_netuids", "bittensor.intents.batch._total", "bittensor.intents.batch.evaluate_policy"]
+
+[[file]]
+py = "sdk/python/bittensor/intents/coldkey.py"
+kind = "ported"
+from = "d2090bd460954b4ed4029b42fbaccb540627482a"
+to = "8925102358a433f9b35fc3b6c8d0a7c716668f7c"
+tag = "v601"
+symbols = ["bittensor.intents.coldkey.StorageFunctionNotFound", "bittensor.intents.coldkey.SwapColdkey", "bittensor.intents.coldkey.SwapColdkey.preflight", "bittensor.intents.coldkey._coldkey_swap_cost"]
 
 [[file]]
 py = "sdk/python/bittensor/intents/multisig.py"
@@ -371,6 +419,14 @@ from = "ad6b3b82cbe3e8d312a20cbf872dde3097a5bb36"
 to = "297c76d7c586c19c69beda3a7cea966609b47ebe"
 tag = "v508"
 symbols = ["bittensor.pow_registration.CHALLENGE_REFRESH_SECONDS", "bittensor.pow_registration.MAX_WORK_AGE_BLOCKS", "bittensor.pow_registration._POLICY_CONSTANTS", "bittensor.pow_registration._mine_chunk", "bittensor.pow_registration.effective_difficulty", "bittensor.pow_registration.evaluate_policy", "bittensor.pow_registration.hashlib", "bittensor.pow_registration.keccak", "bittensor.pow_registration.mine_registration", "bittensor.pow_registration.registration_prefix", "bittensor.pow_registration.registration_seal"]
+
+[[file]]
+py = "sdk/python/bittensor/reads/locks.py"
+kind = "ported"
+from = "ecbc1a87ef73f742ddce4ac632adba3a0570e855"
+to = "df24a677421479215657569c3370861da476b672"
+tag = "v601"
+symbols = ["bittensor.reads.locks._buy_long_lock_hotkey", "bittensor.reads.locks._buy_long_netuids", "bittensor.reads.locks._is_buy_long_side", "bittensor.reads.locks.coldkey_lock", "bittensor.reads.locks.locks_for_coldkey"]
 
 [[file]]
 py = "sdk/python/bittensor/signing.py"
@@ -427,3 +483,11 @@ from = "404691c5884514f8497c0d89cddadb6bd6d0299f"
 to = "14f33ba937ee523e9f00d0060ce401968984903c"
 tag = "v508"
 symbols = ["tests.unit.test_intents_table.TestExecuteFlow", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_bounds_hung_canonical_hash_rpc", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_bounds_hung_canonical_receipt_rpc", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_fails_after_bounded_rpc_retries", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_fails_when_finality_stalls", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_recovers_from_canonical_hash_rpc_failure", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_recovers_from_canonical_receipt_rpc_failure", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_finalization_recovers_from_transient_rpc_failure", "tests.unit.test_intents_table.TestExecuteFlow.test_shielded_inner_waits_for_its_own_finalization", "tests.unit.test_intents_table.TestExecuteFlow.test_submit_shielded_wraps_proxy", "tests.unit.test_intents_table.TestExecuteFlow.test_submit_shielded_wraps_root_in_sudo", "tests.unit.test_intents_table.TestPolicyEnforcement", "tests.unit.test_intents_table.TestPolicyEnforcement.test_spend_cap_blocks_every_spending_intent", "tests.unit.test_intents_table.TestProportionInputs", "tests.unit.test_intents_table.TestProportionInputs.test_children_accept_fraction_proportions", "tests.unit.test_intents_table.TestProportionInputs.test_children_shares_summing_to_one_fit", "tests.unit.test_intents_table._STAKE_ON_7", "tests.unit.test_intents_table.test_composes_and_plans_offline", "tests.unit.test_intents_table.test_inner_call_missing_arguments_is_a_value_error", "tests.unit.test_intents_table.test_multisig_keeps_the_inner_call_shield_requirement", "tests.unit.test_intents_table.test_policy_bounds_calls_dispatched_through_wrappers", "tests.unit.test_intents_table.test_spend_of_whole_balance_moves_is_unbounded"]
+
+[[file]]
+py = "sdk/python/tests/unit/test_root_claim_fee.py"
+kind = "ported"
+from = "d7a10cf714c0d807bc4450792c719d2fff1e4758"
+to = "1f46a418077e1136917edbaa820ff748e7076d79"
+tag = "v601"
+symbols = ["tests.unit.test_root_claim_fee.test_fee_multiplier_preserves_zero", "tests.unit.test_root_claim_fee.test_spent_scales_weight_parts_by_next_fee_multiplier"]

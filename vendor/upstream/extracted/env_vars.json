@@ -1445,7 +1445,7 @@
       "missing_value": "returns_default_or_none",
       "name": "BT_PQ_ROLLING_SCAN_LIMIT",
       "source": {
-        "blob": "0d48573618edac3ef0c0eeea901a4435bc2a9ad2",
+        "blob": "6c89bdc2dbc7aa73d16ad7f87be7ff7f1ff50f76",
         "end_byte": 13869,
         "end_line": 355,
         "line": 355,
@@ -1733,8 +1733,8 @@
     "status": "matches"
   },
   "provenance": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
-    "tag": "v600"
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "tag": "v601"
   },
   "scope": {
     "authenticated_modules": 239,

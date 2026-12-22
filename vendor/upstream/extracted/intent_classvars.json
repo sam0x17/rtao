@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "a650568f8652fcdb9fd9143b72e4d8fb67a74be664cb4f9bb482583d14d0c112",
-    "tag": "v600"
+    "sha256": "b08038610b5284ff930b30998e09ddf4c3a616e3592d35c490f1c4686f8f6e2a",
+    "tag": "v601"
   },
   "format": 1,
   "intents": [
@@ -1425,12 +1425,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 7038,
-            "end_line": 174,
-            "line": 174,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 7424,
+            "end_line": 185,
+            "line": 185,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 7000
+            "start_byte": 7386
           },
           "value": "clear_coldkey_swap_announcement"
         },
@@ -1447,12 +1447,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 7061,
-            "end_line": 175,
-            "line": 175,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 7447,
+            "end_line": 186,
+            "line": 186,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 7043
+            "start_byte": 7429
           },
           "value": "coldkey"
         },
@@ -1469,12 +1469,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 7131,
-            "end_line": 176,
-            "line": 176,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 7517,
+            "end_line": 187,
+            "line": 187,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 7066
+            "start_byte": 7452
           },
           "value": {
             "tuple": [
@@ -2818,12 +2818,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 8231,
-            "end_line": 204,
-            "line": 204,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 8617,
+            "end_line": 215,
+            "line": 215,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 8204
+            "start_byte": 8590
           },
           "value": "dispute_coldkey_swap"
         },
@@ -2840,12 +2840,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 8254,
-            "end_line": 205,
-            "line": 205,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 8640,
+            "end_line": 216,
+            "line": 216,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 8236
+            "start_byte": 8622
           },
           "value": "coldkey"
         },
@@ -2862,12 +2862,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 8313,
-            "end_line": 206,
-            "line": 206,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 8699,
+            "end_line": 217,
+            "line": 217,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 8259
+            "start_byte": 8645
           },
           "value": {
             "tuple": [
@@ -6088,12 +6088,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 9350,
-            "end_line": 233,
-            "line": 233,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 9736,
+            "end_line": 244,
+            "line": 244,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 9295
+            "start_byte": 9681
           },
           "value": "release_own_coldkey_swap_destination_reservation"
         },
@@ -6110,12 +6110,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 9373,
-            "end_line": 234,
-            "line": 234,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 9759,
+            "end_line": 245,
+            "line": 245,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 9355
+            "start_byte": 9741
           },
           "value": "coldkey"
         },
@@ -6132,12 +6132,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 9460,
-            "end_line": 235,
-            "line": 235,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 9846,
+            "end_line": 246,
+            "line": 246,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 9378
+            "start_byte": 9764
           },
           "value": {
             "tuple": [
@@ -11811,12 +11811,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 1468,
-            "end_line": 39,
-            "line": 39,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 1882,
+            "end_line": 50,
+            "line": 50,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 1449
+            "start_byte": 1863
           },
           "value": "swap_coldkey"
         },
@@ -11833,12 +11833,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 1491,
-            "end_line": 40,
-            "line": 40,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 1905,
+            "end_line": 51,
+            "line": 51,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 1473
+            "start_byte": 1887
           },
           "value": "coldkey"
         },
@@ -11855,12 +11855,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 1542,
-            "end_line": 41,
-            "line": 41,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 1956,
+            "end_line": 52,
+            "line": 52,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 1496
+            "start_byte": 1910
           },
           "value": {
             "tuple": [
@@ -11916,12 +11916,12 @@
         },
         "op": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 5131,
-            "end_line": 123,
-            "line": 123,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 5517,
+            "end_line": 134,
+            "line": 134,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 5102
+            "start_byte": 5488
           },
           "value": "swap_coldkey_announced"
         },
@@ -11938,12 +11938,12 @@
         },
         "signer": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 5154,
-            "end_line": 124,
-            "line": 124,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 5540,
+            "end_line": 135,
+            "line": 135,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 5136
+            "start_byte": 5522
           },
           "value": "coldkey"
         },
@@ -11960,12 +11960,12 @@
         },
         "wraps": {
           "provenance": {
-            "blob": "d2090bd460954b4ed4029b42fbaccb540627482a",
-            "end_byte": 5215,
-            "end_line": 125,
-            "line": 125,
+            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
+            "end_byte": 5601,
+            "end_line": 136,
+            "line": 136,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 5159
+            "start_byte": 5545
           },
           "value": {
             "tuple": [
@@ -13811,7 +13811,7 @@
     }
   ],
   "parity": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
-    "tag": "v600"
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "tag": "v601"
   }
 }

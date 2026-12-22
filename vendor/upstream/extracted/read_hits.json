@@ -1,8 +1,8 @@
 {
   "format": 1,
   "parity": {
-    "commit": "e51a5410a594c9e9db91ea3cac66c093e0c832ce",
-    "tag": "v600"
+    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "tag": "v601"
   },
   "reads": [
     {
@@ -19,9 +19,9 @@
       "name": "accepts_locked_alpha",
       "pinning": "single",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
@@ -454,6 +454,7 @@
     },
     {
       "helpers": [
+        "_buy_long_lock_hotkey",
         "_lock_record",
         "coldkey_lock"
       ],
@@ -462,6 +463,11 @@
           "container": "StakeInfoRuntimeApi",
           "kind": "runtime",
           "name": "get_coldkey_lock"
+        },
+        {
+          "container": "Lending",
+          "kind": "storage",
+          "name": "BuyLongLockedCollateral"
         },
         {
           "container": "SubtensorModule",
@@ -477,9 +483,9 @@
       "name": "coldkey_lock",
       "pinning": "pinned",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
@@ -950,9 +956,9 @@
       "name": "hotkey_conviction",
       "pinning": "single",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
@@ -1192,6 +1198,9 @@
     },
     {
       "helpers": [
+        "_buy_long_lock_hotkey",
+        "_buy_long_netuids",
+        "_is_buy_long_side",
         "_lock_record",
         "locks_for_coldkey"
       ],
@@ -1200,6 +1209,16 @@
           "container": "StakeInfoRuntimeApi",
           "kind": "runtime",
           "name": "get_coldkey_lock"
+        },
+        {
+          "container": "Lending",
+          "kind": "storage",
+          "name": "BuyLongLockedCollateral"
+        },
+        {
+          "container": "Lending",
+          "kind": "storage",
+          "name": "HolderPositions"
         },
         {
           "container": "SubtensorModule",
@@ -1215,9 +1234,9 @@
       "name": "locks_for_coldkey",
       "pinning": "pinned",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
@@ -1246,9 +1265,9 @@
       "name": "locks_for_hotkey",
       "pinning": "pinned",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
@@ -1470,9 +1489,9 @@
       "name": "most_convicted_hotkey",
       "pinning": "single",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
@@ -2455,9 +2474,9 @@
       "name": "subnet_convictions",
       "pinning": "pinned",
       "provenance": {
-        "blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855",
+        "blob": "df24a677421479215657569c3370861da476b672",
         "path": "sdk/python/bittensor/reads/locks.py",
-        "sha256": "107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92"
+        "sha256": "a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504"
       },
       "render": null
     },
