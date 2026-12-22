@@ -36,10 +36,28 @@ impl Intent for SwapColdkey {
                 (self.new_coldkey_ss58.account(),),
             )
             .await?;
-        let cost = cx
-            .view
-            .constant(&constants::subtensor_module::KEY_SWAP_COST)
-            .await?;
+        // Finney 601 moved the recyclable fee into configurable storage.
+        let cost = if cx
+            .runtime
+            .storage_entry("TransactionFeeParameters", "ColdkeySwapCost")
+            .is_some()
+        {
+            cx.view
+                .storage_dyn("TransactionFeeParameters", "ColdkeySwapCost", &[])
+                .await?
+                .as_u128()
+                .and_then(|value| u64::try_from(value).ok())
+                .ok_or_else(|| {
+                    IntentError::validation(
+                        "TransactionFeeParameters.ColdkeySwapCost is not native u64",
+                    )
+                })?
+        } else {
+            cx.view
+                .constant(&constants::subtensor_module::KEY_SWAP_COST)
+                .await?
+                .0
+        };
         let balance = |field| {
             account
                 .as_core()
@@ -59,7 +77,7 @@ impl Intent for SwapColdkey {
                 "Key swap cost".into(),
                 format!(
                     "{} recycled on success",
-                    DynBalance::from_rao(cost.0, NetUid::ROOT).to_python_string()
+                    DynBalance::from_rao(cost, NetUid::ROOT).to_python_string()
                 ),
             ),
             (
@@ -203,6 +221,7 @@ impl Intent for DisputeColdkeySwap {
 mod tests {
     use super::*;
     use rtao_client::{BlockRef, Client, ClientConfig, DynView, Network, Snapshot};
+    use rtao_core::runtime::Runtime;
     use rtao_primitives::{AccountId, Spend, Ss58Address};
     use rtao_runtime::{CallBytes, RuntimeHandle};
     use rtao_testkit::{FakeChain, FakeState, rpc::RpcClient};
@@ -212,7 +231,11 @@ mod tests {
     const ORIGIN: AccountId = AccountId([7; 32]);
 
     async fn fixture() -> anyhow::Result<(FakeChain, Client, Snapshot)> {
-        let chain = FakeChain::from_state(FakeState::try_default()?);
+        fixture_with_state(FakeState::try_default()?).await
+    }
+
+    async fn fixture_with_state(state: FakeState) -> anyhow::Result<(FakeChain, Client, Snapshot)> {
+        let chain = FakeChain::from_state(state);
         let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;
         config.track_heads = false;
         config.runtime_cache_dir = None;
@@ -233,7 +256,35 @@ mod tests {
     #[tokio::test]
     async fn immediate_swap_uses_pinned_balances_and_requires_a_zero_delay_any_grant()
     -> anyhow::Result<()> {
-        let (chain, client, snapshot) = fixture().await?;
+        let runtime = Runtime::parse(
+            include_bytes!("../../../vendor/metadata/finney/600.v15.scale"),
+            600,
+            3,
+            42,
+        )?;
+        check_immediate_swap(FakeState::try_finney(runtime)?, "τ0.100000000").await
+    }
+
+    #[tokio::test]
+    async fn immediate_swap_previews_the_configured_cost_on_runtime_601() -> anyhow::Result<()> {
+        let runtime = Runtime::parse(
+            include_bytes!("../../../vendor/metadata/testnet/601.v15.scale"),
+            601,
+            3,
+            42,
+        )?;
+        let mut state = FakeState::try_finney(runtime)?;
+        state.seed_python(
+            "TransactionFeeParameters",
+            "ColdkeySwapCost",
+            &[],
+            json!(2_500_000_000_u64),
+        )?;
+        check_immediate_swap(state, "τ2.500000000").await
+    }
+
+    async fn check_immediate_swap(state: FakeState, swap_cost: &str) -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture_with_state(state).await?;
         let runtime = &snapshot.block().runtime;
         let destination = AccountId([10; 32]);
         let delegate = AccountId([11; 32]);
@@ -298,7 +349,7 @@ mod tests {
                 vec![
                     (
                         "Key swap cost".into(),
-                        "τ0.100000000 recycled on success".into()
+                        format!("{swap_cost} recycled on success")
                     ),
                     ("Destination free TAO".into(), "τ1.000000000".into()),
                     ("Destination reserved TAO".into(), "τ2.000000000".into()),
