@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 602 recorded automatically
+
+- Testnet finalized spec 602 (`:code` `0x2100c33536a3970b725ffea30b93234c13348884b5276fba01dd61fb1942ec67`) at block 8719246; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `behavioural`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/51175459244)). Source: upstream commit `2b776f21d01eab2c6bab28d8157d764448fa9040`, whose v602 prerelease wasm is this `:code`. The parity pin is unchanged.
+
 ## 0.2.11 - 2026-12-22
 
 - Shield fee quotes reject unsupported carrier eras and return a protocol
