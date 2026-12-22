@@ -870,6 +870,14 @@ fn sample_producer_static_surface(path: &str, source: &str, suite: &[ast::Stmt])
 /// The refusal reason of an accepted opaque backend constant table.
 const OPAQUE_BACKEND_TABLE: &str = "opaque backend constant table";
 
+const INTENT_MONEY: &str = "sdk/python/bittensor/intents/_money.py";
+const UNBOUNDED_SENTINEL_CLASS: &str = concat!(
+    "class _Unbounded:\n",
+    "    \"\"\"Sentinel spend: an amount the SDK can't cheaply bound before execution.\"\"\"\n\n",
+    "    def __repr__(self) -> str:\n",
+    "        return \"UNBOUNDED\"",
+);
+
 const SAMPLE_CORE: &str = "sdk/python/bittensor/sp_core.py";
 // The v508 module still re-exports the native Keypair. Its new import-time
 // work consists of reading a literal policy catalog, building profile tables
@@ -1289,9 +1297,18 @@ impl<'a> Resolver<'a> {
                     for expression in class.decorator_list.iter().chain(&class.bases) {
                         self.apply_effects(&mut module, expression, None)?;
                     }
-                    let binding = self
-                        .class_binding(class, &module.bindings, path)
-                        .unwrap_or_else(|error| Binding::Refused(format!("{error:#}")));
+                    // This sentinel uses the default constructor. Record its
+                    // effect on other bindings without extracting the instance.
+                    let binding = if path == INTENT_MONEY
+                        && class.decorator_list.is_empty()
+                        && &source[stmt.start().to_usize()..stmt.end().to_usize()]
+                            == UNBOUNDED_SENTINEL_CLASS
+                    {
+                        Binding::Symbol("intent_money._Unbounded".into())
+                    } else {
+                        self.class_binding(class, &module.bindings, path)
+                            .unwrap_or_else(|error| Binding::Refused(format!("{error:#}")))
+                    };
                     module.bindings.insert(class.name.to_string(), binding);
                     self.collect_defaults(
                         &class.body,
@@ -4341,6 +4358,30 @@ fn root_public_exports(root: &Path, suite: &[ast::Stmt]) -> Result<Vec<String>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reviewed_spend_sentinel_preserves_the_all_amount() -> Result<()> {
+        let root = root()?;
+        let source = format!("ALL = 'all'\n{UNBOUNDED_SENTINEL_CLASS}\nUNBOUNDED = _Unbounded()\n");
+        let mut resolver = Resolver::new(&root)?;
+        resolver.sources.insert(INTENT_MONEY.into(), source.clone());
+        let values = resolver.values(INTENT_MONEY, &["ALL"])?;
+        assert_eq!(values["ALL"]["value"], "all");
+        assert!(resolver.values(INTENT_MONEY, &["UNBOUNDED"]).is_err());
+
+        for changed_source in [
+            source.replace("class _Unbounded:", "@replace\nclass _Unbounded:"),
+            source.replace(
+                "    def __repr__",
+                "    def __init__(self):\n        global ALL\n        ALL = 'changed'\n\n    def __repr__",
+            ),
+        ] {
+            let mut changed = Resolver::new(&root)?;
+            changed.sources.insert(INTENT_MONEY.into(), changed_source);
+            assert!(changed.values(INTENT_MONEY, &["ALL"]).is_err());
+        }
+        Ok(())
+    }
 
     #[test]
     fn lending_range_help_preserves_the_static_bounds() -> Result<()> {
