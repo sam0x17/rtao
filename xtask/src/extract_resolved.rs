@@ -879,9 +879,10 @@ const V508_SAMPLE_CORE_SHA256: &str =
     "bb88ae14f29d532438b0c4b148b7cf3300801c61ab4e9f02ed6850c28f453fef";
 const SAMPLE_POLICY_ADAPTER: &str = "sdk/python/bittensor/_policy.py";
 const SAMPLE_POLICY_CATALOG: &str = "sdk/python/bittensor/_policy_catalog.py";
-// Reviewed (adapter, catalog) pairs. v509 changes the adapter's minimum-core
-// diagnostic and the catalog's literal lending policy data.
-const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 2] = [
+// Reviewed (adapter, catalog) pairs. v509 updates the minimum-core diagnostic
+// and the lending policy data. v602 updates the diagnostic again and adds
+// basket redemption to two literal policy lists.
+const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 3] = [
     [
         "fc8c6c60e0b42b45ba977fe1492614bdd742c6d0337989d780ab12ca154ffc36",
         "2149780e6b5c9d6b7d2a0d0950f971e0a5beb0c0facdc2b2c5e9b24c47f78c96",
@@ -889,6 +890,10 @@ const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 2] = [
     [
         "49376f154d08c281c4677d1620ecdce883f8de87d7452f6c77e1ca7c88aee85a",
         "2d349adb63a69b5268eb67c0ad09264606b598561bd9629581dc258587b813db",
+    ],
+    [
+        "b456a4ec26385b1429bfa9aef8d1c718991651b33ee5771ba84aa54e3a5d8f1f",
+        "af9d4451df47a49f6ad76b06da96befaead132b7ca73feb5a15ae332023f0cdf",
     ],
 ];
 
