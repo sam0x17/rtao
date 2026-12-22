@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+## 0.2.10 - 2026-12-22
+
 - Polkadot Vault verifies each scanned signature against the exact transaction
   payload. During Shield approval, the page clears the first QR, ignores a
   repeated first signature, and shows the correct scan stage (D-691).
+- On Finney 601, coldkey lock listings return one target per subnet.
+  Ordinary locks take precedence over buy-long collateral (D-692).
 
 ## 0.2.9 - 2026-12-22
 
