@@ -29,14 +29,6 @@ tag = "v601"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core-py/pyproject.toml"
-kind = "oracle-only"
-from = "091640b9e6c663dab0f2755a11407c4d72fa28e5"
-to = "e1f4c7a7c73ccecfad6214a0060753c35b31433d"
-tag = "v601"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/Cargo.toml"
 kind = "n/a"
 from = "1aa5200a1e46a4849a030ae8a3854a550a97cce1"

@@ -9336,7 +9336,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "091640b9e6c663dab0f2755a11407c4d72fa28e5"
+        "synced_blob": "e1f4c7a7c73ccecfad6214a0060753c35b31433d"
       },
       {
         "kind": "oracle-only",
