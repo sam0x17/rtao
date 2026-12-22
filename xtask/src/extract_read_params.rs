@@ -186,7 +186,12 @@ fn signature(args: &ast::Arguments, positional: &[&str], keyword: &[&str]) -> Re
     Ok(())
 }
 
-fn requiredness(resolver: &mut Resolver<'_>) -> Result<(Value, BTreeSet<String>)> {
+struct ReadParameterRules {
+    own_key: BTreeSet<String>,
+    none_required: bool,
+}
+
+fn requiredness(resolver: &mut Resolver<'_>) -> Result<(Value, ReadParameterRules)> {
     let source = Source::load(resolver, QUERY)?;
     source.standard_import("inspect")?;
     source.unique_binding("_OWN_KEY")?;
@@ -228,19 +233,31 @@ fn requiredness(resolver: &mut Resolver<'_>) -> Result<(Value, BTreeSet<String>)
         "_is_required gained argument defaults"
     );
     let required_body = body(&required.body);
-    ensure!(required_body.len() == 3, "query _is_required body changed");
-    source.expect(&required_body[0], "if pname in _OWN_KEY:\n    return False")?;
-    source.expect(
-        &required_body[1],
-        "default = _fetch_default(pname, fetch_params)",
-    )?;
-    source.expect(
-        &required_body[2],
-        "return default is inspect.Parameter.empty or default is None",
-    )?;
+    let (own_key, none_required) = match required_body {
+        [own_key, assign, result] => {
+            source.expect(assign, "default = _fetch_default(pname, fetch_params)")?;
+            source.expect(
+                result,
+                "return default is inspect.Parameter.empty or default is None",
+            )?;
+            (own_key, true)
+        }
+        [own_key, result] => {
+            source.expect(
+                result,
+                "return _fetch_default(pname, fetch_params) is inspect.Parameter.empty",
+            )?;
+            (own_key, false)
+        }
+        _ => bail!("query _is_required body changed"),
+    };
+    source.expect(own_key, "if pname in _OWN_KEY:\n    return False")?;
     Ok((
-        json!({"own_key":keys,"missing_or_none_required":true,"provenance":{"own_key":source.span(own.0),"fetch_default":source.span(default),"is_required":source.span(required)}}),
-        keys.into_iter().collect(),
+        json!({"own_key":keys,"missing_or_none_required":none_required,"provenance":{"own_key":source.span(own.0),"fetch_default":source.span(default),"is_required":source.span(required)}}),
+        ReadParameterRules {
+            own_key: keys.into_iter().collect(),
+            none_required,
+        },
     ))
 }
 
@@ -335,7 +352,7 @@ fn parameters(
     source: &Source,
     args: &ast::Arguments,
     declared: &[(String, String)],
-    own_key: &BTreeSet<String>,
+    rules: &ReadParameterRules,
     scalar: bool,
 ) -> Result<Vec<Value>> {
     ensure!(
@@ -386,8 +403,9 @@ fn parameters(
             })
             .transpose()
             .with_context(|| format!("{}: default for {name} requires a hand port", source.path))?;
-        let is_own = own_key.contains(name);
-        let required = !is_own && default.as_ref().is_none_or(Value::is_null);
+        let is_own = rules.own_key.contains(name);
+        let required =
+            !is_own && (default.is_none() || (rules.none_required && default == Some(Value::Null)));
         let start = arg.def.range.start().to_usize();
         let end = arg
             .default
@@ -400,7 +418,12 @@ fn parameters(
     Ok(out)
 }
 
-fn scalar_factory(source: &Source) -> Result<&ast::StmtAsyncFunctionDef> {
+struct ScalarFetch<'a> {
+    global: &'a ast::StmtAsyncFunctionDef,
+    per_netuid: &'a ast::StmtAsyncFunctionDef,
+}
+
+fn scalar_factory(source: &Source) -> Result<ScalarFetch<'_>> {
     let function = source.function("scalar_read")?;
     signature(
         &function.args,
@@ -417,6 +440,38 @@ fn scalar_factory(source: &Source) -> Result<&ast::StmtAsyncFunctionDef> {
         "scalar_read factory defaults changed"
     );
     let statements = body(&function.body);
+    if let [branch, doc, register] = statements {
+        source.expect(
+            branch,
+            concat!(
+                "if per_netuid:\n",
+                "    params = {\"netuid\": \"integer\"}\n",
+                "    param_docs = {\"netuid\": \"Subnet to query.\"}\n",
+                "    async def fetch(view, netuid: int) -> int:\n",
+                "        return int(await view.query(item, [netuid]))\n",
+                "else:\n",
+                "    params = {}\n",
+                "    param_docs = {}\n",
+                "    async def fetch(view) -> int:\n",
+                "        return int(await view.query(item, None))",
+            ),
+        )?;
+        source.expect(doc, "fetch.__doc__ = doc")?;
+        source.expect(
+            register,
+            "read(name, params, category=category, param_docs=param_docs)(fetch)",
+        )?;
+        let ast::Stmt::If(branch) = branch else {
+            bail!("scalar_read per-netuid branch missing");
+        };
+        let [_, _, ast::Stmt::AsyncFunctionDef(per_netuid)] = branch.body.as_slice() else {
+            bail!("scalar_read per-netuid fetch missing");
+        };
+        let [_, _, ast::Stmt::AsyncFunctionDef(global)] = branch.orelse.as_slice() else {
+            bail!("scalar_read global fetch missing");
+        };
+        return Ok(ScalarFetch { global, per_netuid });
+    }
     ensure!(statements.len() == 5, "scalar_read factory body changed");
     source.expect(
         &statements[0],
@@ -448,7 +503,10 @@ fn scalar_factory(source: &Source) -> Result<&ast::StmtAsyncFunctionDef> {
         &statements[4],
         "read(name, params, category=category, param_docs=param_docs)(fetch)",
     )?;
-    Ok(fetch)
+    Ok(ScalarFetch {
+        global: fetch,
+        per_netuid: fetch,
+    })
 }
 
 fn registration_rule(source: &Source) -> Result<Value> {
@@ -664,8 +722,8 @@ fn extract_module(
     resolver: &mut Resolver<'_>,
     source: &Source,
     base: &Source,
-    fetch: &ast::StmtAsyncFunctionDef,
-    own_key: &BTreeSet<String>,
+    scalar: &ScalarFetch<'_>,
+    rules: &ReadParameterRules,
     reads: &mut BTreeMap<String, Value>,
 ) -> Result<()> {
     let imports = module_imports(source)?;
@@ -724,8 +782,7 @@ fn extract_module(
                 let name = literal_string(resolver, &call.args[0], &source.path)?;
                 let declared = dictionary(resolver, &call.args[1], &source.path)?;
                 let category = read_category(resolver, source, keyword(call, "category")?)?;
-                let params =
-                    parameters(resolver, source, &function.args, &declared, own_key, false)?;
+                let params = parameters(resolver, source, &function.args, &declared, rules, false)?;
                 insert_read(
                     reads,
                     json!({"name":name,"category":category,"params":params,"provenance":{"declaration":source.span(call),"fetch":source.span(function)}}),
@@ -788,7 +845,12 @@ fn extract_module(
                 } else {
                     vec![]
                 };
-                let params = parameters(resolver, base, &fetch.args, &declared, own_key, true)?;
+                let fetch = if per_netuid {
+                    scalar.per_netuid
+                } else {
+                    scalar.global
+                };
+                let params = parameters(resolver, base, &fetch.args, &declared, rules, true)?;
                 let mut provenance = json!({"declaration":source.span(call),"fetch":base.span(fetch),"registration_rule":base.span(base.function("scalar_read")?)});
                 if let Some(helper) = hyper {
                     provenance["helper"] = source.span(helper);
@@ -896,7 +958,7 @@ fn compare_catalog(reads: &BTreeMap<String, Value>, catalog: &Value) -> Result<(
 pub(super) fn document(root: &Path, pins: &DocumentMut, _tables: &Value) -> Result<Value> {
     let mut resolver = Resolver::new(root)?;
     let (catalog, catalog_provenance) = catalog(root, pins)?;
-    let (rules, own_key) = requiredness(&mut resolver)?;
+    let (requiredness, rules) = requiredness(&mut resolver)?;
     let base = Source::load(&resolver, BASE)?;
     let fetch = scalar_factory(&base)?;
     let registration = registration_rule(&base)?;
@@ -904,11 +966,11 @@ pub(super) fn document(root: &Path, pins: &DocumentMut, _tables: &Value) -> Resu
     let mut reads = BTreeMap::new();
     for path in paths {
         let source = Source::load(&resolver, &path)?;
-        extract_module(&mut resolver, &source, &base, fetch, &own_key, &mut reads)?;
+        extract_module(&mut resolver, &source, &base, &fetch, &rules, &mut reads)?;
     }
     compare_catalog(&reads, &catalog)?;
     Ok(
-        json!({"format":1,"parity":{"tag":pins["parity"]["tag"].as_str(),"commit":pins["parity"]["commit"].as_str()},"catalog":catalog_provenance,"requiredness":rules,"registration":registration,"modules":module_provenance,"reads":reads.into_values().collect::<Vec<_>>()}),
+        json!({"format":1,"parity":{"tag":pins["parity"]["tag"].as_str(),"commit":pins["parity"]["commit"].as_str()},"catalog":catalog_provenance,"requiredness":requiredness,"registration":registration,"modules":module_provenance,"reads":reads.into_values().collect::<Vec<_>>()}),
     )
 }
 
@@ -999,11 +1061,26 @@ mod tests {
             json!({"present":false})
         );
         assert_eq!(param("neurons", "netuid")?["required"], true);
-        assert_eq!(
-            param("difficulty", "netuid")?["default"],
-            json!({"present":true,"value":null})
-        );
         assert_eq!(param("difficulty", "netuid")?["required"], true);
+        if doc["requiredness"]["missing_or_none_required"] == true {
+            assert_eq!(
+                param("difficulty", "netuid")?["default"],
+                json!({"present":true,"value":null})
+            );
+        } else {
+            assert_eq!(
+                param("difficulty", "netuid")?["default"],
+                json!({"present":false})
+            );
+            assert_eq!(
+                param("basket_redeem_preview", "shares_raw")?["default"],
+                json!({"present":true,"value":null})
+            );
+            assert_eq!(
+                param("basket_redeem_preview", "shares_raw")?["required"],
+                false
+            );
+        }
         assert_eq!(
             param("miner_collateral", "coldkey_ss58")?["default"],
             json!({"present":true,"value":null})
@@ -1041,17 +1118,18 @@ mod tests {
         let source = resolver.source(QUERY)?;
         for changed in [
             source.replace(
-                "return default is inspect.Parameter.empty or default is None",
-                "return default is inspect.Parameter.empty",
+                "is inspect.Parameter.empty",
+                "is not inspect.Parameter.empty",
             ),
             source.replace(
-                "return False\n    default = _fetch_default",
-                "return True\n    default = _fetch_default",
+                "if pname in _OWN_KEY:\n        return False",
+                "if pname in _OWN_KEY:\n        return True",
             ),
             source.replace("return fetch_params[pname].default", "return None"),
             format!("{source}\nif enabled:\n    _OWN_KEY = ()\n"),
             format!("{source}\n_is_required = lambda *args: False\n"),
         ] {
+            assert_ne!(changed, source);
             resolver.sources.insert(QUERY.into(), changed);
             assert!(requiredness(&mut resolver).is_err());
         }
@@ -1064,16 +1142,19 @@ mod tests {
         let mut resolver = Resolver::new(&root)?;
         let source = resolver.source(BASE)?;
         for changed in [
-            source.replace("netuid: Optional[int] = None", "netuid: Optional[int] = 0"),
+            source
+                .replace("netuid: Optional[int] = None", "netuid: Optional[int] = 0")
+                .replace("netuid: int) -> int:", "netuid: int = 0) -> int:"),
             source.replace(
-                "params = {\"netuid\": \"integer\"} if per_netuid else {}",
-                "params = {\"netuid\": \"string\"} if per_netuid else {}",
+                "params = {\"netuid\": \"integer\"}",
+                "params = {\"netuid\": \"string\"}",
             ),
             source.replace(
                 "read(name, params, category=category, param_docs=param_docs)(fetch)",
                 "read(name, {}, category=category, param_docs=param_docs)(fetch)",
             ),
         ] {
+            assert_ne!(changed, source);
             resolver.sources.insert(BASE.into(), changed);
             assert!(scalar_factory(&Source::load(&resolver, BASE)?).is_err());
         }
@@ -1143,9 +1224,7 @@ mod tests {
         let mut resolver = Resolver::new(&root)?;
         let base = Source::load(&resolver, BASE)?;
         let fetch = scalar_factory(&base)?;
-        let own_key = ["hotkey_ss58".to_owned(), "coldkey_ss58".to_owned()]
-            .into_iter()
-            .collect();
+        let (_, rules) = requiredness(&mut resolver)?;
         let path = "sdk/python/bittensor/reads/accounts.py";
         let original = resolver.source(path)?;
         for suffix in [
@@ -1161,8 +1240,7 @@ mod tests {
             let source = Source::load(&resolver, path)?;
             let mut reads = BTreeMap::new();
             assert!(
-                extract_module(&mut resolver, &source, &base, fetch, &own_key, &mut reads,)
-                    .is_err()
+                extract_module(&mut resolver, &source, &base, &fetch, &rules, &mut reads,).is_err()
             );
         }
         let original = resolver.source(INIT)?;

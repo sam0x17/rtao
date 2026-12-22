@@ -22,6 +22,8 @@ const SPONSORSHIP_PAYMENT_SHA256: &[&str] = &[
     "14af81c663fa82253e1792fa23cf4f900b0304e9cf3bc0dbf0e88a2d3d31225c",
     // v601 charges one extra database read in the extension's weight.
     "c383e3ea37ba446f618d0274e507b0cbf227e693f4dbab535f69aec017193404",
+    // v602 adds a test for closing gamma deposits. The wrapper is unchanged.
+    "85408eaf21e0db3c05ed0d61fe4c43f3d4ed044132e5c96284301c7b262a262b",
 ];
 
 fn reviewed_sponsorship_wrapper(source: &str) -> bool {
