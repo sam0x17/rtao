@@ -1,0 +1,34 @@
+{
+  "classification": "surface-unchanged",
+  "from": {
+    "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+    "metadata_hash": {
+      "kind": "blake2b-256-raw",
+      "value": "0x5914638d5e24cd74ef9650ab2dae0579548e9962cf7c72877459d530c9392fec"
+    },
+    "network": "finney",
+    "spec_version": 601
+  },
+  "inputs_sha256": "610a60b54352f52c99618b2aa7c2cc10e9d5cb8ca7837f21db882359a22a7b9d",
+  "kind": "drift",
+  "observed": {
+    "code_hash": "0xa98bc8fce22ffcf5217bc9dffb6a459369be1e0fc29be14467c75121b2c2bf7c",
+    "endpoint": "https://entrypoint-finney.opentensor.ai:443",
+    "finalized_head": "0x63e50003a2f0a4fc4b26645e168659d40a8928f37a32dea3c908679c2723ced2"
+  },
+  "run": {
+    "head_commit": "34f2fbb29b39b71d5a707f0194925b52db05b65d",
+    "url": "https://github.com/sam0x17/rtao/actions/runs/50948787193"
+  },
+  "schema": 1,
+  "status": "passed",
+  "to": {
+    "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+    "metadata_hash": {
+      "kind": "blake2b-256-raw",
+      "value": "0x5914638d5e24cd74ef9650ab2dae0579548e9962cf7c72877459d530c9392fec"
+    },
+    "network": "finney",
+    "spec_version": 601
+  }
+}

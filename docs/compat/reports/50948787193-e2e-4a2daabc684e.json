@@ -1,0 +1,33 @@
+{
+  "image_digests": [
+    "sha256:4a2daabc684e5d09932f6cf89283e514d28f3e042f461c5f889ce161a1130314"
+  ],
+  "inputs_sha256": "610a60b54352f52c99618b2aa7c2cc10e9d5cb8ca7837f21db882359a22a7b9d",
+  "kind": "e2e",
+  "run": {
+    "head_commit": "34f2fbb29b39b71d5a707f0194925b52db05b65d",
+    "url": "https://github.com/sam0x17/rtao/actions/runs/50948787193"
+  },
+  "runtimes": [
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0x5914638d5e24cd74ef9650ab2dae0579548e9962cf7c72877459d530c9392fec"
+      },
+      "network": "finney",
+      "spec_version": 601
+    },
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0x460dd69e063c5ca9259f3bd85c994e2665f49148ab2b61f2d8a8140221502954"
+      },
+      "network": "finney",
+      "spec_version": 601
+    }
+  ],
+  "schema": 1,
+  "status": "passed"
+}
