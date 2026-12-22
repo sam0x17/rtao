@@ -13,14 +13,6 @@ tag = "v494"
 symbols = []
 
 [[file]]
-py = "pallets/subtensor/src/utils/misc.rs"
-kind = "ported"
-from = "88c689ad71a097b2d44fcead9b866f6443c7f81b"
-to = "70ce4e55f04ea59ed4bd420c0e09a5da3a073567"
-tag = "v601"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/Cargo.toml"
 kind = "n/a"
 from = "1aa5200a1e46a4849a030ae8a3854a550a97cce1"
