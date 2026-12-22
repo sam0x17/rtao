@@ -119,7 +119,10 @@ fn seed_owner_aggregates(
 }
 
 fn seed() -> FakeState {
-    let mut state = FakeState::default();
+    seed_locks(FakeState::default())
+}
+
+fn seed_locks(mut state: FakeState) -> FakeState {
     for (item, keys, value) in [
         ("AccountFlags", vec![json!(COLD)], json!(u128::MAX)),
         ("Owner", vec![json!(HOT)], json!(COLD)),
@@ -223,13 +226,60 @@ fn seed() -> FakeState {
     state
 }
 
+fn seed_buy_longs(state: &mut FakeState) {
+    state
+        .seed_python(
+            "Lending",
+            "HolderPositions",
+            &[json!(COLD)],
+            json!([["BuyLong", 1], ["BuyLong", 3], ["Long", 4], ["BuyLong", 5]]),
+        )
+        .unwrap();
+    for (netuid, hotkey) in [(1, OTHER), (3, OWNER), (4, OTHER)] {
+        state
+            .seed_python(
+                "Lending",
+                "BuyLongLockedCollateral",
+                &[json!(netuid), json!(COLD)],
+                json!([hotkey, lock(5, 2, 100)]),
+            )
+            .unwrap();
+    }
+    let collateral = state
+        .runtime
+        .storage_entry("Lending", "BuyLongLockedCollateral")
+        .unwrap();
+    let missing = state
+        .runtime
+        .storage_key(
+            collateral,
+            &[
+                rtao_core::codec::Value::Uint(5),
+                rtao_core::codec::Value::Str(COLD.to_string()),
+            ],
+        )
+        .unwrap();
+    state.seed_encoded(missing, None);
+}
+
 #[tokio::test]
 async fn nine_reads_observe_the_exact_reviewed_descriptors_at_head_and_pinned_blocks() {
-    let state = seed();
+    let mut state = seed();
     // From runtime 491 the owner maps are gone and subnet_convictions does not
     // read them; a pin whose Python still names them declares them (D-193).
     let owner_maps = has_owner_maps(&state);
-    let in_runtime = |item: &str| owner_maps || !OWNER_MAPS.contains(&item);
+    let buy_longs = state
+        .runtime
+        .storage_entry("Lending", "BuyLongLockedCollateral")
+        .is_some();
+    if buy_longs {
+        seed_buy_longs(&mut state);
+    }
+    let in_runtime = |pallet: &str, item: &str| match pallet {
+        "Lending" => buy_longs,
+        "SubtensorModule" => owner_maps || !OWNER_MAPS.contains(&item),
+        _ => true,
+    };
     let (client, chain) = client(state).await;
     let samples = [
         (
@@ -239,8 +289,9 @@ async fn nine_reads_observe_the_exact_reviewed_descriptors_at_head_and_pinned_bl
         ),
         (
             ReadName::ColdkeyLock,
-            json!({"coldkey_ss58":COLD,"netuid":1}),
+            json!({"coldkey_ss58":COLD,"netuid":if buy_longs { 3 } else { 1 }}),
             vec![
+                (ReadKind::Storage, "Lending", "BuyLongLockedCollateral"),
                 (ReadKind::Storage, "SubtensorModule", "Lock"),
                 (ReadKind::Storage, "SubtensorModule", "DecayingLock"),
                 (
@@ -254,6 +305,8 @@ async fn nine_reads_observe_the_exact_reviewed_descriptors_at_head_and_pinned_bl
             ReadName::LocksForColdkey,
             json!({"coldkey_ss58":COLD}),
             vec![
+                (ReadKind::Storage, "Lending", "BuyLongLockedCollateral"),
+                (ReadKind::Storage, "Lending", "HolderPositions"),
                 (ReadKind::Storage, "SubtensorModule", "Lock"),
                 (ReadKind::Storage, "SubtensorModule", "DecayingLock"),
                 (
@@ -330,7 +383,7 @@ async fn nine_reads_observe_the_exact_reviewed_descriptors_at_head_and_pinned_bl
     for (name, args, expected) in samples {
         let expected: BTreeSet<_> = expected
             .into_iter()
-            .filter(|(_, _, item)| in_runtime(item))
+            .filter(|(_, pallet, item)| in_runtime(pallet, item))
             .map(|(kind, pallet, item)| (kind, pallet.to_owned(), item.to_owned()))
             .collect();
         let declared: BTreeSet<_> = name
@@ -345,7 +398,7 @@ async fn nine_reads_observe_the_exact_reviewed_descriptors_at_head_and_pinned_bl
                 };
                 (kind, hit.container.to_owned(), hit.name.to_owned())
             })
-            .filter(|(_, _, item)| in_runtime(item))
+            .filter(|(_, pallet, item)| in_runtime(pallet, item))
             .collect();
         assert_eq!(declared, expected, "{name}");
         for block in [None, Some(99), Some(100)] {
@@ -392,6 +445,31 @@ async fn nine_reads_observe_the_exact_reviewed_descriptors_at_head_and_pinned_bl
             }
         }
     }
+    client.close().await;
+}
+
+#[tokio::test]
+async fn buy_long_collateral_restores_the_original_lock_target() {
+    let mut state = seed_locks(recorded(
+        include_bytes!("../../../vendor/metadata/testnet/601.v15.scale"),
+        601,
+    ));
+    seed_buy_longs(&mut state);
+    let (client, _) = client(state).await;
+    let lock = locks::coldkey_lock(&client, COLD, NetUid(3))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(lock.hotkey, OWNER);
+    assert_eq!(lock.locked_alpha.rao, 77);
+    let locks = locks::locks_for_coldkey(&client, COLD).await.unwrap();
+    assert_eq!(
+        locks
+            .iter()
+            .map(|lock| (lock.netuid, lock.hotkey))
+            .collect::<Vec<_>>(),
+        [(NetUid(1), HOT), (NetUid(2), OTHER), (NetUid(3), OWNER)]
+    );
     client.close().await;
 }
 
