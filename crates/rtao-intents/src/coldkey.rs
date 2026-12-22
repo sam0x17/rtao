@@ -256,17 +256,27 @@ mod tests {
     #[tokio::test]
     async fn immediate_swap_uses_pinned_balances_and_requires_a_zero_delay_any_grant()
     -> anyhow::Result<()> {
+        let intent = SwapColdkey {
+            new_coldkey_ss58: AccountId([10; 32]).to_string().parse()?,
+            hashed_descriptor: None,
+        };
+        assert_eq!(intent.spend(), Spend::Unbounded);
+        assert!(intent.affects_all_subnets());
         let runtime = Runtime::parse(
             include_bytes!("../../../vendor/metadata/finney/600.v15.scale"),
             600,
             3,
             42,
         )?;
-        check_immediate_swap(FakeState::try_finney(runtime)?, "τ0.100000000").await
+        check_immediate_swap(FakeState::try_finney(runtime)?, &intent, "τ0.100000000").await
     }
 
     #[tokio::test]
     async fn immediate_swap_previews_the_configured_cost_on_runtime_601() -> anyhow::Result<()> {
+        let intent = SwapColdkey {
+            new_coldkey_ss58: AccountId([10; 32]).to_string().parse()?,
+            hashed_descriptor: None,
+        };
         let runtime = Runtime::parse(
             include_bytes!("../../../vendor/metadata/testnet/601.v15.scale"),
             601,
@@ -280,19 +290,19 @@ mod tests {
             &[],
             json!(2_500_000_000_u64),
         )?;
-        check_immediate_swap(state, "τ2.500000000").await
+        check_immediate_swap(state, &intent, "τ2.500000000").await
     }
 
-    async fn check_immediate_swap(state: FakeState, swap_cost: &str) -> anyhow::Result<()> {
+    async fn check_immediate_swap(
+        state: FakeState,
+        intent: &SwapColdkey,
+        swap_cost: &str,
+    ) -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture_with_state(state).await?;
         let runtime = &snapshot.block().runtime;
-        let destination = AccountId([10; 32]);
+        let destination = intent.new_coldkey_ss58.account();
         let delegate = AccountId([11; 32]);
-        let intent = SwapColdkey {
-            new_coldkey_ss58: destination.to_string().parse()?,
-            hashed_descriptor: None,
-        };
-        let intent = &intent as &dyn DynIntent;
+        let intent = intent as &dyn DynIntent;
         let call = intent
             .build_dyn(&BuildCx {
                 view: &snapshot as &dyn DynView,
@@ -307,9 +317,6 @@ mod tests {
         assert_eq!(decoded["call_function"], "swap_coldkey");
         assert_eq!(decoded["call_args"][0]["name"], "destination_coldkey");
         assert_eq!(decoded["call_args"][0]["value"], json!(destination));
-        assert_eq!(intent.spend_dyn(), Spend::Unbounded);
-        assert!(intent.affects_all_subnets_dyn());
-
         chain.mutate_state(|state| {
             state.seed_python(
                 "System",
