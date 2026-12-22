@@ -40,6 +40,8 @@ plural = "Vec<rtao_primitives::Ss58Address>"
 "deposit_gamma.daily_spend_cap_gamma" = "Option<rtao_primitives::Amount>"
 "transfer_gamma.amount_gamma" = "rtao_primitives::Amount"
 "withdraw_gamma.amount_gamma" = "rtao_primitives::Amount"
+# Keep decimal beta shares and "all" while basket redemption is pending.
+"redeem_basket.shares" = "rtao_primitives::Amount"
 
 [money_units]
 "open_buy_long.alpha" = "alpha:netuid"
@@ -52,6 +54,7 @@ plural = "Vec<rtao_primitives::Ss58Address>"
 "open_short.collateral" = "tao"
 "open_short_with_root_stake.alpha" = "alpha:netuid"
 "open_short_with_root_stake.collateral" = "tao"
+"redeem_basket.min_tao_out" = "tao"
 "set_min_collateral.min_alpha" = "alpha:netuid"
 "swap_basket.amount" = "alpha:origin_netuid"
 "swap_basket.min_amount_out" = "alpha:dest_netuid"

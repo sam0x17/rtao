@@ -2,6 +2,18 @@
 [fields]
 "blocks_since_last_update.uid" = "crate::reads::epochs::ListIndex"
 
+# Keep the published Rust signatures for scalar reads. The generated calls
+# still require a subnet ID when constructing the storage key.
+"blocks_since_last_step.netuid" = "Option<rtao_primitives::NetUid>"
+"difficulty.netuid" = "Option<rtao_primitives::NetUid>"
+"immunity_period.netuid" = "Option<rtao_primitives::NetUid>"
+"max_weight_limit.netuid" = "Option<rtao_primitives::NetUid>"
+"min_allowed_weights.netuid" = "Option<rtao_primitives::NetUid>"
+"reveal_period.netuid" = "Option<rtao_primitives::NetUid>"
+"subnet_emission_enabled.netuid" = "Option<rtao_primitives::NetUid>"
+"subnet_gamma_emission_whitelisted.netuid" = "Option<rtao_primitives::NetUid>"
+"weights_rate_limit.netuid" = "Option<rtao_primitives::NetUid>"
+
 "lease.lease_id" = "u32"
 "crowdloan.crowdloan_id" = "u32"
 "crowdloan_contributors.crowdloan_id" = "u32"

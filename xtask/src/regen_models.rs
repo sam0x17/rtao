@@ -481,9 +481,10 @@ fn frozen_source(root: &Path) -> Result<BTreeMap<String, String>> {
 }
 /// A scalar is the reviewed hash at every spec. A versioned row selects the
 /// most recent reviewed layout at or before the pinned metadata spec.
-fn reviewed_hash(value: &toml_edit::Item, spec: u32) -> Result<&str> {
+/// An explicit false at spec 0 records a model introduced after genesis.
+fn reviewed_hash(value: &toml_edit::Item, spec: u32) -> Result<Option<&str>> {
     if let Some(hash) = value.as_str() {
-        return Ok(hash);
+        return Ok(Some(hash));
     }
     let versions = value
         .as_inline_table()
@@ -499,11 +500,20 @@ fn reviewed_hash(value: &toml_edit::Item, spec: u32) -> Result<&str> {
             since.to_string() == key,
             "noncanonical frozen layout version"
         );
-        let hash = value.as_str().context("frozen hash must be string")?;
-        ensure!(
-            !hash.is_empty() && hash.len() <= 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()),
-            "invalid frozen layout hash"
-        );
+        let hash = if since == 0 && value.as_bool() == Some(false) {
+            ensure!(
+                versions.len() > 1,
+                "new frozen model needs an introduction hash"
+            );
+            None
+        } else {
+            let hash = value.as_str().context("frozen hash must be string")?;
+            ensure!(
+                !hash.is_empty() && hash.len() <= 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()),
+                "invalid frozen layout hash"
+            );
+            Some(hash)
+        };
         if since <= spec && selected.is_none_or(|(previous, _)| since > previous) {
             selected = Some((since, hash));
         }
@@ -532,13 +542,16 @@ pub(super) fn freeze_tripwires(root: &Path, check: bool, spec: u32) -> Result<()
         "frozen model snapshot must be regular"
     );
     let document = fs::read_to_string(path)?.parse::<toml_edit::DocumentMut>()?;
-    let actual = document
+    let hashes = document
         .get("hashes")
         .and_then(|item| item.as_table_like())
-        .context("frozen [hashes] missing")?
-        .iter()
-        .map(|(key, value)| Ok((key.to_owned(), reviewed_hash(value, spec)?.to_owned())))
-        .collect::<Result<BTreeMap<_, _>>>()?;
+        .context("frozen [hashes] missing")?;
+    let mut actual = BTreeMap::new();
+    for (key, value) in hashes.iter() {
+        if let Some(hash) = reviewed_hash(value, spec)? {
+            actual.insert(key.to_owned(), hash.to_owned());
+        }
+    }
     ensure!(
         actual == expected,
         "pinned freeze_struct layout hashes changed; review models and update codegen/frozen_models.toml deliberately"
@@ -553,9 +566,14 @@ mod tests {
     fn frozen_layout_selects_one_reviewed_hash_at_the_transition() -> Result<()> {
         let config =
             r#"model = { "493" = "abcd", "0" = "1234" }"#.parse::<toml_edit::DocumentMut>()?;
-        assert_eq!(reviewed_hash(&config["model"], 492)?, "1234");
-        assert_eq!(reviewed_hash(&config["model"], 493)?, "abcd");
-        assert_eq!(reviewed_hash(&config["model"], 494)?, "abcd");
+        assert_eq!(reviewed_hash(&config["model"], 492)?, Some("1234"));
+        assert_eq!(reviewed_hash(&config["model"], 493)?, Some("abcd"));
+        assert_eq!(reviewed_hash(&config["model"], 494)?, Some("abcd"));
+        let introduced =
+            r#"model = { "0" = false, "602" = "abcd" }"#.parse::<toml_edit::DocumentMut>()?;
+        assert_eq!(reviewed_hash(&introduced["model"], 601)?, None);
+        assert_eq!(reviewed_hash(&introduced["model"], 602)?, Some("abcd"));
+        assert_eq!(reviewed_hash(&introduced["model"], 603)?, Some("abcd"));
         let incomplete = r#"model = { "493" = "abcd" }"#.parse::<toml_edit::DocumentMut>()?;
         assert!(reviewed_hash(&incomplete["model"], 492).is_err());
         Ok(())

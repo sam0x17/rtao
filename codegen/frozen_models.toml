@@ -3,6 +3,7 @@
 "pallets/subtensor/src/rpc_info/basket_info.rs::BasketClaimPreview" = "d4f82b112919f41c"
 "pallets/subtensor/src/rpc_info/basket_info.rs::BasketHolding" = "eb63d95e3b7a7bc7"
 "pallets/subtensor/src/rpc_info/basket_info.rs::BasketPosition" = "b42252207e6e2d4b"
+"pallets/subtensor/src/rpc_info/basket_info.rs::BasketRedeemPreview" = { "0" = false, "602" = "32ded77ef1a0d78d" }
 "pallets/subtensor/src/rpc_info/basket_info.rs::BasketSummary" = "f58c97af0cb26e41"
 "pallets/subtensor/src/rpc_info/basket_info.rs::BasketTradingStatus" = "9ae6f8b94367d627"
 "pallets/subtensor/src/rpc_info/basket_info.rs::BetaPosition" = "d936145a80362ce7"
