@@ -1333,6 +1333,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-690 | Retire prior release validation when adopting upstream inputs | Preserve the old ledger in the adoption evidence and Git history. Generate compatibility outputs for the new metadata, images or core with fresh attested validation due. | Runtime adoption |
 | D-691 | Match the Finney 601 Vault scan contract | Verify the signature against the exact prepared payload at scan time. Send the request's numeric Shield stage to the page so it can discard the first QR and ignore its repeated signature during the second scan. Hide the era countdown during Shield approval, where submission has its own deadline. | Vault signer parity |
 | D-692 | Release Vault and Finney 601 parity corrections | Ship the corrected Vault approval flow with the Finney coldkey lock list parity update. Coldkeys with buy-long collateral use one target per subnet, and ordinary lock entries take precedence. | Release 0.2.10 |
+| D-693 | Validate Shield fee quote bounds | Reject unsupported carrier eras and return a protocol error when the account nonce cannot represent the next nonce. Apply the same bounds in the asynchronous client and blocking facade. | Release 0.2.11 |
 
 ## 9. Testing strategy
 

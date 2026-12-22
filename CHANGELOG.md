@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.2.11 - 2026-12-22
+
+- Shield fee quotes reject unsupported carrier eras and return a protocol
+  error when the account nonce cannot represent the next nonce.
+
 ## 0.2.10 - 2026-12-22
 
 - Polkadot Vault verifies each scanned signature against the exact transaction
