@@ -2122,10 +2122,10 @@ notes = "Source reconciliation 2026-10-15: Complete pinned helper and all eleven
 py = "sdk/python/bittensor/intents/_root_claim_fee.py"
 rs = ["rtao_intents::root_claim"]
 kind = "ported"
-synced_blob = "0c2814db22c339a93f22a8346a338d5366517d72"
-synced_tag = "v600"
+synced_blob = "3e463ea9efc6f8634d19fcee0ec0ca982ec959c9"
+synced_tag = "v601"
 milestone = "M5"
-notes = "v484 source reconciliation: Raise single-hotkey admission envelope from 129 to 130; retain inclusive work counting, four-unit charged allowance, coldkey-wide 256 envelope, refunds and pre-signing hard stops. Rust AST extractor authenticates updated quotes; native boundary test accepts 129 holdings plus one hotkey and refuses 130 holdings before fee reads. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
+notes = "v484 source reconciliation: Raise single-hotkey admission envelope from 129 to 130; retain inclusive work counting, four-unit charged allowance, coldkey-wide 256 envelope, refunds and pre-signing hard stops. Rust AST extractor authenticates updated quotes; native boundary test accepts 129 holdings plus one hotkey and refuses 130 holdings before fee reads. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v601 review: native reserve estimation and refunds apply the snapshot's weight fee coefficient and fixed-point multiplier. The metadata default applies to absent storage and an explicit zero is preserved. A successful exact estimate permits the affordability check when the schedule is unreadable and suppresses the optional spent quote. Preflight requires a readable schedule to calculate a fallback reserve."
 
 [[file]]
 py = "sdk/python/bittensor/intents/association.py"

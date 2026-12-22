@@ -2549,6 +2549,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn unreadable_fee_multiplier_requires_an_exact_reserve() -> anyhow::Result<()> {
+        for estimate_available in [true, false] {
+            let (_chain, client, snapshot) = fixture(|state| {
+                let entry = state
+                    .runtime
+                    .storage_entry("TransactionPayment", "NextFeeMultiplier")
+                    .ok_or_else(|| anyhow::anyhow!("missing fee multiplier storage"))?;
+                let key = state.runtime.storage_key(entry, &[])?;
+                state.seed_encoded(key, Some(vec![0]));
+                if !estimate_available {
+                    state.set_handler("state_call", |state, request| {
+                        if request.params[0] == "TransactionPaymentApi_query_info" {
+                            Reply::error(-32603, "fee probe unavailable", None)
+                        } else {
+                            state.dispatch(request)
+                        }
+                    });
+                }
+                Ok(())
+            })
+            .await?;
+            let intent = single();
+            let built = build(&intent, &snapshot).await?;
+            let preview =
+                inspect(&intent, &snapshot, &snapshot, &client, &built.call, PAYER).await?;
+
+            assert!(fact(&preview, "spent").is_none());
+            if estimate_available {
+                let exact = Balance::from_rao(8_209_263);
+                assert_eq!(preview.required_free, Some(exact));
+                assert_eq!(preview.estimated_fee, Some(exact));
+                assert!(preview.blocks.is_empty());
+            } else {
+                assert!(preview.required_free.is_none());
+                assert!(preview.estimated_fee.is_none());
+                assert_eq!(preview.blocks.len(), 1);
+                assert!(preview.blocks[0].contains("invalid applied fee multiplier"));
+            }
+            client.close().await;
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn wrapped_claim_reads_dispatch_origin_but_checks_and_prices_fee_payer()
     -> anyhow::Result<()> {
         // pyt: unit/test_root_claim_fee.py::test_proxy_claim_reads_dispatch_state_checks_delegate_and_prices_wrapper
