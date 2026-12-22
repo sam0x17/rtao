@@ -397,14 +397,6 @@ tag = "v508"
 symbols = ["bittensor.sync.SyncClient", "bittensor.sync.SyncClient.__init__", "bittensor.sync.SyncClient.estimate_shielded_carrier_fee", "bittensor.sync.SyncClient.lending", "bittensor.sync.SyncClient.preflight", "bittensor.sync.SyncClient.query"]
 
 [[file]]
-py = "sdk/python/bittensor/vault/signer.py"
-kind = "ported"
-from = "e9a5d41dd19aec3cf7288ef4c145e7b7f41d2da7"
-to = "cbde42916131b0dc168f404f2cf6aeb28e370e98"
-tag = "v508"
-symbols = ["bittensor.vault.signer.CRYPTO_ED25519", "bittensor.vault.signer.CRYPTO_SR25519", "bittensor.vault.signer.VaultSigner", "bittensor.vault.signer.VaultSigner.__init__", "bittensor.vault.signer.VaultSigner._validated_signature", "bittensor.vault.signer.VaultSigner.sign_unsigned_extrinsic", "bittensor.vault.signer.VaultSigner.warm_up", "bittensor.vault.signer.ss58_decode", "bittensor.vault.signer.verify", "bittensor.vault.signer.verify_strict"]
-
-[[file]]
 py = "sdk/python/bittensor/wallets.py"
 kind = "ported"
 from = "f0abfe2498f2938c5bdeb25a22c4e415847f97bc"

@@ -217,26 +217,39 @@ impl VaultSigner {
             .map(json_unsigned)
             .transpose()?
             .unwrap_or(0);
-        let (text, stage) = {
+        let (text, shield_stage) = {
             let mut display = lock(&self.display)?;
             display.index = display
                 .index
                 .checked_add(1)
                 .ok_or_else(|| error("Vault signing operation counter exhausted"))?;
-            let stage = match request.purpose {
-                SignPurpose::ShieldInner => Some("scan 1 of 2 — the shielded transaction"),
-                SignPurpose::ShieldCarrier => Some("scan 2 of 2 — the encrypted carrier"),
-                _ if display.two_stage && display.index == 1 => {
-                    Some("scan 1 of 2 — the shielded transaction")
-                }
-                _ if display.two_stage => Some("scan 2 of 2 — the encrypted carrier"),
-                _ => None,
+            let shield_stage = match request.purpose {
+                SignPurpose::ShieldInner => 1,
+                SignPurpose::ShieldCarrier => 2,
+                _ if display.two_stage && display.index == 1 => 1,
+                _ if display.two_stage => 2,
+                _ => 0,
             };
-            (display.summary.clone(), stage)
+            (display.summary.clone(), shield_stage)
         };
-        let summary = json!({"address":self.address,"genesisHash":format!("0x{}",hex::encode(request.context.genesis_hash)),
-            "specVersion":request.context.chain_info.spec_version,"nonce":nonce,"hashed":hashed,
-            "deadlineSeconds":deadline,"text":text,"stage":stage,"guideUrl":VAULT_GUIDE_URL});
+        let stage = match shield_stage {
+            1 => Some("scan 1 of 2 — the shielded transaction"),
+            2 => Some("scan 2 of 2 — the encrypted carrier"),
+            _ => None,
+        };
+        // The shield flow has its own admission deadline, shorter than the era.
+        let summary = json!({
+            "address": self.address,
+            "genesisHash": format!("0x{}", hex::encode(request.context.genesis_hash)),
+            "specVersion": request.context.chain_info.spec_version,
+            "nonce": nonce,
+            "hashed": hashed,
+            "deadlineSeconds": if shield_stage == 0 { deadline } else { None },
+            "text": text,
+            "stage": stage,
+            "shieldStage": shield_stage,
+            "guideUrl": VAULT_GUIDE_URL,
+        });
         let (rendered, frames_hex) = rtao_core::offload(move || render_frames(frames))
             .await
             .map_err(|_| error("Vault QR rendering task failed"))??;
@@ -257,9 +270,8 @@ impl VaultSigner {
     }
     /// Decode and verify a raw 64-byte or versioned 65-byte signature scan.
     ///
-    /// Python-compatible verification honors the core's `<Bytes>` fallback. A
-    /// versioned scan must name this signer's configured scheme; another
-    /// scheme is refused before verification, as in Python.
+    /// A versioned scan must name this signer's configured scheme. The
+    /// signature must verify over the exact prepared transaction payload.
     pub fn validate_signature(
         &self,
         scanned: &str,
@@ -288,7 +300,8 @@ impl VaultSigner {
         } else {
             signature
         };
-        if !rtao_core::keys::verify(payload, raw, &self.address, u8::from(crypto)).unwrap_or(false)
+        if !rtao_core::keys::verify_strict(payload, raw, &self.address, u8::from(crypto))
+            .unwrap_or(false)
         {
             return Err(self.bad_signature());
         }

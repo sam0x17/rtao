@@ -12440,7 +12440,7 @@
         "rust": [
           "rtao_signer::vault::{VaultSigner,VaultOptions}"
         ],
-        "synced_blob": "e9a5d41dd19aec3cf7288ef4c145e7b7f41d2da7"
+        "synced_blob": "cbde42916131b0dc168f404f2cf6aeb28e370e98"
       },
       {
         "kind": "vendored",

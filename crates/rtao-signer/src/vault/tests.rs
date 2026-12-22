@@ -183,23 +183,13 @@ fn returned_signatures_authenticate_payload_identity_and_version() {
                 .is_err()
         );
 
-        // Pinned Python delegates to the core verifier, including its <Bytes>
-        // retry. This is protocol compatibility, not strict chain-payload proof.
+        // A message-signing wrapper changes the prepared payload.
         let wrapped = [b"<Bytes>".as_slice(), payload, b"</Bytes>"].concat();
         let wrapped_signature = futures::executor::block_on(software.sign_raw(&wrapped)).unwrap();
         assert!(
             signer
                 .validate_signature(&hex::encode(wrapped_signature), payload)
-                .is_ok()
-        );
-        assert!(
-            !rtao_core::keys::verify_strict(
-                payload,
-                &wrapped_signature,
-                signer.ss58_address(),
-                u8::from(crypto)
-            )
-            .unwrap()
+                .is_err()
         );
     }
     let ed = KeypairSigner::from_uri("//Alice", CryptoType::Ed25519).unwrap();
@@ -729,6 +719,7 @@ async fn proof_signer_embeds_existing_proof_vector_and_verifies_scripted_signatu
         );
         assert_eq!(message["summary"]["specVersion"], 461);
         assert_eq!(message["summary"]["deadlineSeconds"], Value::Null);
+        assert_eq!(message["summary"]["shieldStage"], 1);
         assert_eq!(
             message["summary"]["stage"],
             "scan 1 of 2 — the shielded transaction"
@@ -785,35 +776,41 @@ async fn legacy_shield_stages_follow_purpose_and_reuse_one_session() -> TestResu
     let mut socket = browser(&server).await?;
     let context = context();
     let json = SignerPayloadJson::from_iter([("era".into(), json!("0x0200"))]);
-    for (purpose, stage, reset_manual) in [
+    for (purpose, shield_stage, stage, manual) in [
         (
             SignPurpose::ShieldInner,
-            "scan 1 of 2 — the shielded transaction",
-            false,
+            1,
+            Some("scan 1 of 2 — the shielded transaction"),
+            None,
         ),
         (
             SignPurpose::ShieldCarrier,
-            "scan 2 of 2 — the encrypted carrier",
-            false,
+            2,
+            Some("scan 2 of 2 — the encrypted carrier"),
+            None,
         ),
         (
             SignPurpose::ShieldCarrier,
-            "scan 2 of 2 — the encrypted carrier",
-            true,
+            2,
+            Some("scan 2 of 2 — the encrypted carrier"),
+            Some(true),
         ),
         (
             SignPurpose::Extrinsic,
-            "scan 1 of 2 — the shielded transaction",
-            true,
+            1,
+            Some("scan 1 of 2 — the shielded transaction"),
+            Some(true),
         ),
         (
             SignPurpose::Extrinsic,
-            "scan 2 of 2 — the encrypted carrier",
-            false,
+            2,
+            Some("scan 2 of 2 — the encrypted carrier"),
+            None,
         ),
+        (SignPurpose::Extrinsic, 0, None, Some(false)),
     ] {
-        if reset_manual {
-            signer.set_two_stage(true)?;
+        if let Some(enabled) = manual {
+            signer.set_two_stage(enabled)?;
         }
         let request = SigningRequest {
             call: &[1, 2],
@@ -826,12 +823,14 @@ async fn legacy_shield_stages_follow_purpose_and_reuse_one_session() -> TestResu
         };
         let phone = async {
             let message = read(&mut socket).await?;
-            assert_eq!(message["summary"]["stage"], stage);
+            assert_eq!(message["summary"]["stage"], json!(stage));
+            assert_eq!(message["summary"]["shieldStage"], shield_stage);
             assert_eq!(
                 message["summary"]["text"],
                 "reviewed transaction [MEV-shielded]"
             );
-            assert_eq!(message["summary"]["deadlineSeconds"], 96.0);
+            let deadline = if shield_stage == 0 { Some(96.0) } else { None };
+            assert_eq!(message["summary"]["deadlineSeconds"], json!(deadline));
             let signature = software.sign_raw(request.payload).await?;
             send(
                 &mut socket,

@@ -1331,6 +1331,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-688 | Review the Finney 601 root-claim fixture additions | Require the two new multiplier tests in the authenticated fixture inventory beginning at spec 601. The existing extracted cases keep their literal fixtures and source spans. | Runtime adoption |
 | D-689 | Review the Finney 601 fee wrapper weight change | Accept the exact authenticated wrapper with an eighth database read in its weight calculation. The projected payer, priority, tip and dispatch policies match the reviewed v508 wrapper. | Runtime adoption |
 | D-690 | Retire prior release validation when adopting upstream inputs | Preserve the old ledger in the adoption evidence and Git history. Generate compatibility outputs for the new metadata, images or core with fresh attested validation due. | Runtime adoption |
+| D-691 | Match the Finney 601 Vault scan contract | Verify the signature against the exact prepared payload at scan time. Send the request's numeric Shield stage to the page so it can discard the first QR and ignore its repeated signature during the second scan. Hide the era countdown during Shield approval, where submission has its own deadline. | Vault signer parity |
 
 ## 9. Testing strategy
 

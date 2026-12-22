@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Polkadot Vault verifies each scanned signature against the exact transaction
+  payload. During Shield approval, the page clears the first QR, ignores a
+  repeated first signature, and shows the correct scan stage (D-691).
+
 ## 0.2.9 - 2026-12-22
 
 - The Rust client and blocking facade can quote the fee for a
