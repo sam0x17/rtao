@@ -12218,7 +12218,7 @@
           "rtao_reads::reads::owner::most_convicted_hotkey",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "ecbc1a87ef73f742ddce4ac632adba3a0570e855"
+        "synced_blob": "df24a677421479215657569c3370861da476b672"
       },
       {
         "kind": "ported",

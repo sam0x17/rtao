@@ -421,14 +421,6 @@ tag = "v508"
 symbols = ["bittensor.pow_registration.CHALLENGE_REFRESH_SECONDS", "bittensor.pow_registration.MAX_WORK_AGE_BLOCKS", "bittensor.pow_registration._POLICY_CONSTANTS", "bittensor.pow_registration._mine_chunk", "bittensor.pow_registration.effective_difficulty", "bittensor.pow_registration.evaluate_policy", "bittensor.pow_registration.hashlib", "bittensor.pow_registration.keccak", "bittensor.pow_registration.mine_registration", "bittensor.pow_registration.registration_prefix", "bittensor.pow_registration.registration_seal"]
 
 [[file]]
-py = "sdk/python/bittensor/reads/locks.py"
-kind = "ported"
-from = "ecbc1a87ef73f742ddce4ac632adba3a0570e855"
-to = "df24a677421479215657569c3370861da476b672"
-tag = "v601"
-symbols = ["bittensor.reads.locks._buy_long_lock_hotkey", "bittensor.reads.locks._buy_long_netuids", "bittensor.reads.locks._is_buy_long_side", "bittensor.reads.locks.coldkey_lock", "bittensor.reads.locks.locks_for_coldkey"]
-
-[[file]]
 py = "sdk/python/bittensor/signing.py"
 kind = "ported"
 from = "98e1ec5934be865830ee493ec6e54f7820803d88"

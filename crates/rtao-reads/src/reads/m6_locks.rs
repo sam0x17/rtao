@@ -4,14 +4,15 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/locks.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/collateral.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/locks.py @ be3a11b1a5300bb58d6fbad3c629e4a926bb2f44 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/locks.py @ 26b0fa5537fa93668b3292f3f00563fcc9e291f3 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/bittensor-core/src/policy/financial/locks.rs @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Locked-alpha accounting, conviction projections and registration collateral.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 
 use futures::TryStreamExt;
 use rtao_client::{ClientError, ReadPlan, Snapshot, View, ViewExt, decode_typed};
-use rtao_core::{CoreError, DynValue, codec::Value};
+use rtao_core::{CoreError, DynValue, codec::Value, value_ext::variant};
 use rtao_primitives::{AccountId, DynBalance, NetUid, Symbol};
 use rtao_runtime::{models, runtime_apis as api, storage as st};
 use serde::Serialize;
@@ -127,7 +128,7 @@ fn has_buy_long_collateral(snapshot: &Snapshot) -> bool {
         .is_some()
 }
 
-// py: sdk/python/bittensor/reads/locks.py:62-71 (v601)
+// py: sdk/python/bittensor/reads/locks.py:71-80 (v601)
 async fn buy_long_lock_hotkey(
     snapshot: &Snapshot,
     coldkey: AccountId,
@@ -164,7 +165,7 @@ async fn buy_long_lock_hotkey(
 }
 
 /// One coldkey's lock on a subnet, absent when its storage-key target is missing.
-// py: sdk/python/bittensor/reads/locks.py:67-71
+// py: sdk/python/bittensor/reads/locks.py:107-120 (v601)
 pub async fn coldkey_lock<V: View + ?Sized>(
     view: &V,
     coldkey_ss58: AccountId,
@@ -195,7 +196,8 @@ pub async fn coldkey_lock<V: View + ?Sized>(
 }
 
 /// All locks held by one coldkey, sorted by subnet and SS58 target.
-// py: sdk/python/bittensor/reads/locks.py:78-87
+/// Runtimes with buy-long collateral return one target per subnet.
+// py: sdk/python/bittensor/reads/locks.py:129-148 (v601)
 pub async fn locks_for_coldkey<V: View + ?Sized>(
     view: &V,
     coldkey_ss58: AccountId,
@@ -210,22 +212,39 @@ pub async fn locks_for_coldkey<V: View + ?Sized>(
         .map(|(keys, _)| lock_keys(keys))
         .collect::<Result<Vec<_>, _>>()?;
     if has_buy_long_collateral(&snapshot) {
-        let mut buy_longs: BTreeSet<_> = snapshot
-            .storage(&st::lending::HOLDER_POSITIONS, (coldkey_ss58,))
-            .await?
-            .into_iter()
-            .filter_map(|(side, netuid)| (side.as_str() == Some("BuyLong")).then_some(netuid))
-            .collect();
-        for (netuid, _) in &pairs {
-            buy_longs.remove(netuid);
-        }
-        for netuid in buy_longs {
-            if let Some(hotkey) = buy_long_lock_hotkey(&snapshot, coldkey_ss58, netuid).await? {
-                pairs.push((netuid, hotkey));
+        // The v601 Python list keeps the last ordinary storage row per subnet.
+        let mut by_netuid: BTreeMap<_, _> = pairs.into_iter().collect();
+        let holder_positions = &st::lending::HOLDER_POSITIONS;
+        let holder_surface = holder_positions.surface();
+        if snapshot
+            .block()
+            .runtime
+            .storage_entry(holder_surface.pallet, holder_surface.name)
+            .is_some()
+        {
+            let buy_longs: BTreeSet<_> = snapshot
+                .storage(holder_positions, (coldkey_ss58,))
+                .await?
+                .into_iter()
+                .filter_map(|(side, netuid)| {
+                    (side.as_str() == Some("BuyLong")
+                        || variant(side.as_core(), "BuyLong").is_some())
+                    .then_some(netuid)
+                })
+                .collect();
+            for netuid in buy_longs {
+                if let Entry::Vacant(target) = by_netuid.entry(netuid)
+                    && let Some(hotkey) =
+                        buy_long_lock_hotkey(&snapshot, coldkey_ss58, netuid).await?
+                {
+                    target.insert(hotkey);
+                }
             }
         }
+        pairs = by_netuid.into_iter().collect();
+    } else {
+        pairs.sort_by_key(|(nid, hotkey)| (*nid, hotkey.to_string()));
     }
-    pairs.sort_by_key(|(nid, hotkey)| (*nid, hotkey.to_string()));
     let symbols = snapshot.client().token_symbols().await;
     let mut result = Vec::with_capacity(pairs.len());
     for (nid, hotkey) in pairs {

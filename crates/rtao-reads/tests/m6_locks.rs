@@ -474,6 +474,107 @@ async fn buy_long_collateral_restores_the_original_lock_target() {
 }
 
 #[tokio::test]
+async fn coldkey_lock_list_follows_the_block_layout_when_ordinary_rows_share_a_subnet() {
+    use rtao_core::codec::Value as CoreValue;
+
+    for (metadata, spec) in [
+        (
+            include_bytes!("../../../vendor/metadata/finney/600.v15.scale").as_slice(),
+            600,
+        ),
+        (
+            include_bytes!("../../../vendor/metadata/finney/601.v15.scale").as_slice(),
+            601,
+        ),
+    ] {
+        let mut state = seed_locks(recorded(metadata, spec));
+        state
+            .seed_python(
+                "SubtensorModule",
+                "Lock",
+                &[json!(COLD), json!(1), json!(OTHER)],
+                lock(5, 2, 100),
+            )
+            .unwrap();
+        if spec == 601 {
+            seed_buy_longs(&mut state);
+        }
+        let entry = state
+            .runtime
+            .storage_entry("SubtensorModule", "Lock")
+            .unwrap();
+        let mut scan_order = [HOT, OTHER];
+        scan_order.sort_by_key(|hotkey| {
+            state
+                .runtime
+                .storage_key(
+                    entry,
+                    &[
+                        CoreValue::Str(COLD.to_string()),
+                        CoreValue::Uint(1),
+                        CoreValue::Str(hotkey.to_string()),
+                    ],
+                )
+                .unwrap()
+        });
+        let (client, _) = client(state).await;
+        let single = locks::coldkey_lock(&client, COLD, NetUid(1))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(single.hotkey, scan_order[0]);
+
+        let list = locks::locks_for_coldkey(&client, COLD).await.unwrap();
+        let targets = list
+            .into_iter()
+            .filter(|lock| lock.netuid == NetUid(1))
+            .map(|lock| lock.hotkey)
+            .collect::<Vec<_>>();
+        if spec == 601 {
+            assert_eq!(targets, [scan_order[1]]);
+        } else {
+            let mut historical = [HOT, OTHER];
+            historical.sort_by_key(ToString::to_string);
+            assert_eq!(targets, historical);
+        }
+        client.close().await;
+    }
+}
+
+#[tokio::test]
+async fn ordinary_locks_are_listed_when_holder_positions_are_missing_from_metadata() {
+    let mut state = seed_locks(recorded(
+        include_bytes!("../../../vendor/metadata/finney/601.v15.scale"),
+        601,
+    ));
+    seed_buy_longs(&mut state);
+    state
+        .patch_metadata(|metadata| {
+            let lending = metadata
+                .pallets
+                .iter_mut()
+                .find(|pallet| pallet.name == "Lending")
+                .unwrap();
+            lending
+                .storage
+                .as_mut()
+                .unwrap()
+                .entries
+                .retain(|entry| entry.name != "HolderPositions");
+        })
+        .unwrap();
+    let (client, _) = client(state).await;
+    let list = locks::locks_for_coldkey(&client, COLD).await.unwrap();
+    assert_eq!(
+        list.iter()
+            .map(|lock| (lock.netuid, lock.hotkey))
+            .collect::<Vec<_>>(),
+        [(NetUid(1), HOT), (NetUid(2), OTHER)]
+    );
+    client.close().await;
+}
+
+#[tokio::test]
 async fn lock_records_use_runtime_roll_forward_and_distinguish_absent_decay_mode() {
     let (client, chain) = client(seed()).await;
     let record = locks::coldkey_lock(&client, COLD, NetUid(1))
