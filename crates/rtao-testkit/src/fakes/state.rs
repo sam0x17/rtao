@@ -2007,8 +2007,8 @@ mod tests {
     #[test]
     fn extracted_defaults_encode_through_pinned_metadata() -> Result<(), CoreError> {
         let mut state = FakeState::try_default()?;
-        assert_eq!(state.python_storage_defaults.len(), 24);
-        assert_eq!(state.python_constant_defaults.len(), 6);
+        assert_eq!(state.python_storage_defaults.len(), 25);
+        assert_eq!(state.python_constant_defaults.len(), 5);
         assert_eq!(state.python_runtime_defaults.len(), 16);
         let info = state
             .runtime

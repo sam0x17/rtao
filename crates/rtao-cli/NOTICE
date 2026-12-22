@@ -131,7 +131,7 @@ use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 
 BEGIN cargo xtask import-upstream attribution
-Copied byte for byte from RaoFoundation/subtensor @ e51a5410a594c9e9db91ea3cac66c093e0c832ce
+Copied byte for byte from RaoFoundation/subtensor @ 26b0fa5537fa93668b3292f3f00563fcc9e291f3
 https://github.com/RaoFoundation/subtensor
 License: Apache-2.0 (upstream LICENSE preserved in vendor/upstream/src/LICENSE).
 All watched files are retained for offline checks and Rust-native extraction;
@@ -150,12 +150,12 @@ eco-tests/src/mock.rs -> vendor/upstream/src/eco-tests/src/mock.rs; 947a32b571cf
 eco-tests/src/tests.rs -> vendor/upstream/src/eco-tests/src/tests.rs; f127a55157a0c9f9a746ebdafb8e367664c4c8e088440220cddfdbe1125ec3d9
 eco-tests/src/tests_mentat_indexer.rs -> vendor/upstream/src/eco-tests/src/tests_mentat_indexer.rs; 61604627b22b0c3e17789f88e2f5cec08b232239fa3c379c2ee242b0bb16bd68
 eco-tests/src/tests_taocom_indexer.rs -> vendor/upstream/src/eco-tests/src/tests_taocom_indexer.rs; c3c5a26cde9461490b56b07259d6310abf48202cb1b4d6d96a13d3fe0e3b1cca
-git:watched-tree -> vendor/upstream/tree.txt; 3bc83195bf16a7d393509baf076a5c1f0e8ecb570054857e72233ed2051a1173
-pallets/admin-utils/src/lib.rs -> vendor/upstream/src/pallets/admin-utils/src/lib.rs; 933ca4274fda43c374c9fa38983dd675d8b58d61fee69002b49cc4f4dceba74e
+git:watched-tree -> vendor/upstream/tree.txt; 93ec0eddbd8b12eacc7bd9b57a753f40d48adaf91127e01d9c1780e3d86890e7
+pallets/admin-utils/src/lib.rs -> vendor/upstream/src/pallets/admin-utils/src/lib.rs; f9d4e80b1dcf93de4593346bc3f800f27c1bd2cdae157d34a61892c7d5e2ab45
 pallets/subtensor/src/coinbase/reveal_commits.rs -> vendor/upstream/src/pallets/subtensor/src/coinbase/reveal_commits.rs; 33098bed261a1ad7c970c7e38c02c7446316c00483e945ef0a86dddb9485f683
-pallets/subtensor/src/coinbase/run_coinbase.rs -> vendor/upstream/src/pallets/subtensor/src/coinbase/run_coinbase.rs; d8fdb11783cd51a053afbc6a7398c5c1d23225981be4c3f1608aebc727cdb183
+pallets/subtensor/src/coinbase/run_coinbase.rs -> vendor/upstream/src/pallets/subtensor/src/coinbase/run_coinbase.rs; b65952b1a729beefb7dd1e7db466ba6f051b55e8a0eb9b128315a69a4d7edcac
 pallets/subtensor/src/coinbase/tempo_control.rs -> vendor/upstream/src/pallets/subtensor/src/coinbase/tempo_control.rs; 4dccedfa564070e1dfe2e778bb7d3902cd690ffba23e6f04bd6f8bee47835722
-pallets/subtensor/src/lib.rs -> vendor/upstream/src/pallets/subtensor/src/lib.rs; 17493e3211419f9b023a6e3fb4182a2b106952dc73fb4195a7e7bdc3810756b4
+pallets/subtensor/src/lib.rs -> vendor/upstream/src/pallets/subtensor/src/lib.rs; ab6c10aede98813f3ec54e1a2715276254d24bdb5f41647c3b6f532b60253bbd
 pallets/subtensor/src/rpc_info/basket_info.rs -> vendor/upstream/src/pallets/subtensor/src/rpc_info/basket_info.rs; 20faffcaa330d6e0402b9c4afe2404777d4c5107b337e0a7b282d5548edf89bd
 pallets/subtensor/src/rpc_info/delegate_info.rs -> vendor/upstream/src/pallets/subtensor/src/rpc_info/delegate_info.rs; b1f8dae6293f7c5c7e6274abc78299ccb8b2be890dccfbe65cf680a8ae72c4e7
 pallets/subtensor/src/rpc_info/dynamic_info.rs -> vendor/upstream/src/pallets/subtensor/src/rpc_info/dynamic_info.rs; fd0f7543593c7eeaeb08531379fbddc2a0d4af58a4ed50aac02d7fcfa54cc316
@@ -169,10 +169,10 @@ pallets/subtensor/src/rpc_info/stake_info.rs -> vendor/upstream/src/pallets/subt
 pallets/subtensor/src/rpc_info/subnet_info.rs -> vendor/upstream/src/pallets/subtensor/src/rpc_info/subnet_info.rs; bc228b6932ea5abce796f4973e8dc79e848b5872bd50db93a645748199abaf7b
 pallets/subtensor/src/subnets/registration.rs -> vendor/upstream/src/pallets/subtensor/src/subnets/registration.rs; 7e720ae583e40818b6a5c12000fbe3de765f7f011f8964a5748ff6c354ea4c29
 pallets/subtensor/src/subnets/serving.rs -> vendor/upstream/src/pallets/subtensor/src/subnets/serving.rs; 9bdc1503d89ef92cdaf50c64250dabcdad3c9036515b03ab7a15caa3e64aa307
-pallets/subtensor/src/subnets/subnet.rs -> vendor/upstream/src/pallets/subtensor/src/subnets/subnet.rs; d5c292dd3f3a556cd1f555a6c051ae74898ca5f7281707ffcc79209f2d338fa6
+pallets/subtensor/src/subnets/subnet.rs -> vendor/upstream/src/pallets/subtensor/src/subnets/subnet.rs; e9012fc25585f13000229cf8ca533b689d27590a4b8f379f3bbc9f2d81f1d451
 pallets/subtensor/src/subnets/uids.rs -> vendor/upstream/src/pallets/subtensor/src/subnets/uids.rs; d10daefd19449abaf3a90f5d16082ce35776ae8023b71a26537de9318d7adcfa
 pallets/subtensor/src/subnets/weights.rs -> vendor/upstream/src/pallets/subtensor/src/subnets/weights.rs; 6989393202586f1993f7ae4107941cdea477798827c9c17958116838800c29fa
-pallets/subtensor/src/utils/misc.rs -> vendor/upstream/src/pallets/subtensor/src/utils/misc.rs; cf6633aa7ccb92e22987095143035074c1ef45eb26974d8cf219b1931a7a80cd
+pallets/subtensor/src/utils/misc.rs -> vendor/upstream/src/pallets/subtensor/src/utils/misc.rs; 68494ca8a414d610194f989e9e2ef0a2dbdc403c9de56d1491e11cb417c0e02f
 pallets/subtensor/src/utils/rate_limiting.rs -> vendor/upstream/src/pallets/subtensor/src/utils/rate_limiting.rs; 029bfc4e08c5cfa31aa121314620b46b717e59beadfc51514844250728a718af
 precompiles/src/solidity/addressMapping.abi -> vendor/upstream/src/precompiles/src/solidity/addressMapping.abi; f4c28296bd6f13539b658aa79f26d5ece16913ba78a69e3d08136f68d82f101d
 precompiles/src/solidity/alpha.abi -> vendor/upstream/src/precompiles/src/solidity/alpha.abi; f2972f673e447660bcbb1db04b486ba999c37dad0202fc5b109080f572081e6d
@@ -200,10 +200,10 @@ runtime/src/check_mortality.rs -> vendor/upstream/src/runtime/src/check_mortalit
 runtime/src/evm_origin.rs -> vendor/upstream/src/runtime/src/evm_origin.rs; d155b300e27509294be6a4fe223e6e7d25714560d76ec4a51cd3c15d2eb52769
 runtime/src/fee_filters.rs -> vendor/upstream/src/runtime/src/fee_filters.rs; fd8df6430ff5cef80aeeebf645be96865cd647f0e35443ca483e490a695f2d37
 runtime/src/hashed_extrinsic.rs -> vendor/upstream/src/runtime/src/hashed_extrinsic.rs; b6958e0da60ab6a68db80f0455c19e5a954e059b2d272cd78d9f08d9e03171c3
-runtime/src/transaction_payment_wrapper.rs -> vendor/upstream/src/runtime/src/transaction_payment_wrapper.rs; 14af81c663fa82253e1792fa23cf4f900b0304e9cf3bc0dbf0e88a2d3d31225c
+runtime/src/transaction_payment_wrapper.rs -> vendor/upstream/src/runtime/src/transaction_payment_wrapper.rs; c383e3ea37ba446f618d0274e507b0cbf227e693f4dbab535f69aec017193404
 sdk/bittensor-core-py/Cargo.toml -> vendor/upstream/src/sdk/bittensor-core-py/Cargo.toml; 6d25df3ddae91ee973eb9def2b747d9e776b5e221363cd065c2fd15296a99fc1
 sdk/bittensor-core-py/README.md -> vendor/upstream/src/sdk/bittensor-core-py/README.md; 290b6420c2379584104bd37b644a4581947f39010b01889cebaf98c429edd01e
-sdk/bittensor-core-py/pyproject.toml -> vendor/upstream/src/sdk/bittensor-core-py/pyproject.toml; d1091b4c7d92a256d791232074a4562b45fc834616cb49bf692043cb174893db
+sdk/bittensor-core-py/pyproject.toml -> vendor/upstream/src/sdk/bittensor-core-py/pyproject.toml; eee5d3d84642f7f8a343ad44e40f990c1351371d14533958c78c7f14af8b8547
 sdk/bittensor-core-py/src/digest.rs -> vendor/upstream/src/sdk/bittensor-core-py/src/digest.rs; 1ac01116de0fce26d9d1e6b76cbc08305b66c889e539f75dace4324fa30a6b57
 sdk/bittensor-core-py/src/errors.rs -> vendor/upstream/src/sdk/bittensor-core-py/src/errors.rs; 626b3574a7c1c6dc8352e44b1dea69ac6a60ccf9fee57aaa3e2a76d8fb5363b9
 sdk/bittensor-core-py/src/keys.rs -> vendor/upstream/src/sdk/bittensor-core-py/src/keys.rs; de6991a35b821a7b3416f0d65565e74688ae2b20260fa50752d5bb613f2ad823
@@ -254,7 +254,7 @@ sdk/bittensor-core/src/keys/receiving.rs -> vendor/upstream/src/sdk/bittensor-co
 sdk/bittensor-core/src/keys/seed_migration.rs -> vendor/upstream/src/sdk/bittensor-core/src/keys/seed_migration.rs; f9cddf9a2311b4daa1778df23a2d45e8ba1448fec19758e6e4ad0ef72e2ab43d
 sdk/bittensor-core/src/lib.rs -> vendor/upstream/src/sdk/bittensor-core/src/lib.rs; 37ffe2fa969fbafcca1756959cc9dd620ff8d0e72c3cc767e483cea794619bd3
 sdk/bittensor-core/src/mlkem/mod.rs -> vendor/upstream/src/sdk/bittensor-core/src/mlkem/mod.rs; e218c2f86208fbc5409a2b41b5f8b03e483369a6081782beec4cdb11cada8517
-sdk/bittensor-core/src/policy/financial.rs -> vendor/upstream/src/sdk/bittensor-core/src/policy/financial.rs; 2472db4c1d43f07f10fa9343045f2ce1e55d02313f06a9f117de4677aaac3014
+sdk/bittensor-core/src/policy/financial.rs -> vendor/upstream/src/sdk/bittensor-core/src/policy/financial.rs; 003aab0d3ba22f5f441d8dc1c09f74e9fbc8e252576758f27454a35a85509937
 sdk/bittensor-core/src/policy/financial/basket.rs -> vendor/upstream/src/sdk/bittensor-core/src/policy/financial/basket.rs; 5ad6f44019a5937f6e4cac29f65658ac19ed36893eed267d879b5d694d836e4f
 sdk/bittensor-core/src/policy/financial/fees.rs -> vendor/upstream/src/sdk/bittensor-core/src/policy/financial/fees.rs; 2931aaac60f4d2ad496ac309d84861515dbcedda479571a8072cd259a8f76a46
 sdk/bittensor-core/src/policy/financial/gamma.rs -> vendor/upstream/src/sdk/bittensor-core/src/policy/financial/gamma.rs; 7d053dbacb28d6e561208da6d040c37611d29d02a719cb3162774bd510010538
@@ -291,7 +291,7 @@ sdk/bittensor-core/src/transaction/operations.rs -> vendor/upstream/src/sdk/bitt
 sdk/bittensor-core/tests/Dockerfile.localnet-fast -> vendor/upstream/src/sdk/bittensor-core/tests/Dockerfile.localnet-fast; 525afb0d6bf2d317292dd08b6dd74230b8a5059e42e95cf42eeadd5ae27884d5
 sdk/bittensor-core/tests/account_spend_policy.rs -> vendor/upstream/src/sdk/bittensor-core/tests/account_spend_policy.rs; b9b5b354f44428c33005a0080593db33431029cacce97d70028ef445f1716e2c
 sdk/bittensor-core/tests/commitment_decode.rs -> vendor/upstream/src/sdk/bittensor-core/tests/commitment_decode.rs; 43f2335c4d92a340f030484f936b7468332280a07a5c11202803d992171930c4
-sdk/bittensor-core/tests/e2e-manifest.json -> vendor/upstream/e2e-manifest.json; e1f5149948c71fd2347acdbca3354e12990f41f9536a1b11a8ce2d2ff17537a8
+sdk/bittensor-core/tests/e2e-manifest.json -> vendor/upstream/e2e-manifest.json; 0b0101ab0e1d28c366889606bb8de2ec42dbad4743f05ffe27e001ca353a0f33
 sdk/bittensor-core/tests/e2e.rs -> vendor/upstream/src/sdk/bittensor-core/tests/e2e.rs; ebdec83f6ea0784e7b43d54ee608f20b0a3dbfced173de771eaec35fb486820c
 sdk/bittensor-core/tests/e2e_support/mod.rs -> vendor/upstream/src/sdk/bittensor-core/tests/e2e_support/mod.rs; 43ef495457bfeaa9ea9d9ee7c41359975d9d81435787a8f5450d389e5f595547
 sdk/bittensor-core/tests/fixtures/policy-financial.json -> vendor/upstream/src/sdk/bittensor-core/tests/fixtures/policy-financial.json; 595682d42610af75e8c160e0d7b73f053908bfcc600c9d7ac47a131aba5e9354
@@ -305,11 +305,11 @@ sdk/bittensor-core/tests/protected_replay_retirement.rs -> vendor/upstream/src/s
 sdk/bittensor-core/tests/verify_strict.rs -> vendor/upstream/src/sdk/bittensor-core/tests/verify_strict.rs; d9fd33c0c3679a8cf3ce47ec2928bc39a72a2ceef5805689fd16415a4c317a3f
 sdk/python/bittensor/__init__.py -> vendor/upstream/src/sdk/python/bittensor/__init__.py; b31c45aa98082b2ce06f2c38a90b6c25287003a2d58cd02613a6465a919da171
 sdk/python/bittensor/_generated/__init__.py -> vendor/upstream/src/sdk/python/bittensor/_generated/__init__.py; 3a3051da2738a370350e7706e788462e2f392da784190656676ac5f50baae0e8
-sdk/python/bittensor/_generated/calls.py -> vendor/upstream/src/sdk/python/bittensor/_generated/calls.py; 2ba2cf46294a532d02195bda734f38005b42183209fdff36e86a0b7ab2d3a965
+sdk/python/bittensor/_generated/calls.py -> vendor/upstream/src/sdk/python/bittensor/_generated/calls.py; 70b99ab7587bd96b4a4e0453044fcba355a3add48a400c3b1d28b46d6026ab45
 sdk/python/bittensor/_generated/constants.py -> vendor/upstream/src/sdk/python/bittensor/_generated/constants.py; bf1be8be891e160f7338388de8a69b5b0b6fc82e141482152c8995e7c366f1a5
-sdk/python/bittensor/_generated/errors.py -> vendor/upstream/src/sdk/python/bittensor/_generated/errors.py; 46e3e74e9bbe3911b2a2143aa7602dce95a0f08112dc9ca5944748bb16ad09e7
+sdk/python/bittensor/_generated/errors.py -> vendor/upstream/src/sdk/python/bittensor/_generated/errors.py; ba1063847426167f7d3e79a96a64e002a21a6f853eb56261a2ec74fcc405c553
 sdk/python/bittensor/_generated/runtime_apis.py -> vendor/upstream/src/sdk/python/bittensor/_generated/runtime_apis.py; f57046b594e68729ad68f9708dad97490d6e01be563489e4b9a7031ed7cd7e6e
-sdk/python/bittensor/_generated/storage.py -> vendor/upstream/src/sdk/python/bittensor/_generated/storage.py; ecb5505c8e5eba6fb727afa9dcc277ed230cb61af40e04c0073ea381a372d0f4
+sdk/python/bittensor/_generated/storage.py -> vendor/upstream/src/sdk/python/bittensor/_generated/storage.py; 2214e46983ed43cbf137f14474606da42b23c90d9ecc3014ba8ece233c886400
 sdk/python/bittensor/_live.py -> vendor/upstream/src/sdk/python/bittensor/_live.py; 82788b1a42f38db51e2bbd24121f3287d959e745837261da353cf445fd762b66
 sdk/python/bittensor/_pinned.py -> vendor/upstream/src/sdk/python/bittensor/_pinned.py; 334235393f81a94d11e8d93dbe116a7876ec37ba4619c794efddb1778f1c2b84
 sdk/python/bittensor/_policy.py -> vendor/upstream/src/sdk/python/bittensor/_policy.py; 49376f154d08c281c4677d1620ecdce883f8de87d7452f6c77e1ca7c88aee85a
@@ -424,12 +424,12 @@ sdk/python/bittensor/error_descriptions/preimage.py -> vendor/upstream/src/sdk/p
 sdk/python/bittensor/error_descriptions/proxy.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/proxy.py; cbb08fd5674fb2506650e2bba2153356da4d3a2b74043d7669602a2bea4aef56
 sdk/python/bittensor/error_descriptions/safe_mode.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/safe_mode.py; 5de762097514eda38085fdcbdcc674dd53b4edec75e2a66b6df0dacfbfba4aaf
 sdk/python/bittensor/error_descriptions/scheduler.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/scheduler.py; aa1895788d20564c886f5d617b1ea2b84b9d7e568324448c1c397a9a758d5d1d
-sdk/python/bittensor/error_descriptions/subtensor.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/subtensor.py; 7e70be246f0e609c6455593c0eec4cd36ee96ede0412ff39f0d7430c73a07178
+sdk/python/bittensor/error_descriptions/subtensor.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/subtensor.py; e3fab238dc5cf917c05815b9a4461e35487c763dab65cbe33dc6ca1b1d63ec05
 sdk/python/bittensor/error_descriptions/sudo.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/sudo.py; 8bed1224e1d0f204f165b2cc704833fad79421a0714d8231ae0fa088a7cecc03
 sdk/python/bittensor/error_descriptions/swap.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/swap.py; 10753e9b0700ada5ac473bdf1f60a95a82b610e9edfb725199d58ff91aa5fdff
 sdk/python/bittensor/error_descriptions/system.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/system.py; 721a47ff3cd247c5b4c65c048e2918cc9aa178ee2aeab2d461584c1e33a8ac0d
 sdk/python/bittensor/error_descriptions/utility.py -> vendor/upstream/src/sdk/python/bittensor/error_descriptions/utility.py; 211d66c45aa6dc9925c56764d91a3d2e8b1897e3b72ed44a4af17da88223659e
-sdk/python/bittensor/error_map.py -> vendor/upstream/src/sdk/python/bittensor/error_map.py; cfdb7f21b1fccbff3b17edac04cb49435a9a1f4f3603ea00a06d3507a218eceb
+sdk/python/bittensor/error_map.py -> vendor/upstream/src/sdk/python/bittensor/error_map.py; ce9d374857501cc7aed469b293ce6078798db3555552105b6a48e1e32ee0a315
 sdk/python/bittensor/evm/__init__.py -> vendor/upstream/src/sdk/python/bittensor/evm/__init__.py; a65fd9b4675604a2221a5809604a655daf884815df926483d6d7f61fafca3aaa
 sdk/python/bittensor/evm/abi/addressMapping.json -> vendor/upstream/evm/abi/addressMapping.json; f4c28296bd6f13539b658aa79f26d5ece16913ba78a69e3d08136f68d82f101d
 sdk/python/bittensor/evm/abi/alpha.json -> vendor/upstream/evm/abi/alpha.json; f2972f673e447660bcbb1db04b486ba999c37dad0202fc5b109080f572081e6d
@@ -477,13 +477,13 @@ sdk/python/bittensor/http_auth.py -> vendor/upstream/src/sdk/python/bittensor/ht
 sdk/python/bittensor/hyperparams.py -> vendor/upstream/src/sdk/python/bittensor/hyperparams.py; 019041a19bbc67d8e42472f6d4a24c924622efd7f4f6cfb8ba1dddd2ee8072b2
 sdk/python/bittensor/intents/__init__.py -> vendor/upstream/src/sdk/python/bittensor/intents/__init__.py; 5663f4cd70798c787aecc1570294972ccd2f57afcb2b31c32e6f251ed923052f
 sdk/python/bittensor/intents/_money.py -> vendor/upstream/src/sdk/python/bittensor/intents/_money.py; b2300c50330405d16b02886cb0a91d6e6f062ffadc87bbf10b7cd318d241d4f2
-sdk/python/bittensor/intents/_root_claim_fee.py -> vendor/upstream/src/sdk/python/bittensor/intents/_root_claim_fee.py; a900ac4146f1936f70dc9ba219c2e56088bcf76ea19e919b1efd5b3425013223
+sdk/python/bittensor/intents/_root_claim_fee.py -> vendor/upstream/src/sdk/python/bittensor/intents/_root_claim_fee.py; e45889476bd16db4d8754d7bd3580241294b258789fb22172c855df2fa854592
 sdk/python/bittensor/intents/_shared.py -> vendor/upstream/src/sdk/python/bittensor/intents/_shared.py; 0679dc08572e3854dd1d93dcdddca8d98412a8c81238e0736eab6b392916c81f
 sdk/python/bittensor/intents/association.py -> vendor/upstream/src/sdk/python/bittensor/intents/association.py; 0e6fa785ad21fd411c08e3a2a9eea76abaea418883b4d37247915ac0dd47bd43
 sdk/python/bittensor/intents/base.py -> vendor/upstream/src/sdk/python/bittensor/intents/base.py; cc1e2c882b9850b0a63e669eb70c14778f3379a4e2751415b226dae41bc75d3d
 sdk/python/bittensor/intents/batch.py -> vendor/upstream/src/sdk/python/bittensor/intents/batch.py; 1f868aa40176619d3bb4d011827239181c42552b9103b32279151bd59cbb5b6e
 sdk/python/bittensor/intents/children.py -> vendor/upstream/src/sdk/python/bittensor/intents/children.py; 7e60bc29733d23edb1ba936488be22bb006aa8d79900e1457f6bedebe096cc89
-sdk/python/bittensor/intents/coldkey.py -> vendor/upstream/src/sdk/python/bittensor/intents/coldkey.py; ec88c6051e68b1f6dbfa52135f3812653b759315ec085363efda57a3df4f0748
+sdk/python/bittensor/intents/coldkey.py -> vendor/upstream/src/sdk/python/bittensor/intents/coldkey.py; 6e20716ec8781ef82aa6153e7b32deca8b6662919143323e327924c086ec1a01
 sdk/python/bittensor/intents/collateral.py -> vendor/upstream/src/sdk/python/bittensor/intents/collateral.py; 3d57d0f5fc4ffdd6682445edc13bff96eee95bc473bdd861a40e9fc13b7531dd
 sdk/python/bittensor/intents/commitments.py -> vendor/upstream/src/sdk/python/bittensor/intents/commitments.py; f6ef8270552a0ba3cb30068decd097aed2048a698ad53a21e191f3e5cb813003
 sdk/python/bittensor/intents/crowdloan.py -> vendor/upstream/src/sdk/python/bittensor/intents/crowdloan.py; 9ccd3308d908cac517e43b880b03c80e92f2c3292a324c7f1fabc54372ddfe22
@@ -522,7 +522,7 @@ sdk/python/bittensor/namespaces.py -> vendor/upstream/src/sdk/python/bittensor/n
 sdk/python/bittensor/namespaces.pyi -> vendor/upstream/src/sdk/python/bittensor/namespaces.pyi; b155372a37f5172c8e0234d728c9a93c378654f297378a635ba8a0ae3ed6fbc4
 sdk/python/bittensor/pow_registration.py -> vendor/upstream/src/sdk/python/bittensor/pow_registration.py; d854da01462ebe9565ab46e0bab9e8be1c748d0b56965c005a906318f2e2acd7
 sdk/python/bittensor/pq_evm.py -> vendor/upstream/src/sdk/python/bittensor/pq_evm.py; 54156689130e2b468cd13cca37804c9733e3b643bcf9ab08e981b42c78b0efcd
-sdk/python/bittensor/pq_migration.py -> vendor/upstream/src/sdk/python/bittensor/pq_migration.py; f52492923e5abc378e78fb828739773af41de63d917d1e25c9d040028e4fb5ce
+sdk/python/bittensor/pq_migration.py -> vendor/upstream/src/sdk/python/bittensor/pq_migration.py; a25f922660fc1c140675342e802e9ba8f90277ba22266dc842ae22e1c2b5f23c
 sdk/python/bittensor/protected_account.py -> vendor/upstream/src/sdk/python/bittensor/protected_account.py; 0cb3da4ca1fe2acaaf5894df8bf95fedb641a90a2ef905d3a51610ac1c142c2c
 sdk/python/bittensor/protected_funding.py -> vendor/upstream/src/sdk/python/bittensor/protected_funding.py; 8ac2ddaacf06e51eee503fb4b2d09dc5578253f6b4d99bc42d69c9e7a99e2a80
 sdk/python/bittensor/proxy_announcements.py -> vendor/upstream/src/sdk/python/bittensor/proxy_announcements.py; aa9b54730886ab620b072595640d485a2cc9e3561796f050a53fe4a1aef9de19
@@ -539,7 +539,7 @@ sdk/python/bittensor/reads/hyperparameters.py -> vendor/upstream/src/sdk/python/
 sdk/python/bittensor/reads/identity.py -> vendor/upstream/src/sdk/python/bittensor/reads/identity.py; 0a8f1fbcebe61a75a6ccb662a5787cb4b3be6cffcd2916b4ac2eb8134dbeb772
 sdk/python/bittensor/reads/leasing.py -> vendor/upstream/src/sdk/python/bittensor/reads/leasing.py; 242fe1d58ad663f12af789065783371c346569b3b0b8d96c6a81b258ee9d7c66
 sdk/python/bittensor/reads/lending.py -> vendor/upstream/src/sdk/python/bittensor/reads/lending.py; f3a219000fb6fdb77d0c5441a24083a658c8605db95505ec24b550b9f1cca3b1
-sdk/python/bittensor/reads/locks.py -> vendor/upstream/src/sdk/python/bittensor/reads/locks.py; 107731465cdff8796076773c6b488bf2d420ab5473bcdbadbc4a483300855f92
+sdk/python/bittensor/reads/locks.py -> vendor/upstream/src/sdk/python/bittensor/reads/locks.py; a709686f6cf049ea7812529867dc8bdd8313f64e4d97c7fd740983ab53a32504
 sdk/python/bittensor/reads/neurons.py -> vendor/upstream/src/sdk/python/bittensor/reads/neurons.py; 3d193277a1400c661208af188dd3209fdc0cde04851b863ab39e8032e8acc49b
 sdk/python/bittensor/reads/prices.py -> vendor/upstream/src/sdk/python/bittensor/reads/prices.py; ca53c8e2af8c0b20a654cae9a72a62597bd53339df69f15e4818677a5b8f71b3
 sdk/python/bittensor/reads/root.py -> vendor/upstream/src/sdk/python/bittensor/reads/root.py; 0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897
@@ -571,14 +571,14 @@ sdk/python/bittensor/wallet_registration.py -> vendor/upstream/src/sdk/python/bi
 sdk/python/bittensor/wallets.py -> vendor/upstream/src/sdk/python/bittensor/wallets.py; 961c61511016feee5835a80f059c6f5af4f7b50c67f32226b20f26a1603d6448
 sdk/python/codegen/__init__.py -> vendor/upstream/src/sdk/python/codegen/__init__.py; 783d1deadc99586c9fa1cd9820a726dadf1cc82800674738a851223e91198a25
 sdk/python/codegen/__main__.py -> vendor/upstream/src/sdk/python/codegen/__main__.py; eba2d889b3df80597a04b923cb8966bcb1e8061cc832e32a95b7c0fa3d20f6d8
-sdk/python/codegen/check.py -> vendor/upstream/src/sdk/python/codegen/check.py; d92439cb16558a5878399411c94d34caba14caefb111a3bc50cee5323c847739
+sdk/python/codegen/check.py -> vendor/upstream/src/sdk/python/codegen/check.py; 70e52d35134f259b7ddb5d7962fb9625699d77a6dad4307909db0ae0cc5ca7bc
 sdk/python/codegen/emit_namespaces.py -> vendor/upstream/src/sdk/python/codegen/emit_namespaces.py; 4ba5231ff11c0ac31e0812510c2f8c27ac036b48aca22fd4c71daeb69f1c2955
 sdk/python/codegen/emit_python.py -> vendor/upstream/src/sdk/python/codegen/emit_python.py; b48644e5cf34f608206a127779d6f60a3cde17237d89d8b8e789bccc4e6b4f90
 sdk/python/codegen/metadata.py -> vendor/upstream/src/sdk/python/codegen/metadata.py; 472e7ee19a2ee743e7abd401dcd9ff4ec91ab12eaedc63d43eaa6a4dc1e8c185
 sdk/python/completions/_btcli -> vendor/upstream/src/sdk/python/completions/_btcli; d7e68fce876e4ef62f6a36aa6a78e11599749cb680a6e0ece411bee512b7e81b
 sdk/python/completions/btcli.bash -> vendor/upstream/src/sdk/python/completions/btcli.bash; a57fc61110175e876f96ed33a320eab2d606664d4a36125a7cd7bad194975fe4
 sdk/python/completions/btcli.fish -> vendor/upstream/src/sdk/python/completions/btcli.fish; ebe746d230db0f4ae4861f826e85f8b9bf50a2385497c38337b151be8cdec0cc
-sdk/python/pyproject.toml -> vendor/upstream/src/sdk/python/pyproject.toml; 18e19b313da2db4515e3be7a93d247888d60adf1c4b1eddc597221206f7aa820
+sdk/python/pyproject.toml -> vendor/upstream/src/sdk/python/pyproject.toml; b99e869b06a6ed70f4ebd8716aeafe48baa1aef38801c0805fde7cff5bc14ea6
 sdk/python/scripts/build_basket_index.py -> vendor/upstream/src/sdk/python/scripts/build_basket_index.py; e28c06dd57cefbb4d496813ed195b25f6316828921654023f5b630433558d757
 sdk/python/scripts/record_golden.py -> vendor/upstream/src/sdk/python/scripts/record_golden.py; 63d61af5a31066a647f772b464f1b747307264b6f0b90ff9df0a3047885ee4ff
 sdk/python/scripts/record_shape_corpus.py -> vendor/upstream/src/sdk/python/scripts/record_shape_corpus.py; caada598dcd4d473db863cb9aac65171cf598f90c8e1f0757541964d1a2d3c24
@@ -604,7 +604,7 @@ sdk/python/tests/e2e/test_null_consensus.py -> vendor/upstream/src/sdk/python/te
 sdk/python/tests/e2e/test_pow_registration.py -> vendor/upstream/src/sdk/python/tests/e2e/test_pow_registration.py; 6e0bbba03bf659ed0b5ef2f8d2d7be34b1c6b80722647a0b84a4b1ee7b23229d
 sdk/python/tests/e2e/test_pq_evm_cli.py -> vendor/upstream/src/sdk/python/tests/e2e/test_pq_evm_cli.py; ac88850317378856551d06e4627513bf8a7b63b98de2eacb1a60d37d8826ca83
 sdk/python/tests/e2e/test_pq_migration_cli.py -> vendor/upstream/src/sdk/python/tests/e2e/test_pq_migration_cli.py; 43c178422ee127674faf8e91ff56131cf5b08a5d66c09b86c074315f5daa4db6
-sdk/python/tests/e2e/test_protected_cli.py -> vendor/upstream/src/sdk/python/tests/e2e/test_protected_cli.py; 71273d851f7b21bf1371fa709a05aa57f62e4ed4c2fad9b89a0df101ddd8f0e9
+sdk/python/tests/e2e/test_protected_cli.py -> vendor/upstream/src/sdk/python/tests/e2e/test_protected_cli.py; c57341832030638ef5f87bd7770f8e6904b2b69244148f7af4db5c446bb0468c
 sdk/python/tests/e2e/test_timelock_commitment.py -> vendor/upstream/src/sdk/python/tests/e2e/test_timelock_commitment.py; d2e8e65adffb35a199a56f383915002b3d045fbb261b72ec01f2fbab4a91c5db
 sdk/python/tests/e2e/test_validator_late_upgrade.py -> vendor/upstream/src/sdk/python/tests/e2e/test_validator_late_upgrade.py; 6db822ef26fd45a7368c26f229ff81f185e49ce75beced1dea6288c0ba49b129
 sdk/python/tests/e2e/test_wallet_approval_lifecycle.py -> vendor/upstream/src/sdk/python/tests/e2e/test_wallet_approval_lifecycle.py; fe542b8a10ea5b95c8e9f410def88751468be466f77a7f3067f96b00549b0b1e
@@ -617,7 +617,7 @@ sdk/python/tests/fixtures/mldsa-zero-next-proof.hex -> vendor/upstream/src/sdk/p
 sdk/python/tests/fixtures/shape_corpus/corpus.json -> vendor/upstream/corpus.json; e84af672d2848607d6218c5c8d4846e7b9b3f40d0adb4b459e30afe8e5e7834b
 sdk/python/tests/harness/__init__.py -> vendor/upstream/src/sdk/python/tests/harness/__init__.py; e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 sdk/python/tests/harness/fake_node.py -> vendor/upstream/src/sdk/python/tests/harness/fake_node.py; d6957fd1deff6099432398a5cd737b7bb87c46539aff06fa3278bb73f79ba7cb
-sdk/python/tests/harness/fake_substrate.py -> vendor/upstream/src/sdk/python/tests/harness/fake_substrate.py; 4969f2ae0bcf7d7f7b1a838a9434c9485400be555a7cbaeb0549a3f12b399de0
+sdk/python/tests/harness/fake_substrate.py -> vendor/upstream/src/sdk/python/tests/harness/fake_substrate.py; 7522e63ba4c497b3449fe05af0506f48677a64811fee35be5a62f4666f66f3d8
 sdk/python/tests/harness/receiving.py -> vendor/upstream/src/sdk/python/tests/harness/receiving.py; f25e5fd4314e95368e0fd656048545c3d729dfea1dea09737cd856af5843f01b
 sdk/python/tests/harness/samples.py -> vendor/upstream/src/sdk/python/tests/harness/samples.py; 3090de5315a2265a76bd87d7b01e302f3f327987763a9a391254a7b07f7e5767
 sdk/python/tests/unit/__init__.py -> vendor/upstream/src/sdk/python/tests/unit/__init__.py; e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -630,6 +630,7 @@ sdk/python/tests/unit/test_announcement_cancel.py -> vendor/upstream/src/sdk/pyt
 sdk/python/tests/unit/test_audit_2853_fixes.py -> vendor/upstream/src/sdk/python/tests/unit/test_audit_2853_fixes.py; ec4a449e55af2b8b44925bc4d03ee966b3c8a539f58e938d03194c5a93f97baf
 sdk/python/tests/unit/test_balance_properties.py -> vendor/upstream/src/sdk/python/tests/unit/test_balance_properties.py; f6f5c1fbb9ab5029b1849a15e8a61ecb030406be1cb30116f06d60a142de883a
 sdk/python/tests/unit/test_burned_registration.py -> vendor/upstream/src/sdk/python/tests/unit/test_burned_registration.py; 4d592dee23d95fc7ba433ee528fe494381404506e9cbffc2ba7fb8ad8ffbf315
+sdk/python/tests/unit/test_buy_long_lock_reads.py -> vendor/upstream/src/sdk/python/tests/unit/test_buy_long_lock_reads.py; f366692a1934438de13f8d28094b323cf1b7503af4d7b02eaf78072d5b3609dd
 sdk/python/tests/unit/test_channel_commitments_and_weight_delegates.py -> vendor/upstream/src/sdk/python/tests/unit/test_channel_commitments_and_weight_delegates.py; 403194220768ac3e0ae652e6d006678bee63579bdf9c1da481068861ccad5ca7
 sdk/python/tests/unit/test_children_address_objects.py -> vendor/upstream/src/sdk/python/tests/unit/test_children_address_objects.py; 3b196242e428e64dad7e8e59c29727d4e040300fd808a35044d3f83fce680469
 sdk/python/tests/unit/test_cli.py -> vendor/upstream/src/sdk/python/tests/unit/test_cli.py; 11e76726bd2ca85a36b7959fa608a4f31afa37cd57da1b5bdb8ebe3c6f46f52b
@@ -642,7 +643,7 @@ sdk/python/tests/unit/test_cli_rtl_symbols.py -> vendor/upstream/src/sdk/python/
 sdk/python/tests/unit/test_cli_stake_remove_all.py -> vendor/upstream/src/sdk/python/tests/unit/test_cli_stake_remove_all.py; e1e12e26d469f659be95ae600c80ffe6797ba27d9afc0d13de9d846457639bd7
 sdk/python/tests/unit/test_codec_golden.py -> vendor/upstream/src/sdk/python/tests/unit/test_codec_golden.py; 08480833d05a868d1baaed0748ab408c24ee2b1508a749407d413eb8b566acdc
 sdk/python/tests/unit/test_codec_properties.py -> vendor/upstream/src/sdk/python/tests/unit/test_codec_properties.py; 9093a2ad35b675d7a5fd06ec60bb58f69563993e9322d3cb6398a9e2fba18285
-sdk/python/tests/unit/test_coldkey_swap_preflight.py -> vendor/upstream/src/sdk/python/tests/unit/test_coldkey_swap_preflight.py; 8e3f85fa1e75f93e1616d2cce922c89df1b0c970233cff9a30dd0ba476e46617
+sdk/python/tests/unit/test_coldkey_swap_preflight.py -> vendor/upstream/src/sdk/python/tests/unit/test_coldkey_swap_preflight.py; 3040b649175f89c63caea95a5eedf7f3b1fb85f5c167375bd594492381525732
 sdk/python/tests/unit/test_commitment_plaintext.py -> vendor/upstream/src/sdk/python/tests/unit/test_commitment_plaintext.py; b1f8f88be81b40d5ab49f07bd46a9c09ddb631ef3c823900e463d403a22be7f3
 sdk/python/tests/unit/test_core_policy_compatibility.py -> vendor/upstream/src/sdk/python/tests/unit/test_core_policy_compatibility.py; 71db5af9b92fad1320548ec7922ee51c9663880b234f64e0f505cd5dfa8bb6e1
 sdk/python/tests/unit/test_emission_weights.py -> vendor/upstream/src/sdk/python/tests/unit/test_emission_weights.py; 7b41ca1e51955a3d2cf2f403d3922b55ac36ceec5fa658fc60dadc18fc3ac697
@@ -712,7 +713,7 @@ sdk/python/tests/unit/test_protected_revocation_ordering.py -> vendor/upstream/s
 sdk/python/tests/unit/test_protected_rotation_binding.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_rotation_binding.py; 6c6e5b61c220c3a0f288911b5ca04a24362f664fdaba9645c8f3aa7f873cb957
 sdk/python/tests/unit/test_protected_saved_hash.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_saved_hash.py; 7e2ef98f561dd3665c334ca5ae894c00ae00ebb9d5fca624529b90fc0d2a59ec
 sdk/python/tests/unit/test_protected_settings_guards.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_settings_guards.py; 89676d078dc77c4689106afdea09d94baf932fedc6dba99e224a5b03207a503a
-sdk/python/tests/unit/test_protected_setup_resume.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_setup_resume.py; d9170ee3ebf6d42e0b667902624bc7ec5caf361dd05dc82fa04cf09dff51ce47
+sdk/python/tests/unit/test_protected_setup_resume.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_setup_resume.py; 708d310de271dbd822f2b54f19bbb9b9848bc17382eb22ac77bb41e566a6f451
 sdk/python/tests/unit/test_protected_setup_v2.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_setup_v2.py; 80a241b3e9325b16eb8113abe6ef627e118c859540c34c593740251add545967
 sdk/python/tests/unit/test_protected_show_hash_match.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_show_hash_match.py; 7a7b666ce34b4f98e0257ab33c03fb0bea8368e56fc32c0c8fac0d763ee52720
 sdk/python/tests/unit/test_protected_store_scoping.py -> vendor/upstream/src/sdk/python/tests/unit/test_protected_store_scoping.py; 30493916e10028f31f0df6dd46102b5112aaaacae039da13b5fbe4b20cdc044e
@@ -726,13 +727,13 @@ sdk/python/tests/unit/test_registration_sponsorship.py -> vendor/upstream/src/sd
 sdk/python/tests/unit/test_registration_sponsorship_cli.py -> vendor/upstream/src/sdk/python/tests/unit/test_registration_sponsorship_cli.py; b33d0a4b01405bd9420de37afdd4afd4fd76a1a03e8f27186c0743148c14feb5
 sdk/python/tests/unit/test_remark.py -> vendor/upstream/src/sdk/python/tests/unit/test_remark.py; 145b0df263519ebc0d7b6ddc2ff6ac68031297d0ebbe31c23362d9122a874565
 sdk/python/tests/unit/test_rolling_commitment_wallet.py -> vendor/upstream/src/sdk/python/tests/unit/test_rolling_commitment_wallet.py; 9d0b3d38902717db79b8d871267487ead75e9b5bc048f19223574fd5e72a6d87
-sdk/python/tests/unit/test_root_claim_fee.py -> vendor/upstream/src/sdk/python/tests/unit/test_root_claim_fee.py; d7d412ea40bae99bd4ce3b681927ca1af38ac31c33995e49e484a3d9c73969d9
+sdk/python/tests/unit/test_root_claim_fee.py -> vendor/upstream/src/sdk/python/tests/unit/test_root_claim_fee.py; 9d3b2dc70d832925f0f8f48f4334c1fc45c86e17c64ee6ae75f34b55a024f84c
 sdk/python/tests/unit/test_rpc.py -> vendor/upstream/src/sdk/python/tests/unit/test_rpc.py; f234c999b882b046c7a988887cd42f3bdb14245b1ae9ff6e1b0d0194894701ab
 sdk/python/tests/unit/test_runtime_spec_version_at_block.py -> vendor/upstream/src/sdk/python/tests/unit/test_runtime_spec_version_at_block.py; 245a78afd1dea60e2edf40b6d94dd06c1821384fe76ce62771381b6c82cd4a03
 sdk/python/tests/unit/test_safe_composites.py -> vendor/upstream/src/sdk/python/tests/unit/test_safe_composites.py; fc418d0cb131c63f059199d39ebab3ade3344a249d65c44a1c99a3f64994f581
 sdk/python/tests/unit/test_saved_call_semantic_binding.py -> vendor/upstream/src/sdk/python/tests/unit/test_saved_call_semantic_binding.py; 236029113d4e69990b466e5c9c27f7ac4fe40a5976694354d3a927ee71e5494c
 sdk/python/tests/unit/test_seed_migration.py -> vendor/upstream/src/sdk/python/tests/unit/test_seed_migration.py; 12ca5f0d45b72d86247ff8586a1020bdf2d1c93c7b37ca890b145cd08eeda04c
-sdk/python/tests/unit/test_services.py -> vendor/upstream/src/sdk/python/tests/unit/test_services.py; 6783ef045de57331144b9225c14dd8e4bfbef86fafb581a2f1aecde5f0752391
+sdk/python/tests/unit/test_services.py -> vendor/upstream/src/sdk/python/tests/unit/test_services.py; d34fd16b157fcee159d17d7fe499c1a4384e4cb1c001e9cc852e651eae029351
 sdk/python/tests/unit/test_shape_corpus.py -> vendor/upstream/src/sdk/python/tests/unit/test_shape_corpus.py; c1a641d582c6f17570e744e93b49e02349e05e1ae424b6c23e4f5375b88c857e
 sdk/python/tests/unit/test_shared_financial_policy.py -> vendor/upstream/src/sdk/python/tests/unit/test_shared_financial_policy.py; e3bbd4b674020fee077baa9a89e213c29ee7c43e69bdb3baa9abee44187a8813
 sdk/python/tests/unit/test_shared_policy.py -> vendor/upstream/src/sdk/python/tests/unit/test_shared_policy.py; f7c871041ab8a3d9b364b5adbd6dd833a2bfec3f9ec1705529d3d244b889aca7
@@ -766,7 +767,7 @@ sdk/python/tests/unit/test_wallet_pair_atomicity.py -> vendor/upstream/src/sdk/p
 sdk/python/tests/unit/test_wallet_registration.py -> vendor/upstream/src/sdk/python/tests/unit/test_wallet_registration.py; 82861d4befcf10eb650fc84d616c80be4f305b99b241c8c4eaaf5528b311a27e
 sdk/python/tests/unit/test_wallet_review_regressions.py -> vendor/upstream/src/sdk/python/tests/unit/test_wallet_review_regressions.py; fab65b06a9e771e25388ee9908ae0b2e6666669b1f267445915231cfbcd2e5e8
 sdk/python/tests/unit/test_wallet_security_swarm.py -> vendor/upstream/src/sdk/python/tests/unit/test_wallet_security_swarm.py; a92574c1a0928245bf5725f69c2a30ee5867f9b30f18a7b8e2f79e140a6ff60b
-website/apps/bittensor-website/public/catalog/errors.json -> vendor/upstream/catalog/errors.json; 32f60ff2fbf14a26200807aa3ecd32a173df2b1d770077ae55ee69b0d5920572
-website/apps/bittensor-website/public/catalog/intents.json -> vendor/upstream/catalog/intents.json; a650568f8652fcdb9fd9143b72e4d8fb67a74be664cb4f9bb482583d14d0c112
-website/apps/bittensor-website/public/catalog/reads.json -> vendor/upstream/catalog/reads.json; bd3bab2b3c144cb97392985018dfa430de7c2c62b12d753eb11939f06bf3f5bc
+website/apps/bittensor-website/public/catalog/errors.json -> vendor/upstream/catalog/errors.json; 60a5d6303da1234fd488650b5bf46a6ef5627829c6d579ed77ff5911aebcc20d
+website/apps/bittensor-website/public/catalog/intents.json -> vendor/upstream/catalog/intents.json; b08038610b5284ff930b30998e09ddf4c3a616e3592d35c490f1c4686f8f6e2a
+website/apps/bittensor-website/public/catalog/reads.json -> vendor/upstream/catalog/reads.json; 82371b9249fe34a44b4fec668319bcf52295da2ef80f525796a301577b55be5b
 END cargo xtask import-upstream attribution
