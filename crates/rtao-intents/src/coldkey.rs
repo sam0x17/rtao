@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/coldkey.py @ 8cf229f8ef969389d054a4c161b53ffd164a041f (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/coldkey.py @ 26b0fa5537fa93668b3292f3f00563fcc9e291f3 (Apache-2.0); modified by rtao.
 //! Move coldkey ownership or manage a previously announced swap.
 
 use rtao_client::{View, ViewExt};
@@ -272,25 +273,32 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn immediate_swap_previews_the_configured_cost_on_runtime_601() -> anyhow::Result<()> {
+    async fn immediate_swap_previews_the_configured_and_default_costs_on_runtime_601()
+    -> anyhow::Result<()> {
         let intent = SwapColdkey {
             new_coldkey_ss58: AccountId([10; 32]).to_string().parse()?,
             hashed_descriptor: None,
         };
-        let runtime = Runtime::parse(
-            include_bytes!("../../../vendor/metadata/testnet/601.v15.scale"),
-            601,
-            3,
-            42,
-        )?;
-        let mut state = FakeState::try_finney(runtime)?;
-        state.seed_python(
-            "TransactionFeeParameters",
-            "ColdkeySwapCost",
-            &[],
-            json!(2_500_000_000_u64),
-        )?;
-        check_immediate_swap(state, &intent, "τ2.500000000").await
+        for (stored, expected) in [
+            (Some(2_500_000_000_u64), "τ2.500000000"),
+            (Some(0), "τ0.000000000"),
+            (None, "τ0.100000000"),
+        ] {
+            let runtime = Runtime::parse(
+                include_bytes!("../../../vendor/metadata/finney/601.v15.scale"),
+                601,
+                3,
+                42,
+            )?;
+            let entry = runtime
+                .storage_entry("TransactionFeeParameters", "ColdkeySwapCost")
+                .ok_or_else(|| anyhow::anyhow!("missing coldkey swap cost storage"))?;
+            let key = runtime.storage_key(entry, &[])?;
+            let mut state = FakeState::try_finney(runtime)?;
+            state.seed_encoded(key, stored.map(|rao| rao.to_le_bytes().to_vec()));
+            check_immediate_swap(state, &intent, expected).await?;
+        }
+        Ok(())
     }
 
     async fn check_immediate_swap(
