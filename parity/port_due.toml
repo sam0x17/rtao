@@ -141,14 +141,6 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/tests/e2e-manifest.json"
-kind = "n/a"
-from = "b417467aa22284b3aad73ed87a2bfb97291c5b70"
-to = "8e93e01220dc9f42e2025ab389269798205b87da"
-tag = "v601"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/tests/e2e.rs"
 kind = "n/a"
 from = "d74a9cfaf8c2a08f5ff82d82c169b4f9bdc7dc5a"
