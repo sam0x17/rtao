@@ -381,14 +381,6 @@ tag = "v602"
 symbols = ["bittensor.intents.AddStake", "bittensor.intents.AddStakeLimit", "bittensor.intents.MoveStake", "bittensor.intents.MoveSwapStake", "bittensor.intents.RedeemBasket", "bittensor.intents.RemoveStake", "bittensor.intents.RemoveStakeLimit", "bittensor.intents.SetAutoStake", "bittensor.intents.SetRejectStakingHotkeyGrowth", "bittensor.intents.StakeIntoBasket", "bittensor.intents.SwapBasket", "bittensor.intents.SwapBasketMany", "bittensor.intents.SwapStake", "bittensor.intents.TransferStake", "bittensor.intents.UnstakeAll", "bittensor.intents.UnstakeAllAlpha", "bittensor.intents.__all__"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/_money.py"
-kind = "ported"
-from = "d5c301a68738e5386afc2131b3961129465f4288"
-to = "e6a54330e54314736d89e4f67b245b4bcd02e1f7"
-tag = "v602"
-symbols = ["bittensor.intents._money.beta_amount"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/base.py"
 kind = "ported"
 from = "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed"

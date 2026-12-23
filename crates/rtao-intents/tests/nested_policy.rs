@@ -501,6 +501,7 @@ async fn stored_wire_safety_matches_registered_semantic_amount_scope_and_alias_h
         json!({"op":"add_stake","hotkey_ss58":DEST,"netuid":3,"amount_tao":"0.000000002","slippage_protection":false}),
         json!({"op":"add_stake_limit","hotkey_ss58":DEST,"netuid":3,"amount_tao":"0.000000002","limit_price_rao":100}),
         json!({"op":"stake_into_basket","hotkey_ss58":DEST,"amount_tao":"0.000000002"}),
+        json!({"op":"redeem_basket","hotkey_ss58":DEST,"shares":"all","min_tao_out":"0.000000002"}),
         json!({"op":"stake_burn","hotkey_ss58":DEST,"netuid":3,"amount_tao":"0.000000002","limit_price":100}),
         json!({"op":"register_subnet","hotkey_ss58":DEST}),
         json!({"op":"register_leased_network","emissions_share":50}),

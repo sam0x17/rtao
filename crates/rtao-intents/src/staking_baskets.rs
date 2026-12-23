@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 6a972693ae9580541225bd37696ac2fee26b8ae9 (Apache-2.0); modified by rtao.
-//! Basket deposits and rebalances, reward routing and alpha consolidation.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+//! Basket deposits, redemptions and rebalances, reward routing and alpha consolidation.
 
 use rtao_client::{View, ViewExt};
 use rtao_primitives::{AlphaBalance, Amount, DynBalance, NetUid, ResolvedAmount, Spend, pyfmt};
@@ -11,8 +12,8 @@ use serde_json::{Value, json};
 use smallvec::{SmallVec, smallvec};
 
 pub use crate::{
-    SetAutoStake, SetRejectStakingHotkeyGrowth, StakeIntoBasket, SwapBasket, SwapBasketMany,
-    UnstakeAllAlpha,
+    RedeemBasket, SetAutoStake, SetRejectStakingHotkeyGrowth, StakeIntoBasket, SwapBasket,
+    SwapBasketMany, UnstakeAllAlpha,
 };
 
 fn amount_summary(amount: &Amount, netuid: NetUid, all: &str) -> String {
@@ -125,6 +126,50 @@ impl Intent for StakeIntoBasket {
 
     fn validate(&self) -> Result<(), IntentError> {
         self.amount_tao.resolve(NetUid::ROOT, true)?;
+        Ok(())
+    }
+}
+
+impl Intent for RedeemBasket {
+    fn summary(&self) -> String {
+        let shares = match &self.shares {
+            Amount::All => "ALL".to_owned(),
+            Amount::Exact(amount) => amount.to_decimal_string(),
+        };
+        let mut summary = format!(
+            "redeem {shares} β from {}'s basket to free TAO",
+            self.hotkey_ss58
+        );
+        if let Ok(floor) = crate::arguments::tao_amount(&self.min_tao_out)
+            && !floor.is_zero()
+        {
+            let floor = DynBalance::from(floor);
+            summary.push_str(&format!(" (at least {floor} out)"));
+        }
+        summary
+    }
+
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        let shares = crate::arguments::beta_shares(&self.shares)?;
+        let min_tao_out = crate::arguments::tao_amount(&self.min_tao_out)?.to_wire();
+        Ok(Built::new(
+            rtao_tx::pinned::compose_staking_call("redeem_basket", |_| async move {
+                Ok(
+                    calls::redeem_basket(self.hotkey_ss58.account(), shares, min_tao_out)
+                        .compose(cx.runtime)?,
+                )
+            })
+            .await?,
+        ))
+    }
+
+    fn affects_all_subnets(&self) -> bool {
+        true
+    }
+
+    fn validate(&self) -> Result<(), IntentError> {
+        crate::arguments::beta_shares(&self.shares)?;
+        crate::arguments::tao_amount(&self.min_tao_out)?;
         Ok(())
     }
 }
@@ -524,6 +569,84 @@ mod tests {
         let mut bytes = vec![7, index];
         bytes.extend_from_slice(HOTKEY.as_bytes());
         bytes
+    }
+
+    #[tokio::test]
+    async fn redemption_composes_exact_beta_and_leaves_all_to_the_chain() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture(0, 0, json!([])).await?;
+        let requests = chain.requests().len();
+        for (fields, shares, floor) in [
+            (json!({}), None, 0_u64),
+            (
+                json!({"shares":" 15.50e0 ", "min_tao_out":"10.25"}),
+                Some(15_500_000_000_u64),
+                10_250_000_000,
+            ),
+            (json!({"shares":"0.000000001"}), Some(1), 0),
+            (json!({"shares":"18446744073.709551615"}), Some(u64::MAX), 0),
+        ] {
+            let mut fields = fields;
+            fields["hotkey_ss58"] = json!(HOTKEY.to_string());
+            let intent = crate::AnyIntent::from_tool("redeem_basket", fields)?;
+            let crate::AnyIntent::RedeemBasket(intent) = intent else {
+                anyhow::bail!("unexpected intent type for redeem_basket");
+            };
+            let built = build(&intent, &snapshot, OriginView::Account(ORIGIN)).await?;
+            let mut expected = call_prefix(182);
+            match shares {
+                Some(shares) => {
+                    expected.push(1);
+                    expected.extend_from_slice(&shares.to_le_bytes());
+                }
+                None => expected.push(0),
+            }
+            expected.extend_from_slice(&floor.to_le_bytes());
+            assert_eq!(built.call.as_bytes(), expected);
+            assert!(intent.affects_all_subnets());
+            assert_eq!(intent.spend(), Spend::None);
+            if shares.is_none() {
+                assert_eq!(intent.to_json()["shares"], "all");
+            }
+        }
+        assert_eq!(RedeemBasket::SPEC.signer, "coldkey");
+        assert!(RedeemBasket::SPEC.mev_shield_default);
+        assert_eq!(chain.requests().len(), requests);
+        client.close().await;
+        Ok(())
+    }
+
+    #[test]
+    fn redemption_rejects_invalid_shares_and_floors() -> anyhow::Result<()> {
+        for shares in [
+            json!("0"),
+            json!("-1"),
+            json!("0.0000000001"),
+            json!("18446744073.709551616"),
+            json!(true),
+            Value::Null,
+        ] {
+            let args = json!({"hotkey_ss58":HOTKEY.to_string(), "shares":shares});
+            assert!(
+                crate::AnyIntent::from_tool("redeem_basket", args).is_err(),
+                "{shares}"
+            );
+        }
+        let tagged = RedeemBasket {
+            hotkey_ss58: HOTKEY.into(),
+            shares: Balance::<Tao>::from_rao(1).into(),
+            min_tao_out: Amount::parse("0")?,
+        };
+        let error = tagged
+            .validate()
+            .expect_err("beta shares cannot carry a TAO tag");
+        assert!(error.to_string().contains("plain numbers"));
+        let all_floor = RedeemBasket {
+            shares: Amount::All,
+            min_tao_out: Amount::All,
+            ..tagged
+        };
+        assert!(all_floor.validate().is_err());
+        Ok(())
     }
 
     #[tokio::test]

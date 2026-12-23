@@ -1,6 +1,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/_money.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/weights.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/_money.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! JSON input carriers shared by generated intent fields.
 
 use rtao_primitives::{Ratio, Uid};
@@ -37,6 +38,40 @@ pub(crate) fn tao_amount(
             Ok(money.resolve(rtao_primitives::NetUid::ROOT)?.tao()?)
         }
         rtao_primitives::Amount::All => Err(rtao_primitives::UnitError::AllNotAllowed.into()),
+    }
+}
+
+/// Normalize beta share input before constructing the typed intent.
+#[cfg(feature = "staking")]
+pub(crate) fn canonicalize_beta_shares(
+    args: &mut serde_json::Value,
+) -> Result<(), rtao_tx::IntentError> {
+    if let Some(value) = args.get_mut("shares") {
+        let text = rtao_primitives::gamma::gamma_amount_json(value, true).map_err(|_| {
+            rtao_tx::IntentError::validation(format!("invalid beta share amount: {value}"))
+        })?;
+        *value = serde_json::Value::String(text);
+    }
+    Ok(())
+}
+
+/// Resolve explicit beta shares to raw units. The chain resolves `all` during execution.
+#[cfg(feature = "staking")]
+pub(crate) fn beta_shares(
+    amount: &rtao_primitives::Amount,
+) -> Result<Option<u64>, rtao_tx::IntentError> {
+    use rtao_primitives::{Amount, Money};
+    use rtao_tx::IntentError;
+
+    match amount {
+        Amount::All => Ok(None),
+        Amount::Exact(Money::Untagged { rao: 0 }) => Err(IntentError::validation(
+            "beta share amount must be greater than zero.",
+        )),
+        Amount::Exact(Money::Untagged { rao }) => Ok(Some(*rao)),
+        Amount::Exact(Money::Tagged(balance)) => Err(IntentError::validation(format!(
+            "beta share amounts are plain numbers, not a Balance: {balance}."
+        ))),
     }
 }
 

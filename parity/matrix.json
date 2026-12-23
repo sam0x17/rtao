@@ -11670,7 +11670,7 @@
           "rtao_intents::{staking_trades, staking_claims, staking_baskets, collateral, root, lock}",
           "xtask::regen_intents"
         ],
-        "synced_blob": "d5c301a68738e5386afc2131b3961129465f4288"
+        "synced_blob": "e6a54330e54314736d89e4f67b245b4bcd02e1f7"
       },
       {
         "kind": "ported",
@@ -16371,7 +16371,7 @@
         "name": "redeem_basket",
         "oracle": "missing",
         "python_class": "RedeemBasket",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "refund_crowdloan",

@@ -1121,6 +1121,7 @@ impl AnyIntent {
                         "Intent arguments must be a JSON object.".into(),
                     ));
                 }
+                crate::arguments::canonicalize_beta_shares(&mut args)?;
                 let intent: super::interfaces::RedeemBasket = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RedeemBasket(intent))

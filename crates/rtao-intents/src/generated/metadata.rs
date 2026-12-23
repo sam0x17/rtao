@@ -233,9 +233,9 @@ InterfaceMetadata{name:"pow_register",feature:"registration",compiled:true,imple
 #[cfg(not(feature="registration"))]
 InterfaceMetadata{name:"pow_register",feature:"registration",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&["mining_timeout"]},
 #[cfg(feature = "staking")]
-InterfaceMetadata{name:"redeem_basket",feature:"staking",compiled:true,implemented:false,type_name:Some(std::any::type_name::<super::interfaces::RedeemBasket>()),role:Some(std::any::type_name::<<super::interfaces::RedeemBasket as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::RedeemBasket as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
+InterfaceMetadata{name:"redeem_basket",feature:"staking",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::RedeemBasket>()),role:Some(std::any::type_name::<<super::interfaces::RedeemBasket as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::RedeemBasket as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="staking"))]
-InterfaceMetadata{name:"redeem_basket",feature:"staking",compiled:false,implemented:false,type_name:None,role:None,output:None,json_number_fields:&[]},
+InterfaceMetadata{name:"redeem_basket",feature:"staking",compiled:false,implemented:true,type_name:None,role:None,output:None,json_number_fields:&[]},
 #[cfg(feature = "crowdloan")]
 InterfaceMetadata{name:"refund_crowdloan",feature:"crowdloan",compiled:true,implemented:true,type_name:Some(std::any::type_name::<super::interfaces::RefundCrowdloan>()),role:Some(std::any::type_name::<<super::interfaces::RefundCrowdloan as rtao_tx::IntentInterface>::Role>()),output:Some(std::any::type_name::<<super::interfaces::RefundCrowdloan as rtao_tx::IntentInterface>::Output>()),json_number_fields:&[]},
 #[cfg(not(feature="crowdloan"))]

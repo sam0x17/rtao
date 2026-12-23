@@ -972,6 +972,10 @@ pub fn interface_metadata()->Vec<InterfaceMetadata> {\nvec![\n",
             format!(
                 "crate::gamma::canonicalize_amounts(&mut args)?; let intent:super::interfaces::{class}=serde_json::from_value(args)?;"
             )
+        } else if spec.name == "redeem_basket" {
+            format!(
+                "crate::arguments::canonicalize_beta_shares(&mut args)?; let intent:super::interfaces::{class}=serde_json::from_value(args)?;"
+            )
         } else if spec.name == "set_subnet_emission_weights" {
             format!(
                 "let mut intent:super::interfaces::{class}=serde_json::from_value(args)?; crate::emission_weights::canonicalize(&mut intent)?;"

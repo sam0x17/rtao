@@ -398,6 +398,7 @@ fn leaf_safety(
             | "move_stake"
             | "move_stake_limit"
             | "pow_register"
+            | "redeem_basket"
             | "release_own_coldkey_swap_destination_reservation"
             | "remove_stake"
             | "remove_stake_limit"
@@ -476,7 +477,11 @@ fn leaf_safety(
     }
     safety.affects_all_subnets = matches!(
         name,
-        "root_register" | "swap_coldkey_announced" | "unstake_all" | "unstake_all_alpha"
+        "redeem_basket"
+            | "root_register"
+            | "swap_coldkey_announced"
+            | "unstake_all"
+            | "unstake_all_alpha"
     );
     if (pallet, name) == ("SubtensorModule", "root_register") {
         safety.netuids.push(NetUid::ROOT);
