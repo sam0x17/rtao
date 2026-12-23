@@ -10775,7 +10775,7 @@
           "crates/rtao-cli/src/commands/schema.rs",
           "crates/rtao-cli/src/output.rs"
         ],
-        "synced_blob": "c20ee75c02c94344bfb868ea3fc9877ecbcdb621"
+        "synced_blob": "7204fb456b664ec54b30d85a767576b8f8a4e1d1"
       },
       {
         "kind": "ported",
@@ -12125,7 +12125,7 @@
           "rtao_reads::generated::{ReadName, ReadSpec, ParamSpec, RenderHint, READ_SPECS, dispatch, fill_defaults, interfaces}",
           "rtao_reads::reads::subnets::utf8_text (crate-private)"
         ],
-        "synced_blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a"
+        "synced_blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55"
       },
       {
         "kind": "ported",

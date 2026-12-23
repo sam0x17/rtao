@@ -1,4 +1,5 @@
-//! Native immunity-period values through metadata-backed storage and read dispatch.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/base.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+//! Native scalar values through metadata-backed storage and read dispatch.
 #![allow(clippy::unwrap_used)] // Invalid fixtures must fail the test assertions.
 
 use rtao_client::{BlockRef, Client, ClientConfig, Network, ReadKind};
@@ -94,6 +95,108 @@ async fn missing_and_invalid_native_keys_do_no_io() {
         ));
     }
     assert_eq!(chain.requests().len(), before);
+    client.close().await;
+}
+
+#[tokio::test]
+async fn scalar_reads_require_a_subnet_only_for_keyed_storage() {
+    let keyed = [
+        (
+            ReadName::WeightsRateLimit,
+            "WeightsSetRateLimit",
+            json!(7),
+            json!(7),
+        ),
+        (ReadName::Difficulty, "Difficulty", json!(8), json!(8)),
+        (
+            ReadName::MinAllowedWeights,
+            "MinAllowedWeights",
+            json!(9),
+            json!(9),
+        ),
+        (
+            ReadName::MaxWeightLimit,
+            "MaxWeightsLimit",
+            json!(10),
+            json!(10),
+        ),
+        (
+            ReadName::ImmunityPeriod,
+            "ImmunityPeriod",
+            json!(11),
+            json!(11),
+        ),
+        (
+            ReadName::RevealPeriod,
+            "RevealPeriodEpochs",
+            json!(12),
+            json!(12),
+        ),
+        (
+            ReadName::SubnetEmissionEnabled,
+            "SubnetEmissionEnabled",
+            json!(true),
+            json!(1),
+        ),
+        (
+            ReadName::SubnetGammaEmissionWhitelisted,
+            "SubnetGammaEmissionWhitelisted",
+            json!(false),
+            json!(0),
+        ),
+        (
+            ReadName::BlocksSinceLastStep,
+            "BlocksSinceLastStep",
+            json!(13),
+            json!(13),
+        ),
+    ];
+    let mut state = FakeState::default();
+    for (_, item, stored, _) in &keyed {
+        state
+            .seed_python("SubtensorModule", item, &[json!(3)], stored.clone())
+            .unwrap();
+    }
+    state
+        .seed_python("SubtensorModule", "TxRateLimit", &[], json!(42))
+        .unwrap();
+    let (client, chain) = client(state).await;
+    let snapshot = client.at(BlockRef::Number(99)).await.unwrap();
+    for (name, item, _, expected) in keyed {
+        let catalog = name.catalog_spec();
+        assert_eq!(catalog.params.len(), 1);
+        assert_eq!(catalog.params[0].name, "netuid");
+        assert!(catalog.params[0].required);
+        assert!(catalog.params[0].default_json.is_none());
+        let before = chain.requests().len();
+        for args in [json!({}), json!({"netuid": null})] {
+            assert!(matches!(
+                dispatch(&snapshot, name, &params(args)).await,
+                Err(ReadError::InvalidParam { .. })
+            ));
+        }
+        assert_eq!(chain.requests().len(), before);
+        let view = RecordingView::new(snapshot.clone());
+        assert_eq!(
+            dispatch(&view, name, &params(json!({"netuid": 3})))
+                .await
+                .unwrap(),
+            expected
+        );
+        let touches = view.touches();
+        assert_eq!(touches.len(), 1);
+        assert_eq!(touches[0].pallet_or_api, "SubtensorModule");
+        assert_eq!(touches[0].item, item);
+        assert_eq!(touches[0].at, Some(snapshot.block().hash));
+    }
+    let name = ReadName::TxRateLimit;
+    assert!(name.catalog_spec().params.is_empty());
+    let view = RecordingView::new(snapshot);
+    assert_eq!(dispatch(&view, name, &Map::new()).await.unwrap(), json!(42));
+    let touches = view.touches();
+    assert_eq!(touches.len(), 1);
+    assert_eq!(touches[0].pallet_or_api, "SubtensorModule");
+    assert_eq!(touches[0].item, "TxRateLimit");
     client.close().await;
 }
 

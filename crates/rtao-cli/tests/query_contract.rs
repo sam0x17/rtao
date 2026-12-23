@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Generated query prompts and defaults through real requests and fake transport.
 
 use rtao_cli::{
@@ -206,6 +207,68 @@ fn missing_query_parameters_refuse_without_reading_the_terminal_in_machine_mode(
     assert!(error.message.contains("--netuid"));
     assert!(messages.lock().map_err(|_| "prompt messages")?.is_empty());
     Ok(())
+}
+
+#[tokio::test]
+async fn omitted_basket_preview_shares_use_the_null_default_without_prompting() -> TestResult {
+    let hot = AccountId([53; 32]);
+    let cold = AccountId([54; 32]);
+    let hot_text = hot.to_string();
+    let cold_text = cold.to_string();
+    let messages = Arc::new(Mutex::new(Vec::new()));
+    let (request, sink, output) = request(
+        &[
+            "rtao",
+            "query",
+            "basket-redeem-preview",
+            "--hotkey",
+            &hot_text,
+            "--coldkey",
+            &cold_text,
+            "--json",
+        ],
+        true,
+        &[],
+        Books::default(),
+        messages.clone(),
+        &mut PromptHistory::default(),
+    )?;
+    assert_eq!(request.params.get("shares_raw"), Some(&Value::Null));
+    assert!(messages.lock().map_err(|_| "prompt messages")?.is_empty());
+
+    let api = "BetaBasketRuntimeApi";
+    let method = "get_basket_redeem_preview";
+    let mut state = FakeState::try_default()?;
+    state.seed_runtime(api, method, Value::Null)?;
+    let (client, chain) = client(state).await?;
+    let result: TestResult = async {
+        let before = chain.requests().len();
+        assert_eq!(
+            generated::execute_query(&client, &request, &output).await?,
+            Value::Null
+        );
+        assert_eq!(
+            serde_json::from_str::<Value>(&sink.text(Stream::Stdout)?)?,
+            Value::Null
+        );
+        let calls = chain
+            .requests()
+            .into_iter()
+            .skip(before)
+            .filter(|call| {
+                call.method == "state_call" && call.params[0] == json!(format!("{api}_{method}"))
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(
+            calls[0].params[1],
+            json!(format!("0x{}{}00", hex::encode(hot.0), hex::encode(cold.0)))
+        );
+        Ok(())
+    }
+    .await;
+    client.close().await;
+    result
 }
 
 #[tokio::test]

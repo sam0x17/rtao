@@ -325,14 +325,6 @@ tag = "v498"
 symbols = ["bittensor.cli.output.ChainError", "bittensor.cli.output.ErrorCode", "bittensor.cli.output.ExtrinsicResult", "bittensor.cli.output.LENDING_OP_GROUPS", "bittensor.cli.output.LendingErrorGuide", "bittensor.cli.output.OUTCOME_UNKNOWN_HELP", "bittensor.cli.output.Output", "bittensor.cli.output.Output.__init__", "bittensor.cli.output.Output._amount_unit", "bittensor.cli.output.Output._guide_line", "bittensor.cli.output.Output._lending_error", "bittensor.cli.output.Output._linked_text", "bittensor.cli.output.Output._print_failure", "bittensor.cli.output.Output._print_fields", "bittensor.cli.output.Output._print_title", "bittensor.cli.output.Output._record_line", "bittensor.cli.output.Output.alert", "bittensor.cli.output.Output.chain_error", "bittensor.cli.output.Output.columns", "bittensor.cli.output.Output.conviction_list", "bittensor.cli.output.Output.detail", "bittensor.cli.output.Output.error", "bittensor.cli.output.Output.explain_chain", "bittensor.cli.output.Output.metagraph", "bittensor.cli.output.Output.stake_list", "bittensor.cli.output.Output.stake_table", "bittensor.cli.output.Output.subnet_list", "bittensor.cli.output.Output.subnet_text", "bittensor.cli.output.Output.transaction_card", "bittensor.cli.output.Output.update_subnet_names", "bittensor.cli.output.Output.with_error_data", "bittensor.cli.output.Output.with_subnets", "bittensor.cli.output.SHIELD_TIMING_ERRORS", "bittensor.cli.output._BALANCE_SUFFIX_RE", "bittensor.cli.output._BIDI_CONTROLS", "bittensor.cli.output._NETUID_BARE_RE", "bittensor.cli.output._NETUID_REF_RE", "bittensor.cli.output._URL_RE", "bittensor.cli.output._bidi_isolate", "bittensor.cli.output._isolate_balance_unit", "bittensor.cli.output._single_line_text"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/query.py"
-kind = "ported"
-from = "c20ee75c02c94344bfb868ea3fc9877ecbcdb621"
-to = "7204fb456b664ec54b30d85a767576b8f8a4e1d1"
-tag = "v602"
-symbols = ["bittensor.cli.query._is_required"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/root_helpers.py"
 kind = "ported"
 from = "4a40b8ea4dca212bb35a97f78056998c5a4d68fb"
@@ -459,14 +451,6 @@ from = "ad6b3b82cbe3e8d312a20cbf872dde3097a5bb36"
 to = "297c76d7c586c19c69beda3a7cea966609b47ebe"
 tag = "v508"
 symbols = ["bittensor.pow_registration.CHALLENGE_REFRESH_SECONDS", "bittensor.pow_registration.MAX_WORK_AGE_BLOCKS", "bittensor.pow_registration._POLICY_CONSTANTS", "bittensor.pow_registration._mine_chunk", "bittensor.pow_registration.effective_difficulty", "bittensor.pow_registration.evaluate_policy", "bittensor.pow_registration.hashlib", "bittensor.pow_registration.keccak", "bittensor.pow_registration.mine_registration", "bittensor.pow_registration.registration_prefix", "bittensor.pow_registration.registration_seal"]
-
-[[file]]
-py = "sdk/python/bittensor/reads/base.py"
-kind = "ported"
-from = "681b9f0c74b862e04f168d1cd9b0a1dfb166615a"
-to = "d04a38d10b61fd4431e4b329d0c918e876fa2f55"
-tag = "v602"
-symbols = ["bittensor.reads.base.scalar_read"]
 
 [[file]]
 py = "sdk/python/bittensor/signing.py"
