@@ -21,7 +21,7 @@ pub mod basket_position {}
 /// Extracted defaults for `basket_redeem_preview`.
 pub mod basket_redeem_preview {
     /// Authenticated default for `shares_raw`.
-    pub fn shares_raw() -> Option<i64> {
+    pub fn shares_raw() -> Option<u64> {
         None
     }
 }

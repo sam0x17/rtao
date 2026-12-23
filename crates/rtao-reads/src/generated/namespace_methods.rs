@@ -92,8 +92,8 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Staking<'_, V> {
         &self,
         hotkey_ss58: rtao_primitives::AccountId,
         coldkey_ss58: rtao_primitives::AccountId,
-        shares_raw: Option<i64>,
-    ) -> Result<serde_json::Value, crate::ReadError> {
+        shares_raw: Option<u64>,
+    ) -> Result<Option<crate::reads::m6_root::BasketRedeemPreview>, crate::ReadError> {
         super::interfaces::basket_redeem_preview(self.view, hotkey_ss58, coldkey_ss58, shares_raw)
             .await
     }

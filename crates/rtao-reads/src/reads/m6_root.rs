@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/{root,subnets,weights}.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/root.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/root.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/subnets.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/reads/weights.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Basket accounting, subnet listings and pending mechanism weight commits.
@@ -486,6 +487,94 @@ pub async fn basket_trading_status<V: View + ?Sized>(
         budget_tao: amount(row.budget_tao),
         remaining_tao: amount(row.tao_available.min(row.budget_tao)),
     })
+}
+
+/// Chain-computed payout for redeeming beta shares directly to free TAO.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct BasketRedeemPreview {
+    /// Validator whose fund holds the beta.
+    pub hotkey: AccountId,
+    /// All shares owed to the holder in native raw units.
+    pub owed_shares_raw: u64,
+    /// All shares owed to the holder as beta tokens.
+    pub owed_beta: f64,
+    /// Shares included in this preview in native raw units.
+    pub shares_raw: u64,
+    /// Shares included in this preview as beta tokens.
+    pub beta: f64,
+    /// Shares the holder would keep in native raw units.
+    pub remaining_shares_raw: u64,
+    /// Shares the holder would keep as beta tokens.
+    pub remaining_beta: f64,
+    /// Pro-rata entitlement before skipping dust.
+    pub gross_tao: DynBalance,
+    /// TAO the redemption would credit to free balance.
+    pub redeemable_tao: DynBalance,
+    /// Estimated TAO left behind because a slice is too small to sell.
+    pub forfeited_tao_est: DynBalance,
+    /// Fund rows scanned.
+    pub rows: u32,
+    /// Rows redeemed or written off.
+    pub rows_to_sell: u32,
+    /// Rows skipped as dust.
+    pub dust_rows: u32,
+    /// Rows consolidated into root cash before redemption.
+    pub swept: u32,
+}
+
+#[derive(Deserialize)]
+struct RedeemPreviewRow {
+    hotkey: AccountId,
+    owed_shares: u64,
+    shares: u64,
+    gross_tao: u64,
+    redeemable_tao: u64,
+    forfeited_tao_est: u64,
+    rows: u32,
+    rows_to_sell: u32,
+    dust_rows: u32,
+    swept: u32,
+}
+
+/// Preview a redemption at one block. Omit the share count to quote all owed shares.
+// py: sdk/python/bittensor/reads/root.py:423-471
+pub async fn basket_redeem_preview<V: View + ?Sized>(
+    view: &V,
+    hotkey_ss58: AccountId,
+    coldkey_ss58: AccountId,
+    shares_raw: Option<u64>,
+) -> Result<Option<BasketRedeemPreview>, ReadError> {
+    let snapshot = view.pin().await?;
+    let Some(value) = snapshot
+        .call(
+            &api::beta_basket_runtime_api::GET_BASKET_REDEEM_PREVIEW,
+            (hotkey_ss58, coldkey_ss58, shares_raw),
+        )
+        .await?
+    else {
+        return Ok(None);
+    };
+    let row: RedeemPreviewRow = model(value, "get_basket_redeem_preview")?;
+    let remaining_shares_raw = row.owed_shares.saturating_sub(row.shares);
+    let symbols = snapshot.client().token_symbols().await;
+    let tao = |rao| owner::contextual_balance(rao, NetUid::ROOT, &symbols);
+    let beta = rtao_primitives::pyfmt::rao_to_f64;
+    Ok(Some(BasketRedeemPreview {
+        hotkey: row.hotkey,
+        owed_shares_raw: row.owed_shares,
+        owed_beta: beta(row.owed_shares),
+        shares_raw: row.shares,
+        beta: beta(row.shares),
+        remaining_shares_raw,
+        remaining_beta: beta(remaining_shares_raw),
+        gross_tao: tao(row.gross_tao),
+        redeemable_tao: tao(row.redeemable_tao),
+        forfeited_tao_est: tao(row.forfeited_tao_est),
+        rows: row.rows,
+        rows_to_sell: row.rows_to_sell,
+        dust_rows: row.dust_rows,
+        swept: row.swept,
+    }))
 }
 
 /// Minimal subnet listing record with a TAO-denominated registration burn.

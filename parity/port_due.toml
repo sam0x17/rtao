@@ -477,14 +477,6 @@ tag = "v602"
 symbols = ["bittensor.reads.base.scalar_read"]
 
 [[file]]
-py = "sdk/python/bittensor/reads/root.py"
-kind = "ported"
-from = "e005f03f92a8b653609e8874d871efc00de5a476"
-to = "c8a4015fed51521107acb457bd92b7da907d2627"
-tag = "v602"
-symbols = ["bittensor.reads.root.basket_redeem_preview"]
-
-[[file]]
 py = "sdk/python/bittensor/signing.py"
 kind = "ported"
 from = "98e1ec5934be865830ee493ec6e54f7820803d88"

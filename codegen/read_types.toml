@@ -1,5 +1,6 @@
 # Reviewed read outputs and exceptional input semantics. All chain balances are native u64.
 [fields]
+"basket_redeem_preview.shares_raw" = "Option<u64>"
 "blocks_since_last_update.uid" = "crate::reads::epochs::ListIndex"
 
 # Keep the published Rust signatures for scalar reads. The generated calls
@@ -79,6 +80,7 @@ associated_evm_key = "Option<crate::reads::m6_accounts::AssociatedEvmKey>"
 auto_stake = "Option<rtao_primitives::AccountId>"
 auto_stake_all = "Vec<crate::reads::m6_staking::AutoStakeDestination>"
 basket_position = "Option<crate::reads::m6_root::BasketPosition>"
+basket_redeem_preview = "Option<crate::reads::m6_root::BasketRedeemPreview>"
 basket_trading_status = "crate::reads::m6_root::BasketTradingStatus"
 block_info = "Option<crate::reads::m6_accounts::BlockSummary>"
 bonds = "crate::reads::m6_root::BondMatrix"
@@ -202,6 +204,7 @@ associated_evm_key = "crate::reads::m6_accounts::associated_evm_key"
 auto_stake = "crate::reads::m6_staking::auto_stake"
 auto_stake_all = "crate::reads::m6_staking::auto_stake_all"
 basket_position = "crate::reads::m6_root::basket_position"
+basket_redeem_preview = "crate::reads::m6_root::basket_redeem_preview"
 basket_trading_status = "crate::reads::m6_root::basket_trading_status"
 block_info = "crate::reads::m6_accounts::block_info"
 bonds = "crate::reads::m6_root::bonds"
