@@ -1116,7 +1116,7 @@ mod tests {
         let table = &tables["tables"]["sdk/python/bittensor/evm/precompiles.py"];
         assert_eq!(
             table["provenance"]["blob"],
-            "41c32b23d8771e65d4c37aef258c93d2ecf45742"
+            "d601d8e0441e4e08004dba84709e14481299f3e9"
         );
         let values = &table["values"];
         let records = values["PRECOMPILES"]["value"]["dict"].as_array().unwrap();
