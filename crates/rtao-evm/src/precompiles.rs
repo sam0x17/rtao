@@ -1109,15 +1109,19 @@ mod tests {
 
     #[test]
     fn production_catalog_and_all_hints_match_authenticated_python_declarations() {
+        const SOURCE: &str = "sdk/python/bittensor/evm/precompiles.py";
+        let tree = include_str!("../../../vendor/upstream/tree.txt");
+        let pinned_blob = tree
+            .lines()
+            .filter_map(|line| line.split_once(" blob ")?.1.split_once('\t'))
+            .find_map(|(blob, path)| (path == SOURCE).then_some(blob))
+            .expect("precompile source is missing from the pinned upstream tree");
         let tables: Value = serde_json::from_str(include_str!(
             "../../../vendor/upstream/extracted/named_tables.json"
         ))
         .unwrap();
-        let table = &tables["tables"]["sdk/python/bittensor/evm/precompiles.py"];
-        assert_eq!(
-            table["provenance"]["blob"],
-            "d601d8e0441e4e08004dba84709e14481299f3e9"
-        );
+        let table = &tables["tables"][SOURCE];
+        assert_eq!(table["provenance"]["blob"], pinned_blob);
         let values = &table["values"];
         let records = values["PRECOMPILES"]["value"]["dict"].as_array().unwrap();
         assert_eq!(records.len(), PRECOMPILES.len());
