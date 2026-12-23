@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.2.13 - 2026-12-23
+
+### Finney 602 parity follow-ups
+
+- Add the pinned basket redemption preview read and its typed redemption intent
+  with exact amount handling and nested policy checks (D-694, D-696).
+- Reconcile generated read namespaces, scalar query defaults and null handling
+  against Finney 602 metadata (D-694).
+- Match Finney 602 EVM precompile byte arguments and accept uppercase `0X`
+  address prefixes while retaining width and sign validation (D-695).
+
+### Release and provenance maintenance
+
+- Refresh imported workspace notices and read EVM test provenance from the
+  authenticated imported tree. Keep the CLI license fixture out of semver
+  manifest discovery (D-697).
+
 ## 0.2.12 - 2026-12-23
 
 ### Finney runtime 602 adopted automatically
