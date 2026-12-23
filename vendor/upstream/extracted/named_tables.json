@@ -4,10 +4,10 @@
     "sdk/python/bittensor/_generated/errors.py": {
       "format": 1,
       "provenance": {
-        "blob": "d567017b524b2715c8e6dfb31be86e0cd83bde2c",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "blob": "31b2309da0447376b44e18535b767aada56278d6",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/_generated/errors.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "ERRORS": {
@@ -3209,7 +3209,7 @@
                 {
                   "constructor": "ErrorInfo",
                   "fields": {
-                    "docs": "The `swap_basket` buy leg credited less than the caller's `min_amount_out` (destination alpha, or TAO when the destination is root). The trade rolled back. Re-quote and retry, or lower the floor.",
+                    "docs": "A basket operation credited less than the caller's minimum output floor (`min_amount_out` on `swap_basket` or `min_tao_out` on `redeem_basket`). The call rolled back. Re-quote and retry, or lower the floor.",
                     "name": "BasketMinOutNotMet",
                     "pallet": "SubtensorModule"
                   }
@@ -8584,9 +8584,9 @@
       "format": 1,
       "provenance": {
         "blob": "a8fd41d916cf370a9fff3a3391e59a3c60e0acd5",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/_transport/extrinsics.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "MAX_SHIELDED_CIPHERTEXT_BYTES": {
@@ -8607,9 +8607,9 @@
       "format": 1,
       "provenance": {
         "blob": "76101e5247da8356118e4bb179aadf77b2f14c34",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/_transport/runtime.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "_DISK_CACHE_MAX_FILES": {
@@ -8645,15 +8645,15 @@
       "format": 1,
       "provenance": {
         "blob": "985f1cc67ae4b80efbb7e5e9029160da5d2f3f76",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/_transport/utils/receipt.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "_NESTED_RESULT_EVENTS": {
           "derived": {
             "path": "sdk/bittensor-core/src/policy/transaction.rs",
-            "sha256": "c4693e4e1a394984eae501dc9bc706c1a05419f7705140987d79ea6efd641d85"
+            "sha256": "11d45a6b5f4b90938c070fa87c3e5953f82e7cec1e5b3434e139eea0e1e66ba2"
           },
           "end_line": 24,
           "expression": "Rust nested_result_field match",
@@ -8723,9 +8723,9 @@
       "format": 1,
       "provenance": {
         "blob": "cf591495eef97141ca0ffc53155898b8e8f2cb4b",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/basket_index_data.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "BASELINES": {
@@ -11023,9 +11023,9 @@
       "format": 1,
       "provenance": {
         "blob": "4c4a26ae8ca1be99c9ee834c7fb6184c89d888b8",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/config.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "DEFAULT_ADDRESSES_PATH": {
@@ -11200,9 +11200,9 @@
       "format": 1,
       "provenance": {
         "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/error_map.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "CUSTOM_TRANSACTION_ERRORS": {
@@ -14005,9 +14005,9 @@
       "format": 1,
       "provenance": {
         "blob": "e9ee94d16ddb1b89bf94dd94ec63f1484b5d06d7",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/evm/networks.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "EVM_NETWORKS": {
@@ -14090,10 +14090,10 @@
     "sdk/python/bittensor/evm/precompiles.py": {
       "format": 1,
       "provenance": {
-        "blob": "41c32b23d8771e65d4c37aef258c93d2ecf45742",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "blob": "d601d8e0441e4e08004dba84709e14481299f3e9",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/evm/precompiles.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "CALLER_ROLES": {
@@ -14706,9 +14706,9 @@
       "format": 1,
       "provenance": {
         "blob": "b43a90304013b75f433c480ead60d54ac580f8cf",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/executor.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "_SHIELDED_FINALITY_RPC_RETRIES": {
@@ -14739,9 +14739,9 @@
       "format": 1,
       "provenance": {
         "blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/fee_filters.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "COLDKEY_FEE_WARNING": {
@@ -14870,9 +14870,9 @@
       "format": 1,
       "provenance": {
         "blob": "697fa98fe95e32ab3846067c53b806b948981954",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/hyperparams.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "FIXED128_ONE": {
@@ -16423,15 +16423,15 @@
     "sdk/python/bittensor/intents/_money.py": {
       "format": 1,
       "provenance": {
-        "blob": "d5c301a68738e5386afc2131b3961129465f4288",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "blob": "e6a54330e54314736d89e4f67b245b4bcd02e1f7",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/_money.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "_FALLBACK_AMOUNT_UNITS": {
-          "end_line": 142,
-          "line": 120,
+          "end_line": 155,
+          "line": 133,
           "value": {
             "dict": [
               [
@@ -16608,8 +16608,8 @@
           }
         },
         "_IDENT_UNITS": {
-          "end_line": 145,
-          "line": 145,
+          "end_line": 158,
+          "line": 158,
           "value": {
             "dict": [
               [
@@ -16629,9 +16629,9 @@
       "format": 1,
       "provenance": {
         "blob": "33e9264071a7d3830f459311dfee3660892d1fe9",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/association.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "AssociateEvmKey.block_number": {
@@ -16750,9 +16750,9 @@
       "format": 1,
       "provenance": {
         "blob": "99c4d1862f7fe3ed5ce92eec11d138c672a07d01",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/base.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "Intent.all_amount_fields": {
@@ -16800,9 +16800,9 @@
       "format": 1,
       "provenance": {
         "blob": "c5a992de0b1d285441f1f7fe8d28b9e025d31b7e",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/batch.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "Batch.intents": {
@@ -16837,9 +16837,9 @@
       "format": 1,
       "provenance": {
         "blob": "c9b33df7e797709ea84e57df90b3edc6be85d5d7",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/children.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "DecreaseTake.hotkey_ss58": {
@@ -17048,9 +17048,9 @@
       "format": 1,
       "provenance": {
         "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "ClearColdkeySwapAnnouncement.op": {
@@ -17198,9 +17198,9 @@
       "format": 1,
       "provenance": {
         "blob": "d986e80b830e46d1c4e6bd95e261849cba98c32e",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/collateral.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "AddCollateral.all_amount_fields": {
@@ -17319,9 +17319,9 @@
       "format": 1,
       "provenance": {
         "blob": "3de38f2c6c0b5fe7221891370905e51035d24289",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/commitments.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "SetChannelCommitment.channel": {
@@ -17500,9 +17500,9 @@
       "format": 1,
       "provenance": {
         "blob": "74723d948eac230d471eb929cb6d3656aa051fa2",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/crowdloan.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "ContributeCrowdloan.all_amount_fields": {
@@ -17873,9 +17873,9 @@
       "format": 1,
       "provenance": {
         "blob": "ffffca745d2b6afaa2cfbc0a5e3f34c8e6f863b4",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/emission_weights.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "SetSubnetEmissionWeights.gamma": {
@@ -17951,9 +17951,9 @@
       "format": 1,
       "provenance": {
         "blob": "67b270bf45a5c12cba4e4ab2d80af5dbc1851b2e",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/evm.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "EvmWithdraw.all_amount_fields": {
@@ -18055,9 +18055,9 @@
       "format": 1,
       "provenance": {
         "blob": "5542612bc1e8e71a3b67a0888aa505dff06db89e",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/gamma.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "CloseGammaDeposit.hotkey_ss58": {
@@ -18557,9 +18557,9 @@
       "format": 1,
       "provenance": {
         "blob": "0dac8a912ca9ca715744d8a27ec196aa516aa016",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/governance.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "SetMechanismCount.mechanism_count": {
@@ -18798,9 +18798,9 @@
       "format": 1,
       "provenance": {
         "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/hyperparameters.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "OWNER_HYPERPARAMETERS": {
@@ -19391,9 +19391,9 @@
       "format": 1,
       "provenance": {
         "blob": "a4a2167fcbb2db93d649935c32705e5d6612b1e9",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/identity.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "SetIdentity.additional": {
@@ -19541,9 +19541,9 @@
       "format": 1,
       "provenance": {
         "blob": "2f54c5fec51f6e4c4f62d81de73f1996157375c7",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/leasing.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "RegisterLeasedNetwork.emissions_share": {
@@ -19624,9 +19624,9 @@
       "format": 1,
       "provenance": {
         "blob": "55135e1d5abb0f999e0ddaf63b564ab9fce55a66",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/lending.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "CloseBuyLong.cli_example": {
@@ -20022,9 +20022,9 @@
       "format": 1,
       "provenance": {
         "blob": "82a5f02ff2e17e6efce208755c400a09ee3f6ef1",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/lending_admin.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "SetBuyLongingEnabled.cli_example": {
@@ -20656,9 +20656,9 @@
       "format": 1,
       "provenance": {
         "blob": "41c6cf004fb0353365b93b199593f7f503933867",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/limit_orders.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "AuthorizeOrder.op": {
@@ -20789,9 +20789,9 @@
       "format": 1,
       "provenance": {
         "blob": "acccd4b45beaab45f037c06891b38091af74da10",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/lock.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "LockStake.all_amount_fields": {
@@ -20959,9 +20959,9 @@
       "format": 1,
       "provenance": {
         "blob": "6cb7de13afc8ea97c63f5788a1e7f2d6aba2b1bf",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/multisig.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "MultisigApprove.account_mode": {
@@ -21283,9 +21283,9 @@
       "format": 1,
       "provenance": {
         "blob": "85a4e152c55dc5ad95220db8d164ca7c884b22c8",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/proxy.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "AddProxy.delay": {
@@ -21569,7 +21569,7 @@
         },
         "PROXY_TYPES": {
           "derived": {
-            "blob": "2d19f261845c39465598f3afe1e8bb612d96210c",
+            "blob": "e60e695931d2c7b3409fda0dcd9d9fd47f0158dd",
             "path": "sdk/python/bittensor/_policy_catalog.py"
           },
           "end_line": 24,
@@ -21756,9 +21756,9 @@
       "format": 1,
       "provenance": {
         "blob": "5c8942baf45974c04afe3b475fd665fcc8f35952",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/registration.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "BurnedRegister.hotkey_ss58": {
@@ -22107,9 +22107,9 @@
       "format": 1,
       "provenance": {
         "blob": "59fb2a169a1fc676999e03bed4a5e582874ca015",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/remark.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "Remark.op": {
@@ -22149,9 +22149,9 @@
       "format": 1,
       "provenance": {
         "blob": "8fa81fefc90b56ab5aad3d176bd4ce9b71be8555",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/root.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "SetRootClaimThreshold.op": {
@@ -22315,9 +22315,9 @@
       "format": 1,
       "provenance": {
         "blob": "bb7dbf94cadcc09b22fcee866da44f0341e207a2",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/serving.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "ResetAxon.netuid": {
@@ -22566,10 +22566,10 @@
     "sdk/python/bittensor/intents/staking.py": {
       "format": 1,
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/staking.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "AddStake.all_amount_fields": {
@@ -22925,6 +22925,61 @@
             ]
           }
         },
+        "RedeemBasket.all_amount_fields": {
+          "end_line": 1871,
+          "line": 1871,
+          "value": {
+            "tuple": [
+              "shares"
+            ]
+          }
+        },
+        "RedeemBasket.hotkey_ss58": {
+          "end_line": 1873,
+          "line": 1873,
+          "value": {
+            "required": true
+          }
+        },
+        "RedeemBasket.mev_shield_default": {
+          "end_line": 1870,
+          "line": 1870,
+          "value": true
+        },
+        "RedeemBasket.min_tao_out": {
+          "end_line": 1884,
+          "line": 1878,
+          "value": 0
+        },
+        "RedeemBasket.op": {
+          "end_line": 1867,
+          "line": 1867,
+          "value": "redeem_basket"
+        },
+        "RedeemBasket.shares": {
+          "end_line": 1877,
+          "line": 1874,
+          "value": "all"
+        },
+        "RedeemBasket.signer": {
+          "end_line": 1868,
+          "line": 1868,
+          "value": "coldkey"
+        },
+        "RedeemBasket.wraps": {
+          "end_line": 1869,
+          "line": 1869,
+          "value": {
+            "tuple": [
+              {
+                "tuple": [
+                  "SubtensorModule",
+                  "redeem_basket"
+                ]
+              }
+            ]
+          }
+        },
         "RemoveStake.all_amount_fields": {
           "end_line": 846,
           "line": 846,
@@ -23231,8 +23286,8 @@
           }
         },
         "SwapBasket.all_amount_fields": {
-          "end_line": 1901,
-          "line": 1901,
+          "end_line": 1951,
+          "line": 1951,
           "value": {
             "tuple": [
               "amount"
@@ -23240,56 +23295,56 @@
           }
         },
         "SwapBasket.amount": {
-          "end_line": 1917,
-          "line": 1912,
+          "end_line": 1967,
+          "line": 1962,
           "value": {
             "required": true
           }
         },
         "SwapBasket.dest_netuid": {
-          "end_line": 1911,
-          "line": 1909,
+          "end_line": 1961,
+          "line": 1959,
           "value": {
             "required": true
           }
         },
         "SwapBasket.hotkey_ss58": {
-          "end_line": 1905,
-          "line": 1903,
+          "end_line": 1955,
+          "line": 1953,
           "value": {
             "required": true
           }
         },
         "SwapBasket.mev_shield_default": {
-          "end_line": 1900,
-          "line": 1900,
+          "end_line": 1950,
+          "line": 1950,
           "value": true
         },
         "SwapBasket.min_amount_out": {
-          "end_line": 1926,
-          "line": 1918,
+          "end_line": 1976,
+          "line": 1968,
           "value": 0
         },
         "SwapBasket.op": {
-          "end_line": 1897,
-          "line": 1897,
+          "end_line": 1947,
+          "line": 1947,
           "value": "swap_basket"
         },
         "SwapBasket.origin_netuid": {
-          "end_line": 1908,
-          "line": 1906,
+          "end_line": 1958,
+          "line": 1956,
           "value": {
             "required": true
           }
         },
         "SwapBasket.signer": {
-          "end_line": 1898,
-          "line": 1898,
+          "end_line": 1948,
+          "line": 1948,
           "value": "coldkey"
         },
         "SwapBasket.wraps": {
-          "end_line": 1899,
-          "line": 1899,
+          "end_line": 1949,
+          "line": 1949,
           "value": {
             "tuple": [
               {
@@ -23302,37 +23357,37 @@
           }
         },
         "SwapBasketMany.hotkey_ss58": {
-          "end_line": 1996,
-          "line": 1994,
+          "end_line": 2046,
+          "line": 2044,
           "value": {
             "required": true
           }
         },
         "SwapBasketMany.legs": {
-          "end_line": 2002,
-          "line": 1997,
+          "end_line": 2052,
+          "line": 2047,
           "value": {
             "required": true
           }
         },
         "SwapBasketMany.mev_shield_default": {
-          "end_line": 1992,
-          "line": 1992,
+          "end_line": 2042,
+          "line": 2042,
           "value": true
         },
         "SwapBasketMany.op": {
-          "end_line": 1989,
-          "line": 1989,
+          "end_line": 2039,
+          "line": 2039,
           "value": "swap_basket_many"
         },
         "SwapBasketMany.signer": {
-          "end_line": 1990,
-          "line": 1990,
+          "end_line": 2040,
+          "line": 2040,
           "value": "coldkey"
         },
         "SwapBasketMany.wraps": {
-          "end_line": 1991,
-          "line": 1991,
+          "end_line": 2041,
+          "line": 2041,
           "value": {
             "tuple": [
               {
@@ -23605,9 +23660,9 @@
       "format": 1,
       "provenance": {
         "blob": "75c8494de0b4192d30630cdbeb17e7a8143c08e2",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/transfer.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "Transfer.all_amount_fields": {
@@ -23726,9 +23781,9 @@
       "format": 1,
       "provenance": {
         "blob": "9ba54a8a1829b32a83deae27a6a2f56c527b0a41",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/intents/weights.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "CommitWeightHash.commit_hash": {
@@ -24067,9 +24122,9 @@
       "format": 1,
       "provenance": {
         "blob": "a92d2c64f013621f82c8dbe4d22b2c3402e1cb51",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/multisig.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "_FEE_ALLOWANCE_RAO": {
@@ -24083,9 +24138,9 @@
       "format": 1,
       "provenance": {
         "blob": "3d37ae310a756151cc0f067fe4f86db68a95bab6",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/bittensor/result.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "EXPLANATIONS": {
@@ -24628,9 +24683,9 @@
       "format": 1,
       "provenance": {
         "blob": "273668bcb3f0456ef2bea7aaf770279dcc1f97d1",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/codegen/check.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "COVERED_PALLETS": {
@@ -24965,9 +25020,9 @@
       "format": 1,
       "provenance": {
         "blob": "0c6f99c0a38c65137e6178c6cfe0aeda82e02c59",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/tests/harness/fake_substrate.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "DEFAULT_CONSTANTS": {
@@ -25852,10 +25907,10 @@
     "sdk/python/tests/harness/samples.py": {
       "format": 1,
       "provenance": {
-        "blob": "a7a5f1ab51de7db3ad0463bf31d67338912bc805",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "blob": "d2859152d5b70bcd473c3dd2c008705b6c05fea1",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/tests/harness/samples.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "ALICE": {
@@ -25879,7 +25934,7 @@
           "value": "5CS3j9wEaMEt5tpEkF17ZVY8DCkLjrmkj3LxGnKzodS4ccoM"
         },
         "INTENT_SAMPLES": {
-          "end_line": 482,
+          "end_line": 484,
           "line": 65,
           "value": {
             "dict": [
@@ -27044,6 +27099,25 @@
                     [
                       "amount_tao",
                       1.0
+                    ]
+                  ]
+                }
+              ],
+              [
+                "redeem_basket",
+                {
+                  "dict": [
+                    [
+                      "hotkey_ss58",
+                      "5CS3j9wEaMEt5tpEkF17ZVY8DCkLjrmkj3LxGnKzodS4ccoM"
+                    ],
+                    [
+                      "shares",
+                      1.0
+                    ],
+                    [
+                      "min_tao_out",
+                      0.5
                     ]
                   ]
                 }
@@ -28309,8 +28383,8 @@
           }
         },
         "READ_SAMPLES": {
-          "end_line": 445,
-          "line": 312,
+          "end_line": 447,
+          "line": 313,
           "value": {
             "dict": [
               [
@@ -29767,6 +29841,21 @@
                 }
               ],
               [
+                "basket_redeem_preview",
+                {
+                  "dict": [
+                    [
+                      "hotkey_ss58",
+                      "5G6Fyo6U2fDhJXDJGp4Dr6XViVCdPcryiyLBDsusguSRcYvJ"
+                    ],
+                    [
+                      "coldkey_ss58",
+                      "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+                    ]
+                  ]
+                }
+              ],
+              [
                 "validator_basket",
                 {
                   "dict": [
@@ -29830,9 +29919,9 @@
       "format": 1,
       "provenance": {
         "blob": "0705e3c90e593202712a08d9ec9ed21a82d622a3",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/tests/unit/test_cli_null_pruning.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "test_invalid_requests_never_submit.parametrize": {
@@ -30107,9 +30196,9 @@
       "format": 1,
       "provenance": {
         "blob": "e3f3f8e9a436324b6dff1389b291448890de9d46",
-        "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+        "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
         "path": "sdk/python/tests/unit/test_rpc.py",
-        "tag": "v601"
+        "tag": "v602"
       },
       "values": {
         "test_provider_defined_code_without_policy_contract_is_not_terminal.parametrize": {

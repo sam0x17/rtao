@@ -18,6 +18,13 @@ pub mod balance {}
 pub mod balances {}
 /// Extracted defaults for `basket_position`.
 pub mod basket_position {}
+/// Extracted defaults for `basket_redeem_preview`.
+pub mod basket_redeem_preview {
+    /// Authenticated default for `shares_raw`.
+    pub fn shares_raw() -> Option<i64> {
+        None
+    }
+}
 /// Extracted defaults for `basket_trading_status`.
 pub mod basket_trading_status {}
 /// Extracted defaults for `block_info`.
@@ -25,12 +32,7 @@ pub mod block_info {}
 /// Extracted defaults for `block_time`.
 pub mod block_time {}
 /// Extracted defaults for `blocks_since_last_step`.
-pub mod blocks_since_last_step {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod blocks_since_last_step {}
 /// Extracted defaults for `blocks_since_last_update`.
 pub mod blocks_since_last_update {
     /// Authenticated default for `mechid`.
@@ -115,12 +117,7 @@ pub mod delegated {}
 /// Extracted defaults for `delegates`.
 pub mod delegates {}
 /// Extracted defaults for `difficulty`.
-pub mod difficulty {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod difficulty {}
 /// Extracted defaults for `epoch_status`.
 pub mod epoch_status {}
 /// Extracted defaults for `existential_deposit`.
@@ -142,12 +139,7 @@ pub mod hotkey_owner {}
 /// Extracted defaults for `identity`.
 pub mod identity {}
 /// Extracted defaults for `immunity_period`.
-pub mod immunity_period {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod immunity_period {}
 /// Extracted defaults for `is_delegate`.
 pub mod is_delegate {}
 /// Extracted defaults for `is_fast_blocks`.
@@ -169,12 +161,7 @@ pub mod long_position {}
 /// Extracted defaults for `long_positions`.
 pub mod long_positions {}
 /// Extracted defaults for `max_weight_limit`.
-pub mod max_weight_limit {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod max_weight_limit {}
 /// Extracted defaults for `mech_weight_delegate`.
 pub mod mech_weight_delegate {
     /// Authenticated default for `mechid`.
@@ -195,12 +182,7 @@ pub mod metagraph {}
 /// Extracted defaults for `mev_shield_next_key`.
 pub mod mev_shield_next_key {}
 /// Extracted defaults for `min_allowed_weights`.
-pub mod min_allowed_weights {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod min_allowed_weights {}
 /// Extracted defaults for `miner_collateral`.
 pub mod miner_collateral {
     /// Authenticated default for `coldkey_ss58`.
@@ -264,12 +246,7 @@ pub mod quote_stake {}
 /// Extracted defaults for `quote_unstake`.
 pub mod quote_unstake {}
 /// Extracted defaults for `reveal_period`.
-pub mod reveal_period {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod reveal_period {}
 /// Extracted defaults for `revealed_commitment`.
 pub mod revealed_commitment {}
 /// Extracted defaults for `root_basket_owed`.
@@ -313,21 +290,11 @@ pub mod subnet_collateral {}
 /// Extracted defaults for `subnet_convictions`.
 pub mod subnet_convictions {}
 /// Extracted defaults for `subnet_emission_enabled`.
-pub mod subnet_emission_enabled {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod subnet_emission_enabled {}
 /// Extracted defaults for `subnet_emission_weights`.
 pub mod subnet_emission_weights {}
 /// Extracted defaults for `subnet_gamma_emission_whitelisted`.
-pub mod subnet_gamma_emission_whitelisted {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod subnet_gamma_emission_whitelisted {}
 /// Extracted defaults for `subnet_hyperparameters`.
 pub mod subnet_hyperparameters {}
 /// Extracted defaults for `subnet_identity`.
@@ -379,9 +346,4 @@ pub mod weights {
     }
 }
 /// Extracted defaults for `weights_rate_limit`.
-pub mod weights_rate_limit {
-    /// Authenticated default for `netuid`.
-    pub fn netuid() -> Option<rtao_primitives::NetUid> {
-        None
-    }
-}
+pub mod weights_rate_limit {}

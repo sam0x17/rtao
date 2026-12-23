@@ -3,9 +3,9 @@
     "format": 1,
     "provenance": {
       "blob": "afac36b2f1bea0889e5b2222ebcc7fbbcce305f5",
-      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+      "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
       "path": "runtime/src/evm_origin.rs",
-      "tag": "v601"
+      "tag": "v602"
     },
     "values": {
       "220": "PqAuthorizationRequired",
@@ -15,16 +15,16 @@
   "format": 1,
   "provenance": {
     "blob": "0b735429b0e11a172e6079ca7ba561cd7d350cfb",
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
     "path": "common/src/transaction_error.rs",
-    "tag": "v601"
+    "tag": "v602"
   },
   "python_mirror": {
     "provenance": {
       "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
-      "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+      "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v601"
+      "tag": "v602"
     },
     "source": {
       "end_line": 649,

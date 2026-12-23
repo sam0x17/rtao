@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "b08038610b5284ff930b30998e09ddf4c3a616e3592d35c490f1c4686f8f6e2a",
-    "tag": "v601"
+    "sha256": "d7a9f057681c808e89d02d65fb8686ec52e860589bbfbdf62935deee355cffe0",
+    "tag": "v602"
   },
   "format": 1,
   "intents": [
@@ -190,12 +190,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 27554,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 27567,
             "end_line": 736,
             "line": 734,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 27432
+            "start_byte": 27445
           },
           "required": true
         },
@@ -208,12 +208,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 27610,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 27623,
             "end_line": 737,
             "line": 737,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 27559
+            "start_byte": 27572
           },
           "required": true
         },
@@ -226,12 +226,12 @@
           },
           "name": "amount_tao",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 27832,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 27845,
             "end_line": 743,
             "line": 738,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 27615
+            "start_byte": 27628
           },
           "required": true
         },
@@ -244,12 +244,12 @@
           },
           "name": "slippage_protection",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 27929,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 27942,
             "end_line": 744,
             "line": 744,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 27837
+            "start_byte": 27850
           },
           "required": false
         },
@@ -262,24 +262,24 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 28049,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 28062,
             "end_line": 747,
             "line": 745,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 27934
+            "start_byte": 27947
           },
           "required": false
         }
       ],
       "name": "add_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 30441,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 30454,
         "end_line": 807,
         "line": 708,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 25947
+        "start_byte": 25960
       },
       "python_class": "AddStake"
     },
@@ -294,12 +294,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 42572,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 42585,
             "end_line": 1094,
             "line": 1092,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 42450
+            "start_byte": 42463
           },
           "required": true
         },
@@ -312,12 +312,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 42628,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 42641,
             "end_line": 1095,
             "line": 1095,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 42577
+            "start_byte": 42590
           },
           "required": true
         },
@@ -330,12 +330,12 @@
           },
           "name": "amount_tao",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 42850,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 42863,
             "end_line": 1101,
             "line": 1096,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 42633
+            "start_byte": 42646
           },
           "required": true
         },
@@ -348,12 +348,12 @@
           },
           "name": "limit_price_rao",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 42920,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 42933,
             "end_line": 1102,
             "line": 1102,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 42855
+            "start_byte": 42868
           },
           "required": true
         },
@@ -366,24 +366,24 @@
           },
           "name": "allow_partial",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 43006,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 43019,
             "end_line": 1103,
             "line": 1103,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 42925
+            "start_byte": 42938
           },
           "required": false
         }
       ],
       "name": "add_stake_limit",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 44536,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 44549,
         "end_line": 1146,
         "line": 1072,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 41495
+        "start_byte": 41508
       },
       "python_class": "AddStakeLimit"
     },
@@ -2788,12 +2788,12 @@
           },
           "name": "origin_hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 37855,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 37868,
             "end_line": 971,
             "line": 971,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 37768
+            "start_byte": 37781
           },
           "required": true
         },
@@ -2806,12 +2806,12 @@
           },
           "name": "origin_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 37925,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 37938,
             "end_line": 972,
             "line": 972,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 37860
+            "start_byte": 37873
           },
           "required": true
         },
@@ -2824,12 +2824,12 @@
           },
           "name": "dest_hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 38008,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 38021,
             "end_line": 973,
             "line": 973,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 37930
+            "start_byte": 37943
           },
           "required": true
         },
@@ -2842,12 +2842,12 @@
           },
           "name": "dest_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 38074,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 38087,
             "end_line": 974,
             "line": 974,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 38013
+            "start_byte": 38026
           },
           "required": true
         },
@@ -2860,12 +2860,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 38195,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 38208,
             "end_line": 977,
             "line": 975,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 38079
+            "start_byte": 38092
           },
           "required": true
         },
@@ -2878,12 +2878,12 @@
           },
           "name": "slippage_protection",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 38292,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 38305,
             "end_line": 978,
             "line": 978,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 38200
+            "start_byte": 38213
           },
           "required": false
         },
@@ -2896,12 +2896,12 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 38412,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 38425,
             "end_line": 981,
             "line": 979,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 38297
+            "start_byte": 38310
           },
           "required": false
         },
@@ -2914,24 +2914,24 @@
           },
           "name": "claim",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 38487,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 38500,
             "end_line": 982,
             "line": 982,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 38417
+            "start_byte": 38430
           },
           "required": false
         }
       ],
       "name": "move_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 41471,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 41484,
         "end_line": 1067,
         "line": 931,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 35824
+        "start_byte": 35837
       },
       "python_class": "MoveStake"
     },
@@ -2946,12 +2946,12 @@
           },
           "name": "origin_hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 57979,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 57992,
             "end_line": 1479,
             "line": 1479,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 57892
+            "start_byte": 57905
           },
           "required": true
         },
@@ -2964,12 +2964,12 @@
           },
           "name": "origin_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 58049,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 58062,
             "end_line": 1480,
             "line": 1480,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 57984
+            "start_byte": 57997
           },
           "required": true
         },
@@ -2982,12 +2982,12 @@
           },
           "name": "dest_hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 58132,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 58145,
             "end_line": 1481,
             "line": 1481,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 58054
+            "start_byte": 58067
           },
           "required": true
         },
@@ -3000,12 +3000,12 @@
           },
           "name": "dest_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 58198,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 58211,
             "end_line": 1482,
             "line": 1482,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 58137
+            "start_byte": 58150
           },
           "required": true
         },
@@ -3018,12 +3018,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 58328,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 58341,
             "end_line": 1485,
             "line": 1483,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 58203
+            "start_byte": 58216
           },
           "required": true
         },
@@ -3036,12 +3036,12 @@
           },
           "name": "slippage_protection",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 58425,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 58438,
             "end_line": 1486,
             "line": 1486,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 58333
+            "start_byte": 58346
           },
           "required": false
         },
@@ -3054,24 +3054,24 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 58545,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 58558,
             "end_line": 1489,
             "line": 1487,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 58430
+            "start_byte": 58443
           },
           "required": false
         }
       ],
       "name": "move_swap_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 60939,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 60952,
         "end_line": 1554,
         "line": 1449,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 56572
+        "start_byte": 56585
       },
       "python_class": "MoveSwapStake"
     },
@@ -4194,6 +4194,74 @@
     {
       "fields": [
         {
+          "annotation": "str",
+          "default": {
+            "factory": false,
+            "present": false,
+            "value": null
+          },
+          "name": "hotkey_ss58",
+          "provenance": {
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 74600,
+            "end_line": 1873,
+            "line": 1873,
+            "path": "sdk/python/bittensor/intents/staking.py",
+            "start_byte": 74513
+          },
+          "required": true
+        },
+        {
+          "annotation": "Money",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": "all"
+          },
+          "name": "shares",
+          "provenance": {
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 74743,
+            "end_line": 1877,
+            "line": 1874,
+            "path": "sdk/python/bittensor/intents/staking.py",
+            "start_byte": 74605
+          },
+          "required": false
+        },
+        {
+          "annotation": "Money",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": 0
+          },
+          "name": "min_tao_out",
+          "provenance": {
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 74949,
+            "end_line": 1884,
+            "line": 1878,
+            "path": "sdk/python/bittensor/intents/staking.py",
+            "start_byte": 74748
+          },
+          "required": false
+        }
+      ],
+      "name": "redeem_basket",
+      "provenance": {
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 75689,
+        "end_line": 1902,
+        "line": 1857,
+        "path": "sdk/python/bittensor/intents/staking.py",
+        "start_byte": 73762
+      },
+      "python_class": "RedeemBasket"
+    },
+    {
+      "fields": [
+        {
           "annotation": "int",
           "default": {
             "factory": false,
@@ -4561,12 +4629,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 32377,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 32390,
             "end_line": 848,
             "line": 848,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 32315
+            "start_byte": 32328
           },
           "required": true
         },
@@ -4579,12 +4647,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 32433,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 32446,
             "end_line": 849,
             "line": 849,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 32382
+            "start_byte": 32395
           },
           "required": true
         },
@@ -4597,12 +4665,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 32553,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 32566,
             "end_line": 852,
             "line": 850,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 32438
+            "start_byte": 32451
           },
           "required": true
         },
@@ -4615,12 +4683,12 @@
           },
           "name": "slippage_protection",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 32650,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 32663,
             "end_line": 853,
             "line": 853,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 32558
+            "start_byte": 32571
           },
           "required": false
         },
@@ -4633,12 +4701,12 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 32770,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 32783,
             "end_line": 856,
             "line": 854,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 32655
+            "start_byte": 32668
           },
           "required": false
         },
@@ -4651,24 +4719,24 @@
           },
           "name": "claim",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 32840,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 32853,
             "end_line": 857,
             "line": 857,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 32775
+            "start_byte": 32788
           },
           "required": false
         }
       ],
       "name": "remove_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 35800,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 35813,
         "end_line": 926,
         "line": 812,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 30465
+        "start_byte": 30478
       },
       "python_class": "RemoveStake"
     },
@@ -4683,12 +4751,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 45902,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 45915,
             "end_line": 1179,
             "line": 1179,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 45840
+            "start_byte": 45853
           },
           "required": true
         },
@@ -4701,12 +4769,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 45958,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 45971,
             "end_line": 1180,
             "line": 1180,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 45907
+            "start_byte": 45920
           },
           "required": true
         },
@@ -4719,12 +4787,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 46078,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 46091,
             "end_line": 1183,
             "line": 1181,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 45963
+            "start_byte": 45976
           },
           "required": true
         },
@@ -4737,12 +4805,12 @@
           },
           "name": "limit_price_rao",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 46148,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 46161,
             "end_line": 1184,
             "line": 1184,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 46083
+            "start_byte": 46096
           },
           "required": true
         },
@@ -4755,12 +4823,12 @@
           },
           "name": "allow_partial",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 46234,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 46247,
             "end_line": 1185,
             "line": 1185,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 46153
+            "start_byte": 46166
           },
           "required": false
         },
@@ -4773,24 +4841,24 @@
           },
           "name": "claim",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 46304,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 46317,
             "end_line": 1186,
             "line": 1186,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 46239
+            "start_byte": 46252
           },
           "required": false
         }
       ],
       "name": "remove_stake_limit",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 48398,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 48411,
         "end_line": 1237,
         "line": 1151,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 44560
+        "start_byte": 44573
       },
       "python_class": "RemoveStakeLimit"
     },
@@ -5321,12 +5389,12 @@
           },
           "name": "netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 70066,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 70079,
             "end_line": 1759,
             "line": 1759,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 69980
+            "start_byte": 69993
           },
           "required": true
         },
@@ -5339,24 +5407,24 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 70235,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 70248,
             "end_line": 1763,
             "line": 1760,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 70071
+            "start_byte": 70084
           },
           "required": false
         }
       ],
       "name": "set_auto_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 70616,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 70629,
         "end_line": 1774,
         "line": 1741,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 69122
+        "start_byte": 69135
       },
       "python_class": "SetAutoStake"
     },
@@ -6685,24 +6753,24 @@
           },
           "name": "enabled",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 1856,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 1869,
             "end_line": 51,
             "line": 44,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 1633
+            "start_byte": 1646
           },
           "required": true
         }
       ],
       "name": "set_reject_staking_hotkey_growth",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 2165,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 2178,
         "end_line": 60,
         "line": 30,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 1000
+        "start_byte": 1013
       },
       "python_class": "SetRejectStakingHotkeyGrowth"
     },
@@ -7725,12 +7793,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 72056,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 72069,
             "end_line": 1806,
             "line": 1804,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 71935
+            "start_byte": 71948
           },
           "required": true
         },
@@ -7743,24 +7811,24 @@
           },
           "name": "amount_tao",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 72295,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 72308,
             "end_line": 1812,
             "line": 1807,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 72061
+            "start_byte": 72074
           },
           "required": true
         }
       ],
       "name": "stake_into_basket",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 73725,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 73738,
         "end_line": 1852,
         "line": 1779,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 70640
+        "start_byte": 70653
       },
       "python_class": "StakeIntoBasket"
     },
@@ -7807,12 +7875,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 76418,
-            "end_line": 1905,
-            "line": 1903,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 78382,
+            "end_line": 1955,
+            "line": 1953,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 76305
+            "start_byte": 78269
           },
           "required": true
         },
@@ -7825,12 +7893,12 @@
           },
           "name": "origin_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 76539,
-            "end_line": 1908,
-            "line": 1906,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 78503,
+            "end_line": 1958,
+            "line": 1956,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 76423
+            "start_byte": 78387
           },
           "required": true
         },
@@ -7843,12 +7911,12 @@
           },
           "name": "dest_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 76655,
-            "end_line": 1911,
-            "line": 1909,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 78619,
+            "end_line": 1961,
+            "line": 1959,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 76544
+            "start_byte": 78508
           },
           "required": true
         },
@@ -7861,12 +7929,12 @@
           },
           "name": "amount",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 76890,
-            "end_line": 1917,
-            "line": 1912,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 78854,
+            "end_line": 1967,
+            "line": 1962,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 76660
+            "start_byte": 78624
           },
           "required": true
         },
@@ -7879,24 +7947,24 @@
           },
           "name": "min_amount_out",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 77304,
-            "end_line": 1926,
-            "line": 1918,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 79268,
+            "end_line": 1976,
+            "line": 1968,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 76895
+            "start_byte": 78859
           },
           "required": false
         }
       ],
       "name": "swap_basket",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 79296,
-        "end_line": 1973,
-        "line": 1857,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 81260,
+        "end_line": 2023,
+        "line": 1907,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 73749
+        "start_byte": 75713
       },
       "python_class": "SwapBasket"
     },
@@ -7911,12 +7979,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 80146,
-            "end_line": 1996,
-            "line": 1994,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 82110,
+            "end_line": 2046,
+            "line": 2044,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 80033
+            "start_byte": 81997
           },
           "required": true
         },
@@ -7929,24 +7997,24 @@
           },
           "name": "legs",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 80384,
-            "end_line": 2002,
-            "line": 1997,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 82348,
+            "end_line": 2052,
+            "line": 2047,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 80151
+            "start_byte": 82115
           },
           "required": true
         }
       ],
       "name": "swap_basket_many",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 83105,
-        "end_line": 2072,
-        "line": 1978,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 85069,
+        "end_line": 2122,
+        "line": 2028,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 79320
+        "start_byte": 81284
       },
       "python_class": "SwapBasketMany"
     },
@@ -8111,12 +8179,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 54263,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 54276,
             "end_line": 1383,
             "line": 1383,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 54201
+            "start_byte": 54214
           },
           "required": true
         },
@@ -8129,12 +8197,12 @@
           },
           "name": "origin_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 54333,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 54346,
             "end_line": 1384,
             "line": 1384,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 54268
+            "start_byte": 54281
           },
           "required": true
         },
@@ -8147,12 +8215,12 @@
           },
           "name": "dest_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 54399,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 54412,
             "end_line": 1385,
             "line": 1385,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 54338
+            "start_byte": 54351
           },
           "required": true
         },
@@ -8165,12 +8233,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 54527,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 54540,
             "end_line": 1388,
             "line": 1386,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 54404
+            "start_byte": 54417
           },
           "required": true
         },
@@ -8183,12 +8251,12 @@
           },
           "name": "slippage_protection",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 54624,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 54637,
             "end_line": 1389,
             "line": 1389,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 54532
+            "start_byte": 54545
           },
           "required": false
         },
@@ -8201,24 +8269,24 @@
           },
           "name": "rate_tolerance",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 54744,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 54757,
             "end_line": 1392,
             "line": 1390,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 54629
+            "start_byte": 54642
           },
           "required": false
         }
       ],
       "name": "swap_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 56548,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 56561,
         "end_line": 1444,
         "line": 1358,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 52848
+        "start_byte": 52861
       },
       "python_class": "SwapStake"
     },
@@ -8541,12 +8609,12 @@
           },
           "name": "dest_coldkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 63367,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 63380,
             "end_line": 1604,
             "line": 1602,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 63252
+            "start_byte": 63265
           },
           "required": true
         },
@@ -8559,12 +8627,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 63434,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 63447,
             "end_line": 1605,
             "line": 1605,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 63372
+            "start_byte": 63385
           },
           "required": true
         },
@@ -8577,12 +8645,12 @@
           },
           "name": "origin_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 63504,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 63517,
             "end_line": 1606,
             "line": 1606,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 63439
+            "start_byte": 63452
           },
           "required": true
         },
@@ -8595,12 +8663,12 @@
           },
           "name": "dest_netuid",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 63570,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 63583,
             "end_line": 1607,
             "line": 1607,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 63509
+            "start_byte": 63522
           },
           "required": true
         },
@@ -8613,12 +8681,12 @@
           },
           "name": "amount_alpha",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 63689,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 63702,
             "end_line": 1610,
             "line": 1608,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 63575
+            "start_byte": 63588
           },
           "required": true
         },
@@ -8631,24 +8699,24 @@
           },
           "name": "dest_hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 64095,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 64108,
             "end_line": 1619,
             "line": 1611,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 63694
+            "start_byte": 63707
           },
           "required": false
         }
       ],
       "name": "transfer_stake",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 69098,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 69111,
         "end_line": 1736,
         "line": 1559,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 60963
+        "start_byte": 60976
       },
       "python_class": "TransferStake"
     },
@@ -8763,12 +8831,12 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 49640,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 49653,
             "end_line": 1269,
             "line": 1269,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 49556
+            "start_byte": 49569
           },
           "required": true
         },
@@ -8781,24 +8849,24 @@
           },
           "name": "claim",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 50270,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 50283,
             "end_line": 1283,
             "line": 1270,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 49645
+            "start_byte": 49658
           },
           "required": false
         }
       ],
       "name": "unstake_all",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 51353,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 51366,
         "end_line": 1314,
         "line": 1242,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 48422
+        "start_byte": 48435
       },
       "python_class": "UnstakeAll"
     },
@@ -8813,24 +8881,24 @@
           },
           "name": "hotkey_ss58",
           "provenance": {
-            "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-            "end_byte": 52262,
+            "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+            "end_byte": 52275,
             "end_line": 1337,
             "line": 1337,
             "path": "sdk/python/bittensor/intents/staking.py",
-            "start_byte": 52173
+            "start_byte": 52186
           },
           "required": true
         }
       ],
       "name": "unstake_all_alpha",
       "provenance": {
-        "blob": "5e44f603e0950696bb0ab65f1841b74561770fc3",
-        "end_byte": 52824,
+        "blob": "4c5ebefe8b36edd0338955a0f21625dc11d77cfd",
+        "end_byte": 52837,
         "end_line": 1353,
         "line": 1319,
         "path": "sdk/python/bittensor/intents/staking.py",
-        "start_byte": 51377
+        "start_byte": 51390
       },
       "python_class": "UnstakeAllAlpha"
     },
@@ -9136,7 +9204,7 @@
     }
   ],
   "parity": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
-    "tag": "v601"
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+    "tag": "v602"
   }
 }

@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1797975687,
+        "measured_unix_seconds": 1797982597,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -1534,16 +1534,16 @@
             "crates/rtao-tx/Cargo.toml": "7a68f95cdf2a4d086e2a345d715e7dcb36d13928018a0d2318f29328af2d5c20",
             "crates/rtao-wallet/Cargo.toml": "776cb4e3136f13758185e38af4746181e385e1283a6b5233bd45752fbbf69dbe",
             "crates/rtao/Cargo.toml": "1718e111f0bbef655f5c2ec8ecbadf658aba15a2c590e0bc331ceaa3a2143b9b",
-            "upstream.toml": "79e713a794e1b13fcf88873418879150bafdefdf11d6ce4acd8497a4ba08cd46",
+            "upstream.toml": "f5fe0f9f2301222d2086c0c1f5f122a6f4ed68d9ad639a2f4a3ca9f7afeed2a9",
             "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
           },
-          "dependency_inputs_sha256": "bdc2461a9b00718cc719ff507260f1d159cb904f29a4f8e5d9b746e9e6e0db3b",
+          "dependency_inputs_sha256": "113d417f6518ac62940697641ac047a10d2a9bbf1c4626dd577f03492aeb3f2c",
           "dirty": true,
-          "head_commit": "3bc4f97869b6699187933d6e6a4f86c27900b3ef"
+          "head_commit": "e451ea319410a62ca146eb8c257e08a0729b00eb"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "a7cf6749adc47d951d830ef0afaff7c8451fb3bd2c67026582d52b0e00a9b273"
+      "sha256": "c963ded61021de0b81201b43a05ccd6ce9a2a7fabb48f1e58ef638392bf2ccf6"
     }
   ],
   "core": {
@@ -1551,14 +1551,14 @@
     "tag": "v490"
   },
   "interop": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
     "package": "bittensor",
-    "source_version": "11.3.16.dev0",
-    "tag": "v601"
+    "source_version": "11.3.17.dev0",
+    "tag": "v602"
   },
   "localnet": {
     "devnet": {
-      "digest": "sha256:4615833058d65418e1cd36bab562669a6d59766c0fc35c7794e40e334d69caaf",
+      "digest": "sha256:0d7c5cb84ae9b6acf2f3cad9cf1e1fde06a320fcceda51f2521388494de178ea",
       "tag": "devnet"
     },
     "image": "ghcr.io/raofoundation/subtensor-localnet",
@@ -1571,11 +1571,11 @@
       "tag": "mainnet"
     },
     "pinned": {
-      "digest": "sha256:62ec500505f965efc156e6541bdd651491c918dcae200057f407d7bf6ca0d615",
-      "tag": "v601"
+      "digest": "sha256:ef33f82761d8f3a52ad9fdb1fb8ecb48b6626d9c65bbd7229853127489d60ee2",
+      "tag": "sha-2b776f21d01eab2c6bab28d8157d764448fa9040"
     },
     "testnet": {
-      "digest": "sha256:553d7868b79bc3195c6a4d8e44311a572a3a685b8e6fc41dcec708cb6fbc984d",
+      "digest": "sha256:ef33f82761d8f3a52ad9fdb1fb8ecb48b6626d9c65bbd7229853127489d60ee2",
       "tag": "testnet"
     }
   },
@@ -2167,21 +2167,49 @@
         "path": "vendor/metadata/finney/601.v16.scale",
         "sha256": "d2a3e9fcb061626c3a70f3554bb2f67125c9a29e932f75a3e39d9ba5460ef812"
       }
+    },
+    {
+      "code_hash": "0x2100c33536a3970b725ffea30b93234c13348884b5276fba01dd61fb1942ec67",
+      "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+      "endpoint": "https://entrypoint-finney.opentensor.ai:443",
+      "finalized_head": "0x4b237d009cee34b9c569c1a53f93e674da7e4b3e31d8514af86cd9f6ee3ac6fc",
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "network": "finney",
+      "spec_version": 602,
+      "tag": "v602",
+      "v15": {
+        "bytes": 536396,
+        "metadata_hash": {
+          "kind": "blake2b-256-raw",
+          "value": "0x54de3aa0bb2450d519a8dc05a8acbc2be60ad6336072f71bd9b5c2323705fa1f"
+        },
+        "path": "vendor/metadata/finney/602.v15.scale",
+        "sha256": "6d99f40f979880a973bf051485cf8347b717ab74e1ded127bd1be042b8701da7"
+      },
+      "v16": {
+        "bytes": 540914,
+        "metadata_hash": {
+          "kind": "blake2b-256-raw",
+          "value": "0x79b8d313531e4805dbdf17242bed7691bbff2c43dd1750b8ad543cd4b366166e"
+        },
+        "path": "vendor/metadata/finney/602.v16.scale",
+        "sha256": "3da09ce16889872cbd2e74a28449005fbacb77d3a41b3ae4f22c74b663b655ee"
+      }
     }
   ],
   "milestone": null,
   "parity": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
     "pypi_release": null,
-    "python_source_version": "11.3.16.dev0",
-    "tag": "v601"
+    "python_source_version": "11.3.17.dev0",
+    "tag": "v602"
   },
   "rtao_version": "0.2.11",
   "schema": 1,
   "validated_runtimes": [],
   "validated_spec_range": null,
   "validation": {
-    "inputs_sha256": "81f900117e43e4169d15d50b9ff69d8f9d902a9697b946c313018b7e2f92689c",
+    "inputs_sha256": "3afd0805030df6c0167385519b069f926db5a11b4978042153f6f4b4e24f3a31",
     "reports": []
   }
 }

@@ -2334,3 +2334,10 @@ home = "rtao_intents::SwapColdkey"
 reason = "The coldkey intent composes the immediate ownership swap and previews the pinned destination balances and proxy grant."
 source = "sdk/python/bittensor/intents/__init__.py"
 pinning_tests = ["rtao_intents::coldkey::tests::immediate_swap_uses_pinned_balances_and_requires_a_zero_delay_any_grant"]
+
+[[export]]
+python = "bittensor.intents.RedeemBasket"
+home = "pending: new public export at v602"
+reason = "Added by the v602 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v602 adoption"

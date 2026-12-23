@@ -169,6 +169,27 @@ pub async fn dispatch(
                 detail: error.to_string(),
             })
         }
+        ReadName::BasketRedeemPreview => {
+            let args: super::interfaces::BasketRedeemPreviewParams =
+                serde_json::from_value(Value::Object(params)).map_err(|error| {
+                    ReadError::InvalidParam {
+                        name: name.as_str().into(),
+                        reason: error.to_string(),
+                    }
+                })?;
+            let _ = &args;
+            let value = super::interfaces::basket_redeem_preview(
+                view,
+                args.hotkey_ss58,
+                args.coldkey_ss58,
+                args.shares_raw,
+            )
+            .await?;
+            serde_json::to_value(value).map_err(|error| ReadError::SurfaceChanged {
+                descriptor: "read result",
+                detail: error.to_string(),
+            })
+        }
         ReadName::BasketTradingStatus => {
             let args: super::interfaces::BasketTradingStatusParams =
                 serde_json::from_value(Value::Object(params)).map_err(|error| {

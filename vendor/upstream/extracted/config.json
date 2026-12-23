@@ -53,9 +53,9 @@
   "format": 1,
   "provenance": {
     "blob": "4c4a26ae8ca1be99c9ee834c7fb6184c89d888b8",
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
     "path": "sdk/python/bittensor/config.py",
-    "tag": "v601"
+    "tag": "v602"
   },
   "values": {
     "DEFAULT_ADDRESSES_PATH": {

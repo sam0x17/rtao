@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
     "path": "website/apps/bittensor-website/public/catalog/reads.json",
-    "sha256": "82371b9249fe34a44b4fec668319bcf52295da2ef80f525796a301577b55be5b",
-    "tag": "v601"
+    "sha256": "f04378d27e956e003611b0f8b9c34c4a673ce49691bf8b33b835264677a81bdd",
+    "tag": "v602"
   },
   "format": 1,
   "modules": {
@@ -19,8 +19,8 @@
     ]
   },
   "parity": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
-    "tag": "v601"
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+    "tag": "v602"
   },
   "reads": [
     {
@@ -389,7 +389,7 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 10771,
             "end_line": 246,
             "line": 246,
@@ -407,7 +407,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 10790,
             "end_line": 246,
             "line": 246,
@@ -419,7 +419,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 10722,
           "end_line": 245,
           "line": 237,
@@ -427,12 +427,91 @@
           "start_byte": 10460
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 11724,
           "end_line": 264,
           "line": 246,
           "path": "sdk/python/bittensor/reads/root.py",
           "start_byte": 10723
+        }
+      }
+    },
+    {
+      "category": "Staking",
+      "name": "basket_redeem_preview",
+      "params": [
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "hotkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+            "end_byte": 18982,
+            "end_line": 437,
+            "line": 437,
+            "path": "sdk/python/bittensor/reads/root.py",
+            "start_byte": 18966
+          },
+          "required": false
+        },
+        {
+          "annotation": "str",
+          "default": {
+            "present": false
+          },
+          "json_type": "string",
+          "name": "coldkey_ss58",
+          "own_key": true,
+          "provenance": {
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+            "end_byte": 19001,
+            "end_line": 437,
+            "line": 437,
+            "path": "sdk/python/bittensor/reads/root.py",
+            "start_byte": 18984
+          },
+          "required": false
+        },
+        {
+          "annotation": "Optional[int]",
+          "default": {
+            "present": true,
+            "value": null
+          },
+          "json_type": "integer",
+          "name": "shares_raw",
+          "own_key": false,
+          "provenance": {
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+            "end_byte": 19035,
+            "end_line": 437,
+            "line": 437,
+            "path": "sdk/python/bittensor/reads/root.py",
+            "start_byte": 19003
+          },
+          "required": false
+        }
+      ],
+      "provenance": {
+        "declaration": {
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+          "end_byte": 18922,
+          "end_line": 435,
+          "line": 423,
+          "path": "sdk/python/bittensor/reads/root.py",
+          "start_byte": 18459
+        },
+        "fetch": {
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+          "end_byte": 20615,
+          "end_line": 471,
+          "line": 436,
+          "path": "sdk/python/bittensor/reads/root.py",
+          "start_byte": 18923
         }
       }
     },
@@ -449,7 +528,7 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 16961,
             "end_line": 395,
             "line": 395,
@@ -461,7 +540,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 16906,
           "end_line": 394,
           "line": 389,
@@ -469,7 +548,7 @@
           "start_byte": 16726
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 18455,
           "end_line": 420,
           "line": 395,
@@ -548,21 +627,20 @@
       "name": "blocks_since_last_step",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -577,17 +655,17 @@
           "start_byte": 1778
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -1769,21 +1847,20 @@
       "name": "difficulty",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -1798,12 +1875,12 @@
           "start_byte": 468
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -1814,9 +1891,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -2301,21 +2378,20 @@
       "name": "immunity_period",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -2330,12 +2406,12 @@
           "start_byte": 1190
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -2346,9 +2422,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -2759,21 +2835,20 @@
       "name": "max_weight_limit",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -2788,12 +2863,12 @@
           "start_byte": 903
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -2804,9 +2879,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -3047,21 +3122,20 @@
       "name": "min_allowed_weights",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -3076,12 +3150,12 @@
           "start_byte": 593
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -3092,9 +3166,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -4316,21 +4390,20 @@
       "name": "reveal_period",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -4345,12 +4418,12 @@
           "start_byte": 1338
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -4361,9 +4434,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -4443,7 +4516,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 7594,
             "end_line": 172,
             "line": 172,
@@ -4455,7 +4528,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 7543,
           "end_line": 171,
           "line": 166,
@@ -4463,7 +4536,7 @@
           "start_byte": 7373
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 8325,
           "end_line": 184,
           "line": 172,
@@ -4485,7 +4558,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 8575,
             "end_line": 193,
             "line": 193,
@@ -4497,7 +4570,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 8514,
           "end_line": 192,
           "line": 187,
@@ -4505,7 +4578,7 @@
           "start_byte": 8329
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 9265,
           "end_line": 209,
           "line": 193,
@@ -4527,7 +4600,7 @@
           "name": "coldkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 11952,
             "end_line": 273,
             "line": 273,
@@ -4539,7 +4612,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 11896,
           "end_line": 272,
           "line": 267,
@@ -4547,7 +4620,7 @@
           "start_byte": 11728
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 12690,
           "end_line": 286,
           "line": 273,
@@ -4562,20 +4635,20 @@
       "params": [],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
-          "end_byte": 18527,
-          "end_line": 427,
-          "line": 423,
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+          "end_byte": 20687,
+          "end_line": 478,
+          "line": 474,
           "path": "sdk/python/bittensor/reads/root.py",
-          "start_byte": 18459
+          "start_byte": 20619
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
-          "end_byte": 18868,
-          "end_line": 434,
-          "line": 428,
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+          "end_byte": 21028,
+          "end_line": 485,
+          "line": 479,
           "path": "sdk/python/bittensor/reads/root.py",
-          "start_byte": 18528
+          "start_byte": 20688
         }
       }
     },
@@ -4585,7 +4658,7 @@
       "params": [],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 15111,
           "end_line": 351,
           "line": 347,
@@ -4593,7 +4666,7 @@
           "start_byte": 15052
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 16260,
           "end_line": 374,
           "line": 352,
@@ -4608,20 +4681,20 @@
       "params": [],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
-          "end_byte": 18939,
-          "end_line": 441,
-          "line": 437,
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+          "end_byte": 21099,
+          "end_line": 492,
+          "line": 488,
           "path": "sdk/python/bittensor/reads/root.py",
-          "start_byte": 18872
+          "start_byte": 21032
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
-          "end_byte": 19443,
-          "end_line": 451,
-          "line": 442,
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+          "end_byte": 21603,
+          "end_line": 502,
+          "line": 493,
           "path": "sdk/python/bittensor/reads/root.py",
-          "start_byte": 18940
+          "start_byte": 21100
         }
       }
     },
@@ -5308,21 +5381,20 @@
       "name": "subnet_emission_enabled",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -5337,12 +5409,12 @@
           "start_byte": 1478
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -5353,9 +5425,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -5409,21 +5481,20 @@
       "name": "subnet_gamma_emission_whitelisted",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -5438,12 +5509,12 @@
           "start_byte": 1855
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -5454,9 +5525,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -5932,17 +6003,17 @@
           "start_byte": 2282
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
-          "end_line": 168,
-          "line": 166,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6366,
+          "end_line": 174,
+          "line": 173,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6284
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -6022,7 +6093,7 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 12904,
             "end_line": 295,
             "line": 295,
@@ -6034,7 +6105,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 12854,
           "end_line": 294,
           "line": 289,
@@ -6042,7 +6113,7 @@
           "start_byte": 12694
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 13580,
           "end_line": 310,
           "line": 295,
@@ -6064,7 +6135,7 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 16483,
             "end_line": 383,
             "line": 383,
@@ -6076,7 +6147,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 16429,
           "end_line": 382,
           "line": 377,
@@ -6084,7 +6155,7 @@
           "start_byte": 16264
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 16722,
           "end_line": 386,
           "line": 383,
@@ -6106,7 +6177,7 @@
           "name": "hotkey_ss58",
           "own_key": true,
           "provenance": {
-            "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+            "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
             "end_byte": 13815,
             "end_line": 319,
             "line": 319,
@@ -6118,7 +6189,7 @@
       ],
       "provenance": {
         "declaration": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 13757,
           "end_line": 318,
           "line": 313,
@@ -6126,7 +6197,7 @@
           "start_byte": 13584
         },
         "fetch": {
-          "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+          "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
           "end_byte": 15048,
           "end_line": 344,
           "line": 319,
@@ -6201,21 +6272,20 @@
       "name": "weights_rate_limit",
       "params": [
         {
-          "annotation": "Optional[int]",
+          "annotation": "int",
           "default": {
-            "present": true,
-            "value": null
+            "present": false
           },
           "json_type": "integer",
           "name": "netuid",
           "own_key": false,
           "provenance": {
-            "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-            "end_byte": 6184,
-            "end_line": 166,
-            "line": 166,
+            "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+            "end_byte": 6154,
+            "end_line": 167,
+            "line": 167,
             "path": "sdk/python/bittensor/reads/base.py",
-            "start_byte": 6156
+            "start_byte": 6143
           },
           "required": true
         }
@@ -6230,12 +6300,12 @@
           "start_byte": 317
         },
         "fetch": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6290,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6220,
           "end_line": 168,
-          "line": 166,
+          "line": 167,
           "path": "sdk/python/bittensor/reads/base.py",
-          "start_byte": 6134
+          "start_byte": 6121
         },
         "helper": {
           "blob": "3070a2a32afa65bfb81f09a5128557a83e9fff95",
@@ -6246,9 +6316,9 @@
           "start_byte": 181
         },
         "registration_rule": {
-          "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
-          "end_byte": 6387,
-          "end_line": 171,
+          "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
+          "end_byte": 6463,
+          "end_line": 177,
           "line": 161,
           "path": "sdk/python/bittensor/reads/base.py",
           "start_byte": 5846
@@ -6258,7 +6328,7 @@
   ],
   "registration": {
     "decorate": {
-      "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
+      "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
       "end_byte": 3911,
       "end_line": 103,
       "line": 92,
@@ -6266,7 +6336,7 @@
       "start_byte": 3294
     },
     "read": {
-      "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
+      "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
       "end_byte": 3932,
       "end_line": 105,
       "line": 75,
@@ -6274,7 +6344,7 @@
       "start_byte": 2705
     },
     "signature_wrapper": {
-      "blob": "681b9f0c74b862e04f168d1cd9b0a1dfb166615a",
+      "blob": "d04a38d10b61fd4431e4b329d0c918e876fa2f55",
       "end_byte": 5007,
       "end_line": 131,
       "line": 119,
@@ -6283,14 +6353,14 @@
     }
   },
   "requiredness": {
-    "missing_or_none_required": true,
+    "missing_or_none_required": false,
     "own_key": [
       "hotkey_ss58",
       "coldkey_ss58"
     ],
     "provenance": {
       "fetch_default": {
-        "blob": "c20ee75c02c94344bfb868ea3fc9877ecbcdb621",
+        "blob": "7204fb456b664ec54b30d85a767576b8f8a4e1d1",
         "end_byte": 1355,
         "end_line": 42,
         "line": 39,
@@ -6298,15 +6368,15 @@
         "start_byte": 1186
       },
       "is_required": {
-        "blob": "c20ee75c02c94344bfb868ea3fc9877ecbcdb621",
-        "end_byte": 1922,
-        "end_line": 56,
+        "blob": "7204fb456b664ec54b30d85a767576b8f8a4e1d1",
+        "end_byte": 1832,
+        "end_line": 54,
         "line": 45,
         "path": "sdk/python/bittensor/cli/query.py",
         "start_byte": 1358
       },
       "own_key": {
-        "blob": "c20ee75c02c94344bfb868ea3fc9877ecbcdb621",
+        "blob": "7204fb456b664ec54b30d85a767576b8f8a4e1d1",
         "end_byte": 1014,
         "end_line": 30,
         "line": 30,

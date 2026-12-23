@@ -87,6 +87,18 @@ impl<V: rtao_client::View + ?Sized> super::namespaces::Staking<'_, V> {
     }
 }
 impl<V: rtao_client::View + ?Sized> super::namespaces::Staking<'_, V> {
+    #[doc = "What `redeem_basket` would pay to free TAO for a slice of one validator's basket.\n\nComputed under a rolled-back runtime transaction using the same dust rules as\n`redeem_basket`. Excludes separately owed deferred dividends and ignores\n`RootClaimableThreshold`. Omit `shares_raw` (`None`) for all owed shares.\nReturns `None` when the holder has no owed shares, requested zero or more than owed,\nor the fund cannot be valued."]
+    pub async fn basket_redeem_preview(
+        &self,
+        hotkey_ss58: rtao_primitives::AccountId,
+        coldkey_ss58: rtao_primitives::AccountId,
+        shares_raw: Option<i64>,
+    ) -> Result<serde_json::Value, crate::ReadError> {
+        super::interfaces::basket_redeem_preview(self.view, hotkey_ss58, coldkey_ss58, shares_raw)
+            .await
+    }
+}
+impl<V: rtao_client::View + ?Sized> super::namespaces::Staking<'_, V> {
     #[doc = "A validator's `swap_basket` trading status: gates and the turnover bucket.\n\n`enabled` is the network-wide gate, `frozen` the per-hotkey governance freeze.\nThe turnover budget is a token bucket: `budget_tao` is its capacity\n(`BasketDailyTurnoverCap` share of the fund's guarded NAV — each holding at\nthe lower of its realizable value and its slow-moving-price value, so a\npumped pool cannot enlarge it), `remaining_tao` what a trade right\nnow could push through the fund, `used_tao` the difference, and the bucket\nrefills by `refill_per_block_tao` every block (`budget_tao / refill_blocks`,\na full refill over the configured `refill_blocks`, 7200 by default)."]
     pub async fn basket_trading_status(
         &self,

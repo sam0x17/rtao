@@ -1,8 +1,8 @@
 {
   "format": 1,
   "parity": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
-    "tag": "v601"
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+    "tag": "v602"
   },
   "reads": [
     {
@@ -180,9 +180,29 @@
       "name": "basket_position",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
+      },
+      "render": null
+    },
+    {
+      "helpers": [
+        "basket_redeem_preview"
+      ],
+      "hits": [
+        {
+          "container": "BetaBasketRuntimeApi",
+          "kind": "runtime",
+          "name": "get_basket_redeem_preview"
+        }
+      ],
+      "name": "basket_redeem_preview",
+      "pinning": "single",
+      "provenance": {
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
+        "path": "sdk/python/bittensor/reads/root.py",
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -200,9 +220,9 @@
       "name": "basket_trading_status",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -1950,9 +1970,9 @@
       "name": "root_basket_owed",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -1970,9 +1990,9 @@
       "name": "root_basket_owed_breakdown",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -1991,9 +2011,9 @@
       "name": "root_basket_portfolio",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -2011,9 +2031,9 @@
       "name": "root_basket_total_nav",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -2046,9 +2066,9 @@
       "name": "root_baskets",
       "pinning": "pinned",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -2067,9 +2087,9 @@
       "name": "root_claim_threshold",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -3053,9 +3073,9 @@
       "name": "validator_basket",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -3073,9 +3093,9 @@
       "name": "validator_basket_nav",
       "pinning": "single",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },
@@ -3107,9 +3127,9 @@
       "name": "validator_basket_summary",
       "pinning": "pinned",
       "provenance": {
-        "blob": "e005f03f92a8b653609e8874d871efc00de5a476",
+        "blob": "c8a4015fed51521107acb457bd92b7da907d2627",
         "path": "sdk/python/bittensor/reads/root.py",
-        "sha256": "0c09d4f464b2309ffad54a82db74f9388a4224b599155ef6d676d9087c058897"
+        "sha256": "8f047ba9b3b633284efaa79b81fd30646832ee1fea199219d67fd9c297e28bdc"
       },
       "render": null
     },

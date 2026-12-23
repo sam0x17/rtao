@@ -6756,6 +6756,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.RedeemBasket",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.RefundCrowdloan",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -8112,6 +8118,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.RedeemBasket",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.RefundCrowdloan",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -9106,7 +9118,7 @@
           "codegen/frozen_models.toml",
           "rtao_runtime::models (metadata projections and authenticated basket_info freeze_struct layout tripwires)"
         ],
-        "synced_blob": "31c3106112bd3593a96aeb7e88d7fb4967a791d3"
+        "synced_blob": "c0c702093ef432df97d4559a29a340947d1d5988"
       },
       {
         "kind": "extracted",
@@ -9142,7 +9154,7 @@
           "codegen/frozen_models.toml",
           "rtao_runtime::models (metadata projections and authenticated metagraph freeze_struct layout tripwires)"
         ],
-        "synced_blob": "cbc0a2f57909848784967f2fa982f96a8b9b68c3"
+        "synced_blob": "a7c9ac8ce3765780a570f31cba002191034ea15a"
       },
       {
         "kind": "n/a",
@@ -9297,7 +9309,7 @@
           "xtask/src/extract_fee_contract.rs",
           "vendor/upstream/extracted/chain_rules.json"
         ],
-        "synced_blob": "86b0502d55c0ae97521f497938048c4da39dbcf0"
+        "synced_blob": "e2c3518228296f08bb605bf01eb7079524910a06"
       },
       {
         "kind": "oracle-only",
@@ -9873,7 +9885,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "64e3286caaf138aa8668e08e6d96dc6591008a0b"
+        "synced_blob": "b00b84aec49dee758190e9ed94d76c852a1f8b75"
       },
       {
         "kind": "generated",
@@ -9895,7 +9907,7 @@
         "rust": [
           "`rtao_runtime::generated::errors::MODULE_ERRORS`"
         ],
-        "synced_blob": "d567017b524b2715c8e6dfb31be86e0cd83bde2c"
+        "synced_blob": "31b2309da0447376b44e18535b767aada56278d6"
       },
       {
         "kind": "generated",
@@ -9906,7 +9918,7 @@
         "rust": [
           "`rtao_runtime::generated::runtime_apis`"
         ],
-        "synced_blob": "ce04c720adc3e3508fd7aa8dd6bf1daa09a19174"
+        "synced_blob": "279482d730387d1404c2fabb9334e867685f371e"
       },
       {
         "kind": "generated",
@@ -11069,7 +11081,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "2448a01ea8ff06c63c5177df5f79c5843c55bb00"
+        "synced_blob": "72bd31eefcae8abb4eccd0bd17847a0c7fb5cc08"
       },
       {
         "kind": "generated",
@@ -12612,7 +12624,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "a24c425d667eef6cdd5a3c85b21a8321a27c60c6"
+        "synced_blob": "c0b5bf7535970eaaf33fb006482c63c061d60e56"
       },
       {
         "kind": "oracle-only",
@@ -12761,7 +12773,7 @@
           "crates/rtao-intents/tests/intent_plans.rs",
           "crates/rtao-reads/tests/catalog_samples.rs"
         ],
-        "synced_blob": "a7a5f1ab51de7db3ad0463bf31d67338912bc805"
+        "synced_blob": "d2859152d5b70bcd473c3dd2c008705b6c05fea1"
       },
       {
         "kind": "n/a",
@@ -13233,7 +13245,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "67a434090da7ddcfa848cafdb86ab635904f6948"
+        "synced_blob": "82edc8223810f32cf98863f8e73ee6b5099b30cb"
       },
       {
         "kind": "vendored",
@@ -13245,7 +13257,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "fea20f9733dc9b256a0ca65819c82a68e57424cc"
+        "synced_blob": "aa6d068a62ccdd9ebe430d6b3a3796892d61f5d9"
       },
       {
         "kind": "vendored",
@@ -13257,7 +13269,7 @@
           "vendor/upstream/catalog/reads.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "e0ee8876e4911e33891317999803e2daf032f184"
+        "synced_blob": "7b6cf454792325da30cac9824b8eb17c418e8b7a"
       },
       {
         "kind": "extracted",
@@ -16029,6 +16041,17 @@
           "pending: new upstream file at v601, not yet classified or ported"
         ],
         "synced_blob": "pending"
+      },
+      {
+        "kind": "ported",
+        "milestone": "port due",
+        "oracle": "unverified",
+        "python": "sdk/python/tests/unit/test_redeem_basket.py",
+        "rtao": "pending",
+        "rust": [
+          "pending: new upstream file at v602, not yet classified or ported"
+        ],
+        "synced_blob": "pending"
       }
     ],
     "intents": [
@@ -16343,6 +16366,12 @@
         "oracle": "missing",
         "python_class": "PowRegister",
         "rtao": "implemented"
+      },
+      {
+        "name": "redeem_basket",
+        "oracle": "missing",
+        "python_class": "RedeemBasket",
+        "rtao": "pending"
       },
       {
         "name": "refund_crowdloan",
@@ -16834,6 +16863,11 @@
         "name": "basket_position",
         "oracle": "missing",
         "rtao": "implemented"
+      },
+      {
+        "name": "basket_redeem_preview",
+        "oracle": "missing",
+        "rtao": "pending"
       },
       {
         "name": "basket_trading_status",
@@ -17545,8 +17579,8 @@
     ]
   },
   "pin": {
-    "commit": "26b0fa5537fa93668b3292f3f00563fcc9e291f3",
-    "tag": "v601"
+    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+    "tag": "v602"
   },
   "schema": 1,
   "status_semantics": {
