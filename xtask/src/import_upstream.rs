@@ -313,6 +313,7 @@ fn import(root: &Path, cache: &Path) -> Result<usize> {
     let destination_set = imports.values().map(|a| a.to.clone()).collect();
     ensure_no_extra_copies(root, &destination_set)?;
     let notice = notice(root, &commit, &imports)?;
+    let notices = notice_paths(root)?;
 
     for (source, artifact) in &imports {
         let bytes = payloads
@@ -330,7 +331,9 @@ fn import(root: &Path, cache: &Path) -> Result<usize> {
     }
     doc["artifacts"] = Item::Table(table);
     write_if_changed(root, "upstream.toml", doc.to_string().as_bytes())?;
-    write_if_changed(root, "NOTICE", notice.as_bytes())?;
+    for path in notices {
+        write_if_changed(root, &path, notice.as_bytes())?;
+    }
     verify(root)
 }
 
@@ -373,6 +376,12 @@ fn verify_with_canonical(root: &Path, require_canonical: bool) -> Result<usize> 
         actual_notice == notice(root, commit, &imports)?,
         "NOTICE import attribution is stale"
     );
+    for path in notice_paths(root)?.into_iter().skip(1) {
+        ensure!(
+            fs::read(root.join(&path))? == actual_notice.as_bytes(),
+            "{path} differs from the root NOTICE; run import-upstream"
+        );
+    }
     Ok(imports.len())
 }
 
@@ -612,6 +621,7 @@ fn import_canonical_abis(
         .collect();
     ensure_no_extra_copies(root, &destinations)?;
     let generated_notice = notice(root, &commit, &imports)?;
+    let notices = notice_paths(root)?;
     let table = doc["artifacts"].as_table_mut().context("artifacts")?;
     for source in payloads.keys() {
         if table.contains_key(source) {
@@ -631,7 +641,9 @@ fn import_canonical_abis(
         )?;
     }
     write_if_changed(root, "upstream.toml", doc.to_string().as_bytes())?;
-    write_if_changed(root, "NOTICE", generated_notice.as_bytes())?;
+    for path in notices {
+        write_if_changed(root, &path, generated_notice.as_bytes())?;
+    }
     verify(root)?;
     Ok(payloads.len())
 }
@@ -921,6 +933,27 @@ fn write_if_changed(root: &Path, relative: &str, bytes: &[u8]) -> Result<()> {
     }
     fs::create_dir_all(path.parent().context("import path has no parent")?)?;
     fs::write(&path, bytes).with_context(|| format!("write {}", path.display()))
+}
+
+fn notice_paths(root: &Path) -> Result<Vec<String>> {
+    let mut paths = vec!["NOTICE".to_owned()];
+    let crates = root.join("crates");
+    match fs::symlink_metadata(&crates) {
+        Ok(metadata) => ensure!(metadata.is_dir(), "crates must be a regular directory"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(paths),
+        Err(error) => return Err(error).context("inspect crates directory"),
+    }
+    for entry in fs::read_dir(crates)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() && entry.path().join("Cargo.toml").is_file() {
+            let name = entry.file_name();
+            let name = name.to_str().context("crate name must be UTF-8")?;
+            let path = format!("crates/{name}/NOTICE");
+            checked_path(root, &path)?;
+            paths.push(path);
+        }
+    }
+    Ok(paths)
 }
 
 fn notice(root: &Path, commit: &str, imports: &BTreeMap<String, Artifact>) -> Result<String> {
@@ -1375,6 +1408,23 @@ mod tests {
             fixture.import().is_err(),
             "import silently left an untied copy"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn import_refreshes_crate_notices_with_root_attribution() -> Result<()> {
+        let fixture = Fixture::new()?;
+        write_if_changed(&fixture.root, "crates/demo/Cargo.toml", b"[package]\n")?;
+        let path = "crates/demo/NOTICE";
+        write_if_changed(&fixture.root, path, b"stale attribution\n")?;
+        fixture.import()?;
+        let root_notice = fs::read(fixture.root.join("NOTICE"))?;
+        assert_eq!(fs::read(fixture.root.join(path))?, root_notice);
+
+        write_if_changed(&fixture.root, path, b"stale attribution\n")?;
+        assert!(format!("{:#}", verify(&fixture.root).unwrap_err()).contains(path));
+        fixture.import()?;
+        assert_eq!(fs::read(fixture.root.join(path))?, root_notice);
         Ok(())
     }
 
