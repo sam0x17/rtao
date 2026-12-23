@@ -1,0 +1,3 @@
+# cargo-semver-checks walks the current checkout and extracted release trees.
+# This license test input mirrors the real crate name without defining a crate.
+**/xtask/tests/fixtures/cli_psf/Cargo.toml
