@@ -329,7 +329,7 @@ pinning_tests = [
   "rtao_evm::precompiles::tests::previews_follow_python_zip_repr_and_preserve_raw_strings",
   "rtao_evm::precompiles::tests::coerced_strings_use_python_text_and_whitespace_with_bounded_containers",
   "rtao_evm::precompiles::tests::previews_use_exact_native_amounts_and_ss58",
-  "rtao_evm::precompiles::tests::short_bytes32_previews_preserve_raw_input_without_padded_key_annotation",
+  "rtao_evm::precompiles::tests::abi_bytes_require_a_prefix_except_for_ss58_bytes32_and_check_fixed_widths",
 ]
 
 [[export]]
