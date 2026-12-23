@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.12 - 2026-12-23
+
 ### Finney runtime 602 adopted automatically
 
 - The parity pin moves from spec 601 to v602 (`2b776f21d01eab2c6bab28d8157d764448fa9040`, pinned as `v602`), the runtime Finney finalized at block 9781467 with `:code` `0x2100c33536a3970b725ffea30b93234c13348884b5276fba01dd61fb1942ec67`.
