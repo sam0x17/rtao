@@ -12265,10 +12265,10 @@
         "rtao": "reconciled",
         "rust": [
           "rtao_reads::reads::owner::{root_basket_owed, root_claim_threshold, validator_basket_summary}",
-          "rtao_reads::reads::m6_root::{basket_position, root_basket_portfolio, root_basket_owed_breakdown, validator_basket, validator_basket_nav, root_basket_total_nav, root_baskets, basket_trading_status}",
+          "rtao_reads::reads::m6_root::{basket_position, root_basket_portfolio, root_basket_owed_breakdown, validator_basket, validator_basket_nav, root_basket_total_nav, root_baskets, basket_trading_status, basket_redeem_preview}",
           "rtao_reads::generated::{dispatch, interfaces}"
         ],
-        "synced_blob": "e005f03f92a8b653609e8874d871efc00de5a476"
+        "synced_blob": "c8a4015fed51521107acb457bd92b7da907d2627"
       },
       {
         "kind": "ported",
@@ -16867,7 +16867,7 @@
       {
         "name": "basket_redeem_preview",
         "oracle": "missing",
-        "rtao": "pending"
+        "rtao": "implemented"
       },
       {
         "name": "basket_trading_status",

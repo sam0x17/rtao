@@ -153,19 +153,17 @@ pub struct BasketRedeemPreviewParams {
     pub coldkey_ss58: rtao_primitives::AccountId,
     #[doc = "Raw share count to preview (1 beta = 10^9 raw units). Omit (None) to preview all owed shares."]
     #[serde(default = "super::defaults::basket_redeem_preview::shares_raw")]
-    pub shares_raw: Option<i64>,
+    pub shares_raw: Option<u64>,
 }
 #[doc = "What `redeem_basket` would pay to free TAO for a slice of one validator's basket.\n\nComputed under a rolled-back runtime transaction using the same dust rules as\n`redeem_basket`. Excludes separately owed deferred dividends and ignores\n`RootClaimableThreshold`. Omit `shares_raw` (`None`) for all owed shares.\nReturns `None` when the holder has no owed shares, requested zero or more than owed,\nor the fund cannot be valued."]
 #[doc(alias = "bittensor.reads.basket_redeem_preview")]
 pub async fn basket_redeem_preview<V: rtao_client::View + ?Sized>(
-    _view: &V,
-    _hotkey_ss58: rtao_primitives::AccountId,
-    _coldkey_ss58: rtao_primitives::AccountId,
-    _shares_raw: Option<i64>,
-) -> Result<serde_json::Value, crate::ReadError> {
-    Err(crate::ReadError::NotYetPorted(
-        super::names::ReadName::BasketRedeemPreview,
-    ))
+    view: &V,
+    hotkey_ss58: rtao_primitives::AccountId,
+    coldkey_ss58: rtao_primitives::AccountId,
+    shares_raw: Option<u64>,
+) -> Result<Option<crate::reads::m6_root::BasketRedeemPreview>, crate::ReadError> {
+    crate::reads::m6_root::basket_redeem_preview(view, hotkey_ss58, coldkey_ss58, shares_raw).await
 }
 #[doc = "Typed parameters for `basket_trading_status`."]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

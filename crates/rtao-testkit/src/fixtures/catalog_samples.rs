@@ -821,6 +821,11 @@ pub fn read_state(availability_coldkey: &str) -> Result<FakeState, CoreError> {
         ("BetaBasketRuntimeApi", "get_beta_pricing", Value::Null),
         (
             "BetaBasketRuntimeApi",
+            "get_basket_redeem_preview",
+            Value::Null,
+        ),
+        (
+            "BetaBasketRuntimeApi",
             "get_basket_trading_status",
             json!({}),
         ),

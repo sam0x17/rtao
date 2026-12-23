@@ -843,7 +843,7 @@ impl ReadName {
             Self::Balance => true,
             Self::Balances => true,
             Self::BasketPosition => true,
-            Self::BasketRedeemPreview => false,
+            Self::BasketRedeemPreview => true,
             Self::BasketTradingStatus => true,
             Self::BlockInfo => true,
             Self::BlockTime => true,
@@ -1033,10 +1033,12 @@ impl ReadName {
                 >(),
             },
             Self::BasketRedeemPreview => ReadInterfaceMetadata {
-                implemented: false,
+                implemented: true,
                 params_type_name: std::any::type_name::<super::interfaces::BasketRedeemPreviewParams>(
                 ),
-                output_type_name: std::any::type_name::<serde_json::Value>(),
+                output_type_name: std::any::type_name::<
+                    Option<crate::reads::m6_root::BasketRedeemPreview>,
+                >(),
             },
             Self::BasketTradingStatus => ReadInterfaceMetadata {
                 implemented: true,

@@ -383,8 +383,8 @@ impl SyncStaking<'_> {
         &self,
         hotkey_ss58: rtao_primitives::AccountId,
         coldkey_ss58: rtao_primitives::AccountId,
-        shares_raw: Option<i64>,
-    ) -> Result<serde_json::Value, super::Error> {
+        shares_raw: Option<u64>,
+    ) -> Result<Option<rtao_reads::reads::m6_root::BasketRedeemPreview>, super::Error> {
         self.view.with_view(move |view| async move {
             rtao_reads::generated::interfaces::basket_redeem_preview(
                 &view,

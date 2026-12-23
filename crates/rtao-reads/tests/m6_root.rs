@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use rtao_client::{BlockRef, Client, ClientConfig, Network};
 use rtao_core::runtime::TypeSpec;
 use rtao_primitives::{AccountId, MechId, NetUid, Uid};
-use rtao_reads::{ReadName, dispatch, reads::m6_root as reads};
+use rtao_reads::{Namespaces, ReadName, dispatch, reads::m6_root as reads};
 use rtao_testkit::{
     FakeChain, FakeState, RecordingView, Reply, fakes::fill_defaults, rpc::RpcClient,
 };
@@ -150,6 +150,15 @@ fn seed() -> FakeState {
             json!({"enabled": true, "frozen": true, "refill_blocks": 7200, "tao_available": 2, "budget_tao": u64::MAX}),
         ),
         (
+            "BetaBasketRuntimeApi",
+            "get_basket_redeem_preview",
+            json!({
+                "hotkey": HOT, "owed_shares": u64::MAX, "shares": 1_250_000_000u64,
+                "gross_tao": u64::MAX, "redeemable_tao": 13, "forfeited_tao_est": 5,
+                "rows": 7, "rows_to_sell": 3, "dust_rows": 2, "swept": 1
+            }),
+        ),
+        (
             "SubnetRegistrationRuntimeApi",
             "get_network_registration_cost",
             json!(u64::MAX),
@@ -165,11 +174,15 @@ fn params(value: Value) -> Map<String, Value> {
 }
 
 #[tokio::test]
-async fn all_fourteen_reads_have_exact_descriptor_hits_and_one_head_or_pinned_state() {
+async fn reads_have_exact_descriptor_hits_and_one_head_or_pinned_state() {
     let (client, chain) = client(seed()).await;
     for (name, args) in [
         (
             ReadName::BasketPosition,
+            json!({"hotkey_ss58": HOT, "coldkey_ss58": COLD}),
+        ),
+        (
+            ReadName::BasketRedeemPreview,
             json!({"hotkey_ss58": HOT, "coldkey_ss58": COLD}),
         ),
         (ReadName::BasketTradingStatus, json!({"hotkey_ss58": HOT})),
@@ -288,6 +301,72 @@ async fn basket_positions_keep_native_beta_and_stable_value_order_with_zero_supp
             .unwrap()
             .is_none()
     );
+    client.close().await;
+}
+
+#[tokio::test]
+async fn basket_redemption_preview_preserves_native_shares_tao_and_no_result() {
+    let (client, chain) = client(seed()).await;
+    let block = client.at(BlockRef::Number(99)).await.unwrap();
+    let quoted = block
+        .staking()
+        .basket_redeem_preview(HOT, COLD, Some(u64::MAX))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(quoted.hotkey, HOT);
+    assert_eq!(quoted.owed_shares_raw, u64::MAX);
+    assert_eq!(quoted.shares_raw, 1_250_000_000);
+    assert_eq!(quoted.beta, 1.25);
+    assert_eq!(quoted.remaining_shares_raw, u64::MAX - quoted.shares_raw);
+    assert_eq!(
+        quoted.remaining_beta,
+        rtao_primitives::pyfmt::rao_to_f64(quoted.remaining_shares_raw)
+    );
+    assert_eq!(quoted.gross_tao.rao, u64::MAX);
+    assert_eq!(quoted.redeemable_tao.rao, 13);
+    assert_eq!(quoted.forfeited_tao_est.rao, 5);
+    assert_eq!(quoted.redeemable_tao.netuid, NetUid::ROOT);
+    assert_eq!(
+        (
+            quoted.rows,
+            quoted.rows_to_sell,
+            quoted.dust_rows,
+            quoted.swept
+        ),
+        (7, 3, 2, 1)
+    );
+
+    let args = params(json!({"hotkey_ss58": HOT, "coldkey_ss58": COLD}));
+    let name = ReadName::BasketRedeemPreview;
+    assert_eq!(dispatch(&block, name, &args).await.unwrap(), json!(quoted));
+    let requests: Vec<_> = chain
+        .requests()
+        .into_iter()
+        .filter(|request| {
+            request.method == "state_call"
+                && request.params[0] == json!("BetaBasketRuntimeApi_get_basket_redeem_preview")
+        })
+        .collect();
+    assert_eq!(requests.len(), 2);
+    let prefix = format!("0x{}{}", hex::encode(HOT.0), hex::encode(COLD.0));
+    assert_eq!(
+        requests[0].params[1],
+        json!(format!("{prefix}01ffffffffffffffff"))
+    );
+    assert_eq!(requests[1].params[1], json!(format!("{prefix}00")));
+    assert_eq!(requests[0].params[2], requests[1].params[2]);
+
+    chain.mutate_state(|state| {
+        state
+            .seed_runtime(
+                "BetaBasketRuntimeApi",
+                "get_basket_redeem_preview",
+                Value::Null,
+            )
+            .unwrap();
+    });
+    assert_eq!(dispatch(&client, name, &args).await.unwrap(), Value::Null);
     client.close().await;
 }
 
