@@ -339,7 +339,7 @@ pub async fn run_with_backend(
     run_with_backends(ctx, name, leaf, backend, &NativeEvmTx).await
 }
 
-/// Python v488 `_native_arguments`: resolve receiving addresses in `bytes*`
+/// Resolve receiving addresses in `bytes32`
 /// arguments (and their arrays) to native accounts before the pure ABI
 /// encoder, through [`super::native_account`] (a finalized registration for
 /// a state-changing call). A wrong argument count is left to the encoder.
@@ -417,8 +417,7 @@ async fn native_value(
     }
     match value.as_str() {
         Some(text)
-            if kind.starts_with("bytes")
-                && rtao_primitives::receiving::is_receiving_address(text) =>
+            if kind == "bytes32" && rtao_primitives::receiving::is_receiving_address(text) =>
         {
             let account = super::native_account(ctx, text, rpc_url, write).await?;
             Ok(json!(account.to_string()))
@@ -1033,13 +1032,20 @@ mod falsy_option_tests {
     #[tokio::test]
     async fn view_bytes_arguments_take_the_account_of_a_receiving_address() -> TestResult {
         // Python v488 `_native_arguments`: a read resolves a receiving
-        // address in a bytes argument to its account, without a chain read.
+        // address in a bytes32 argument to its account, without a chain read.
         let key = rtao_core::keys::Keypair::from_seed(&[22; 32], rtao_core::keys::CRYPTO_HASHED)?;
         let receiving =
             rtao_core::keys::encode_hashed_receiving_address(&key.hashed_descriptor()?)?;
         let account = rtao_primitives::receiving::parse_recipient(&receiving)?.account;
         let coldkey = rtao_primitives::AccountId([3; 32]).to_string();
         let fixture = Fixture::new("staking-v2", "getStake", &[&receiving, &coldkey, "1"], &[])?;
+        for kind in ["bytes", "bytes20"] {
+            let raw = json!(receiving);
+            assert_eq!(
+                native_value(&fixture.ctx, kind, raw.clone(), None, false).await?,
+                raw
+            );
+        }
         let read = ReadProbe::default();
         fixture.run(&read, &TxProbe::default()).await?;
         let seen = read.seen.lock().map_err(|_| "poisoned")?;

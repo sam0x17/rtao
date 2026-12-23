@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/precompiles.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/precompiles.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! The pinned Bittensor precompile catalog and dynamic Solidity ABI helpers.
@@ -141,7 +142,8 @@ pub fn caller_role(precompile_name: &str, function_name: &str) -> Option<&'stati
 ///
 /// Arrays accept JSON arrays, JSON array strings, or comma-separated strings.
 /// Other JSON inputs use bounded Python-style text before comma splitting.
-/// Tuples accept JSON arrays. Byte parameters additionally accept ss58 keys.
+/// Tuples accept JSON arrays. Byte parameters accept prefixed hex, and
+/// `bytes32` also accepts SS58 keys. Fixed-size bytes require the exact width.
 /// Integer input is exact decimal or `0x` hexadecimal, without float rounding.
 pub fn coerce_argument(abi_type: &str, raw: &Value) -> Result<DynSolValue> {
     check_type_text(abi_type)?;
@@ -199,9 +201,7 @@ pub fn describe_arguments(function: &Function, args: &[Value]) -> Result<BTreeMa
     let mut described = BTreeMap::new();
     for ((param, value), raw) in function.inputs.iter().zip(&values).zip(args) {
         let text = match value {
-            DynSolValue::FixedBytes(word, 32)
-                if argument_bytes(raw, &mut Budget::new())?.len() == 32 =>
-            {
+            DynSolValue::FixedBytes(word, 32) => {
                 let ss58 =
                     addresses::pubkey_to_ss58_with_prefix(word.as_slice(), crate::SS58_FORMAT)?;
                 format!("0x{} (ss58 {ss58})", hex::encode(word))
@@ -435,11 +435,11 @@ fn coerce_value(
             Ok(DynSolValue::Bool(value))
         }
         DynSolType::Bytes | DynSolType::FixedBytes(_) => {
-            let bytes = argument_bytes(raw, budget)?;
+            let bytes = argument_bytes(raw, ty, budget)?;
             if let DynSolType::FixedBytes(size) = ty {
-                if bytes.len() > *size {
+                if bytes.len() != *size {
                     return Err(invalid(format!(
-                        "bytes{size} argument has {} bytes",
+                        "bytes{size} expects exactly {size} bytes, got {}",
                         bytes.len()
                     )));
                 }
@@ -584,19 +584,18 @@ fn python_fromhex(text: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn argument_bytes(raw: &Value, budget: &mut Budget) -> Result<Vec<u8>> {
+fn argument_bytes(raw: &Value, ty: &DynSolType, budget: &mut Budget) -> Result<Vec<u8>> {
     let text = argument_text(raw)?;
     budget.bytes(text.len().max(32))?;
     let text = python_strip(&text);
-    let bare_h160 = text.len() == 40 && addresses::is_h160(&format!("0x{text}"));
-    let converted;
-    let hex_text = if !text.starts_with("0x") && !bare_h160 {
-        converted = addresses::ss58_to_pubkey(text)?;
-        converted.as_str()
-    } else {
-        text
-    };
-    python_fromhex(hex_text.strip_prefix("0x").unwrap_or(hex_text))
+    if let Some(hex_text) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        return python_fromhex(hex_text);
+    }
+    if matches!(ty, DynSolType::FixedBytes(32)) {
+        let key = addresses::ss58_to_pubkey(text)?;
+        return python_fromhex(key.strip_prefix("0x").unwrap_or(&key));
+    }
+    Err(invalid("ABI bytes require 0x-prefixed hex"))
 }
 
 fn argument_text(raw: &Value) -> Result<String> {
@@ -1604,37 +1603,29 @@ mod tests {
         .unwrap();
         let compact_key = format!("0x{}", "11".repeat(32));
         let expected_preview = describe_arguments(&key_function, &[json!(compact_key)]).unwrap();
-        for whitespace in [" ", "\t", "\n", "\r", "\u{b}", "\u{c}"] {
-            let raw = format!("0x{whitespace}ab{whitespace}cd{whitespace}");
-            assert_eq!(encode_call(&function, &[json!(raw)]).unwrap(), expected);
-            let spaced_key = format!("0x{}", ["11"; 32].join(whitespace));
-            assert_eq!(
-                describe_arguments(&key_function, &[json!(spaced_key)]).unwrap(),
-                expected_preview
-            );
-            assert_eq!(
-                encode_call(&key_function, &[json!(spaced_key)]).unwrap(),
-                encode_call(&key_function, &[json!(compact_key)]).unwrap()
-            );
+        for prefix in ["0x", "0X"] {
+            for whitespace in [" ", "\t", "\n", "\r", "\u{b}", "\u{c}"] {
+                let raw = format!("{prefix}{whitespace}ab{whitespace}cd{whitespace}");
+                assert_eq!(encode_call(&function, &[json!(raw)]).unwrap(), expected);
+                let spaced_key = format!("{prefix}{}", ["11"; 32].join(whitespace));
+                assert_eq!(
+                    describe_arguments(&key_function, &[json!(spaced_key)]).unwrap(),
+                    expected_preview
+                );
+                assert_eq!(
+                    encode_call(&key_function, &[json!(spaced_key)]).unwrap(),
+                    encode_call(&key_function, &[json!(compact_key)]).unwrap()
+                );
+            }
         }
-        // Python's is_h160 guard accepts this unprefixed forty-character
-        // spelling as hex even though whitespace leaves nineteen decoded bytes.
-        let legacy_bare = format!("11  {}", "11".repeat(18));
-        let legacy = coerce_argument("bytes32", &json!(legacy_bare)).unwrap();
-        assert!(matches!(legacy, DynSolValue::FixedBytes(word,32)
-            if word[..19] == [0x11;19] && word[19..].iter().all(|byte| *byte == 0)));
-        assert_eq!(
-            describe_arguments(&key_function, &[json!(legacy_bare)]).unwrap()["hotkey"],
-            legacy_bare
-        );
-        for raw in ["0xa b", "0xabc", "0x12\u{a0}34", "0X1234", "0x１２"] {
+        for raw in ["0xa b", "0xabc", "0x12\u{a0}34", "0Xabc", "0x１２"] {
             assert!(coerce_argument("bytes", &json!(raw)).is_err(), "{raw:?}");
         }
         let mut budget = Budget {
             items: 2,
             remaining_bytes: 4,
         };
-        assert!(argument_bytes(&json!("0xab cd"), &mut budget).is_err());
+        assert!(argument_bytes(&json!("0xab cd"), &DynSolType::Bytes, &mut budget).is_err());
     }
 
     #[test]
@@ -1995,7 +1986,7 @@ mod tests {
     }
 
     #[test]
-    fn short_bytes32_previews_preserve_raw_input_without_padded_key_annotation() {
+    fn abi_bytes_require_a_prefix_except_for_ss58_bytes32_and_check_fixed_widths() {
         let function: Function = serde_json::from_value(json!({
             "type":"function", "name":"preview", "stateMutability":"view",
             "inputs":[{"name":"hotkey","type":"bytes32"}], "outputs":[]
@@ -2007,13 +1998,28 @@ mod tests {
             " 0x01 ",
             "0102030405060708091011121314151617181920",
         ] {
-            let described = describe_arguments(&function, &[json!(raw)]).unwrap();
-            assert_eq!(described["hotkey"], raw);
-            // Encoding still applies ABI's fixed-byte right padding.
-            assert_eq!(encode_call(&function, &[json!(raw)]).unwrap().len(), 74);
+            assert!(describe_arguments(&function, &[json!(raw)]).is_err());
+            assert!(encode_call(&function, &[json!(raw)]).is_err());
         }
+        assert!(coerce_argument("bytes32", &json!(format!("0x{}", "01".repeat(33)))).is_err());
+        assert!(coerce_argument("bytes20", &json!("01".repeat(20))).is_err());
+        assert!(coerce_argument("bytes", &json!("01".repeat(20))).is_err());
+        assert!(coerce_argument("bytes2[]", &json!(["0xff"])).is_err());
+        assert!(coerce_argument("bytes2[]", &json!(["0Xff00"])).is_ok());
+        assert!(coerce_argument("bytes", &json!("0X")).is_ok());
+        let ss58 = addresses::pubkey_to_ss58(&[1; 32]).unwrap();
+        assert!(coerce_argument("bytes", &json!(ss58)).is_err());
+        assert!(coerce_argument("bytes20", &json!(ss58)).is_err());
         let full = format!("0x{}", "01".repeat(32));
         let described = describe_arguments(&function, &[json!(full)]).unwrap();
+        assert_eq!(
+            describe_arguments(&function, &[json!(ss58)]).unwrap(),
+            described
+        );
+        assert_eq!(
+            encode_call(&function, &[json!(ss58)]).unwrap(),
+            encode_call(&function, &[json!(full)]).unwrap()
+        );
         assert!(described["hotkey"].starts_with(&full));
         assert!(described["hotkey"].contains(" (ss58 "));
     }

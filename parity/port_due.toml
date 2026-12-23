@@ -381,14 +381,6 @@ tag = "v602"
 symbols = ["bittensor.evm.addresses.is_h160", "bittensor.evm.addresses.normalize_h160"]
 
 [[file]]
-py = "sdk/python/bittensor/evm/precompiles.py"
-kind = "ported"
-from = "41c32b23d8771e65d4c37aef258c93d2ecf45742"
-to = "d601d8e0441e4e08004dba84709e14481299f3e9"
-tag = "v602"
-symbols = ["bittensor.evm.precompiles.coerce_argument", "bittensor.evm.precompiles.is_h160", "bittensor.evm.precompiles.pubkey_to_ss58", "bittensor.evm.precompiles.ss58_to_pubkey"]
-
-[[file]]
 py = "sdk/python/bittensor/executor.py"
 kind = "ported"
 from = "d2ed00f7bbff3529efc57a847c92fad3901e1b35"
