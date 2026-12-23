@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/addresses.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/addresses.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Portable address helpers for EVM clients and native funding intents.
 //!
 //! The normalization helpers follow Python's forty-character rule, including
@@ -74,9 +75,15 @@ fn invalid_h160(value: &str) -> AddressError {
     ))
 }
 
+fn h160_body(value: &str) -> Option<&str> {
+    value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+}
+
 fn normalized_parts(value: &str) -> Result<(&str, Vec<u8>), AddressError> {
     let text = value.trim_matches(python_whitespace);
-    let body = text.strip_prefix("0x").unwrap_or(text);
+    let body = h160_body(text).unwrap_or(text);
     if body.chars().count() != 40 {
         return Err(invalid_h160(value));
     }
@@ -84,19 +91,20 @@ fn normalized_parts(value: &str) -> Result<(&str, Vec<u8>), AddressError> {
     Ok((body, bytes))
 }
 
-/// Test Python's exact prefixed, forty-character hex-address shape.
+/// Test Python's forty-character hex-address shape with a `0x` or `0X` prefix.
 ///
 /// This predicate does not strip surrounding whitespace or add a prefix.
 /// Interior ASCII whitespace between byte pairs is accepted, so success does
 /// not guarantee twenty decoded bytes.
 pub fn is_h160(value: &str) -> bool {
-    value.starts_with("0x") && value.chars().count() == 42 && python_fromhex(&value[2..]).is_some()
+    h160_body(value)
+        .is_some_and(|body| body.chars().count() == 40 && python_fromhex(body).is_some())
 }
 
-/// Strip Python whitespace, add a missing lowercase prefix and lowercase hex.
+/// Strip Python whitespace and return the address with lowercase hex and prefix.
 ///
-/// An uppercase `0X` prefix is rejected. Permitted interior ASCII whitespace
-/// remains in the returned text, matching the pinned Python helper.
+/// Permitted interior ASCII whitespace remains in the returned text, matching
+/// the pinned Python helper.
 pub fn normalize_h160(value: &str) -> Result<String, AddressError> {
     let (body, _) = normalized_parts(value)?;
     Ok(format!("0x{}", body.to_ascii_lowercase()))
@@ -246,6 +254,14 @@ mod tests {
         let unprefixed = "AB".repeat(20);
         assert!(!is_h160(&unprefixed));
         assert!(normalize_h160(&unprefixed).is_ok());
+        let uppercase = format!("0X{unprefixed}");
+        assert!(is_h160(&uppercase));
+        assert!(!is_h160(&format!(" {uppercase}")));
+        assert_eq!(
+            normalize_h160(&format!(" {uppercase}\n"))?,
+            format!("0x{}", "ab".repeat(20))
+        );
+        assert_eq!(decode_h160(&uppercase)?, vec![0xab; 20]);
         Ok(())
     }
 
@@ -254,7 +270,7 @@ mod tests {
         for address in [
             "",
             "0x",
-            "0X1111111111111111111111111111111111111111",
+            "0X111111111111111111111111111111111111111",
             "0x111111111111111111111111111111111111111",
             "0xgg11111111111111111111111111111111111111",
             "0xé111111111111111111111111111111111111111",

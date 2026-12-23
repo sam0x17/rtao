@@ -129,7 +129,10 @@ struct CallTarget {
 
 impl CallTarget {
     fn load(name: &str, abi_path: Option<&str>) -> Result<Self, CliError> {
-        if name.starts_with("0x") || rtao_evm::is_h160(&format!("0x{name}")) {
+        if name.starts_with("0x")
+            || name.starts_with("0X")
+            || rtao_evm::is_h160(&format!("0x{name}"))
+        {
             let address = rtao_evm::normalize_h160(name).map_err(input)?;
             // Typed validation also refuses a historical text shape containing
             // whitespace rather than twenty actual address bytes.
@@ -1079,7 +1082,7 @@ mod falsy_option_tests {
     async fn empty_abi_matches_missing_interface_before_any_backend() -> TestResult {
         for options in [vec![], vec!["--abi", ""]] {
             let fixture = Fixture::new(
-                "0x1111111111111111111111111111111111111111",
+                "0X1111111111111111111111111111111111111111",
                 "read",
                 &[],
                 &options,

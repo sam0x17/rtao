@@ -365,14 +365,6 @@ tag = "v508"
 symbols = ["bittensor.client.Balances", "bittensor.client.Chain", "bittensor.client.Client", "bittensor.client.Client.__init__", "bittensor.client.Client.estimate_shielded_carrier_fee", "bittensor.client.Client.preflight", "bittensor.client.Client.prepare_mldsa_call", "bittensor.client.Client.query", "bittensor.client.Client.submit_call", "bittensor.client.Collateral", "bittensor.client.Delegation", "bittensor.client.Epochs", "bittensor.client.Gamma", "bittensor.client.Hyperparameters", "bittensor.client.Identity", "bittensor.client.Leasing", "bittensor.client.Lending", "bittensor.client.Locks", "bittensor.client.Neurons", "bittensor.client.Prices", "bittensor.client.Staking", "bittensor.client.Subnets", "bittensor.client.Weights"]
 
 [[file]]
-py = "sdk/python/bittensor/evm/addresses.py"
-kind = "ported"
-from = "b6325ae38e86c98e78ab851fc5b0ccc6721039cd"
-to = "fbdc6c588a748be2bdcb55dc39d825ed6045afd4"
-tag = "v602"
-symbols = ["bittensor.evm.addresses.is_h160", "bittensor.evm.addresses.normalize_h160"]
-
-[[file]]
 py = "sdk/python/bittensor/executor.py"
 kind = "ported"
 from = "d2ed00f7bbff3529efc57a847c92fad3901e1b35"

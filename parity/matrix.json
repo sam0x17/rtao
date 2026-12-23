@@ -11411,7 +11411,7 @@
           "rtao_primitives::evm",
           "rtao_evm::addresses"
         ],
-        "synced_blob": "b6325ae38e86c98e78ab851fc5b0ccc6721039cd"
+        "synced_blob": "fbdc6c588a748be2bdcb55dc39d825ed6045afd4"
       },
       {
         "kind": "ported",

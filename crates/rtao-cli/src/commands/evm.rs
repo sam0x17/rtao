@@ -361,7 +361,9 @@ async fn address_of(ctx: &AppContext, value: Option<&str>) -> Result<String, Cli
         ));
     }
     if let Some(value) = value
-        && (value.starts_with("0x") || evm::is_h160(&format!("0x{value}")))
+        && (value.starts_with("0x")
+            || value.starts_with("0X")
+            || evm::is_h160(&format!("0x{value}")))
     {
         return evm::normalize_h160(value).map_err(|error| CliError::input(error.to_string()));
     }
@@ -1154,6 +1156,17 @@ mod input_regression_tests {
     };
 
     type TestResult = Result<(), Box<dyn Error>>;
+
+    #[tokio::test]
+    async fn uppercase_prefixed_address_is_resolved_without_a_keystore() -> TestResult {
+        let address = format!("0X{}", "AB".repeat(20));
+        let fixture = Fixture::new(&["rtao", "evm", "mirror", &address])?;
+        assert_eq!(
+            address_of(&fixture.ctx, Some(&address)).await?,
+            format!("0x{}", "ab".repeat(20))
+        );
+        Ok(())
+    }
 
     struct NoTerminal;
     impl Terminal for NoTerminal {

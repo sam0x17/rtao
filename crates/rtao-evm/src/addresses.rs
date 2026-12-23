@@ -108,20 +108,21 @@ mod tests {
     fn typed_wire_addresses_refuse_pythons_short_decoded_shape() -> Result<()> {
         let odd_legacy = format!("11  {}", "11".repeat(18));
         assert!(is_h160(&format!("0x{odd_legacy}")));
+        assert!(is_h160(&format!("0X{odd_legacy}")));
         assert!(normalize_h160(&odd_legacy).is_ok());
         assert!(parse_h160(&odd_legacy).is_err());
+        assert!(parse_h160(&format!("0X{odd_legacy}")).is_err());
         assert_eq!(
             normalize_h160(&format!("\u{1c}{}\n", "AB".repeat(20)))?,
             format!("0x{}", "ab".repeat(20))
         );
-        for address in [
-            "0X1111111111111111111111111111111111111111",
-            "0x11",
-            "zz",
-            "",
-        ] {
+        for address in ["0X11", "0x11", "zz", ""] {
             assert!(normalize_h160(address).is_err());
         }
+        assert_eq!(
+            parse_h160("0X1111111111111111111111111111111111111111")?,
+            parse_h160("0x1111111111111111111111111111111111111111")?
+        );
         assert!(pubkey_to_ss58(&[0; 31]).is_err());
         Ok(())
     }

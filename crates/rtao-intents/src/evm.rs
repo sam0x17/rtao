@@ -456,7 +456,7 @@ mod tests {
             );
         }
         assert_eq!(hex::encode(mirror_account(ADDRESS)?.0), MIRROR_KEY);
-        let input = "\u{1c}\u{a0} ABABABABABABABABABABABABABABABABABABABAB \u{1f}";
+        let input = "\u{1c}\u{a0} 0XABABABABABABABABABABABABABABABABABABABAB \u{1f}";
         let intent = crate::AnyIntent::from_tool(
             "fund_evm_key",
             json!({"evm_address":input,"amount_tao":"1.25"}),
@@ -487,7 +487,7 @@ mod tests {
         for address in [
             "",
             "0x",
-            "0X1111111111111111111111111111111111111111",
+            "0X111111111111111111111111111111111111111",
             "0x111111111111111111111111111111111111111",
             "0xgg11111111111111111111111111111111111111",
             "0x1 11111111111111111111111111111111111111",
