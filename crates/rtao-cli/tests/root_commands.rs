@@ -2702,6 +2702,17 @@ fn position_owner_without_a_local_signing_wallet_is_refused() -> TestResult {
     Ok(())
 }
 
+fn parse_root_command(
+    ctx: &mut AppContext,
+    parsed: &clap::ArgMatches,
+) -> Result<root::ParsedCommand, rtao_cli::error::CliError> {
+    let group = parsed
+        .subcommand()
+        .ok_or_else(|| rtao_cli::error::CliError::input("missing root"))?
+        .1;
+    root::ParsedCommand::from_matches(ctx, group, &mut PromptHistory::default())
+}
+
 // Python v602 test_redeem_basket.py exercises this quote through root redeem.
 fn redemption_state(quote: Value) -> Result<FakeState, Box<dyn std::error::Error>> {
     let mut state = seed()?;
@@ -2756,16 +2767,16 @@ async fn redeem_quotes_owned_shares_and_binds_the_net_payout_floor() -> TestResu
         let parsed = parse(&args)?;
         let (mut ctx, _) = context(&parsed)?;
         let _wallets = owner_wallets(&mut ctx)?;
-        let request = parse_request(&mut ctx, &parsed)?;
+        let request = parse_root_command(&mut ctx, &parsed)?;
         assert_eq!(ctx.globals.wallet_name, "owner");
         let (client, chain) = client(redemption_state(redemption_quote(
             raw.unwrap_or(50_000_000_000),
         ))?)
         .await?;
-        let prepared =
-            root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
-                .await?
-                .ok_or("missing redemption")?;
+        let prepared = request
+            .prepare_submission(&mut ctx, &client, &mut PromptHistory::default())
+            .await?
+            .ok_or("missing redemption")?;
         let tx = prepared.request;
         assert_eq!(tx.op, "redeem_basket");
         assert_eq!(
@@ -2863,13 +2874,13 @@ async fn redeem_refuses_missing_or_inconsistent_quotes() -> TestResult {
         let parsed = parse(&args)?;
         let (mut ctx, _) = context(&parsed)?;
         let _wallets = owner_wallets(&mut ctx)?;
-        let request = parse_request(&mut ctx, &parsed)?;
+        let request = parse_root_command(&mut ctx, &parsed)?;
         let (client, _) = client(redemption_state(quote)?).await?;
-        let error =
-            root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
-                .await
-                .err()
-                .ok_or("expected refusal")?;
+        let error = request
+            .prepare_submission(&mut ctx, &client, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("expected refusal")?;
         assert_eq!(error.code, 1);
         assert!(error.message.contains(message), "{}", error.message);
         client.close().await;
@@ -2888,7 +2899,7 @@ fn redeem_checks_signer_shares_and_slippage_locally() -> TestResult {
     let parsed = parse(&[&base[..], &["--hotkey", &hotkey, "--all"]].concat())?;
     let (mut ctx, _) = context(&parsed)?;
     assert_eq!(
-        parse_request(&mut ctx, &parsed)
+        parse_root_command(&mut ctx, &parsed)
             .err()
             .ok_or("signer")?
             .message,
@@ -2903,7 +2914,7 @@ fn redeem_checks_signer_shares_and_slippage_locally() -> TestResult {
         let (mut ctx, _) = context(&parsed)?;
         let _wallets = owner_wallets(&mut ctx)?;
         assert_eq!(
-            parse_request(&mut ctx, &parsed)
+            parse_root_command(&mut ctx, &parsed)
                 .err()
                 .ok_or("required or conflicting options")?
                 .code,
@@ -2924,7 +2935,7 @@ fn redeem_checks_signer_shares_and_slippage_locally() -> TestResult {
         let (mut ctx, _) = context(&parsed)?;
         let _wallets = owner_wallets(&mut ctx)?;
         assert_eq!(
-            parse_request(&mut ctx, &parsed)
+            parse_root_command(&mut ctx, &parsed)
                 .err()
                 .ok_or("bad shares")?
                 .code,
@@ -2948,7 +2959,7 @@ async fn redeem_picker_and_prompt_replay_only_the_valid_answers() -> TestResult 
             .collect(),
         messages: Default::default(),
     })));
-    let request = parse_request(&mut ctx, &parsed)?;
+    let request = parse_root_command(&mut ctx, &parsed)?;
     let mut quote = redemption_quote(15_250_000_000);
     quote["dust_rows"] = json!(0);
     quote["forfeited_tao_est"] = json!(0);
@@ -2961,7 +2972,8 @@ async fn redeem_picker_and_prompt_replay_only_the_valid_answers() -> TestResult 
     )?;
     let (client, _) = client(state).await?;
     let mut history = PromptHistory::default();
-    let prepared = root::prepare_submission(&mut ctx, &client, &request, &mut history)
+    let prepared = request
+        .prepare_submission(&mut ctx, &client, &mut history)
         .await?
         .ok_or("picker")?;
     assert_eq!(prepared.request.args["shares"], "15.25");
@@ -3019,4 +3031,22 @@ async fn redemption_preview_distinguishes_zero_shares_from_omitted_shares() -> T
     );
     empty.close().await;
     Ok(())
+}
+
+#[test]
+fn parsed_commands_keep_the_existing_root_request_exhaustive() -> TestResult {
+    let parsed = parse(&["rtao", "root", "list", "--json"])?;
+    let (mut ctx, _) = context(&parsed)?;
+    let root::ParsedCommand::Standard(request) = parse_root_command(&mut ctx, &parsed)? else {
+        return Err("expected a standard root request".into());
+    };
+    // Existing callers can still match the public Request enum without a wildcard.
+    match request {
+        Request::List { .. } => Ok(()),
+        Request::Claim { .. }
+        | Request::Allocate { .. }
+        | Request::Move { .. }
+        | Request::Swap { .. }
+        | Request::Transaction(_) => Err("expected the root list command".into()),
+    }
 }

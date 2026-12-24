@@ -500,18 +500,23 @@ async fn run(
             }
             "root" => {
                 let request =
-                    root::Request::from_matches(&mut app, matches, &mut invocation.history)?;
+                    root::ParsedCommand::from_matches(&mut app, matches, &mut invocation.history)?;
                 let mut runner = app.clone();
-                runner.track_heads = !matches!(request, root::Request::List { .. });
+                runner.track_heads = !matches!(
+                    request,
+                    root::ParsedCommand::Standard(root::Request::List { .. })
+                );
                 let app_ref = &mut app;
                 let history = &mut invocation.history;
                 runner
                     .run(|client| async move {
-                        if matches!(&request, root::Request::List { .. }) {
+                        if let root::ParsedCommand::Standard(list @ root::Request::List { .. }) =
+                            &request
+                        {
                             return root::execute(
                                 app_ref,
                                 &client,
-                                &request,
+                                list,
                                 Default::default(),
                                 None,
                                 history,
@@ -519,8 +524,9 @@ async fn run(
                             .await
                             .map(|_| ());
                         }
-                        let Some(prepared) =
-                            root::prepare_submission(app_ref, &client, &request, history).await?
+                        let Some(prepared) = request
+                            .prepare_submission(app_ref, &client, history)
+                            .await?
                         else {
                             return Ok(());
                         };

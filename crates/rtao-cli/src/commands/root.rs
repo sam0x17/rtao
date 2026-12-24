@@ -236,17 +236,6 @@ pub enum Request {
         /// Owner resolved before the picker reads.
         owner: AccountId,
     },
-    /// Redeem beta to free TAO while retaining the execution-time all sentinel.
-    Redeem {
-        /// Validator identity, or the terminal position picker.
-        hotkey: Option<AccountId>,
-        /// Position owner resolved before chain access.
-        owner: AccountId,
-        /// Exact positive beta or all, absent for a terminal prompt.
-        shares: Option<String>,
-        /// Maximum permitted percentage below the quoted payout.
-        max_slippage: f64,
-    },
     /// Buy beta with TAO, preserving the all sentinel for SDK fee/ED planning.
     Allocate {
         /// Explicit target (a receiving address kept for the intent's guard);
@@ -458,6 +447,192 @@ fn position_wallet(
     ))
 }
 
+fn position_target(
+    ctx: &mut AppContext,
+    leaf: &ArgMatches,
+    history: &mut PromptHistory,
+) -> Result<(Option<AccountId>, AccountId), CliError> {
+    let raw = optional(leaf, "hotkey_ss58");
+    if raw.is_none() && !interactive(ctx) {
+        return Err(missing_target("--hotkey"));
+    }
+    let hotkey = raw
+        .map(|raw| target(ctx, "hotkey_ss58", Some(raw), history))
+        .transpose()?;
+    let coldkey = optional(leaf, "coldkey_ss58");
+    let owner = position_owner(ctx, coldkey, history)?;
+    position_wallet(ctx, owner, coldkey)?;
+    Ok((hotkey, owner))
+}
+
+/// All root commands, including commands added after the exhaustive [`Request`] API.
+#[non_exhaustive]
+pub enum ParsedCommand {
+    /// Root commands supported by [`Request`].
+    Standard(Request),
+    /// Redeem beta to free TAO while retaining the execution-time all sentinel.
+    Redeem {
+        /// Validator identity, or the terminal position picker.
+        hotkey: Option<AccountId>,
+        /// Position owner resolved before chain access.
+        owner: AccountId,
+        /// Exact positive beta or all, absent for a terminal prompt.
+        shares: Option<String>,
+        /// Maximum permitted percentage below the quoted payout.
+        max_slippage: f64,
+    },
+}
+
+impl ParsedCommand {
+    /// Resolve local accounts before the first chain read.
+    pub fn from_matches(
+        ctx: &mut AppContext,
+        matches: &ArgMatches,
+        history: &mut PromptHistory,
+    ) -> Result<Self, CliError> {
+        let Some(("redeem", leaf)) = matches.subcommand() else {
+            return Request::from_matches(ctx, matches, history).map(Self::Standard);
+        };
+        let (hotkey, owner) = position_target(ctx, leaf, history)?;
+        let shares = all_or_amount(ctx, leaf, "shares", "all_shares", "--shares", beta_amount)?;
+        let max_slippage = *leaf
+            .get_one::<f64>("max_slippage")
+            .ok_or_else(|| CliError::input("missing max slippage"))?;
+        Ok(Self::Redeem {
+            hotkey,
+            owner,
+            shares,
+            max_slippage,
+        })
+    }
+
+    /// Prepare a root transaction and bind its review to the typed intent.
+    pub async fn prepare_submission(
+        &self,
+        ctx: &mut AppContext,
+        client: &Client,
+        history: &mut PromptHistory,
+    ) -> Result<Option<PreparedSubmission>, CliError> {
+        let (hotkey, owner, shares, max_slippage) = match self {
+            Self::Standard(request) => {
+                return prepare_submission(ctx, client, request, history).await;
+            }
+            Self::Redeem {
+                hotkey,
+                owner,
+                shares,
+                max_slippage,
+            } => (hotkey, owner, shares, max_slippage),
+        };
+        let mut pending = None;
+        let hotkey = match hotkey {
+            Some(key) => *key,
+            None => {
+                let positions = root_helpers::fetch_root_positions(client, *owner).await?;
+                let Some(key) = pick_position(ctx, client, &positions, "--hotkey", history).await?
+                else {
+                    return Ok(None);
+                };
+                key
+            }
+        };
+        let shares = prompt_amount(ctx, history, shares.as_deref(), "--shares", beta_amount)?;
+        let raw = if shares == "all" {
+            None
+        } else {
+            Some(
+                u64::try_from(rtao_primitives::gamma::gamma_units(&shares).map_err(failure)?)
+                    .map_err(failure)?,
+            )
+        };
+        let preview = m6_root::basket_redeem_preview(client, hotkey, *owner, raw)
+            .await.map_err(CliError::from)?
+            .ok_or_else(|| {
+                if raw.is_none() {
+                    failure(format!("no redeemable basket shares on {hotkey}"))
+                } else {
+                    failure(format!("cannot redeem {shares} β from {hotkey} (exceeds owed shares or unavailable)"))
+                }
+            })?;
+        if preview.hotkey != hotkey
+            || preview.shares_raw == 0
+            || preview.shares_raw > preview.owed_shares_raw
+            || preview.shares_raw != raw.unwrap_or(preview.owed_shares_raw)
+        {
+            return Err(failure(
+                "redemption preview does not match the requested position and shares",
+            ));
+        }
+        let expected = preview.redeemable_tao;
+        let floor = minimum_out(expected.rao, *max_slippage)?;
+        let names = names(ctx, client, &[hotkey]).await?;
+        let label = names
+            .get(&hotkey)
+            .cloned()
+            .unwrap_or_else(|| short_hotkey(hotkey));
+        let beta = comma_fixed(preview.beta, 4);
+        let qty = format!(
+            "{beta} β ({} raw)",
+            rtao_primitives::pyfmt::fmt_grouped(preview.shares_raw.into())
+        );
+        let mut rows = vec![
+            ("wallet", json!(owner)),
+            ("validator", json!(hotkey)),
+            (
+                "redeem",
+                json!(if raw.is_none() {
+                    format!("ALL ({qty})")
+                } else {
+                    qty
+                }),
+            ),
+            (
+                "remaining",
+                json!(format!("{} β", comma_fixed(preview.remaining_beta, 4))),
+            ),
+            ("expected out", json!(format!("~{expected}"))),
+        ];
+        if preview.dust_rows > 0 {
+            rows.push((
+                "dust skipped",
+                json!(format!(
+                    "{} row(s), ~{} left in fund",
+                    preview.dust_rows, preview.forfeited_tao_est
+                )),
+            ));
+        }
+        let minimum = DynBalance::from_rao(floor, NetUid::ROOT);
+        let percent = rtao_primitives::pyfmt::fmt_g(*max_slippage);
+        let note = "Root stake and any withdrawal hold stay untouched. Deferred dividends remain claimable with rtao root claim.";
+        rows.extend([
+            (
+                "minimum out",
+                json!(format!(
+                    "{minimum} (expected less {percent}% max slippage, rolls back below this)"
+                )),
+            ),
+            ("destination", json!("free balance (wallet)")),
+            ("note", json!(note)),
+        ]);
+        review(
+            ctx,
+            &mut pending,
+            format!("redeem {beta} β from {label}'s fund for ~{expected} to wallet"),
+            "Redeem",
+            rows,
+        )?;
+        let request = tx(
+            "redeem_basket",
+            Map::from_iter([
+                ("hotkey_ss58".into(), json!(hotkey)),
+                ("shares".into(), json!(shares)),
+                ("min_tao_out".into(), json!(Money::from_rao(floor))),
+            ]),
+        )?;
+        bind_review(request, pending)
+    }
+}
+
 impl Request {
     /// Parse and validate without starting any chain or signing work.
     pub fn from_matches(
@@ -505,31 +680,9 @@ impl Request {
                     dust: flag(leaf, "dust"),
                 })
             }
-            "claim" | "redeem" => {
-                let raw = optional(leaf, "hotkey_ss58");
-                if raw.is_none() && !interactive(ctx) {
-                    return Err(missing_target("--hotkey"));
-                }
-                let hotkey = raw
-                    .map(|raw| target(ctx, "hotkey_ss58", Some(raw), history))
-                    .transpose()?;
-                let coldkey = optional(leaf, "coldkey_ss58");
-                let owner = position_owner(ctx, coldkey, history)?;
-                position_wallet(ctx, owner, coldkey)?;
-                if name == "claim" {
-                    return Ok(Self::Claim { hotkey, owner });
-                }
-                let shares =
-                    all_or_amount(ctx, leaf, "shares", "all_shares", "--shares", beta_amount)?;
-                let max_slippage = *leaf
-                    .get_one::<f64>("max_slippage")
-                    .ok_or_else(|| CliError::input("missing max slippage"))?;
-                Ok(Self::Redeem {
-                    hotkey,
-                    owner,
-                    shares,
-                    max_slippage,
-                })
+            "claim" => {
+                let (hotkey, owner) = position_target(ctx, leaf, history)?;
+                Ok(Self::Claim { hotkey, owner })
             }
             "allocate" => {
                 let raw = optional(leaf, "hotkey_ss58");
@@ -1242,6 +1395,13 @@ pub async fn prepare_submission(
     else {
         return Ok(None);
     };
+    bind_review(request, pending)
+}
+
+fn bind_review(
+    request: TxRequest,
+    pending: Option<PendingReview>,
+) -> Result<Option<PreparedSubmission>, CliError> {
     let review = match pending {
         Some((summary, sections)) => Some(CommandReview::new(
             request.intent()?.as_dyn(),
@@ -1346,110 +1506,6 @@ async fn prepare_transaction_inner(
             tx(
                 "claim_root_with_hotkey",
                 Map::from_iter([("hotkey_ss58".into(), json!(hotkey))]),
-            )
-            .map(Some)
-        }
-        Request::Redeem {
-            hotkey,
-            owner,
-            shares,
-            max_slippage,
-        } => {
-            let hotkey = match hotkey {
-                Some(key) => *key,
-                None => {
-                    let positions = root_helpers::fetch_root_positions(client, *owner).await?;
-                    let Some(key) =
-                        pick_position(ctx, client, &positions, "--hotkey", history).await?
-                    else {
-                        return Ok(None);
-                    };
-                    key
-                }
-            };
-            let shares = prompt_amount(ctx, history, shares.as_deref(), "--shares", beta_amount)?;
-            let raw = if shares == "all" {
-                None
-            } else {
-                Some(
-                    u64::try_from(rtao_primitives::gamma::gamma_units(&shares).map_err(failure)?)
-                        .map_err(failure)?,
-                )
-            };
-            let preview = m6_root::basket_redeem_preview(client, hotkey, *owner, raw)
-                .await.map_err(CliError::from)?
-                .ok_or_else(|| failure(if raw.is_none() {
-                    format!("no redeemable basket shares on {hotkey}")
-                } else {
-                    format!("cannot redeem {shares} β from {hotkey} (exceeds owed shares or unavailable)")
-                }))?;
-            if preview.hotkey != hotkey
-                || preview.shares_raw == 0
-                || preview.shares_raw > preview.owed_shares_raw
-                || preview.shares_raw != raw.unwrap_or(preview.owed_shares_raw)
-            {
-                return Err(failure(
-                    "redemption preview does not match the requested position and shares",
-                ));
-            }
-            let expected = preview.redeemable_tao;
-            let floor = minimum_out(expected.rao, *max_slippage)?;
-            let names = names(ctx, client, &[hotkey]).await?;
-            let label = names
-                .get(&hotkey)
-                .cloned()
-                .unwrap_or_else(|| short_hotkey(hotkey));
-            let beta = comma_fixed(preview.beta, 4);
-            let qty = format!(
-                "{beta} β ({} raw)",
-                rtao_primitives::pyfmt::fmt_grouped(preview.shares_raw.into())
-            );
-            let mut rows = vec![
-                ("wallet", json!(owner)),
-                ("validator", json!(hotkey)),
-                (
-                    "redeem",
-                    json!(if raw.is_none() {
-                        format!("ALL ({qty})")
-                    } else {
-                        qty
-                    }),
-                ),
-                (
-                    "remaining",
-                    json!(format!("{} β", comma_fixed(preview.remaining_beta, 4))),
-                ),
-                ("expected out", json!(format!("~{expected}"))),
-            ];
-            if preview.dust_rows > 0 {
-                rows.push((
-                    "dust skipped",
-                    json!(format!(
-                        "{} row(s), ~{} left in fund",
-                        preview.dust_rows, preview.forfeited_tao_est
-                    )),
-                ));
-            }
-            rows.extend([
-                ("minimum out", json!(format!("{} (expected less {}% max slippage, rolls back below this)",
-                    DynBalance::from_rao(floor, NetUid::ROOT), rtao_primitives::pyfmt::fmt_g(*max_slippage)))),
-                ("destination", json!("free balance (wallet)")),
-                ("note", json!("Root stake and any withdrawal hold stay untouched. Deferred dividends remain claimable with rtao root claim.")),
-            ]);
-            review(
-                ctx,
-                pending,
-                format!("redeem {beta} β from {label}'s fund for ~{expected} to wallet"),
-                "Redeem",
-                rows,
-            )?;
-            tx(
-                "redeem_basket",
-                Map::from_iter([
-                    ("hotkey_ss58".into(), json!(hotkey)),
-                    ("shares".into(), json!(shares)),
-                    ("min_tao_out".into(), json!(Money::from_rao(floor))),
-                ]),
             )
             .map(Some)
         }
