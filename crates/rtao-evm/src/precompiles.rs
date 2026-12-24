@@ -1923,6 +1923,45 @@ mod tests {
     }
 
     #[test]
+    fn gamma_service_encodes_utf8_and_returns_arbitrary_bytes() {
+        let gamma = get_precompile("gamma").unwrap();
+        let hotkey = "ab".repeat(32);
+        let url = "https://example.org/τ";
+        let call = gamma
+            .encode_call(
+                "setService",
+                &[json!(7), json!(format!("0x{hotkey}")), json!(url)],
+            )
+            .unwrap();
+        let selector = alloy_primitives::keccak256("setService(uint16,bytes32,string)");
+        // The dynamic tail starts after three words. Its length counts UTF-8 bytes.
+        assert_eq!(
+            call,
+            format!(
+                "0x{}{:064x}{hotkey}{:064x}{:064x}{:0<64}",
+                hex::encode(&selector[..4]),
+                7,
+                96,
+                url.len(),
+                hex::encode(url)
+            )
+        );
+
+        let get = gamma.function("getService(uint16,bytes32)").unwrap();
+        let mut reply = [0u8; 128];
+        reply[31] = 1;
+        reply[63] = 64;
+        reply[95] = 2;
+        reply[96..98].copy_from_slice(&[0xff, 0x00]);
+        assert_eq!(
+            decode_result_bytes(&get, &reply).unwrap(),
+            vec![json!(true), json!("0xff00")]
+        );
+        reply[95] = 33;
+        assert!(decode_result_bytes(&get, &reply).is_err());
+    }
+
+    #[test]
     // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_bool_arguments_refuse_unknown_spellings
     fn gamma_cap_encodes_only_recognized_boolean_text() {
         let function = get_precompile("gamma")

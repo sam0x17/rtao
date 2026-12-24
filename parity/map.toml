@@ -4441,12 +4441,12 @@ notes = "Added by the v498 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/evm/abi/gamma.json"
-rs = ["pending: new upstream file at v498, not yet classified or ported"]
-kind = "ported"
-synced_blob = "pending"
-synced_tag = "v498"
-milestone = "port due"
-notes = "Added by the v498 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+rs = ["vendor/upstream/evm/abi/gamma.json", "crates/rtao-evm/abi/gamma.json", "rtao_evm::precompiles::PRECOMPILES"]
+kind = "vendored"
+synced_blob = "c09552326eac1109b49789c458d57a1026ca909b"
+synced_tag = "v602"
+milestone = "M7"
+notes = "The v602 SDK and canonical Solidity Gamma ABIs match. The catalog embeds the packaged copy at index 2068. The registration, amount preview and service encoding tests cover local ABI handling. Live precompile execution is outside this source review."
 
 [[file]]
 py = "sdk/python/bittensor/services.py"

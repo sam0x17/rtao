@@ -14773,15 +14773,17 @@
         "synced_blob": "pending"
       },
       {
-        "kind": "ported",
-        "milestone": "port due",
+        "kind": "vendored",
+        "milestone": "M7",
         "oracle": "unverified",
         "python": "sdk/python/bittensor/evm/abi/gamma.json",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v498, not yet classified or ported"
+          "vendor/upstream/evm/abi/gamma.json",
+          "crates/rtao-evm/abi/gamma.json",
+          "rtao_evm::precompiles::PRECOMPILES"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "c09552326eac1109b49789c458d57a1026ca909b"
       },
       {
         "kind": "ported",
