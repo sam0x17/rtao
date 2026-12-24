@@ -13,22 +13,6 @@ tag = "v494"
 symbols = []
 
 [[file]]
-py = "pallets/subtensor/src/utils/misc.rs"
-kind = "ported"
-from = "70ce4e55f04ea59ed4bd420c0e09a5da3a073567"
-to = "7fce9c2bd927961efc1ac2b9ef2f7d3a6616b706"
-tag = "v602"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/pyproject.toml"
-kind = "oracle-only"
-from = "e1f4c7a7c73ccecfad6214a0060753c35b31433d"
-to = "10e6794c4032a02b27abd3ff19bd16b27ec0802b"
-tag = "v602"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/Cargo.toml"
 kind = "n/a"
 from = "1aa5200a1e46a4849a030ae8a3854a550a97cce1"
@@ -149,35 +133,11 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/tests/Dockerfile.localnet-fast"
-kind = "n/a"
-from = "f7aa45151da199c1dcf9aa4a8c5c6a0fa742e2e4"
-to = "447b7d3f57fbe358e9b66d9c1130e8f732c45346"
-tag = "v602"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core/tests/e2e-manifest.json"
-kind = "n/a"
-from = "8e93e01220dc9f42e2025ab389269798205b87da"
-to = "490b3126ce6a85babc450133059299a5fdb5fb1b"
-tag = "v602"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/tests/e2e.rs"
 kind = "n/a"
 from = "d74a9cfaf8c2a08f5ff82d82c169b4f9bdc7dc5a"
 to = "7016337fc5311b2aad5169ff4f9efd50dbd8e4bc"
 tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core/tests/e2e_support/mod.rs"
-kind = "n/a"
-from = "f41da1c19766910ef31f9e26497c3bc75bc2ccee"
-to = "3ccdedabe4a6c300505a19ef3ee31c795aeeacad"
-tag = "v602"
 symbols = []
 
 [[file]]

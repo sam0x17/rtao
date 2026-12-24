@@ -9262,7 +9262,7 @@
           "crates/rtao-neuron/src/weights.rs (LastUpdate fallback and activity-cutoff alarm)",
           "vendor/upstream/extracted/owner_map.json (authenticated helper bodies and selected getter storage linkage)"
         ],
-        "synced_blob": "70ce4e55f04ea59ed4bd420c0e09a5da3a073567"
+        "synced_blob": "7fce9c2bd927961efc1ac2b9ef2f7d3a6616b706"
       },
       {
         "kind": "ported",
@@ -9348,7 +9348,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "e1f4c7a7c73ccecfad6214a0060753c35b31433d"
+        "synced_blob": "10e6794c4032a02b27abd3ff19bd16b27ec0802b"
       },
       {
         "kind": "oracle-only",
@@ -9818,7 +9818,7 @@
         "rust": [
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "f7aa45151da199c1dcf9aa4a8c5c6a0fa742e2e4"
+        "synced_blob": "447b7d3f57fbe358e9b66d9c1130e8f732c45346"
       },
       {
         "kind": "n/a",
@@ -9829,7 +9829,7 @@
         "rust": [
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "8e93e01220dc9f42e2025ab389269798205b87da"
+        "synced_blob": "490b3126ce6a85babc450133059299a5fdb5fb1b"
       },
       {
         "kind": "n/a",
@@ -9852,7 +9852,7 @@
           "crates/rtao-testkit/src/localnet.rs",
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "f41da1c19766910ef31f9e26497c3bc75bc2ccee"
+        "synced_blob": "3ccdedabe4a6c300505a19ef3ee31c795aeeacad"
       },
       {
         "kind": "ported",
