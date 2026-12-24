@@ -5,14 +5,6 @@
 # strict parity reports them as due.
 
 [[file]]
-py = "pallets/admin-utils/src/lib.rs"
-kind = "ported"
-from = "a81c0740bd8d8555c095ccc5cea744a635eb451d"
-to = "0aa851f2923ba66227523531ea2b8f4669010382"
-tag = "v494"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/Cargo.toml"
 kind = "n/a"
 from = "1aa5200a1e46a4849a030ae8a3854a550a97cce1"

@@ -9071,9 +9071,9 @@
         "rtao": "reconciled",
         "rust": [
           "crates/rtao-intents/src/hyperparameters/planner.rs (selective owner current-value and freeze/cooldown planning)",
-          "vendor/upstream/extracted/owner_map.json (33 owner names over 32 setters plus four operation policies and source provenance)"
+          "vendor/upstream/extracted/owner_map.json (34 owner names over 33 setters plus four operation policies and source provenance)"
         ],
-        "synced_blob": "a81c0740bd8d8555c095ccc5cea744a635eb451d"
+        "synced_blob": "0aa851f2923ba66227523531ea2b8f4669010382"
       },
       {
         "kind": "extracted",

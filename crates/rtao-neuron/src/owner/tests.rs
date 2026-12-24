@@ -109,10 +109,13 @@ async fn setter_row(name: &str) -> anyhow::Result<()> {
 }
 
 macro_rules! setter_tests {
-    ($($name:ident),+ $(,)?) => {$(
-        #[tokio::test]
-        async fn $name() -> anyhow::Result<()> { setter_row(stringify!($name)).await }
-    )+};
+    ($($name:ident),+ $(,)?) => {
+        const TESTED_NAMES: &[&str] = &[$(stringify!($name)),+];
+        $(
+            #[tokio::test]
+            async fn $name() -> anyhow::Result<()> { setter_row(stringify!($name)).await }
+        )+
+    };
 }
 setter_tests!(
     epoch_consensus,
@@ -142,6 +145,7 @@ setter_tests!(
     alpha_high,
     commit_reveal_weights_enabled,
     liquid_alpha_enabled,
+    gamma_enabled,
     registration_allowed,
     network_pow_registration_allowed,
     yuma3_enabled,
@@ -153,6 +157,11 @@ setter_tests!(
 #[test]
 fn allowlist_has_exact_row_and_setter_counts() {
     assert_eq!(OWNER_HYPERPARAMETERS.len(), 34);
+    let mut tested = TESTED_NAMES.to_vec();
+    tested.sort_unstable();
+    let mut expected: Vec<_> = OWNER_HYPERPARAMETERS.iter().map(|row| row.name).collect();
+    expected.sort_unstable();
+    assert_eq!(tested, expected);
     assert_eq!(
         OWNER_HYPERPARAMETERS
             .iter()
@@ -170,6 +179,7 @@ fn allowlist_has_exact_row_and_setter_counts() {
         ("alpha_low", "AlphaValues"),
         ("alpha_high", "AlphaValues"),
         ("activity_cutoff_factor", "ActivityCutoffFactorMilli"),
+        ("gamma_enabled", "SubnetGammaEnabled"),
     ] {
         assert!(
             matches!(owner_parameter(name).map(|row| row.cooldown), Ok(OwnerCooldown::OwnerHyperparameter(h)) if h == variant)
