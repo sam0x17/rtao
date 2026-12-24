@@ -417,7 +417,7 @@ impl SyncView {
     }
 }
 
-/// Blocking client with all fourteen read namespaces and the async executor.
+/// Blocking client with the catalog read namespaces and the async executor.
 ///
 /// Every clone shares one lazy connection and private runtime. Use owned
 /// intents and `Arc` key sources: an operation must remain valid while its
@@ -1875,21 +1875,21 @@ mod tests {
         (client, chain, starts)
     }
 
-    fn inspect_all_namespaces(client: &SyncClient) {
-        let _ = client.balances();
-        let _ = client.chain();
-        let _ = client.collateral();
-        let _ = client.delegation();
-        let _ = client.epochs();
-        let _ = client.hyperparameters();
-        let _ = client.identity();
-        let _ = client.leasing();
-        let _ = client.locks();
-        let _ = client.neurons();
-        let _ = client.prices();
-        let _ = client.staking();
-        let _ = client.subnets();
-        let _ = client.weights();
+    // Check that every catalog namespace borrows the original view without I/O.
+    macro_rules! inspect_all_namespaces {
+        ($owner:ident) => {
+            inspect_all_namespaces!($owner; balances, chain, collateral, delegation, epochs, gamma,
+                hyperparameters, identity, leasing, lending, locks, neurons, prices, staking,
+                subnets, weights)
+        };
+        ($owner:ident; $($name:ident),+) => {{
+            let expected = rtao_catalog::READS.iter()
+                .map(|spec| spec.namespace)
+                .collect::<std::collections::BTreeSet<_>>();
+            let checked = std::collections::BTreeSet::from([$(stringify!($name)),+]);
+            assert_eq!(checked, expected);
+            $(assert!(std::ptr::eq($owner.$name().view, &$owner.view), stringify!($name));)+
+        }};
     }
 
     // pyt: unit/test_facades.py::test_namespace_lists_agree,
@@ -1897,7 +1897,7 @@ mod tests {
     #[test]
     fn sync_client_has_all_namespaces() {
         let (client, chain, starts) = setup();
-        inspect_all_namespaces(&client);
+        inspect_all_namespaces!(client);
         // Every catalog read and tool, at the pinned catalog's counts.
         assert_eq!(client.reads().len(), rtao_catalog::READS.len());
         assert_eq!(client.tools().unwrap().len(), rtao_catalog::INTENTS.len());
@@ -2076,20 +2076,9 @@ mod tests {
     fn snapshot_namespaces_and_generic_accessors_retain_the_same_hash() {
         let (client, chain, starts) = setup();
         let snapshot = client.at(BlockRef::Best).unwrap();
-        let _ = snapshot.balances();
-        let _ = snapshot.chain();
-        let _ = snapshot.collateral();
-        let _ = snapshot.delegation();
-        let _ = snapshot.epochs();
-        let _ = snapshot.hyperparameters();
-        let _ = snapshot.identity();
-        let _ = snapshot.leasing();
-        let _ = snapshot.locks();
-        let _ = snapshot.neurons();
-        let _ = snapshot.prices();
-        let _ = snapshot.staking();
-        let _ = snapshot.subnets();
-        let _ = snapshot.weights();
+        let requests = chain.requests().len();
+        inspect_all_namespaces!(snapshot);
+        assert_eq!(chain.requests().len(), requests);
         assert_eq!(snapshot.balances().get(COLD).unwrap().rao, 10_000_000_000);
         let old_hash = snapshot.block().hash;
         chain.advance(1).unwrap();
@@ -2147,6 +2136,51 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn gamma_and_lending_runtime_calls_keep_the_snapshot_hash() {
+        let (client, chain, _) = setup();
+        let snapshot = client.at(BlockRef::Best).unwrap();
+        let hash = chain.mutate_state(|state| {
+            let hash = state.block_hash(snapshot.block().number).unwrap();
+            for (api, method) in [
+                ("GammaRuntimeApi", "get_gamma_deposit"),
+                ("LendingRuntimeApi", "buy_long_position"),
+            ] {
+                state
+                    .seed_runtime_at(&hash, api, method, serde_json::Value::Null)
+                    .unwrap();
+            }
+            hash
+        });
+        chain.advance(1).unwrap();
+        let before = chain.requests().len();
+        assert_eq!(
+            snapshot.gamma().gamma_deposit(NetUid(1), OTHER).unwrap(),
+            None
+        );
+        assert_eq!(
+            snapshot
+                .lending()
+                .buy_long_position(NetUid(1), COLD)
+                .unwrap(),
+            None
+        );
+        let requests = chain.requests();
+        let calls: Vec<_> = requests[before..]
+            .iter()
+            .filter(|request| request.method == "state_call")
+            .map(|request| (&request.params[0], &request.params[2]))
+            .collect();
+        assert_eq!(
+            calls,
+            [
+                (&json!("GammaRuntimeApi_get_gamma_deposit"), &json!(hash)),
+                (&json!("LendingRuntimeApi_buy_long_position"), &json!(hash)),
+            ]
+        );
+        client.close().unwrap();
+    }
+
     #[tokio::test(flavor = "current_thread")]
     async fn blocking_calls_are_usable_from_a_tokio_caller_without_nested_block_on() {
         let (client, _, starts) = setup();
@@ -2178,7 +2212,7 @@ mod tests {
     async fn subtensor_mode_is_explicit_and_attribute_inspection_stays_cold() {
         let (client, _, starts) = setup();
         let sub = Subtensor::from_sync(client);
-        inspect_all_namespaces(&sub);
+        inspect_all_namespaces!(sub);
         assert!(format!("{sub:?}").contains("cold"));
         sub.close().unwrap();
         assert!(!sub.is_closed());
