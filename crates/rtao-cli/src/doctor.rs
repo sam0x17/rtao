@@ -654,6 +654,9 @@ mod tests {
     #[test]
     fn cargo_resolves_explicit_workspace_and_excluded_package() -> Result<(), String> {
         let fixture = Fixture::new()?;
+        // Cargo continues searching ancestors when the nearer workspace
+        // excludes the package. Make the outer workspace part of the fixture.
+        fixture.write("Cargo.toml", "[workspace]\nmembers = []\n")?;
         fixture.write(
             "parent/Cargo.toml",
             "[workspace]\nmembers = [\"member\", \"../detached\"]\nexclude = [\"excluded\"]\n",
@@ -670,12 +673,13 @@ mod tests {
             workspace_manifest(&fixture.0.join("detached/Cargo.toml"))?,
             fixture.0.join("parent/Cargo.toml")
         );
-        // An excluded package is outside the parent workspace. Current Cargo
-        // resolves it as its own standalone manifest when asked for a
-        // workspace, so it must not be attributed to the parent workspace.
-        assert_eq!(
-            workspace_manifest(&fixture.0.join("parent/excluded/Cargo.toml"))?,
-            fixture.0.join("parent/excluded/Cargo.toml")
+        let excluded = fixture.0.join("parent/excluded/Cargo.toml");
+        let Err(error) = workspace_manifest(&excluded) else {
+            return Err("the outer workspace should reject the unlisted package".into());
+        };
+        assert!(
+            error.contains(&fixture.0.join("Cargo.toml").display().to_string()),
+            "{error}"
         );
         fixture.package("parent/excluded", "doctor-excluded", "", "[workspace]\n")?;
         assert_eq!(
