@@ -17,7 +17,9 @@ policy checks and refuses when the reviewed runtime operation is unavailable.
 
 D-697 keeps imported notices and EVM test provenance tied to the authenticated
 source tree and excludes the CLI license fixture from semver manifest
-discovery. These are source and release verification changes.
+discovery. D-698 aligns the doctor fixture with Cargo 1.100's standalone
+manifest resolution for excluded packages. These are source and release
+verification changes.
 
 ## Journal compatibility
 

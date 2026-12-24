@@ -17,7 +17,8 @@
 
 - Refresh imported workspace notices and read EVM test provenance from the
   authenticated imported tree. Keep the CLI license fixture out of semver
-  manifest discovery (D-697).
+  manifest discovery. Align the doctor fixture with Cargo 1.100's standalone
+  manifest resolution for excluded packages (D-697, D-698).
 
 ## 0.2.12 - 2026-12-23
 

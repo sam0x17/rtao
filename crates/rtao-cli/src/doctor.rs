@@ -670,9 +670,13 @@ mod tests {
             workspace_manifest(&fixture.0.join("detached/Cargo.toml"))?,
             fixture.0.join("parent/Cargo.toml")
         );
-        // Without a standalone workspace this nested fixture is also beneath
-        // the repository workspace, so Cargo correctly rejects ownership.
-        assert!(workspace_manifest(&fixture.0.join("parent/excluded/Cargo.toml")).is_err());
+        // An excluded package is outside the parent workspace. Current Cargo
+        // resolves it as its own standalone manifest when asked for a
+        // workspace, so it must not be attributed to the parent workspace.
+        assert_eq!(
+            workspace_manifest(&fixture.0.join("parent/excluded/Cargo.toml"))?,
+            fixture.0.join("parent/excluded/Cargo.toml")
+        );
         fixture.package("parent/excluded", "doctor-excluded", "", "[workspace]\n")?;
         assert_eq!(
             workspace_manifest(&fixture.0.join("parent/excluded/Cargo.toml"))?,
