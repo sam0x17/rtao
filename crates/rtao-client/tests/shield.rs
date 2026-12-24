@@ -283,6 +283,8 @@ fn ciphertext_length(call: &Value) -> usize {
     match args[0].field("value").unwrap() {
         Value::Bytes(bytes) => bytes.len(),
         Value::List(bytes) => bytes.len(),
+        // Non-UTF-8 ciphertext is rendered as prefixed hex.
+        Value::Str(bytes) if bytes.starts_with("0x") => hex::decode(&bytes[2..]).unwrap().len(),
         // Zero bytes decode as a (valid UTF-8) string of NUL characters.
         Value::Str(bytes) => bytes.len(),
         other => panic!("unexpected ciphertext {other:?}"),
@@ -494,28 +496,58 @@ async fn finality_lag_refuses_exact_expiry_boundary_before_signing() {
 }
 
 #[tokio::test]
-async fn oversized_inner_ciphertext_is_rejected_before_carrier_signature() {
+async fn carrier_limit_includes_the_signed_envelope_and_compact_inner_nonce() {
+    let bound = usize::try_from(rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES).unwrap();
+    // Measure a nearby remark in the same SCALE length class. At carrier
+    // nonce 62 the inner nonce still occupies a single compact byte.
+    let sample = bound - rtao_client::SHIELD_ENCRYPTION_OVERHEAD - 512;
     let (client, fake, signer) = fixture().await;
-    let result = client
-        .submit_shielded(
-            call(
-                &client,
-                usize::try_from(rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES).unwrap(),
-            )
-            .await,
-            &signer,
-            &pool(),
-        )
-        .await;
-    assert!(
-        matches!(result,Err(SubmitFailure::Client(ClientError::Protocol(ref message))) if message.contains("shield ciphertext"))
-    );
-    assert_eq!(signer.signed.lock().unwrap().len(), 1);
-    assert!(fake.state().lock().unwrap().submissions.is_empty());
-    assert_eq!(
-        client.nonces().cached(&signer.account().to_string()).await,
-        None
-    );
+    fake.mutate_state(|state| state.set_nonce(signer.account().to_string(), 62));
+    client
+        .estimate_shielded_carrier_fee(signer.account(), call(&client, sample).await, 8)
+        .await
+        .unwrap();
+    let measured = ciphertext_length(decoded_fee_probe(&fake, 0).field("call").unwrap());
+    let exact = sample + (bound - measured);
+
+    // Either one more payload byte or an inner nonce of 64 exceeds the bound.
+    for (nonce, length) in [(62, exact), (62, exact + 1), (63, exact)] {
+        let (client, fake, signer) = fixture().await;
+        fake.mutate_state(|state| state.set_nonce(signer.account().to_string(), nonce));
+        let inner = call(&client, length).await;
+        let quote = client
+            .estimate_shielded_carrier_fee(signer.account(), inner.clone(), 8)
+            .await;
+        let result = client.submit_shielded(inner, &signer, &pool()).await;
+        if nonce == 62 && length == exact {
+            quote.unwrap();
+            result.unwrap();
+            assert_eq!(
+                ciphertext_length(decoded_fee_probe(&fake, 0).field("call").unwrap()),
+                bound
+            );
+            let state = fake.state();
+            let state = state.lock().unwrap();
+            assert_eq!(state.submissions.len(), 1);
+            let decoded = state
+                .runtime
+                .decode_extrinsic(&state.submissions[0], true)
+                .unwrap();
+            assert_eq!(ciphertext_length(decoded.field("call").unwrap()), bound);
+        } else {
+            assert!(matches!(quote, Err(ClientError::ShieldCarrierTooLarge)));
+            assert!(matches!(
+                result,
+                Err(SubmitFailure::Client(ClientError::ShieldCarrierTooLarge))
+            ));
+            assert!(signer.signed.lock().unwrap().is_empty());
+            assert!(fake.state().lock().unwrap().submissions.is_empty());
+            assert_eq!(
+                client.nonces().cached(&signer.account().to_string()).await,
+                None
+            );
+        }
+    }
 }
 
 #[tokio::test]

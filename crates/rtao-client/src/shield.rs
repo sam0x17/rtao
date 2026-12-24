@@ -37,11 +37,26 @@ pub fn shielded_ciphertext_size(extrinsic_size: usize) -> Result<usize, ClientEr
     let maximum = rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES;
     let size = extrinsic_size.saturating_add(SHIELD_ENCRYPTION_OVERHEAD);
     if u64::try_from(size).map_or(true, |size| size > maximum) {
-        return Err(ClientError::Protocol(format!(
-            "encrypted transaction exceeds the {maximum}-byte carrier limit"
-        )));
+        return Err(ClientError::ShieldCarrierTooLarge);
     }
     Ok(size)
+}
+
+// Price and check the same SCALE envelope, including compact length and nonce.
+// The placeholder has the signing scheme's full signature or authority proof length.
+fn carrier_size(
+    runtime: &crate::RuntimeHandle,
+    call: &CallBytes,
+    account: AccountId,
+    placeholder: &[u8],
+    version: u8,
+    params: &rtao_core::extrinsic::TxParams,
+) -> Result<usize, ClientError> {
+    let (inner, _) = runtime
+        .core()
+        .encode_signed_extrinsic(call.as_bytes(), account.0, placeholder, version, params)
+        .map_err(CoreError::from)?;
+    shielded_ciphertext_size(inner.len())
 }
 
 /// The only mortal periods accepted by the runtime's shield mortality check.
@@ -368,17 +383,14 @@ impl Client {
             metadata_hash: None,
         };
         let (placeholder, version) = signer.placeholder(payer);
-        let (inner, _) = runtime
-            .core()
-            .encode_signed_extrinsic(
-                call.as_bytes(),
-                payer.0,
-                &placeholder,
-                version,
-                &params(inner_nonce),
-            )
-            .map_err(CoreError::from)?;
-        let size = shielded_ciphertext_size(inner.len())?;
+        let size = carrier_size(
+            &runtime,
+            &call,
+            payer,
+            &placeholder,
+            version,
+            &params(inner_nonce),
+        )?;
         let carrier = rtao_runtime::calls::mev_shield::submit_encrypted(vec![0; size])
             .compose(&runtime)
             .map_err(ClientError::from)?;
@@ -1050,6 +1062,17 @@ impl Client {
                     })
                     .await?;
             }
+            // Raw submissions can skip the quote. Recheck the actual leased
+            // nonce and prepared parameters before requesting either signature.
+            let (placeholder, version) = crate::ProbeSigner::of(signer).placeholder(account);
+            carrier_size(
+                &inner.runtime,
+                inner.call(),
+                account,
+                &placeholder,
+                version,
+                &inner.params(),
+            )?;
             let (inner_bytes, inner_hash) = self
                 .sign_prepared_as(
                     limits.admission,

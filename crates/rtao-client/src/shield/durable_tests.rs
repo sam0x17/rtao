@@ -384,6 +384,35 @@ impl Signer for CountingSigner {
     }
 }
 #[tokio::test]
+async fn oversized_inner_leaves_no_signed_attempt_in_the_journal() {
+    let mut f = Fixture::new(true).await;
+    let signer = CountingSigner {
+        inner: KeypairSigner::from_seed(&[7; 32], CryptoType::Ed25519).unwrap(),
+        prepares: AtomicU64::new(0),
+        signs: AtomicU64::new(0),
+    };
+    let bound = usize::try_from(rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES).unwrap();
+    let call = rtao_runtime::calls::system::remark(vec![0; bound])
+        .compose(&f.client.refresh_runtime().await.unwrap())
+        .unwrap();
+    assert!(matches!(
+        f.client.submit_shielded(call, &signer, &f.options()).await,
+        Err(SubmitFailure::Client(ClientError::ShieldCarrierTooLarge))
+    ));
+    assert_eq!(signer.signs.load(Ordering::SeqCst), 0);
+    assert!(
+        f.node
+            .requests()
+            .iter()
+            .all(|r| !r.method.starts_with("author_submit"))
+    );
+    f.restart().await;
+    let record = f.binding.record().unwrap();
+    assert!(record.attempts.is_empty());
+    assert!(record.shield_pairs.is_empty());
+    f.client.close().await;
+}
+#[tokio::test]
 async fn paired_native_nonfinal_waits_do_not_sign_or_dispatch_on_any_chain() {
     // A public (non-synthetic) genesis passes the former release check, but a
     // journaled shield still needs a finalized inner wait before any key use.

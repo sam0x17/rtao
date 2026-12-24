@@ -172,6 +172,7 @@ async fn remark(ex: &Executor) -> rtao_client::CallBytes {
 }
 #[derive(Default)]
 struct Required {
+    remark: Option<Vec<u8>>,
     required: Option<u64>,
     available: Option<u64>,
     builds: AtomicUsize,
@@ -201,8 +202,12 @@ impl Intent for Required {
     }
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
         self.builds.fetch_add(1, Ordering::SeqCst);
-        let mut built =
-            Built::new(rtao_runtime::calls::system::remark(vec![3, 4, 5]).compose(cx.runtime)?);
+        let mut built = Built::new(
+            rtao_runtime::calls::system::remark(
+                self.remark.clone().unwrap_or_else(|| vec![3, 4, 5]),
+            )
+            .compose(cx.runtime)?,
+        );
         built.extras.insert("reviewed".into(), json!(true));
         Ok(built)
     }
@@ -542,6 +547,61 @@ async fn required_shield_routes_before_plan_and_preserves_extras() {
         SignPurpose::ShieldInner
     );
     assert_eq!(fake.state().lock().unwrap().submissions.len(), 1);
+}
+
+// pyt: sdk/python/tests/unit/test_cli_stake_remove_all.py::test_shield_carrier_limit_is_a_hard_block_in_preflight
+// Exercise the real envelope size check without a reserve or a fee policy.
+#[tokio::test]
+async fn oversized_shield_is_a_preflight_block_before_unlock() {
+    let (ex, fake, keys) = fixture().await;
+    let bound = usize::try_from(rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES).unwrap();
+    // The call fits by itself. Its signed envelope plus encryption does not.
+    let intent = Required {
+        remark: Some(vec![
+            0;
+            bound - rtao_client::SHIELD_ENCRYPTION_OVERHEAD - 32
+        ]),
+        ..Default::default()
+    };
+    let expected = format!("encrypted transaction exceeds the {bound}-byte carrier limit");
+    let (plan, preview) = ex
+        .plan_and_preflight_dyn(&intent, &keys, &Default::default())
+        .await
+        .unwrap();
+    assert_eq!(preview.blocks, plan.violations);
+    assert_eq!(plan.violations, [expected]);
+    assert!(preview.estimated_fee.is_none());
+    assert!(!plan.warnings.iter().any(|w| w.contains("carrier fee")));
+    assert!(matches!(
+        ex.execute(&intent, &keys, &pool()).await,
+        Err(TxError::Policy(_))
+    ));
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(keys.signer.requests.lock().unwrap().is_empty());
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
+}
+
+#[tokio::test]
+async fn shield_fee_rpc_failure_without_reserves_is_still_a_warning() {
+    let (ex, fake, keys) = fixture().await;
+    fake.mutate_state(|s| {
+        for _ in 0..2 {
+            s.queue_reply("state_call", Reply::error(-32603, "unavailable", None));
+        }
+    });
+    let (plan, preview) = ex
+        .plan_and_preflight_dyn(&Required::default(), &keys, &Default::default())
+        .await
+        .unwrap();
+    assert!(
+        plan.warnings
+            .iter()
+            .any(|w| w.contains("could not estimate MEV-shield carrier fee"))
+    );
+    assert!(preview.blocks.is_empty());
+    assert!(plan.violations.is_empty());
+    assert!(preview.estimated_fee.is_none());
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]

@@ -256,7 +256,7 @@ impl UnsignedExtrinsic {
             purpose,
         }
     }
-    fn params(&self) -> TxParams {
+    pub(crate) fn params(&self) -> TxParams {
         TxParams {
             era: self.era.clone(),
             nonce: self.nonce,

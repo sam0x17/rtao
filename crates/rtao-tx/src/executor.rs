@@ -784,6 +784,10 @@ impl Executor {
                 )
                 .await;
             let carrier = match carrier {
+                Err(error @ rtao_client::ClientError::ShieldCarrierTooLarge) => {
+                    preview.blocks.push(error.to_string());
+                    None
+                }
                 Err(error) => {
                     warnings.push(format!(
                         "could not estimate MEV-shield carrier fee: {error}"

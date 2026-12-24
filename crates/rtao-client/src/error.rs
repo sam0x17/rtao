@@ -53,6 +53,8 @@ pub enum ClientError {
     },
     /// The node did not return a requested block.
     BlockNotFound(H256),
+    /// The encrypted signed transaction cannot fit in a Shield carrier.
+    ShieldCarrierTooLarge,
     /// A JSON-RPC response or client configuration was malformed.
     Protocol(String),
     /// The core rejected an operation.
@@ -79,7 +81,7 @@ impl ClientError {
             Self::BlockNotFound(_) => ErrorCode::NotFound,
             Self::SigningDisabled { .. } => ErrorCode::PolicyViolation,
             Self::Compose(_) => ErrorCode::PolicyViolation,
-            Self::Protocol(_) => ErrorCode::InvalidArgument,
+            Self::ShieldCarrierTooLarge | Self::Protocol(_) => ErrorCode::InvalidArgument,
             Self::ApiVersion { .. } | Self::RuntimeApiUnavailable { .. } => ErrorCode::Disabled,
             Self::Decode { .. }
             | Self::Core(_)
@@ -142,6 +144,11 @@ impl fmt::Display for ClientError {
             Self::BlockNotFound(hash) => {
                 write!(f, "Block not found for \"0x{}\"", hex::encode(hash.0))
             }
+            Self::ShieldCarrierTooLarge => write!(
+                f,
+                "encrypted transaction exceeds the {}-byte carrier limit",
+                rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES
+            ),
             Self::Protocol(detail) => f.write_str(detail),
             Self::Core(error) => error.fmt(f),
             Self::Signing(error) => error.fmt(f),
