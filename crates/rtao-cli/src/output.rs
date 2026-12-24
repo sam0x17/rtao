@@ -476,11 +476,21 @@ impl RenderRegistry {
     }
 }
 
+// Only the command parser knows whether the user supplied the default value.
+// Keep that distinction out of the intent, its JSON and its encoded call.
+#[derive(Clone, Copy)]
+pub(crate) struct LendingContext {
+    pub op: &'static str,
+    pub netuid: Option<u16>,
+    pub explicit_tolerance: bool,
+}
+
 /// One renderer for both humans and machine consumers.
 #[derive(Clone)]
 pub struct Output {
     /// Active output switches, also inspected by prompts and command context.
     pub options: OutputOptions,
+    pub(crate) lending: Option<LendingContext>,
     sink: Arc<dyn OutputSink>,
     registry: RenderRegistry,
     address_names: Arc<RwLock<BTreeMap<String, String>>>,
@@ -503,6 +513,7 @@ impl Output {
         Self {
             options,
             sink,
+            lending: None,
             registry: RenderRegistry::default(),
             address_names: Arc::new(RwLock::new(BTreeMap::new())),
             address_name_order: Arc::new(RwLock::new(Vec::new())),
@@ -1854,6 +1865,14 @@ impl Output {
         }
     }
 
+    fn lending_guide(&self, error: &ChainError) -> Option<rtao_catalog::lending::RenderedGuide> {
+        let group = self
+            .lending
+            .and_then(|ctx| rtao_catalog::lending::operation_group(ctx.op));
+        let netuid = self.lending.and_then(|ctx| ctx.netuid);
+        Some(error.lending_guide(group.is_some())?.render(netuid, group))
+    }
+
     /// A classified chain diagnostic uses the domain's existing JSON contract.
     pub fn chain_error(
         &self,
@@ -1872,13 +1891,16 @@ impl Output {
     ) -> Result<(), OutputError> {
         if self.options.json_mode {
             let mut payload = error.to_json();
+            if let Some(guide) = self.lending_guide(error) {
+                payload["guide"] = json!(guide);
+            }
             if let Some(url) = explorer_url.filter(|url| !url.is_empty()) {
                 payload["explorer_url"] = json!(url);
             }
             return self.json(Stream::Stderr, &payload);
         }
-        if !contextual_payment && let Some(guide) = error.lending_guide(false) {
-            return self.lending_chain_error(error, &guide.render(None, None), explorer_url, help);
+        if !contextual_payment && let Some(guide) = self.lending_guide(error) {
+            return self.lending_chain_error(error, &guide, explorer_url, help);
         }
         self.line(
             Stream::Stderr,

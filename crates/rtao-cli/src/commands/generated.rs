@@ -651,6 +651,7 @@ impl TxRequest {
         matches: &ArgMatches,
         history: &mut PromptHistory,
     ) -> Result<PreparedTx, CliError> {
+        ctx.output.lending = None;
         let spec = intent(op)?;
         if !metadata(op).is_some_and(|row| row.compiled && row.implemented) {
             return Err(CliError::input("transaction behavior is unavailable"));
@@ -760,7 +761,7 @@ impl PreparedTx {
     }
     fn finish(
         self,
-        ctx: &AppContext,
+        ctx: &mut AppContext,
         matches: &ArgMatches,
         history: &mut PromptHistory,
     ) -> Result<TxRequest, CliError> {
@@ -775,6 +776,29 @@ impl PreparedTx {
             period: self.period,
         };
         request.intent()?;
+        if self
+            .spec
+            .wraps
+            .iter()
+            .any(|(pallet, _)| *pallet == "Lending")
+        {
+            ctx.output.lending = Some(crate::output::LendingContext {
+                op: request.op,
+                netuid: request
+                    .args
+                    .get("netuid")
+                    .and_then(Value::as_u64)
+                    .and_then(|id| u16::try_from(id).ok()),
+                explicit_tolerance: request.op == "close_short"
+                    && matches
+                        .try_get_raw("rate_tolerance")
+                        .ok()
+                        .flatten()
+                        .is_some()
+                    && matches.value_source("rate_tolerance")
+                        == Some(clap::parser::ValueSource::CommandLine),
+            });
+        }
         if request.op == "swap_coldkey" && !ctx.globals.dry_run {
             let destination = request.args["new_coldkey_ss58"]
                 .as_str()

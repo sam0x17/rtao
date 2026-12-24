@@ -1095,6 +1095,20 @@ impl AppContext {
                 }
             }
         }
+        if let Some(lending) = self.output.lending
+            && lending.op == "close_short"
+            && plan.op == lending.op
+        {
+            let source = if lending.explicit_tolerance {
+                "set with --rate-tolerance"
+            } else {
+                "the default (change with --rate-tolerance)"
+            };
+            plan.effects.push(format!("rate tolerance: {source}"));
+            preflight
+                .facts
+                .push(("rate tolerance".into(), source.into()));
+        }
         if let Some(period) = control.period {
             plan.effects
                 .push(format!("mortal transaction period: {period} blocks"));

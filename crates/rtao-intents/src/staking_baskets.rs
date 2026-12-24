@@ -638,10 +638,10 @@ mod tests {
             shares: Balance::<Tao>::from_rao(1).into(),
             min_tao_out: Amount::parse("0")?,
         };
-        let error = tagged
-            .validate()
-            .expect_err("beta shares cannot carry a TAO tag");
-        assert!(error.to_string().contains("plain numbers"));
+        assert!(
+            matches!(tagged.validate(), Err(error) if error.to_string().contains("plain numbers")),
+            "beta shares cannot carry a TAO tag"
+        );
         let all_floor = RedeemBasket {
             shares: Amount::All,
             min_tao_out: Amount::All,

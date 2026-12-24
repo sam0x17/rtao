@@ -3051,3 +3051,235 @@ fn gamma_amounts_take_the_bare_alias() -> TestResult {
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn short_review_distinguishes_explicit_default_without_changing_the_call() -> TestResult {
+    let keys = Keys::new()?;
+    let mut state = funded(&keys)?;
+    state.seed_runtime(
+        "LendingRuntimeApi",
+        "quote_close_short",
+        json!({"Ok":{"interest":2, "cost":1_000_000_001, "refund":5}}),
+    )?;
+    let (client, chain) = client(state).await?;
+    let mut default_plan = None;
+    for (route, args, max) in [
+        ("tx", vec![], 1_050_000_002),
+        ("lending", vec!["--rate-tolerance", "0.05"], 1_050_000_002),
+        ("tx", vec!["--rate-tolerance=0.1"], 1_100_000_002),
+    ] {
+        let explicit = !args.is_empty();
+        let mut argv = vec![
+            "rtao",
+            "--dry-run",
+            "--json",
+            "--yes",
+            "--no-mev-shield",
+            route,
+        ];
+        if route == "lending" {
+            argv.extend(["short", "close"]);
+        } else {
+            argv.push("close-short");
+        }
+        argv.extend(["--netuid", "7"]);
+        argv.extend(args);
+        let parsed = commands::command_tree()?.try_get_matches_from(argv)?;
+        let (mut ctx, sink) = context(&parsed, &generated::intent_reserved("close_short")?)?;
+        let sub = leaf(&parsed)?;
+        let command = sub.subcommand().map_or(sub, |(_, args)| args);
+        let request = TxRequest::from_matches(
+            &mut ctx,
+            "close_short",
+            command,
+            &mut PromptHistory::default(),
+        )?;
+        let built = rtao_tx::Executor::new(client.clone())
+            .plan_dyn(request.intent()?.as_dyn(), &keys, &Default::default())
+            .await?;
+        let expected = rtao_runtime::calls::lending::close_short(NetUid(7), max)
+            .compose(&client.runtime().await?)?;
+        assert_eq!(built.call().as_bytes(), expected.as_bytes());
+        assert!(
+            !built
+                .effects
+                .iter()
+                .any(|effect| effect.contains("--rate-tolerance"))
+        );
+        generated::execute_tx_with_keys(&ctx, &client, &request, &keys, Default::default()).await?;
+        let mut plan: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+        let effects = plan["effects"].take().to_string();
+        assert_eq!(effects.contains("the default"), !explicit);
+        assert_eq!(effects.contains("change with --rate-tolerance"), !explicit);
+        assert_eq!(effects.contains("set with --rate-tolerance"), explicit);
+        assert_eq!(plan["args"].as_object().ok_or("args")?.len(), 2);
+        if !explicit {
+            default_plan = Some(plan);
+        } else if max == 1_050_000_002 {
+            assert_eq!(Some(plan), default_plan);
+        }
+    }
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(
+        chain
+            .state()
+            .lock()
+            .map_err(|_| "state")?
+            .submissions
+            .is_empty()
+    );
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn lending_quote_errors_name_the_correct_close_command_and_subnet() -> TestResult {
+    let keys = Keys::new()?;
+    let mut state = funded(&keys)?;
+    state.seed_runtime(
+        "LendingRuntimeApi",
+        "quote_open_short",
+        json!({"Err":{"Module":{"index":35,"error":[3,0,0,0]}}}),
+    )?;
+    let (client, chain) = client(state).await?;
+    for json_mode in [false, true] {
+        let mut argv = vec![
+            "rtao",
+            "tx",
+            "open-short",
+            "--netuid",
+            "7",
+            "--alpha",
+            "1",
+            "--yes",
+            "--no-mev-shield",
+        ];
+        if json_mode {
+            argv.push("--json");
+        }
+        let parsed = tree()?.try_get_matches_from(argv)?;
+        let (mut ctx, sink) = context(&parsed, &generated::intent_reserved("open_short")?)?;
+        let request = TxRequest::from_matches(
+            &mut ctx,
+            "open_short",
+            leaf(&parsed)?,
+            &mut PromptHistory::default(),
+        )?;
+        let error =
+            generated::execute_tx_with_keys(&ctx, &client, &request, &keys, Default::default())
+                .await
+                .err()
+                .ok_or("expected a refused quote")?;
+        ctx.output.cli_error(&error)?;
+        let diagnostic = sink.text(Stream::Stderr)?;
+        assert!(
+            diagnostic.contains("rtao lending short close --netuid 7"),
+            "{diagnostic}"
+        );
+        assert!(!diagnostic.contains("borrow close"));
+        assert!(diagnostic.contains("LEND-E003"));
+        if json_mode {
+            let payload: Value = serde_json::from_str(&diagnostic)?;
+            assert_eq!(payload["name"], "PositionExists");
+            assert_eq!(payload["code"], "already_exists");
+            assert_eq!(
+                payload["guide"],
+                json!(
+                    rtao_catalog::lending::by_code("LEND-E003")
+                        .ok_or("guide")?
+                        .render(Some(7), Some("short"))
+                )
+            );
+        }
+    }
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(
+        chain
+            .state()
+            .lock()
+            .map_err(|_| "state")?
+            .submissions
+            .is_empty()
+    );
+    client.close().await;
+    Ok(())
+}
+
+#[test]
+fn lending_diagnostics_respect_pallet_identity_and_the_current_command() -> TestResult {
+    let parsed = tree()?.try_get_matches_from([
+        "rtao",
+        "tx",
+        "open-long",
+        "--netuid",
+        "23",
+        "--tao",
+        "1",
+        "--hotkey",
+        &HOT.to_string(),
+        "--json",
+        "--yes",
+    ])?;
+    let (mut ctx, sink) = context(&parsed, &generated::intent_reserved("open_long")?)?;
+    let original = ctx.output.clone();
+    TxRequest::from_matches(
+        &mut ctx,
+        "open_long",
+        leaf(&parsed)?,
+        &mut PromptHistory::default(),
+    )?;
+    let shared = rtao_tx::ChainError::new("balance", Some("InsufficientBalance".into()));
+    let exists = rtao_tx::ChainError::new("exists", Some("PositionExists".into()));
+    let receipt = ExtrinsicResult {
+        success: false,
+        message: "exists".into(),
+        extrinsic_hash: None,
+        block_hash: None,
+        extrinsic_id: None,
+        explorer_url: None,
+        fee: None,
+        events: Vec::new(),
+        error: Some(exists.clone()),
+        data: Default::default(),
+        output: (),
+        inclusion: rtao_client::Inclusion::Unobserved,
+        fate_unknown: None,
+    };
+    assert!(!ctx.output.result(&receipt, "submitted")?);
+    assert_eq!(
+        serde_json::from_str::<Value>(&sink.text(Stream::Stdout)?)?,
+        receipt.to_json()
+    );
+    ctx.output.chain_error(&exists, None)?;
+    ctx.output.chain_error(&shared, None)?;
+    ctx.output
+        .chain_error(&shared.clone().with_pallet(Some("Balances".into())), None)?;
+    original.chain_error(&shared, None)?;
+    let other = tree()?.try_get_matches_from([
+        "rtao",
+        "tx",
+        "transfer",
+        "--dest",
+        &COLD.to_string(),
+        "--amount",
+        "1",
+        "--yes",
+    ])?;
+    TxRequest::from_matches(
+        &mut ctx,
+        "transfer",
+        leaf(&other)?,
+        &mut PromptHistory::default(),
+    )?;
+    ctx.output.chain_error(&shared, None)?;
+    let rows = serde_json::Deserializer::from_str(&sink.text(Stream::Stderr)?)
+        .into_iter::<Value>()
+        .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!(rows.len(), 5);
+    let next = rows[0]["guide"]["next"].as_str().ok_or("guide")?;
+    assert!(next.contains("lending borrow close --netuid 23"));
+    assert!(!next.contains("short close"));
+    assert_eq!(rows[1]["guide"]["code"], "LEND-E012");
+    assert!(rows[2..].iter().all(|row| row.get("guide").is_none()));
+    Ok(())
+}

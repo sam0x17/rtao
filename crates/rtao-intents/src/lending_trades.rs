@@ -125,7 +125,7 @@ impl Intent for CloseShort {
                 (
                     "most accepted",
                     format!(
-                        "{max_in} ({:.2}% above the quote; set with --rate-tolerance)",
+                        "{max_in} ({:.2}% above the quote)",
                         self.rate_tolerance.get() * 100.0
                     ),
                 ),
