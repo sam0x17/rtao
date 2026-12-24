@@ -36,7 +36,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root.py",
-      "sha256": "57b61d72fa28e15b3ea13c00198a665f5bc0c8ee9529bd3382fe1770949b6d31"
+      "sha256": "b4e69d6f7b22c10ee0ea941c7c51cb9c55a1eb036765d4478a20b8240ab11ed5"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root_move.py",
@@ -1835,6 +1835,20 @@
         "--coldkey",
         "--from",
         "--to"
+      ],
+      "positionals": [],
+      "unresolved": []
+    },
+    {
+      "path": "root redeem",
+      "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/root.py",
+      "function": "root_redeem",
+      "options": [
+        "--all",
+        "--coldkey",
+        "--hotkey",
+        "--max-slippage",
+        "--shares"
       ],
       "positionals": [],
       "unresolved": []

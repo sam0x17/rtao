@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 6a972693ae9580541225bd37696ac2fee26b8ae9 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_redeem_basket.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Basket deposits, redemptions and rebalances, reward routing and alpha consolidation.
 
 use rtao_client::{View, ViewExt};
@@ -577,6 +578,7 @@ mod tests {
         let requests = chain.requests().len();
         for (fields, shares, floor) in [
             (json!({}), None, 0_u64),
+            (json!({"shares":"all"}), None, 0),
             (
                 json!({"shares":" 15.50e0 ", "min_tao_out":"10.25"}),
                 Some(15_500_000_000_u64),

@@ -10481,7 +10481,7 @@
         "rust": [
           "rtao_cli::commands::root"
         ],
-        "synced_blob": "5e9a66bfb3e1e5a7f3fb2f553e1108fea63aedf1"
+        "synced_blob": "77489146b43ccbccb01c5ceece8f4a36303dab89"
       },
       {
         "kind": "ported",
@@ -16044,14 +16044,15 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "the milestone of the code each tests",
         "oracle": "unverified",
         "python": "sdk/python/tests/unit/test_redeem_basket.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v602, not yet classified or ported"
+          "crates/rtao-cli/tests/root_commands.rs",
+          "rtao_intents::staking_baskets::tests"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "245a4a4538cddbca5ad3741692dbfb981caafdcf"
       }
     ],
     "intents": [

@@ -221,14 +221,6 @@ tag = "v491"
 symbols = ["bittensor.cli.commands.proxy.app", "bittensor.cli.commands.proxy.cancel_announcement", "bittensor.cli.commands.proxy.execute_announced", "bittensor.cli.commands.proxy.fund_controller", "bittensor.cli.commands.proxy.protect_account", "bittensor.cli.commands.proxy.rotate_controller", "bittensor.cli.commands.proxy.run_cancel", "bittensor.cli.commands.proxy.run_execute_protected", "bittensor.cli.commands.proxy.run_fund", "bittensor.cli.commands.proxy.run_protect", "bittensor.cli.commands.proxy.run_rotate", "bittensor.cli.commands.proxy.run_rotate_finalize", "bittensor.cli.commands.proxy.run_show", "bittensor.cli.commands.proxy.show_protected"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/root.py"
-kind = "ported"
-from = "5e9a66bfb3e1e5a7f3fb2f553e1108fea63aedf1"
-to = "77489146b43ccbccb01c5ceece8f4a36303dab89"
-tag = "v602"
-symbols = ["bittensor.cli.commands.root.ALL", "bittensor.cli.commands.root.ClaimRootWithHotkey", "bittensor.cli.commands.root.RedeemBasket", "bittensor.cli.commands.root.RootRegister", "bittensor.cli.commands.root.StakeIntoBasket", "bittensor.cli.commands.root._claim_position", "bittensor.cli.commands.root._resolve_root_position_target", "bittensor.cli.commands.root.beta_amount", "bittensor.cli.commands.root.gamma_units", "bittensor.cli.commands.root.root_claim", "bittensor.cli.commands.root.root_redeem"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/stake.py"
 kind = "ported"
 from = "b3dddb347518217badb56f43655a3dad09948517"

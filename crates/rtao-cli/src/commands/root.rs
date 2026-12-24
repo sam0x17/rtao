@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/root_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root_move.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root_swap.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
@@ -107,6 +108,18 @@ pub fn command() -> Result<Command, CliError> {
                 .arg(coldkey()),
         )
         .subcommand(
+            Command::new("redeem")
+                .about("Redeem basket shares (β) to the wallet's free TAO balance.")
+                .arg(hotkey())
+                .arg(coldkey())
+                .arg(Arg::new("shares").long("shares").help("Beta shares (1 β = 10^9 raw units), or all."))
+                .arg(Arg::new("all_shares").long("all").action(ArgAction::SetTrue)
+                    .help("Redeem all beta shares owed at execution."))
+                .arg(Arg::new("max_slippage").long("max-slippage").default_value("1")
+                    .help("Maximum percent below the quoted TAO payout. Use 100 to disable the floor.")
+                    .value_parser(clap::builder::ValueParser::new(slippage))),
+        )
+        .subcommand(
             Command::new("allocate")
                 .about("Buy basket shares with free TAO.")
                 .arg(hotkey())
@@ -155,7 +168,7 @@ pub fn command() -> Result<Command, CliError> {
                 ),
         )
         .subcommand(generated::intent_command("root_register")?.name("register"));
-    for name in ["list", "claim", "allocate", "move", "swap"] {
+    for name in ["list", "claim", "redeem", "allocate", "move", "swap"] {
         command = command.mut_subcommand(name, |leaf| {
             with_globals(leaf, if name == "list" { Tier::Read } else { Tier::Tx })
         });
@@ -178,6 +191,13 @@ pub fn reserved(matches: &ArgMatches) -> Result<Vec<&'static str>, CliError> {
             "dust",
         ]),
         "claim" => Ok(vec!["hotkey_ss58", "coldkey_ss58"]),
+        "redeem" => Ok(vec![
+            "hotkey_ss58",
+            "coldkey_ss58",
+            "shares",
+            "all_shares",
+            "max_slippage",
+        ]),
         "allocate" => Ok(vec!["hotkey_ss58", "amount", "all_amount"]),
         "move" => Ok(vec!["origin", "dest", "coldkey_ss58"]),
         "swap" => Ok(vec![
@@ -216,6 +236,17 @@ pub enum Request {
         /// Owner resolved before the picker reads.
         owner: AccountId,
     },
+    /// Redeem beta to free TAO while retaining the execution-time all sentinel.
+    Redeem {
+        /// Validator identity, or the terminal position picker.
+        hotkey: Option<AccountId>,
+        /// Position owner resolved before chain access.
+        owner: AccountId,
+        /// Exact positive beta or all, absent for a terminal prompt.
+        shares: Option<String>,
+        /// Maximum permitted percentage below the quoted payout.
+        max_slippage: f64,
+    },
     /// Buy beta with TAO, preserving the all sentinel for SDK fee/ED planning.
     Allocate {
         /// Explicit target (a receiving address kept for the intent's guard);
@@ -248,6 +279,74 @@ pub enum Request {
     },
     /// Ordinary registered SDK transaction.
     Transaction(TxRequest),
+}
+
+fn beta_amount(raw: &str) -> Result<String, CliError> {
+    if raw.len() > 4096 {
+        return Err(CliError::input(
+            "beta shares exceed the 4096-byte input limit",
+        ));
+    }
+    let raw = crate::prompt::python_strip(raw);
+    let amount = rtao_primitives::gamma::gamma_amount(raw, true)
+        .map_err(|_| CliError::input(format!("invalid beta share amount: {raw:?}")))?;
+    if amount == "0" {
+        return Err(CliError::input(
+            "beta share amount must be greater than zero.",
+        ));
+    }
+    Ok(amount)
+}
+
+fn all_or_amount(
+    ctx: &AppContext,
+    leaf: &ArgMatches,
+    field: &str,
+    all_field: &str,
+    option: &str,
+    normalize: fn(&str) -> Result<String, CliError>,
+) -> Result<Option<String>, CliError> {
+    let raw = optional(leaf, field);
+    if flag(leaf, all_field) {
+        if raw
+            .map(crate::prompt::python_strip)
+            .is_some_and(|value| !value.is_empty() && !value.eq_ignore_ascii_case("all"))
+        {
+            return Err(CliError::input(format!("pass {option} or --all, not both")));
+        }
+        return Ok(Some("all".into()));
+    }
+    if raw.is_none() && !interactive(ctx) {
+        return Err(CliError::input(format!(
+            "missing required option: `{option}` or `--all`"
+        )));
+    }
+    raw.map(normalize).transpose()
+}
+
+fn prompt_amount(
+    ctx: &AppContext,
+    history: &mut PromptHistory,
+    value: Option<&str>,
+    option: &'static str,
+    normalize: fn(&str) -> Result<String, CliError>,
+) -> Result<String, CliError> {
+    if let Some(value) = value {
+        return Ok(value.to_owned());
+    }
+    let (normalized, raw) = ask_with(
+        &ctx.prompt_context(),
+        &mut ctx.terminal.clone(),
+        &PromptSpec::new("amount", option),
+        |raw| normalize(raw).map_err(|error| PromptValidation::Message(error.to_string())),
+    )
+    .map_err(prompt_error)?;
+    history.record_answers(if raw.starts_with('-') {
+        vec![format!("{option}={raw}")]
+    } else {
+        vec![option.into(), raw]
+    });
+    Ok(normalized)
 }
 
 fn interactive(ctx: &AppContext) -> bool {
@@ -406,7 +505,7 @@ impl Request {
                     dust: flag(leaf, "dust"),
                 })
             }
-            "claim" => {
+            "claim" | "redeem" => {
                 let raw = optional(leaf, "hotkey_ss58");
                 if raw.is_none() && !interactive(ctx) {
                     return Err(missing_target("--hotkey"));
@@ -416,9 +515,21 @@ impl Request {
                     .transpose()?;
                 let coldkey = optional(leaf, "coldkey_ss58");
                 let owner = position_owner(ctx, coldkey, history)?;
-                // Python v488 selects the position's signer for both forms.
                 position_wallet(ctx, owner, coldkey)?;
-                Ok(Self::Claim { hotkey, owner })
+                if name == "claim" {
+                    return Ok(Self::Claim { hotkey, owner });
+                }
+                let shares =
+                    all_or_amount(ctx, leaf, "shares", "all_shares", "--shares", beta_amount)?;
+                let max_slippage = *leaf
+                    .get_one::<f64>("max_slippage")
+                    .ok_or_else(|| CliError::input("missing max slippage"))?;
+                Ok(Self::Redeem {
+                    hotkey,
+                    owner,
+                    shares,
+                    max_slippage,
+                })
             }
             "allocate" => {
                 let raw = optional(leaf, "hotkey_ss58");
@@ -433,23 +544,9 @@ impl Request {
                             .ok_or_else(|| CliError::input("missing public hotkey_ss58"))
                     })
                     .transpose()?;
-                let mut amount = optional(leaf, "amount").map(str::to_owned);
-                if flag(leaf, "all_amount") {
-                    if amount.as_deref().is_some_and(|value| {
-                        !crate::prompt::python_strip(value).is_empty()
-                            && !crate::prompt::python_strip(value).eq_ignore_ascii_case("all")
-                    }) {
-                        return Err(CliError::input("pass --amount or --all, not both"));
-                    }
-                    amount = Some("all".into());
-                }
-                amount = amount
-                    .as_deref()
-                    .map(|raw| normalize_money_text(raw, NetUid::ROOT))
-                    .transpose()?;
-                if amount.is_none() && !interactive(ctx) {
-                    return Err(CliError::input("missing required option: `--amount`"));
-                }
+                let amount = all_or_amount(ctx, leaf, "amount", "all_amount", "--amount", |raw| {
+                    normalize_money_text(raw, NetUid::ROOT)
+                })?;
                 Ok(Self::Allocate { hotkey, amount })
             }
             "move" => {
@@ -1252,6 +1349,110 @@ async fn prepare_transaction_inner(
             )
             .map(Some)
         }
+        Request::Redeem {
+            hotkey,
+            owner,
+            shares,
+            max_slippage,
+        } => {
+            let hotkey = match hotkey {
+                Some(key) => *key,
+                None => {
+                    let positions = root_helpers::fetch_root_positions(client, *owner).await?;
+                    let Some(key) =
+                        pick_position(ctx, client, &positions, "--hotkey", history).await?
+                    else {
+                        return Ok(None);
+                    };
+                    key
+                }
+            };
+            let shares = prompt_amount(ctx, history, shares.as_deref(), "--shares", beta_amount)?;
+            let raw = if shares == "all" {
+                None
+            } else {
+                Some(
+                    u64::try_from(rtao_primitives::gamma::gamma_units(&shares).map_err(failure)?)
+                        .map_err(failure)?,
+                )
+            };
+            let preview = m6_root::basket_redeem_preview(client, hotkey, *owner, raw)
+                .await.map_err(CliError::from)?
+                .ok_or_else(|| failure(if raw.is_none() {
+                    format!("no redeemable basket shares on {hotkey}")
+                } else {
+                    format!("cannot redeem {shares} β from {hotkey} (exceeds owed shares or unavailable)")
+                }))?;
+            if preview.hotkey != hotkey
+                || preview.shares_raw == 0
+                || preview.shares_raw > preview.owed_shares_raw
+                || preview.shares_raw != raw.unwrap_or(preview.owed_shares_raw)
+            {
+                return Err(failure(
+                    "redemption preview does not match the requested position and shares",
+                ));
+            }
+            let expected = preview.redeemable_tao;
+            let floor = minimum_out(expected.rao, *max_slippage)?;
+            let names = names(ctx, client, &[hotkey]).await?;
+            let label = names
+                .get(&hotkey)
+                .cloned()
+                .unwrap_or_else(|| short_hotkey(hotkey));
+            let beta = comma_fixed(preview.beta, 4);
+            let qty = format!(
+                "{beta} β ({} raw)",
+                rtao_primitives::pyfmt::fmt_grouped(preview.shares_raw.into())
+            );
+            let mut rows = vec![
+                ("wallet", json!(owner)),
+                ("validator", json!(hotkey)),
+                (
+                    "redeem",
+                    json!(if raw.is_none() {
+                        format!("ALL ({qty})")
+                    } else {
+                        qty
+                    }),
+                ),
+                (
+                    "remaining",
+                    json!(format!("{} β", comma_fixed(preview.remaining_beta, 4))),
+                ),
+                ("expected out", json!(format!("~{expected}"))),
+            ];
+            if preview.dust_rows > 0 {
+                rows.push((
+                    "dust skipped",
+                    json!(format!(
+                        "{} row(s), ~{} left in fund",
+                        preview.dust_rows, preview.forfeited_tao_est
+                    )),
+                ));
+            }
+            rows.extend([
+                ("minimum out", json!(format!("{} (expected less {}% max slippage, rolls back below this)",
+                    DynBalance::from_rao(floor, NetUid::ROOT), rtao_primitives::pyfmt::fmt_g(*max_slippage)))),
+                ("destination", json!("free balance (wallet)")),
+                ("note", json!("Root stake and any withdrawal hold stay untouched. Deferred dividends remain claimable with rtao root claim.")),
+            ]);
+            review(
+                ctx,
+                pending,
+                format!("redeem {beta} β from {label}'s fund for ~{expected} to wallet"),
+                "Redeem",
+                rows,
+            )?;
+            tx(
+                "redeem_basket",
+                Map::from_iter([
+                    ("hotkey_ss58".into(), json!(hotkey)),
+                    ("shares".into(), json!(shares)),
+                    ("min_tao_out".into(), json!(Money::from_rao(floor))),
+                ]),
+            )
+            .map(Some)
+        }
         Request::Allocate { hotkey, amount } => {
             let (hotkey, hotkey_text, picked) = match hotkey {
                 Some(text) => (
@@ -1264,30 +1465,9 @@ async fn prepare_transaction_inner(
                     None => return Ok(None),
                 },
             };
-            let amount = match amount {
-                Some(amount) => amount.clone(),
-                None => {
-                    let mut terminal = ctx.terminal.clone();
-                    let (normalized, raw) = ask_with(
-                        &ctx.prompt_context(),
-                        &mut terminal,
-                        &PromptSpec::new("amount", "--amount"),
-                        |raw| {
-                            normalize_money_text(raw, NetUid::ROOT)
-                                .map_err(|error| PromptValidation::Message(error.to_string()))
-                        },
-                    )
-                    .map_err(prompt_error)?;
-                    // A leading minus is accepted through attached CLI syntax;
-                    // preserve that spelling in replay without widening Clap.
-                    history.record_answers(if raw.starts_with('-') {
-                        vec![format!("--amount={raw}")]
-                    } else {
-                        vec!["--amount".into(), raw]
-                    });
-                    normalized
-                }
-            };
+            let amount = prompt_amount(ctx, history, amount.as_deref(), "--amount", |raw| {
+                normalize_money_text(raw, NetUid::ROOT)
+            })?;
             let resolved_amount = Amount::parse(&amount)
                 .and_then(|amount| amount.resolve(NetUid::ROOT, true))
                 .map_err(|error| CliError::input(error.to_string()))?;

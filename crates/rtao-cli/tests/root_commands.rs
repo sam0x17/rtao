@@ -1,6 +1,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/root_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Additional sources at the same commit/license: sdk/python/bittensor/cli/commands/root_move.py, sdk/python/bittensor/cli/commands/root_swap.py, sdk/python/bittensor/cli/root_helpers.py.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_redeem_basket.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Root commands prepare real intents over metadata-backed fake transports.
 
 use rtao_cli::{
@@ -2698,5 +2699,324 @@ fn position_owner_without_a_local_signing_wallet_is_refused() -> TestResult {
         error.message,
         "the selected coldkey does not match the proxy dispatch account"
     );
+    Ok(())
+}
+
+// Python v602 test_redeem_basket.py exercises this quote through root redeem.
+fn redemption_state(quote: Value) -> Result<FakeState, Box<dyn std::error::Error>> {
+    let mut state = seed()?;
+    state.seed_runtime("BetaBasketRuntimeApi", "get_basket_redeem_preview", quote)?;
+    Ok(state)
+}
+
+fn redemption_quote(shares: u64) -> Value {
+    json!({
+        "hotkey":HOT, "owed_shares":50_000_000_000u64, "shares":shares,
+        "gross_tao":12_500_000_000u64, "redeemable_tao":12_000_000_000u64,
+        "forfeited_tao_est":500_000_000, "rows":3, "rows_to_sell":2,
+        "dust_rows":1, "swept":0
+    })
+}
+
+#[tokio::test]
+async fn redeem_quotes_owned_shares_and_binds_the_net_payout_floor() -> TestResult {
+    let owner = OWNER.to_string();
+    for (options, shares, raw, floor) in [
+        (
+            vec!["--shares", "15", "--max-slippage", "2"],
+            "15",
+            Some(15_000_000_000u64),
+            "11.76",
+        ),
+        (
+            vec!["--shares", "1e-9", "--max-slippage", "0"],
+            "0.000000001",
+            Some(1),
+            "12",
+        ),
+        (vec!["--all"], "all", None, "11.88"),
+        (
+            vec!["--shares", " ALL ", "--max-slippage", "100"],
+            "all",
+            None,
+            "0",
+        ),
+    ] {
+        let mut args = vec![
+            "rtao",
+            "root",
+            "redeem",
+            "--hotkey",
+            "Straße",
+            "--coldkey",
+            &owner,
+            "--json",
+        ];
+        args.extend(options);
+        let parsed = parse(&args)?;
+        let (mut ctx, _) = context(&parsed)?;
+        let _wallets = owner_wallets(&mut ctx)?;
+        let request = parse_request(&mut ctx, &parsed)?;
+        assert_eq!(ctx.globals.wallet_name, "owner");
+        let (client, chain) = client(redemption_state(redemption_quote(
+            raw.unwrap_or(50_000_000_000),
+        ))?)
+        .await?;
+        let prepared =
+            root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+                .await?
+                .ok_or("missing redemption")?;
+        let tx = prepared.request;
+        assert_eq!(tx.op, "redeem_basket");
+        assert_eq!(
+            json!(tx.args),
+            json!({"hotkey_ss58":HOT,"shares":shares,"min_tao_out":floor})
+        );
+        let intent = tx.intent()?.to_json();
+        assert_eq!(intent["shares"], shares);
+        assert_eq!(intent["min_tao_out"], floor);
+        let review = prepared.review.ok_or("missing review")?;
+        assert!(
+            review
+                .summary
+                .contains("from Straße's fund for ~τ12.000000000 to wallet")
+        );
+        assert_eq!(review.sections.len(), 1);
+        let section = &review.sections[0];
+        assert_eq!(section.title, "Redeem");
+        let rows: serde_json::Map<_, _> = section.rows.iter().cloned().collect();
+        assert_eq!(rows["wallet"], owner);
+        assert_eq!(rows["validator"], format!("Straße ({HOT})"));
+        assert_eq!(rows["expected out"], "~τ12.000000000");
+        assert_eq!(rows["destination"], "free balance (wallet)");
+        assert_eq!(rows["dust skipped"], "1 row(s), ~τ0.500000000 left in fund");
+        assert!(
+            rows["note"]
+                .as_str()
+                .is_some_and(|v| v.contains("rtao root claim"))
+        );
+        if shares == "15" {
+            assert_eq!(rows["redeem"], "15.0000 β (15,000,000,000 raw)");
+            assert_eq!(rows["remaining"], "35.0000 β");
+            assert!(
+                rows["minimum out"]
+                    .as_str()
+                    .is_some_and(|v| v.starts_with("τ11.760000000 "))
+            );
+        } else if raw.is_none() {
+            assert_eq!(rows["redeem"], "ALL (50.0000 β (50,000,000,000 raw))");
+            assert_eq!(rows["remaining"], "0.0000 β");
+        }
+        let mut bytes = [HOT.0, OWNER.0].concat();
+        if let Some(n) = raw {
+            bytes.push(1);
+            bytes.extend_from_slice(&n.to_le_bytes());
+        } else {
+            bytes.push(0);
+        }
+        let calls = chain.requests();
+        let quotes: Vec<_> = calls
+            .iter()
+            .filter(|r| r.params[0] == "BetaBasketRuntimeApi_get_basket_redeem_preview")
+            .collect();
+        assert_eq!(quotes.len(), 1);
+        assert_eq!(quotes[0].params[1], format!("0x{}", hex::encode(bytes)));
+        assert!(!calls.iter().any(|r| r.params[0]
+            == "BetaBasketRuntimeApi_get_root_basket_positions"
+            || r.method.starts_with("author_")));
+        client.close().await;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn redeem_refuses_missing_or_inconsistent_quotes() -> TestResult {
+    let owner = OWNER.to_string();
+    let mut wrong = redemption_quote(15_000_000_000);
+    wrong["hotkey"] = json!(OTHER);
+    for (options, quote, message) in [
+        (vec!["--all"], Value::Null, "no redeemable basket shares"),
+        (vec!["--shares", "999"], Value::Null, "cannot redeem 999 β"),
+        (vec!["--shares", "15"], wrong, "does not match"),
+        (
+            vec!["--shares", "15"],
+            redemption_quote(1),
+            "does not match",
+        ),
+        (
+            vec!["--all"],
+            redemption_quote(15_000_000_000),
+            "does not match",
+        ),
+    ] {
+        let mut args = vec![
+            "rtao",
+            "root",
+            "redeem",
+            "--coldkey",
+            &owner,
+            "--hotkey",
+            "Straße",
+            "--json",
+        ];
+        args.extend(options);
+        let parsed = parse(&args)?;
+        let (mut ctx, _) = context(&parsed)?;
+        let _wallets = owner_wallets(&mut ctx)?;
+        let request = parse_request(&mut ctx, &parsed)?;
+        let (client, _) = client(redemption_state(quote)?).await?;
+        let error =
+            root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+                .await
+                .err()
+                .ok_or("expected refusal")?;
+        assert_eq!(error.code, 1);
+        assert!(error.message.contains(message), "{}", error.message);
+        client.close().await;
+    }
+    Ok(())
+}
+
+#[test]
+fn redeem_checks_signer_shares_and_slippage_locally() -> TestResult {
+    let owner = OWNER.to_string();
+    let hotkey = HOT.to_string();
+    let base = ["rtao", "root", "redeem", "--coldkey", &owner, "--json"];
+    for bad in ["NaN", "inf", "-1", "101"] {
+        assert!(parse(&[&base[..], &["--all", "--max-slippage", bad]].concat()).is_err());
+    }
+    let parsed = parse(&[&base[..], &["--hotkey", &hotkey, "--all"]].concat())?;
+    let (mut ctx, _) = context(&parsed)?;
+    assert_eq!(
+        parse_request(&mut ctx, &parsed)
+            .err()
+            .ok_or("signer")?
+            .message,
+        "no local signing wallet matches the selected coldkey"
+    );
+    for options in [
+        vec!["--all"],
+        vec!["--hotkey", &hotkey],
+        vec!["--hotkey", &hotkey, "--shares", "1", "--all"],
+    ] {
+        let parsed = parse(&[&base[..], &options].concat())?;
+        let (mut ctx, _) = context(&parsed)?;
+        let _wallets = owner_wallets(&mut ctx)?;
+        assert_eq!(
+            parse_request(&mut ctx, &parsed)
+                .err()
+                .ok_or("required or conflicting options")?
+                .code,
+            2
+        );
+    }
+    for value in [
+        "0",
+        "-0",
+        "-1",
+        "NaN",
+        "inf",
+        "1e-10",
+        "18446744073.709551616",
+    ] {
+        let option = format!("--shares={value}");
+        let parsed = parse(&[&base[..], &["--hotkey", &hotkey, &option]].concat())?;
+        let (mut ctx, _) = context(&parsed)?;
+        let _wallets = owner_wallets(&mut ctx)?;
+        assert_eq!(
+            parse_request(&mut ctx, &parsed)
+                .err()
+                .ok_or("bad shares")?
+                .code,
+            2
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn redeem_picker_and_prompt_replay_only_the_valid_answers() -> TestResult {
+    let owner = OWNER.to_string();
+    let args = ["rtao", "root", "redeem", "--coldkey", &owner, "--yes"];
+    let parsed = parse(&args)?;
+    let (mut ctx, _) = context(&parsed)?;
+    let _wallets = owner_wallets(&mut ctx)?;
+    ctx.terminal = Arc::new(Mutex::new(Box::new(ScriptTerminal {
+        answers: ["Straße", "invalid", "15.25e0"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+        messages: Default::default(),
+    })));
+    let request = parse_request(&mut ctx, &parsed)?;
+    let mut quote = redemption_quote(15_250_000_000);
+    quote["dust_rows"] = json!(0);
+    quote["forfeited_tao_est"] = json!(0);
+    let mut state = redemption_state(quote)?;
+    // Two non-dust positions force the picker to consume the validator answer.
+    state.seed_runtime(
+        "BetaBasketRuntimeApi",
+        "get_root_basket_positions",
+        json!([[HOT, 2, 123456789], [OTHER, 3, 2_000_000]]),
+    )?;
+    let (client, _) = client(state).await?;
+    let mut history = PromptHistory::default();
+    let prepared = root::prepare_submission(&mut ctx, &client, &request, &mut history)
+        .await?
+        .ok_or("picker")?;
+    assert_eq!(prepared.request.args["shares"], "15.25");
+    assert!(
+        !prepared.review.ok_or("review")?.sections[0]
+            .rows
+            .iter()
+            .any(|(k, _)| k == "dust skipped")
+    );
+    assert_eq!(
+        history.replay_command(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>()),
+        format!("{} --hotkey {HOT} --shares 15.25e0", args.join(" "))
+    );
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn redemption_preview_distinguishes_zero_shares_from_omitted_shares() -> TestResult {
+    use rtao_reads::reads::m6_root::basket_redeem_preview;
+    let (quoted, _) = client(redemption_state(redemption_quote(15_000_000_000))?).await?;
+    let preview = basket_redeem_preview(&quoted, HOT, OWNER, Some(15_000_000_000))
+        .await?
+        .ok_or("preview")?;
+    assert_eq!(preview.owed_shares_raw, 50_000_000_000);
+    assert_eq!(preview.shares_raw, 15_000_000_000);
+    assert_eq!(preview.remaining_shares_raw, 35_000_000_000);
+    assert_eq!(
+        (preview.owed_beta, preview.beta, preview.remaining_beta),
+        (50., 15., 35.)
+    );
+    assert_eq!(preview.gross_tao.rao, 12_500_000_000);
+    assert_eq!(preview.redeemable_tao.rao, 12_000_000_000);
+    assert_eq!(preview.forfeited_tao_est.rao, 500_000_000);
+    assert_eq!(preview.dust_rows, 1);
+    quoted.close().await;
+    let (empty, chain) = client(redemption_state(Value::Null)?).await?;
+    for raw in [None, Some(0)] {
+        assert!(
+            basket_redeem_preview(&empty, HOT, OWNER, raw)
+                .await?
+                .is_none()
+        );
+    }
+    let prefix = format!("0x{}{}", hex::encode(HOT.0), hex::encode(OWNER.0));
+    let args: Vec<_> = chain
+        .requests()
+        .into_iter()
+        .filter(|call| call.params[0] == "BetaBasketRuntimeApi_get_basket_redeem_preview")
+        .map(|call| call.params[1].clone())
+        .collect();
+    assert_eq!(
+        args,
+        [format!("{prefix}00"), format!("{prefix}010000000000000000")]
+    );
+    empty.close().await;
     Ok(())
 }
