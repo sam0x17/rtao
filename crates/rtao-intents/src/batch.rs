@@ -542,6 +542,15 @@ impl Intent for Batch {
             .map_or(Spend::Unbounded, |safety| safety.spend)
     }
 
+    fn origin_spend(&self) -> Spend {
+        let Ok(items) = children(self) else {
+            return Spend::Unbounded;
+        };
+        items.iter().fold(Spend::None, |total, child| {
+            total.combine(child.as_dyn().origin_spend_dyn())
+        })
+    }
+
     fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
         self.safety()
             .map(|safety| safety.netuids)
@@ -706,6 +715,7 @@ mod tests {
         };
         assert!(invalid.validate().is_err());
         assert_eq!(invalid.spend(), Spend::Unbounded);
+        assert_eq!(invalid.origin_spend(), Spend::Unbounded);
         assert!(invalid.affects_all_subnets());
         assert!(invalid.summary().starts_with("invalid atomic batch:"));
         assert!(invalid.signer_role().is_err());
@@ -892,6 +902,42 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(all(feature = "transfer", feature = "multisig"))]
+    #[test]
+    fn mixed_batch_counts_only_direct_transfers_against_the_origin() -> anyhow::Result<()> {
+        let transfer = |amount: &str| json!({"op":"transfer","dest_ss58":DESTINATION.to_string(),"amount_tao":amount});
+        let approval = json!({"op":"multisig_approve","threshold":2,
+            "other_signatories":[AccountId([9;32])],"call":transfer("1")});
+        let bounded = |rao| Spend::Bounded(Balance::from_rao(rao));
+        for (direct, origin, total) in [
+            (vec![], Spend::None, bounded(1_000_000_000)),
+            (vec!["0"], bounded(0), bounded(1_000_000_000)),
+            (
+                vec!["2", "3"],
+                bounded(5_000_000_000),
+                bounded(6_000_000_000),
+            ),
+            (vec!["all", "1"], Spend::Unbounded, Spend::Unbounded),
+            (
+                vec!["18446744073.709551615"],
+                bounded(u64::MAX),
+                Spend::Unbounded,
+            ),
+            (
+                vec!["18446744073.709551615", "0.000000001"],
+                Spend::Unbounded,
+                Spend::Unbounded,
+            ),
+        ] {
+            let mut items = vec![approval.clone()];
+            items.extend(direct.into_iter().map(transfer));
+            let batch = Batch::new(items)?;
+            assert_eq!(batch.origin_spend_dyn(), origin);
+            assert_eq!(batch.spend(), total);
+        }
+        Ok(())
+    }
+
     #[cfg(feature = "serving")]
     #[test]
     fn hotkey_batches_keep_role_and_sorted_deduplicated_subnet_union() -> anyhow::Result<()> {
@@ -906,6 +952,7 @@ mod tests {
         assert_eq!(parsed.as_dyn().signer_role_dyn()?, SignerRole::Hotkey);
         assert_eq!(batch.touches_netuids().as_slice(), &[NetUid(3), NetUid(9)]);
         assert_eq!(batch.spend(), Spend::None);
+        assert_eq!(batch.origin_spend(), Spend::None);
         assert!(!batch.affects_all_subnets());
         assert_eq!(batch.intents[1]["version"], json!(1));
         assert_eq!(batch.intents[1]["protocol"], json!(4));

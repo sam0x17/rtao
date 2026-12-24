@@ -575,6 +575,11 @@ impl Intent for MultisigExecute {
             .map_or(Spend::Unbounded, |safety| safety.spend)
     }
 
+    // The composite account funds the call. The member may still owe a deposit and fees.
+    fn origin_spend(&self) -> Spend {
+        Spend::None
+    }
+
     fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
         self.safety()
             .map(|safety| safety.netuids)
@@ -664,6 +669,11 @@ impl Intent for MultisigApprove {
     fn spend(&self) -> Spend {
         self.safety()
             .map_or(Spend::Unbounded, |safety| safety.spend)
+    }
+
+    // The composite account funds the call. The member may still owe a deposit and fees.
+    fn origin_spend(&self) -> Spend {
+        Spend::None
     }
 
     fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
@@ -789,6 +799,11 @@ impl Intent for MultisigThreshold1 {
     fn spend(&self) -> Spend {
         self.safety()
             .map_or(Spend::Unbounded, |safety| safety.spend)
+    }
+
+    // The composite account funds the call. The member may still owe a deposit and fees.
+    fn origin_spend(&self) -> Spend {
+        Spend::None
     }
 
     fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
@@ -1135,6 +1150,7 @@ mod tests {
                     Spend::Bounded(rtao_primitives::Balance::from_rao(1))
                 }
             );
+            assert_eq!(intent.origin_spend_dyn(), Spend::None);
             assert!(intent.touches_netuids_dyn().is_empty());
             assert!(!intent.affects_all_subnets_dyn());
             assert_eq!(intent.semantic_intent_dyn().spec().name, intent.spec().name);

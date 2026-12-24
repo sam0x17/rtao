@@ -49,14 +49,7 @@ pub struct IntentSafety {
 impl IntentSafety {
     /// Combine another child without dropping known limits around raw calls.
     pub fn include(&mut self, child: Self) {
-        self.spend = match (self.spend, child.spend) {
-            (Spend::Unbounded, _) | (_, Spend::Unbounded) => Spend::Unbounded,
-            (Spend::None, spend) | (spend, Spend::None) => spend,
-            (Spend::Bounded(left), Spend::Bounded(right)) => left
-                .checked_add(right)
-                .map(Spend::Bounded)
-                .unwrap_or(Spend::Unbounded),
-        };
+        self.spend = self.spend.combine(child.spend);
         self.netuids.extend(child.netuids);
         self.netuids.sort_unstable();
         self.netuids.dedup();

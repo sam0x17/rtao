@@ -295,6 +295,9 @@ impl DynIntent for SemanticMultisig<'_> {
     fn spend_dyn(&self) -> Spend {
         self.semantic.spend_dyn()
     }
+    fn origin_spend_dyn(&self) -> Spend {
+        self.semantic.origin_spend_dyn()
+    }
     fn touches_netuids_dyn(&self) -> SmallVec<[NetUid; 2]> {
         self.semantic.touches_netuids_dyn()
     }

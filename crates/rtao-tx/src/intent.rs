@@ -320,9 +320,13 @@ pub trait Intent: IntentInterface + Sized {
             })
         }
     }
-    /// TAO leaving the dispatch account.
+    /// Total TAO spend across all dispatch accounts for policy checks.
     fn spend(&self) -> Spend {
         Spend::None
+    }
+    /// Portion of the total paid by this dispatch origin, excluding fees and reserves.
+    fn origin_spend(&self) -> Spend {
+        self.spend()
     }
     /// Python's base default touches its own netuid field only.
     fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
@@ -416,6 +420,10 @@ pub trait DynIntent: crate::PolicySubject + Send + Sync {
     fn validate_dyn(&self) -> Result<(), IntentError>;
     /// Policy subject's TAO spend.
     fn spend_dyn(&self) -> Spend;
+    /// Spend paid by this dispatch origin for reserve affordability checks.
+    fn origin_spend_dyn(&self) -> Spend {
+        self.spend_dyn()
+    }
     /// Touched subnet IDs.
     fn touches_netuids_dyn(&self) -> SmallVec<[NetUid; 2]>;
     /// Global-subnet effect flag.
@@ -507,6 +515,9 @@ impl<I: Intent> DynIntent for I {
     }
     fn spend_dyn(&self) -> Spend {
         Intent::spend(self)
+    }
+    fn origin_spend_dyn(&self) -> Spend {
+        Intent::origin_spend(self)
     }
     fn touches_netuids_dyn(&self) -> SmallVec<[NetUid; 2]> {
         Intent::touches_netuids(self)

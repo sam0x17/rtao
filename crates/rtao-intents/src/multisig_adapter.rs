@@ -525,6 +525,9 @@ macro_rules! impl_adapter {
             fn spend(&self) -> Spend {
                 Intent::spend(&self.0.inner)
             }
+            fn origin_spend(&self) -> Spend {
+                Intent::origin_spend(&self.0.inner)
+            }
             fn touches_netuids(&self) -> SmallVec<[NetUid; 2]> {
                 Intent::touches_netuids(&self.0.inner)
             }

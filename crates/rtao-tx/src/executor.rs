@@ -734,7 +734,7 @@ impl Executor {
             &snapshot,
             &pfcx,
             &built.extras,
-            semantic.spend_dyn(),
+            semantic.origin_spend_dyn(),
             &mut preview,
         )
         .await;

@@ -2085,3 +2085,62 @@ async fn production_root_and_proxy_shield_sign_the_wrapped_semantic_call_before_
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn raw_approval_reserves_only_member_costs_but_limits_the_full_transfer() -> anyhow::Result<()>
+{
+    use rtao_client::ViewExt;
+    let (executor, fake, keys) = fixture(0).await;
+    let view = executor.client().at(rtao_client::BlockRef::Best).await?;
+    let minimum = view
+        .constant(&rtao_runtime::constants::balances::EXISTENTIAL_DEPOSIT)
+        .await?
+        .0;
+    let deposit = rtao_tx::multisig::multisig_deposit(&view, 2).await?.rao();
+    let needed = minimum + deposit + fake.mutate_state(|state| state.fee);
+    set_free(&fake, &keys, needed);
+    let approval = rtao_intents::MultisigApprove {
+        call_data: None,
+        call_hash: None,
+        call_spec_version: None,
+        account_mode: "legacy".into(),
+        threshold: 2,
+        other_signatories: vec![json!(AccountId([9; 32]))],
+        call: json!({"op":"transfer","dest_ss58": AccountId([1;32]),"amount_tao":"1"}),
+        timepoint: None,
+    };
+    let options = PlanOptions::default();
+    let preview = executor.preflight(&approval, &keys, &options).await?;
+    assert_eq!(preview.required_free, Some(Balance::from_rao(needed)));
+    assert!(preview.blocks.is_empty(), "{:?}", preview.blocks);
+    let capped = PlanOptions {
+        policy: Some(Policy {
+            max_spend: Some(Balance::from_rao(999_999_999)),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let plan = executor.plan_dyn(&approval, &keys, &capped).await?;
+    assert_eq!(plan.violations.len(), 1);
+    assert!(plan.violations[0].contains("spend"));
+    set_free(&fake, &keys, needed - 1);
+    let short = executor.preflight_dyn(&approval, &keys, &options).await?;
+    assert!(
+        short
+            .blocks
+            .iter()
+            .any(|reason| reason.contains("insufficient spendable balance"))
+    );
+    let mixed = rtao_intents::Batch::new(vec![
+        approval.to_json(),
+        json!({"op":"transfer","dest_ss58":AccountId([9;32]),"amount_tao":"0.000000007"}),
+    ])?;
+    set_free(&fake, &keys, needed + 7);
+    let preview = executor.preflight_dyn(&mixed, &keys, &options).await?;
+    assert_eq!(preview.required_free, Some(Balance::from_rao(needed + 7)));
+    assert!(preview.blocks.is_empty(), "{:?}", preview.blocks);
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+    executor.client().close().await;
+    Ok(())
+}

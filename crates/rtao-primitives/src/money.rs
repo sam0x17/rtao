@@ -730,7 +730,7 @@ pub enum ResolvedAmount {
     All,
 }
 
-/// Upper bound on value leaving a transaction's signer.
+/// Upper bound on value spent by one or more dispatch accounts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Spend {
     /// The operation sends or burns no value.
@@ -739,6 +739,20 @@ pub enum Spend {
     Bounded(Balance<Tao>),
     /// The spend cannot be cheaply bounded; a configured cap must reject it.
     Unbounded,
+}
+
+impl Spend {
+    /// Sum spend bounds, treating overflow as unbounded and preserving bounded zero.
+    pub fn combine(self, other: Self) -> Self {
+        match (self, other) {
+            (Spend::Unbounded, _) | (_, Spend::Unbounded) => Spend::Unbounded,
+            (Spend::None, spend) | (spend, Spend::None) => spend,
+            (Spend::Bounded(left), Spend::Bounded(right)) => left
+                .checked_add(right)
+                .map(Spend::Bounded)
+                .unwrap_or(Spend::Unbounded),
+        }
+    }
 }
 
 fn same_unit(expected: NetUid, actual: NetUid) -> Result<(), UnitError> {
