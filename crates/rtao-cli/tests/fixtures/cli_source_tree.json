@@ -16,7 +16,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/stake_exit.py",
-      "sha256": "a0f7accbca4d43054c3be0b219d37c000253dd1ea22b588be581465bf0b94238"
+      "sha256": "713fb1ce2b9106842f6d08c08cb720c133384c07603d89c0b14586d97c4473a7"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/wallet.py",
