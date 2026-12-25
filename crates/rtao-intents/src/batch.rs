@@ -1,4 +1,4 @@
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/batch.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/batch.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Atomic semantic batches with child normalization and aggregated policy.
 
 use std::collections::BTreeSet;
@@ -208,7 +208,13 @@ async fn build_children<V: View + ?Sized>(
         // proxy or transport adapter while composing this one extrinsic.
         let recipients = rtao_tx::hashed::receiving_recipients(*child)?;
         let built = rtao_tx::hashed::guarded_build(&recipients, child.build_dyn(&child_cx)).await?;
-        if built.extras.contains_key("hashed_registration_guards") {
+        // Match transaction.batch_guard in the Python adapter. Empty guard
+        // lists carry no obligation and must not mask a direct-only refusal.
+        if built
+            .extras
+            .get("hashed_registration_guards")
+            .is_some_and(truthy)
+        {
             return Err(IntentError::validation(
                 "this guarded account payment must be submitted directly, not inside a batch",
             ));
@@ -235,7 +241,7 @@ async fn build_children<V: View + ?Sized>(
             &recipients,
         )
         .await?;
-        if registration.contains_key("hashed_registration") {
+        if registration.get("hashed_registration").is_some_and(truthy) {
             return Err(IntentError::validation(
                 "first payment to this recipient must be a direct transfer; batched first-time account setup is not supported",
             ));
@@ -1021,6 +1027,7 @@ mod tests {
         preview: IntentPreflight,
         parent_call: CallBytes,
         fail_build: bool,
+        extras: serde_json::Map<String, Value>,
     }
     impl IntentInterface for Probe {
         const SPEC: &'static rtao_catalog::IntentSpec =
@@ -1063,6 +1070,7 @@ mod tests {
             }
             let mut built = Built::new(system::remark(vec![self.tag]).compose(cx.runtime)?);
             built.extras.insert("receipt".into(), json!(self.tag));
+            built.extras.extend(self.extras.clone());
             Ok(built)
         }
         async fn effects<V: View + ?Sized>(
@@ -1112,6 +1120,7 @@ mod tests {
             trace: trace.clone(),
             parent_call: call.clone(),
             fail_build: false,
+            extras: Default::default(),
             preview: IntentPreflight {
                 effects: vec![format!("effect {tag}"), format!("second {tag}")],
                 warnings: vec![format!("warning {tag}")],
@@ -1236,6 +1245,56 @@ mod tests {
         }
         assert!(view.touches().is_empty());
         assert_eq!(chain.requests().len(), requests);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn batch_guards_use_values_and_preserve_refusal_order() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture().await?;
+        let runtime = &snapshot.block().runtime;
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Account(ORIGIN),
+            runtime,
+            clock: &FixedClock,
+            spec: Batch::SPEC,
+        };
+        let call = system::remark(vec![99]).compose(runtime)?;
+        let trace = Arc::new(Mutex::new(Vec::new()));
+        let mut child = probe(0, &call, &trace, None, None, None);
+        let next = probe(1, &call, &trace, None, None, None);
+        let guarded = "this guarded account payment must be submitted directly, not inside a batch";
+        let direct = "this announced payload contains or may contain an atomic batch; submit it directly, not inside another batch";
+        for (guards, requires_direct, refusal) in [
+            (json!([]), false, None),
+            (Value::Null, false, None),
+            (json!([]), true, Some(direct)),
+            (json!(["recipient"]), false, Some(guarded)),
+            (json!(["recipient"]), true, Some(guarded)),
+        ] {
+            trace.lock().expect("trace").clear();
+            child
+                .extras
+                .insert("hashed_registration_guards".into(), guards.clone());
+            child
+                .extras
+                .insert("requires_direct_submission".into(), json!(requires_direct));
+            let result = build_children(&[&child, &next], &cx).await;
+            if let Some(message) = refusal {
+                assert_eq!(result.expect_err("blocked child").to_string(), message);
+                assert_eq!(*trace.lock().expect("trace"), ["build:0"]);
+            } else {
+                let built = result?;
+                assert_eq!(
+                    built.extras["0:add_collateral.hashed_registration_guards"],
+                    guards
+                );
+                assert!(!built.extras.contains_key("hashed_registration_guards"));
+                assert_eq!(*trace.lock().expect("trace"), ["build:0", "build:1"]);
+            }
+        }
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         client.close().await;
         Ok(())

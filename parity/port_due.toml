@@ -325,14 +325,6 @@ tag = "v508"
 symbols = ["bittensor.intents.base.Intent", "bittensor.intents.base.Intent.from_args", "bittensor.intents.base.Intent.origin_spend", "bittensor.intents.base.IntentPreflight", "bittensor.intents.base.IntentPreflight.chain_error"]
 
 [[file]]
-py = "sdk/python/bittensor/intents/batch.py"
-kind = "ported"
-from = "42465794f5f27077b356427dac8c46a16187f590"
-to = "c5a992de0b1d285441f1f7fe8d28b9e025d31b7e"
-tag = "v508"
-symbols = ["bittensor.intents.batch.Batch", "bittensor.intents.batch.Batch.__post_init__", "bittensor.intents.batch.Batch._aggregate", "bittensor.intents.batch.Batch.affects_all_subnets", "bittensor.intents.batch.Batch.build", "bittensor.intents.batch.Batch.origin_spend", "bittensor.intents.batch.Batch.spend", "bittensor.intents.batch.Batch.touches_netuids", "bittensor.intents.batch._total", "bittensor.intents.batch.evaluate_policy"]
-
-[[file]]
 py = "sdk/python/bittensor/intents/multisig.py"
 kind = "ported"
 from = "70dd6b22c6ee4788fa96e628eb33eff586dcc22a"

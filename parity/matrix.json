@@ -11715,7 +11715,7 @@
         "rust": [
           "`rtao_intents::batch` (feature `batch`)"
         ],
-        "synced_blob": "42465794f5f27077b356427dac8c46a16187f590"
+        "synced_blob": "c5a992de0b1d285441f1f7fe8d28b9e025d31b7e"
       },
       {
         "kind": "ported",
