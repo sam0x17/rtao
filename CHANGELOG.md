@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.2.14 - 2026-12-25
+
+### Signing and transactions
+
+- Refuse hashed HTTP signing if the prepared hotkey identity changes (D-701).
+- Check the member's share of multisig costs while preserving policy limits
+  on the full call amount (D-702).
+- Reject oversized Shield carriers before signing (D-699).
+
+### CLI
+
+- Add `root redeem` for an exact beta share amount or all shares, with a
+  quoted minimum TAO payout (D-703).
+- Show how the close-short rate tolerance was chosen and include the subnet
+  in lending recovery guidance (D-700).
+
 ## 0.2.13 - 2026-12-24
 
 ### Finney 602 parity follow-ups
