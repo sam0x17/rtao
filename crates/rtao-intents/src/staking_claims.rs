@@ -1327,6 +1327,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn remove_and_move_encode_decimal_sell_limits() -> anyhow::Result<()> {
+        let (_chain, client, snapshot) = fixture(|_| Ok(())).await?;
+        let mut unstake = remove(Amount::All, NetUid(1), false, true)?;
+        let mut transfer = moved(Amount::All, NetUid(1), NetUid(2), false, true)?;
+        unstake.rate_tolerance = Ratio::new(0.07)?;
+        transfer.rate_tolerance = unstake.rate_tolerance;
+        assert_eq!(
+            build(&unstake, &snapshot).await?.call.as_bytes(),
+            plain_remove(NetUid(1), 100, Some((1_860_000_000, false)))
+        );
+        assert_eq!(
+            build(&transfer, &snapshot).await?.call.as_bytes(),
+            plain_move(NetUid(1), NetUid(2), 100, Some(1_860_000_000))
+        );
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn explicit_limits_and_cross_subnet_moves_keep_protection_and_native_root_units()
     -> anyhow::Result<()> {
         let (_chain, client, snapshot) = fixture(|_| Ok(())).await?;

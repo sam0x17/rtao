@@ -35,6 +35,18 @@ pub fn integer_division_big(numerator: &num_bigint::BigInt, denominator: u128) -
 
 /// Increase a spot price by a decimal tolerance and floor the result to rao.
 pub fn buy_price_limit(price: u64, tolerance: Ratio) -> Result<PriceRao, UnitError> {
+    price_limit(u128::from(price), tolerance, true)
+}
+
+/// Reduce a spot price or a floored cross-subnet ratio by a decimal tolerance.
+///
+/// A ratio may exceed u64 before applying the discount. Only the final
+/// price needs to fit the runtime's limit field.
+pub fn sell_price_limit(price: u128, tolerance: Ratio) -> Result<PriceRao, UnitError> {
+    price_limit(price, tolerance, false)
+}
+
+fn price_limit(price: u128, tolerance: Ratio, buy: bool) -> Result<PriceRao, UnitError> {
     use num_traits::ToPrimitive;
 
     let text = crate::pyfmt::float_repr(tolerance.get());
@@ -43,7 +55,12 @@ pub fn buy_price_limit(price: u64, tolerance: Ratio) -> Result<PriceRao, UnitErr
     }
     let rate = crate::python::parse_decimal(&text).ok_or(UnitError::InvalidDecimal(text))?;
     let scale = crate::python::ten_pow(rate.exponent.unsigned_abs()).ok_or(UnitError::Overflow)?;
-    let limit = (rate.coefficient + &scale) * price / scale;
+    let factor = if buy {
+        &scale + rate.coefficient
+    } else {
+        &scale - rate.coefficient
+    };
+    let limit = factor * price / scale;
     limit.to_u64().map(PriceRao).ok_or(UnitError::Overflow)
 }
 
@@ -70,6 +87,35 @@ mod tests {
     use num_bigint::{BigInt, BigUint};
     use num_traits::Zero;
     use proptest::prelude::*;
+
+    #[test]
+    fn decimal_limits_preserve_integer_precision_and_check_the_final_price() -> Result<(), UnitError>
+    {
+        let max = u128::from(u64::MAX);
+        assert_eq!(
+            sell_price_limit(max, Ratio::new(1e-9)?)?.0,
+            18_446_744_055_262_807_541
+        );
+        assert_eq!(
+            sell_price_limit(max, Ratio::new(f64::from_bits(1))?)?.0,
+            u64::MAX - 1
+        );
+        assert_eq!(
+            sell_price_limit(max * 1_000_000_000, Ratio::new(0.999_999_999_9)?)?.0,
+            u64::MAX / 10
+        );
+        assert!(matches!(
+            sell_price_limit(max + 1, Ratio::new(0.0)?),
+            Err(UnitError::Overflow)
+        ));
+        for rate in [-0.01, 1.0] {
+            assert!(matches!(
+                sell_price_limit(0, Ratio::new(rate)?),
+                Err(UnitError::InvalidDecimal(_))
+            ));
+        }
+        Ok(())
+    }
 
     // pyt: unit/test_hyperparams_units.py::test_ratio_fraction_known_idents
     #[test]

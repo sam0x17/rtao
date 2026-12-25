@@ -5,7 +5,8 @@
 use rtao_client::{View, ViewExt};
 use rtao_primitives::{
     AccountId, AlphaBalance, Amount, DynBalance, NetUid, PriceRao, Ratio, ResolvedAmount, Spend,
-    Ss58Address, TaoBalance, UnitError, pyfmt,
+    Ss58Address, TaoBalance, pyfmt,
+    ratio::{buy_price_limit, sell_price_limit},
 };
 use rtao_runtime::{
     CallBytes,
@@ -65,41 +66,21 @@ pub(crate) async fn alpha_price_rao<V: View + ?Sized>(
     Ok(view.call(&swap_api::CURRENT_ALPHA_PRICE, (netuid,)).await?)
 }
 
-// Python converts the entire integer to binary64 before multiplication and
-// truncates the resulting float. In particular u64::MAX can round to 2^64;
-// a saturating `as u64` would silently alter its encoded slippage limit.
-fn scaled_price(price: u128, factor: f64) -> Result<PriceRao, IntentError> {
-    let price = ((price as f64) * factor).trunc();
-    if !price.is_finite() {
-        return Err(UnitError::NonFinite.into());
-    }
-    if price < 0.0 {
-        return Err(UnitError::Negative.into());
-    }
-    if price >= 18_446_744_073_709_551_616.0 {
-        return Err(UnitError::Overflow.into());
-    }
-    Ok(PriceRao(price as u64))
-}
-
-/// Python's checked `int(price * (1 +/- tolerance))` for a single subnet.
+/// Apply the decimal tolerance to the integer spot price and floor once.
 pub(crate) fn limit_price_rao(
     price: u64,
     tolerance: Ratio,
     increase: bool,
 ) -> Result<PriceRao, IntentError> {
     check_rate_tolerance(tolerance)?;
-    scaled_price(
-        u128::from(price),
-        if increase {
-            1.0 + tolerance.get()
-        } else {
-            1.0 - tolerance.get()
-        },
-    )
+    Ok(if increase {
+        buy_price_limit(price, tolerance)?
+    } else {
+        sell_price_limit(u128::from(price), tolerance)?
+    })
 }
 
-/// Integer price ratio first, binary64 tolerance multiplication second.
+/// Floor the price ratio before applying the decimal tolerance.
 pub(crate) async fn swap_limit_price_rao<V: View + ?Sized>(
     view: &V,
     origin: NetUid,
@@ -116,7 +97,7 @@ pub(crate) async fn swap_limit_price_rao<V: View + ?Sized>(
     // Both source prices are native u64, so the product fits u128. The
     // quotient may still exceed u64 before the tolerance is applied.
     let ratio = u128::from(origin_price) * 1_000_000_000 / u128::from(destination_price);
-    scaled_price(ratio, 1.0 - tolerance.get())
+    Ok(sell_price_limit(ratio, tolerance)?)
 }
 
 /// Resolve an origin position for `all`, using the semantic dispatch coldkey.
@@ -309,7 +290,7 @@ pub(crate) async fn pinned_staked_rao<V: View + ?Sized>(
     staked_rao(view, coldkey, hotkey, netuid, action, allow_empty).await
 }
 
-/// Python's `_stake_limit_price_rao`: the spot price times `1 +/- tolerance`.
+/// Read the spot price for a limit that was not already approved.
 pub(crate) async fn stake_limit_price_rao<V: View + ?Sized>(
     view: &V,
     netuid: NetUid,
@@ -621,7 +602,7 @@ impl Intent for MoveSwapStake {
 mod tests {
     use super::*;
     use rtao_client::{BlockRef, Client, ClientConfig, DynView, Network, Snapshot};
-    use rtao_primitives::{Alpha, Balance, Tao};
+    use rtao_primitives::{Alpha, Balance, Tao, UnitError};
     use rtao_runtime::RuntimeHandle;
     use rtao_testkit::{FakeChain, FakeState, Reply, rpc::RpcClient};
     use rtao_tx::{DynIntent, OriginView, Policy, SystemClock};
@@ -1375,8 +1356,47 @@ mod tests {
         Ok(())
     }
 
+    #[tokio::test]
+    async fn add_encodes_decimal_buy_limit() -> anyhow::Result<()> {
+        let (_chain, client, snapshot) = fixture().await?;
+        let mut intent = add(Balance::<Tao>::from_rao(100).into(), NetUid(1), true)?;
+        intent.rate_tolerance = Ratio::new(0.57)?;
+        let built = build(&intent, &snapshot).await?;
+        assert_eq!(
+            built.call.as_bytes(),
+            add_bytes(88, NetUid(1), 100, Some((3_140_000_000, false)))
+        );
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn swap_encodes_decimal_ratio_limit_in_both_routes() -> anyhow::Result<()> {
+        let (_chain, client, snapshot) = fixture().await?;
+        let amount: Amount = Balance::<Alpha>::new(NetUid(1), 100)?.into();
+        let mut direct = swap(amount.clone(), NetUid(1), true)?;
+        let mut moved = move_swap(amount, NetUid(1), true)?;
+        direct.rate_tolerance = Ratio::new(0.07)?;
+        moved.rate_tolerance = direct.rate_tolerance;
+        let limit = Some(1_860_000_000);
+        assert_eq!(
+            build(&direct, &snapshot).await?.call.as_bytes(),
+            swap_bytes(HOTKEY, NetUid(1), NetUid(2), 100, limit)
+        );
+        let batch = build(&moved, &snapshot).await?;
+        assert!(batch.call.as_bytes().ends_with(&swap_bytes(
+            DESTINATION,
+            NetUid(1),
+            NetUid(2),
+            99,
+            limit
+        )));
+        client.close().await;
+        Ok(())
+    }
+
     #[test]
-    fn limit_math_rounds_binary64_once_and_checks_native_boundary() -> anyhow::Result<()> {
+    fn limit_math_preserves_zero_tolerance_and_checks_native_boundary() -> anyhow::Result<()> {
         assert_eq!(
             limit_price_rao(2_000_000_000, Ratio::new(0.05)?, true)?,
             PriceRao(2_100_000_000)
@@ -1385,16 +1405,16 @@ mod tests {
             limit_price_rao(2_000_000_000, Ratio::new(0.05)?, false)?,
             PriceRao(1_900_000_000)
         );
+        for increase in [false, true] {
+            assert_eq!(
+                limit_price_rao(u64::MAX, Ratio::new(0.0)?, increase)?,
+                PriceRao(u64::MAX)
+            );
+        }
         assert!(matches!(
-            limit_price_rao(u64::MAX, Ratio::new(0.0)?, true),
+            limit_price_rao(u64::MAX, Ratio::new(0.05)?, true),
             Err(IntentError::UnitMismatch(UnitError::Overflow))
         ));
-        // Ratio may exceed u64 before the floating tolerance brings it back
-        // into range. Python's int -> binary64 -> multiply order is retained.
-        assert_eq!(
-            scaled_price(u128::from(u64::MAX) * 1_000_000_000, 2.0f64.powi(-30))?,
-            PriceRao(17_179_869_184_000_000_000)
-        );
         assert_eq!(comma_four(1234.5), "1,234.5000");
         assert_eq!(comma_four(0.000_05), "0.0001");
         assert_eq!(comma_four(2.0), "2.0000");
@@ -1447,6 +1467,30 @@ mod tests {
             swap_limit_price_rao(&snapshot, NetUid(1), NetUid(2), Ratio::new(0.05)?).await?,
             PriceRao(0)
         );
+        // The integer ratio exceeds u64 but the discounted limit fits.
+        chain.mutate_state(|state| {
+            for (id, price) in [(1u16, u64::MAX), (2, 1)] {
+                state.seed_runtime_encoded(
+                    "SwapRuntimeApi_current_alpha_price",
+                    id.to_le_bytes().to_vec(),
+                    price.to_le_bytes().to_vec(),
+                );
+            }
+        });
+        assert_eq!(
+            swap_limit_price_rao(
+                &snapshot,
+                NetUid(1),
+                NetUid(2),
+                Ratio::new(0.999_999_999_9)?
+            )
+            .await?,
+            PriceRao(u64::MAX / 10)
+        );
+        assert!(matches!(
+            swap_limit_price_rao(&snapshot, NetUid(1), NetUid(2), Ratio::new(0.05)?).await,
+            Err(IntentError::UnitMismatch(UnitError::Overflow))
+        ));
         chain.mutate_state(|state| state.queue_reply("state_call", Reply::result(json!("0x"))));
         let protected = add(Balance::<Tao>::from_rao(1).into(), NetUid(1), true)?;
         assert!(build(&protected, &snapshot).await.is_err());
