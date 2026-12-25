@@ -152,7 +152,7 @@ pub(super) fn commands() -> Vec<Command> {
         ),
         with_globals(
             period(Command::new("swap-coldkey").about("Immediately migrate coldkey ownership to a confirmed destination.")
-                .arg(option("new_coldkey_ss58", "new-coldkey", "Replacement coldkey.").alias("new-coldkey-ss58").required(true))
+                .arg(generated::coldkey_destination_arg(option("new_coldkey_ss58", "new-coldkey", "Replacement coldkey.")))
                 .arg(generated::coldkey_confirmation_arg())
                 .arg(option("hashed_descriptor", "hashed-descriptor", "Public descriptor for a hashed destination."))),
             Tier::Tx,

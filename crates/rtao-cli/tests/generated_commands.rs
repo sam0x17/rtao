@@ -245,6 +245,84 @@ fn context(
 }
 
 #[test]
+fn immediate_coldkey_swap_acquires_the_destination_before_dispatch() -> TestResult {
+    let commands = commands::command_tree()?;
+    let destination = HOT.to_string();
+    let reserved = generated::intent_reserved("swap_coldkey")?;
+    for group in ["tx", "wallet"] {
+        let args = ["rtao", "--wallet", "source", group, "swap-coldkey"];
+        let missing = commands
+            .clone()
+            .try_get_matches_from(args)
+            .err()
+            .ok_or("swap parser accepted a missing destination")?;
+        assert_eq!(
+            missing.kind(),
+            clap::error::ErrorKind::MissingRequiredArgument
+        );
+        assert!(missing.to_string().contains("--new-coldkey"));
+
+        let explicit = commands
+            .clone()
+            .try_get_matches_from(args.into_iter().chain(["--new-coldkey-ss58", &destination]))?;
+        let (mut ctx, _) = context(&explicit, &reserved)?;
+        assert_eq!(
+            leaf(&explicit)?.get_one::<String>("new_coldkey_ss58"),
+            Some(&destination)
+        );
+        let argv = args.map(std::ffi::OsString::from).to_vec();
+        let missing = application::parse_with_context(
+            commands.clone(),
+            argv.clone(),
+            &mut ctx,
+            PromptHistory::default(),
+        )
+        .err()
+        .ok_or("missing destination accepted without a terminal")?;
+        assert_eq!(missing.code, 2);
+        assert!(missing.message.contains("--new-coldkey"));
+
+        // A picker choice supplies the public destination only. It must never
+        // supply the independent confirmation for this irreversible swap.
+        ctx.books
+            .addresses
+            .push(json!({"name":"recipient", "address":destination}));
+        ctx.terminal = Arc::new(Mutex::new(Box::new(PromptTerminal {
+            answers: VecDeque::from(["1".into()]),
+            messages: Arc::default(),
+        })));
+        let partial = application::pending_prompt_matches(
+            &commands,
+            &argv,
+            &ctx.prompt_context(),
+            &ctx.terminal,
+        )?
+        .ok_or("missing destination did not request the public picker")?;
+        if group == "tx" {
+            assert_eq!(application::pending_prompt_reserved(&partial)?, reserved);
+        }
+        let mut picked = application::parse_with_context(
+            commands.clone(),
+            argv,
+            &mut ctx,
+            PromptHistory::default(),
+        )?;
+        let command = leaf(&picked.matches)?;
+        assert_eq!(
+            command.get_one::<String>("new_coldkey_ss58"),
+            Some(&destination)
+        );
+        assert!(command.get_one::<String>("confirm_destination").is_none());
+        ctx.terminal = Arc::new(Mutex::new(Box::new(NoTerminal)));
+        let error = TxRequest::from_matches(&mut ctx, "swap_coldkey", command, &mut picked.history)
+            .err()
+            .ok_or("picked destination counted as confirmation")?;
+        assert!(error.message.contains("--confirm-destination"));
+    }
+    Ok(())
+}
+
+#[test]
 fn immediate_coldkey_swap_honors_root_confirmation_and_leaf_overrides() -> TestResult {
     let commands = commands::command_tree()?;
     let reserved = generated::intent_reserved("swap_coldkey")?;

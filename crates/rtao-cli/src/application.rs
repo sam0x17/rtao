@@ -735,7 +735,8 @@ fn required_address_fields(path: &[String]) -> &'static [(&'static str, bool)] {
             &[("ss58", false)]
         }
         ["wallet", "swap-hotkey"] => &[("new_hotkey_ss58", true)],
-        [
+        ["tx", "swap-coldkey"]
+        | [
             "wallet",
             "swap-coldkey" | "swap-coldkey-announced" | "announce-coldkey-swap",
         ] => &[("new_coldkey_ss58", false)],
@@ -761,13 +762,15 @@ fn required_address_flow(path: &[String], field: &str) -> Option<crate::prompt::
 }
 
 // Exact installed routes with promptable required arguments and local wallet
-// signing. Generated intent fields have their own signer-first acquisition.
+// signing. The immediate coldkey swap shares the wallet route. Other
+// generated intent fields have their own signer-first acquisition.
 // Stored-EVM-key callbacks deliberately do not confirm a native signing wallet.
 fn required_wallet_tier(path: &[String]) -> Option<&'static str> {
     let route = path.iter().map(String::as_str).collect::<Vec<_>>();
     match route.as_slice() {
         ["wallet", "sign" | "decrypt"] => Some("unlock"),
-        [
+        ["tx", "swap-coldkey"]
+        | [
             "wallet",
             "swap-hotkey" | "swap-coldkey" | "swap-coldkey-announced" | "announce-coldkey-swap",
         ]
@@ -835,6 +838,7 @@ pub fn pending_prompt_reserved(
 ) -> Result<Vec<&'static str>, crate::error::CliError> {
     match parsed.subcommand() {
         Some(("call", _)) => Ok(vec!["signer_backend"]),
+        Some(("tx", group)) => crate::commands::generated::tx_reserved(group),
         Some(("proxy", group)) => crate::commands::proxy::reserved(group),
         Some(("addr", group)) => Ok(crate::commands::addresses::reserved(group)),
         Some(("stake", group)) => crate::commands::stake::reserved(group),

@@ -1353,6 +1353,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-710 | Floor derived staking limits with decimal tolerance | Follow the v602 financial policy for buys, sells, moves and swaps. Floor the integer cross-subnet ratio before applying the decimal rate and check the final u64 price. Keep approved and explicit limits unchanged. Call byte tests cover the one-rao discrepancy at 7% and 57%, with separate tests for zero tolerance and wide intermediates. |
 | D-711 | Check batch guard values before refusing a child | Empty registration guard lists carry no obligations. Preserve direct submission for guarded payments and first-time account setup. An empty list must leave other submission checks in force. | Batch intents |
 | D-712 | Make currency units unambiguous at the CLI | Require explicit units when required money fields have different currencies. In wallet inspect and overview, render each balance before the escaped subnet symbol so the symbol cannot alter the digits. Preserve JSON amounts. | Transaction arguments and wallet display |
+| D-713 | Acquire the immediate swap destination before dispatch on both CLI routes | The v602 transaction registry routes the immediate swap through the wallet command. Require `--new-coldkey` on both paths, accept the wallet spelling `--new-coldkey-ss58` and use the same public address picker after signing wallet selection. An interactive choice supplies only the destination. The separate confirmation and composed call checks in D-707 and D-326 still apply. |
 
 ## 9. Testing strategy
 

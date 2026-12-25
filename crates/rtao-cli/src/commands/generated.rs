@@ -131,7 +131,9 @@ pub fn intent_command(op: &str) -> Result<Command, CliError> {
         true,
     );
     if spec.name == "swap_coldkey" {
-        command = command.arg(coldkey_confirmation_arg());
+        command = command
+            .mut_arg("new_coldkey_ss58", coldkey_destination_arg)
+            .arg(coldkey_confirmation_arg());
     }
     if !spec.all_amount_fields.is_empty() {
         command = command.arg(
@@ -160,6 +162,12 @@ pub fn intent_command(op: &str) -> Result<Command, CliError> {
         );
     }
     Ok(with_globals(command, Tier::Tx))
+}
+
+// The immediate swap uses the wallet command's required destination on
+// both routes. Keep address acquisition separate from confirmation.
+pub(super) fn coldkey_destination_arg(arg: Arg) -> Arg {
+    arg.required(true).alias("new-coldkey-ss58")
 }
 
 pub(super) fn coldkey_confirmation_arg() -> Arg {
@@ -268,6 +276,14 @@ fn grouped_help<'a>(
     }
     text.push_str("\nOptions:\n  -h, --help  Print help\n");
     text
+}
+
+/// Preserve the intent's fields during early prompts and final dispatch.
+pub(crate) fn tx_reserved(group: &ArgMatches) -> Result<Vec<&'static str>, CliError> {
+    let (op, _) = group
+        .subcommand()
+        .ok_or_else(|| input("missing transaction"))?;
+    intent_reserved(&op.replace('-', "_"))
 }
 
 /// Catalog fields are reserved from leaf-global overrides, including collisions.

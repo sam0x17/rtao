@@ -305,13 +305,7 @@ async fn run(
         "convert" | "latency" => misc::reserved(name),
         "proxy" => proxy::reserved(matches)?,
         "multisig" => multisig::reserved(matches)?,
-        "tx" => generated::intent_reserved(
-            &matches
-                .subcommand()
-                .ok_or_else(|| CliError::input("missing transaction"))?
-                .0
-                .replace('-', "_"),
-        )?,
+        "tx" => generated::tx_reserved(matches)?,
         "query" => generated::read_reserved(
             matches
                 .subcommand()
