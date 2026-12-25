@@ -1,6 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/root_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/root_helpers.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root_move.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/root_swap.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Root baskets, accrued-yield claims and root position moves.
@@ -250,7 +250,7 @@ pub enum Request {
         origin: Option<String>,
         /// Destination selector, or a fund picker.
         dest: Option<String>,
-        /// Position owner resolved before chain access.
+        /// Position owner resolved before position reads.
         owner: AccountId,
     },
     /// Basket swap inputs; output floor is filled from a best-effort quote.
@@ -447,22 +447,142 @@ fn position_wallet(
     ))
 }
 
-fn position_target(
-    ctx: &mut AppContext,
-    leaf: &ArgMatches,
-    history: &mut PromptHistory,
-) -> Result<(Option<AccountId>, AccountId), CliError> {
-    let raw = optional(leaf, "hotkey_ss58");
-    if raw.is_none() && !interactive(ctx) {
-        return Err(missing_target("--hotkey"));
+// Validate selectors and amounts locally. Only an implicit owner can need
+// the connected genesis before the position picker or quote.
+pub(crate) enum PositionAction {
+    Claim(Option<AccountId>),
+    Move {
+        origin: Option<String>,
+        dest: Option<String>,
+    },
+    Redeem {
+        hotkey: Option<AccountId>,
+        shares: Option<String>,
+        max_slippage: f64,
+    },
+}
+
+impl PositionAction {
+    fn parse(
+        ctx: &mut AppContext,
+        name: &str,
+        leaf: &ArgMatches,
+        history: &mut PromptHistory,
+    ) -> Result<Self, CliError> {
+        if name == "move" {
+            let origin = optional(leaf, "origin").map(str::to_owned);
+            let dest = optional(leaf, "dest").map(str::to_owned);
+            if !interactive(ctx) && (origin.is_none() || dest.is_none()) {
+                let missing = match (origin.is_none(), dest.is_none()) {
+                    (true, true) => "--from` and `--to",
+                    (true, false) => "--from",
+                    _ => "--to",
+                };
+                return Err(missing_target(missing));
+            }
+
+            return Ok(Self::Move { origin, dest });
+        }
+        let raw = optional(leaf, "hotkey_ss58");
+        if raw.is_none() && !interactive(ctx) {
+            return Err(missing_target("--hotkey"));
+        }
+        let hotkey = raw
+            .map(|raw| target(ctx, "hotkey_ss58", Some(raw), history))
+            .transpose()?;
+        if name == "claim" {
+            return Ok(Self::Claim(hotkey));
+        }
+        let shares = all_or_amount(ctx, leaf, "shares", "all_shares", "--shares", beta_amount)?;
+        let max_slippage = *leaf
+            .get_one::<f64>("max_slippage")
+            .ok_or_else(|| CliError::input("missing max slippage"))?;
+        Ok(Self::Redeem {
+            hotkey,
+            shares,
+            max_slippage,
+        })
     }
-    let hotkey = raw
-        .map(|raw| target(ctx, "hotkey_ss58", Some(raw), history))
-        .transpose()?;
-    let coldkey = optional(leaf, "coldkey_ss58");
-    let owner = position_owner(ctx, coldkey, history)?;
-    position_wallet(ctx, owner, coldkey)?;
-    Ok((hotkey, owner))
+
+    fn bind(self, owner: AccountId) -> ParsedCommand {
+        match self {
+            Self::Claim(hotkey) => ParsedCommand::Standard(Request::Claim { hotkey, owner }),
+            Self::Move { origin, dest } => ParsedCommand::Standard(Request::Move {
+                origin,
+                dest,
+                owner,
+            }),
+            Self::Redeem {
+                hotkey,
+                shares,
+                max_slippage,
+            } => ParsedCommand::Redeem {
+                hotkey,
+                owner,
+                shares,
+                max_slippage,
+            },
+        }
+    }
+
+    fn local(
+        self,
+        ctx: &mut AppContext,
+        coldkey: Option<&str>,
+        history: &mut PromptHistory,
+    ) -> Result<ParsedCommand, CliError> {
+        let owner = position_owner(ctx, coldkey, history)?;
+        position_wallet(ctx, owner, coldkey)?;
+        Ok(self.bind(owner))
+    }
+}
+
+pub(crate) enum RootInput {
+    Ready(ParsedCommand),
+    Discover(PositionAction),
+}
+
+impl RootInput {
+    pub(crate) fn parse(
+        ctx: &mut AppContext,
+        matches: &ArgMatches,
+        history: &mut PromptHistory,
+    ) -> Result<Self, CliError> {
+        if let Some((name @ ("claim" | "move" | "redeem"), leaf)) = matches.subcommand()
+            && optional(leaf, "coldkey_ss58").is_none()
+            && !ctx.has_dispatch_proxy_override()
+            && !ctx.globals.wallet_name.is_empty()
+            && let Some(store) = &ctx.config_store
+            && store
+                .paths()
+                .protected_accounts()
+                .try_exists()
+                .map_err(failure)?
+        {
+            return PositionAction::parse(ctx, name, leaf, history).map(Self::Discover);
+        }
+        ParsedCommand::from_matches(ctx, matches, history).map(Self::Ready)
+    }
+
+    pub(crate) async fn resolve(
+        self,
+        ctx: &mut AppContext,
+        client: &Client,
+        history: &mut PromptHistory,
+    ) -> Result<ParsedCommand, CliError> {
+        let action = match self {
+            Self::Ready(parsed) => return Ok(parsed),
+            Self::Discover(action) => action,
+        };
+        let Some(owner) = super::proxy::protected_owner(ctx, client).await? else {
+            return action.local(ctx, None, history);
+        };
+        // Keep the controller selected. This read cannot authorize an
+        // immediate proxy dispatch, even if the binding disappears.
+        ctx.globals.wallet_given = true;
+        history.protected_owner = Some(owner);
+        Ok(action.bind(owner))
+    }
 }
 
 /// All root commands, including commands added after the exhaustive [`Request`] API.
@@ -474,7 +594,7 @@ pub enum ParsedCommand {
     Redeem {
         /// Validator identity, or the terminal position picker.
         hotkey: Option<AccountId>,
-        /// Position owner resolved before chain access.
+        /// Position owner resolved before position reads.
         owner: AccountId,
         /// Exact positive beta or all, absent for a terminal prompt.
         shares: Option<String>,
@@ -493,17 +613,11 @@ impl ParsedCommand {
         let Some(("redeem", leaf)) = matches.subcommand() else {
             return Request::from_matches(ctx, matches, history).map(Self::Standard);
         };
-        let (hotkey, owner) = position_target(ctx, leaf, history)?;
-        let shares = all_or_amount(ctx, leaf, "shares", "all_shares", "--shares", beta_amount)?;
-        let max_slippage = *leaf
-            .get_one::<f64>("max_slippage")
-            .ok_or_else(|| CliError::input("missing max slippage"))?;
-        Ok(Self::Redeem {
-            hotkey,
-            owner,
-            shares,
-            max_slippage,
-        })
+        PositionAction::parse(ctx, "redeem", leaf, history)?.local(
+            ctx,
+            optional(leaf, "coldkey_ss58"),
+            history,
+        )
     }
 
     /// Prepare a root transaction and bind its review to the typed intent.
@@ -680,9 +794,17 @@ impl Request {
                     dust: flag(leaf, "dust"),
                 })
             }
-            "claim" => {
-                let (hotkey, owner) = position_target(ctx, leaf, history)?;
-                Ok(Self::Claim { hotkey, owner })
+            "claim" | "move" => {
+                match PositionAction::parse(ctx, name, leaf, history)?.local(
+                    ctx,
+                    optional(leaf, "coldkey_ss58"),
+                    history,
+                )? {
+                    ParsedCommand::Standard(request) => Ok(request),
+                    ParsedCommand::Redeem { .. } => {
+                        Err(CliError::input("unexpected root redemption"))
+                    }
+                }
             }
             "allocate" => {
                 let raw = optional(leaf, "hotkey_ss58");
@@ -701,26 +823,6 @@ impl Request {
                     normalize_money_text(raw, NetUid::ROOT)
                 })?;
                 Ok(Self::Allocate { hotkey, amount })
-            }
-            "move" => {
-                let origin = optional(leaf, "origin").map(str::to_owned);
-                let dest = optional(leaf, "dest").map(str::to_owned);
-                if !interactive(ctx) && (origin.is_none() || dest.is_none()) {
-                    let missing = match (origin.is_none(), dest.is_none()) {
-                        (true, true) => "--from` and `--to",
-                        (true, false) => "--from",
-                        _ => "--to",
-                    };
-                    return Err(missing_target(missing));
-                }
-                let coldkey = optional(leaf, "coldkey_ss58");
-                let owner = position_owner(ctx, coldkey, history)?;
-                position_wallet(ctx, owner, coldkey)?;
-                Ok(Self::Move {
-                    origin,
-                    dest,
-                    owner,
-                })
             }
             "swap" => {
                 // Resolve wallet-relative hotkeys only after the signing wallet

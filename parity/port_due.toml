@@ -269,14 +269,6 @@ tag = "v498"
 symbols = ["bittensor.cli.output.ChainError", "bittensor.cli.output.ErrorCode", "bittensor.cli.output.ExtrinsicResult", "bittensor.cli.output.LENDING_OP_GROUPS", "bittensor.cli.output.LendingErrorGuide", "bittensor.cli.output.OUTCOME_UNKNOWN_HELP", "bittensor.cli.output.Output", "bittensor.cli.output.Output.__init__", "bittensor.cli.output.Output._amount_unit", "bittensor.cli.output.Output._guide_line", "bittensor.cli.output.Output._lending_error", "bittensor.cli.output.Output._linked_text", "bittensor.cli.output.Output._print_failure", "bittensor.cli.output.Output._print_fields", "bittensor.cli.output.Output._print_title", "bittensor.cli.output.Output._record_line", "bittensor.cli.output.Output.alert", "bittensor.cli.output.Output.chain_error", "bittensor.cli.output.Output.columns", "bittensor.cli.output.Output.conviction_list", "bittensor.cli.output.Output.detail", "bittensor.cli.output.Output.error", "bittensor.cli.output.Output.explain_chain", "bittensor.cli.output.Output.metagraph", "bittensor.cli.output.Output.stake_list", "bittensor.cli.output.Output.stake_table", "bittensor.cli.output.Output.subnet_list", "bittensor.cli.output.Output.subnet_text", "bittensor.cli.output.Output.transaction_card", "bittensor.cli.output.Output.update_subnet_names", "bittensor.cli.output.Output.with_error_data", "bittensor.cli.output.Output.with_subnets", "bittensor.cli.output.SHIELD_TIMING_ERRORS", "bittensor.cli.output._BALANCE_SUFFIX_RE", "bittensor.cli.output._BIDI_CONTROLS", "bittensor.cli.output._NETUID_BARE_RE", "bittensor.cli.output._NETUID_REF_RE", "bittensor.cli.output._URL_RE", "bittensor.cli.output._bidi_isolate", "bittensor.cli.output._isolate_balance_unit", "bittensor.cli.output._single_line_text"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/root_helpers.py"
-kind = "ported"
-from = "4a40b8ea4dca212bb35a97f78056998c5a4d68fb"
-to = "6afb2fa0ba5ff52bea3fdbb525cc04e1fe7311d4"
-tag = "v491"
-symbols = ["bittensor.cli.root_helpers.CHOICE_INDENT", "bittensor.cli.root_helpers.PROMPT_KEY_WIDTH", "bittensor.cli.root_helpers.STYLE_COMMAND", "bittensor.cli.root_helpers.STYLE_HINT", "bittensor.cli.root_helpers.STYLE_KEY", "bittensor.cli.root_helpers.STYLE_NAME", "bittensor.cli.root_helpers._bidi_isolate", "bittensor.cli.root_helpers.kv_line", "bittensor.cli.root_helpers.prompt_header", "bittensor.cli.root_helpers.prompt_hint", "bittensor.cli.root_helpers.render_validator_detail", "bittensor.cli.root_helpers.resolve_position_wallet"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/tx.py"
 kind = "ported"
 from = "fb6ed4e78335dc2b1fe95611406f5059df6ebccc"

@@ -10788,7 +10788,7 @@
           "crates/rtao-cli/src/commands/root.rs",
           "crates/rtao-cli/src/commands/stake_picker.rs"
         ],
-        "synced_blob": "4a40b8ea4dca212bb35a97f78056998c5a4d68fb"
+        "synced_blob": "6afb2fa0ba5ff52bea3fdbb525cc04e1fe7311d4"
       },
       {
         "kind": "ported",

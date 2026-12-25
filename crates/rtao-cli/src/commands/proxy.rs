@@ -2311,6 +2311,174 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn protected_root_positions_use_the_connected_owner_only_for_reads() -> TestResult {
+        use crate::commands::root::{self, ParsedCommand, Request, RootInput};
+        let files = Files::new()?;
+        let path = files.paths.protected_accounts();
+        std::fs::create_dir_all(path.parent().ok_or("binding directory")?)?;
+        let parsed = parse(&["rtao", "proxy", "show", "--wallet", "owner", "--json"])?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), false, &[])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut state = FakeState::try_default()?;
+        state.seed_runtime(
+            "StakeInfoRuntimeApi",
+            "get_stake_info_for_coldkey",
+            json!([]),
+        )?;
+        state.seed_runtime(
+            "BetaBasketRuntimeApi",
+            "get_root_basket_positions",
+            json!([]),
+        )?;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let mut binding = json!({"controller_wallet":"owner","protected_ss58":PURE,
+            "genesis_hash":format!("0x{}", hex::encode(client.genesis().0)),"setup":{"status":"ready"}});
+        let save = |row: &Value| std::fs::write(path, json!([row]).to_string());
+        let input = |ctx: &mut AppContext, args: &[&str], history: &mut PromptHistory| {
+            let group = root::command()?
+                .try_get_matches_from(args)
+                .map_err(|err| CliError::input(err.to_string()))?;
+            RootInput::parse(ctx, &group, history)
+        };
+        let hot = SPAWNER.to_string();
+        let claim = ["root", "claim", "--hotkey", &hot];
+        for args in [
+            &claim[..],
+            &["root", "redeem", "--hotkey", &hot, "--all"],
+            &["root", "move", "--from", &hot, "--to", "42"],
+        ] {
+            save(&binding)?;
+            let mut app = ctx.clone();
+            let mut history = PromptHistory::default();
+            let request = input(&mut app, args, &mut history)?
+                .resolve(&mut app, &client, &mut history)
+                .await?;
+            match &request {
+                ParsedCommand::Standard(
+                    Request::Claim { owner, .. } | Request::Move { owner, .. },
+                )
+                | ParsedCommand::Redeem { owner, .. } => assert_eq!(*owner, PURE),
+                _ => return Err("wrong root command".into()),
+            }
+            assert_eq!(app.globals.wallet_name, "owner");
+            assert!(app.globals.wallet_given && app.globals.proxy_for.is_none());
+            assert_eq!(history.protected_owner, Some(PURE));
+            if args[1] == "claim" {
+                let error = request
+                    .prepare_submission(&mut app, &client, &mut history)
+                    .await
+                    .err()
+                    .ok_or("empty positions")?;
+                assert!(
+                    error.message.contains("no accrued yield"),
+                    "{}",
+                    error.message
+                );
+                for method in [
+                    "StakeInfoRuntimeApi_get_stake_info_for_coldkey",
+                    "BetaBasketRuntimeApi_get_root_basket_positions",
+                ] {
+                    let calls: Vec<_> = chain
+                        .requests()
+                        .into_iter()
+                        .filter(|r| r.method == "state_call" && r.params[0] == method)
+                        .collect();
+                    assert_eq!(calls.len(), 1);
+                    assert_eq!(calls[0].params[1], format!("0x{}", hex::encode(PURE.0)));
+                }
+            }
+            std::fs::remove_file(path)?;
+            let intent = crate::commands::generated::TxRequest {
+                op: "claim_root_with_hotkey",
+                args: Map::from_iter([("hotkey_ss58".into(), json!(SPAWNER))]),
+                period: None,
+            }
+            .intent()?;
+            let error = app
+                .submit_with_options(
+                    &client,
+                    intent.as_dyn(),
+                    Default::default(),
+                    None,
+                    &mut history,
+                )
+                .await
+                .err()
+                .ok_or("controller submission")?;
+            assert!(error.message.contains("prepared for protected account"));
+        }
+        binding["setup"]["status"] = json!("pending");
+        save(&binding)?;
+        let mut history = PromptHistory::default();
+        for args in [
+            &["root", "claim"][..],
+            &["root", "redeem", "--hotkey", &hot, "--shares", "0"],
+            &["root", "move", "--from", &hot],
+        ] {
+            assert!(input(&mut ctx, args, &mut history).is_err());
+        }
+        let err = input(&mut ctx, &claim, &mut history)?
+            .resolve(&mut ctx, &client, &mut history)
+            .await
+            .err()
+            .ok_or("pending binding")?;
+        assert!(err.message.contains("setup is incomplete"));
+        assert!(history.protected_owner.is_none());
+        ctx.config.insert("proxy_for".into(), json!(SPAWNER));
+        assert!(matches!(
+            input(&mut ctx, &claim, &mut history)?,
+            RootInput::Ready(ParsedCommand::Standard(Request::Claim {
+                owner: SPAWNER,
+                ..
+            }))
+        ));
+        ctx.globals.proxy_for = Some(PURE.to_string());
+        assert!(matches!(
+            input(&mut ctx, &claim, &mut history)?,
+            RootInput::Ready(ParsedCommand::Standard(Request::Claim { owner: PURE, .. }))
+        ));
+        assert!(
+            input(
+                &mut ctx,
+                &["root", "claim", "--hotkey", &hot, "--coldkey", &hot],
+                &mut history
+            )
+            .is_err()
+        );
+        ctx.globals.proxy_for = Some("self".into());
+        assert!(input(&mut ctx, &claim, &mut history).is_err());
+        ctx.globals.proxy_for = None;
+        ctx.config.clear();
+        assert!(
+            input(
+                &mut ctx,
+                &["root", "claim", "--hotkey", &hot, "--coldkey", &hot],
+                &mut history
+            )
+            .is_err()
+        );
+        binding["genesis_hash"] = json!(format!("0x{}", "ff".repeat(32)));
+        save(&binding)?;
+        let error = input(&mut ctx, &claim, &mut history)?
+            .resolve(&mut ctx, &client, &mut history)
+            .await
+            .err()
+            .ok_or("foreign chain")?;
+        assert!(!error.message.contains("setup is incomplete"));
+        assert!(history.protected_owner.is_none());
+        assert_eq!(reads.load(Ordering::Relaxed), 0);
+        assert!(
+            !chain
+                .requests()
+                .iter()
+                .any(|r| r.method.starts_with("author_"))
+        );
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn protected_stake_reads_do_not_authorize_direct_controller_submissions() -> TestResult {
         use crate::commands::stake::{exit, picker::owner_with_label};
         let parsed = parse(&["rtao", "proxy", "show", "--wallet", "owner", "--json"])?;
