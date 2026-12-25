@@ -93,14 +93,6 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/src/pow/mod.rs"
-kind = "n/a"
-from = "2b19a229338c19de920e05a6fdebf81717e0ac1a"
-to = "331c2dbac71552b783db3509b2b987d304116417"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/src/signers/mod.rs"
 kind = "n/a"
 from = "549cc2fdccb25b2652392548fc29b871380376d7"

@@ -143,6 +143,56 @@ fn runtime_prefix_and_authenticated_reference_vector() {
     assert!(registration_prefix(NetUid(u16::MAX), H256([1; 32]), HOT, COLD).is_ok());
 }
 
+// The typed constructor rejects root before the core sees a challenge.
+// Exercise the raw boundary too, including the order of validation errors.
+#[test]
+fn registration_challenge_checks_precede_batch_and_difficulty_checks() {
+    use rtao_core::pow::{MAX_BATCH, PREFIX_LEN, mine_cpu, seal};
+
+    let prefix = registration_prefix(NETUID, H256([1; 32]), HOT, COLD).unwrap();
+    let mut wrong_domain = prefix;
+    wrong_domain[DOMAIN.len() - 1] ^= 1;
+    let mut root = prefix;
+    root[DOMAIN.len()..DOMAIN.len() + 2].fill(0);
+    let malformed = "expected the 123-byte subnet registration challenge prefix";
+    let overlong = [prefix.as_slice(), &[0]].concat();
+    for (input, message) in [
+        (&prefix[..PREFIX_LEN - 1], malformed),
+        (overlong.as_slice(), malformed),
+        (wrong_domain.as_slice(), malformed),
+        (root.as_slice(), "PoW registration is unavailable on root"),
+    ] {
+        assert_eq!(seal(input, 0).unwrap_err(), message);
+        assert_eq!(mine_cpu(input, 0, 0, 0).unwrap_err(), message);
+    }
+    for count in [0, MAX_BATCH + 1] {
+        assert_eq!(
+            mine_cpu(&prefix, 0, 0, count).unwrap_err(),
+            format!("PoW batch must contain 1..{MAX_BATCH} attempts")
+        );
+    }
+    assert_eq!(
+        mine_cpu(&prefix, 0, 0, 1).unwrap_err(),
+        "PoW difficulty must be positive"
+    );
+}
+
+#[test]
+fn registration_work_preserves_the_full_nonce_and_subnet_widths() {
+    use rtao_core::pow::{mine_cpu, seal};
+
+    // A zero low byte does not make a nonzero subnet the root subnet.
+    for netuid in [256, u16::MAX] {
+        let prefix = registration_prefix(NetUid(netuid), H256([1; 32]), HOT, COLD).unwrap();
+        let work = seal(&prefix, u64::MAX).unwrap();
+        assert_eq!(
+            mine_cpu(&prefix, 1, u64::MAX, 1).unwrap(),
+            Some((u64::MAX, work))
+        );
+        assert_eq!(mine_cpu(&prefix, u64::MAX, u64::MAX, 1).unwrap(), None);
+    }
+}
+
 // pyt: unit/test_pow_registration.py::test_effective_difficulty_preserves_team_floor
 // Python's None storage defaults become the native metadata's typed defaults.
 #[test]

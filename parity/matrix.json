@@ -9686,7 +9686,7 @@
         "rust": [
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "2b19a229338c19de920e05a6fdebf81717e0ac1a"
+        "synced_blob": "331c2dbac71552b783db3509b2b987d304116417"
       },
       {
         "kind": "n/a",
