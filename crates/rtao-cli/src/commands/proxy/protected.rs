@@ -163,23 +163,25 @@ fn binding_for<'a>(
     }
     if binding.is_none()
         && bindings.iter().any(|row| {
-            row["controller_wallet"].as_str() == Some(wallet) && row["genesis_hash"].is_null()
+            row["controller_wallet"].as_str() == Some(wallet)
+                && !row["genesis_hash"].as_str().is_some_and(|hash| {
+                    hash.len() == 66
+                        && (hash.starts_with("0x") || hash.starts_with("0X"))
+                        && hash[2..].bytes().all(|b| b.is_ascii_hexdigit())
+                })
         })
     {
         return Err(CliError::failure(
-            "the saved protected-account binding has no chain genesis",
+            "the saved protected-account binding has no chain genesis or an invalid one",
         ));
     }
     Ok(binding)
 }
 
-/// Use the same protected dispatch for the public proof and its submission.
-/// A delayed controller cannot carry this short-lived registration.
-pub(crate) async fn pow_registration_context(
-    ctx: &AppContext,
-    client: &Client,
-) -> Result<Option<AppContext>, CliError> {
-    if ctx.has_dispatch_proxy_override() {
+// Preparation may read the protected origin. It must never install that
+// origin as an immediate dispatch proxy, which would skip announcement policy.
+async fn automatic_binding(ctx: &AppContext, client: &Client) -> Result<Option<Value>, CliError> {
+    if ctx.globals.wallet_name.is_empty() || ctx.has_dispatch_proxy_override() {
         return Ok(None);
     }
     let Some(store) = &ctx.config_store else {
@@ -201,9 +203,68 @@ pub(crate) async fn pow_registration_context(
     };
     if setup_pending {
         return Err(CliError::input(
-            "protected-account setup is incomplete; complete it before registering",
+            "protected-account setup is incomplete; complete it before preparing a transaction",
         ));
     }
+    Ok(Some(binding.clone()))
+}
+
+pub(crate) async fn protected_owner(
+    ctx: &AppContext,
+    client: &Client,
+) -> Result<Option<AccountId>, CliError> {
+    automatic_binding(ctx, client)
+        .await?
+        .as_ref()
+        .map(|binding| binding_account(binding, "protected_ss58"))
+        .transpose()
+}
+
+// Keep controller-only plumbing direct (cli/protected.py PROTECTED_BYPASS_OPS).
+// Until automatic instant grant selection and delayed announcement are
+// supported, never let an implicit protected call spend from its controller.
+pub(crate) async fn check_controller_dispatch(
+    ctx: &AppContext,
+    client: &Client,
+    role: rtao_signer::SignerRole,
+    op: &str,
+) -> Result<(), CliError> {
+    if role == rtao_signer::SignerRole::Hotkey
+        || matches!(
+            op,
+            "announce_proxy_call"
+                | "remove_proxy_announcement"
+                | "reject_proxy_announcement"
+                | "execute_proxy_announced"
+                | "create_pure_proxy"
+                | "swap_coldkey"
+                | "swap_coldkey_announced"
+                | "clear_coldkey_swap_announcement"
+                | "dispute_coldkey_swap"
+                | "release_own_coldkey_swap_destination_reservation"
+        )
+    {
+        return Ok(());
+    }
+    if let Some(account) = protected_owner(ctx, client).await? {
+        return Err(CliError::input(format!(
+            "wallet {:?} controls protected account {account}; automatic protected routing is unavailable for {op}",
+            ctx.globals.wallet_name,
+        )).with_help("use the protected account's approved proxy or announcement flow. Use --proxy-for self only to act as the controller itself"));
+    }
+    Ok(())
+}
+
+/// Use the same protected dispatch for the public proof and its submission.
+/// A delayed controller cannot carry this short-lived registration.
+pub(crate) async fn pow_registration_context(
+    ctx: &AppContext,
+    client: &Client,
+) -> Result<Option<AppContext>, CliError> {
+    let Some(binding) = automatic_binding(ctx, client).await? else {
+        return Ok(None);
+    };
+    let binding = &binding;
     if ctx
         .globals
         .force_proxy_type

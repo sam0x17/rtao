@@ -277,22 +277,6 @@ tag = "v491"
 symbols = ["bittensor.cli.root_helpers.CHOICE_INDENT", "bittensor.cli.root_helpers.PROMPT_KEY_WIDTH", "bittensor.cli.root_helpers.STYLE_COMMAND", "bittensor.cli.root_helpers.STYLE_HINT", "bittensor.cli.root_helpers.STYLE_KEY", "bittensor.cli.root_helpers.STYLE_NAME", "bittensor.cli.root_helpers._bidi_isolate", "bittensor.cli.root_helpers.kv_line", "bittensor.cli.root_helpers.prompt_header", "bittensor.cli.root_helpers.prompt_hint", "bittensor.cli.root_helpers.render_validator_detail", "bittensor.cli.root_helpers.resolve_position_wallet"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/stake_exit.py"
-kind = "ported"
-from = "cb3c9e17c0100dcc56b9e6eac493aad946bea7c4"
-to = "0f96ca8e5456567a724b9d7ce0d6d79590dff02f"
-tag = "v491"
-symbols = ["bittensor.cli.stake_exit._stake_owner"]
-
-[[file]]
-py = "sdk/python/bittensor/cli/stake_picker.py"
-kind = "ported"
-from = "78579a3e84d44bd6ea999cd1501927fe785e7a9f"
-to = "08a785d988e28b14bc806fce7686c233f4a0d364"
-tag = "v491"
-symbols = ["bittensor.cli.stake_picker._stake_owner"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/tx.py"
 kind = "ported"
 from = "fb6ed4e78335dc2b1fe95611406f5059df6ebccc"

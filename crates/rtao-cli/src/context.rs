@@ -653,6 +653,11 @@ impl AppContext {
         keys: &dyn DynKeySource,
         options: SubmissionOptions<'_>,
     ) -> Result<Option<rtao_tx::ExtrinsicResult>, CliError> {
+        let role = intent
+            .signer_role_dyn()
+            .map_err(|e| CliError::input(e.to_string()))?;
+        crate::commands::proxy::check_controller_dispatch(self, client, role, intent.spec().name)
+            .await?;
         let outcome = self
             .perform_submission(
                 client,
@@ -2972,6 +2977,11 @@ impl AppContext {
         if let Some(review) = options.review {
             review.validate(intent)?;
         }
+        if let Some(owner) = history.protected_owner {
+            return Err(CliError::input(format!(
+                "prepared for protected account {owner}, but automatic protected routing is unavailable"
+            )).with_help("use the protected account's approved proxy or announcement flow"));
+        }
         let native = crate::signer_backends::NativeSignerFactory::new(self);
         let external = Some(external.unwrap_or(&native));
         let role = intent
@@ -3021,6 +3031,8 @@ impl AppContext {
                 )
                 .await;
         }
+        crate::commands::proxy::check_controller_dispatch(self, client, role, intent.spec().name)
+            .await?;
         let keys = self.signing_keys(role, external).await?;
         let result = self
             .perform_submission(
@@ -3341,6 +3353,11 @@ impl AppContext {
         if let Some(review) = options.review {
             review.validate(intent)?;
         }
+        let role = intent
+            .signer_role_dyn()
+            .map_err(|e| CliError::input(e.to_string()))?;
+        crate::commands::proxy::check_controller_dispatch(self, client, role, intent.spec().name)
+            .await?;
         let raw = crate::call::resolve_preset(self, &self.globals.wallet_name)?;
         let rounds = crate::call::plan_rounds(self, Some(&raw), SignerRole::Coldkey, None)?;
         // Each round's review decides its Shield route (D-159).
@@ -3349,11 +3366,7 @@ impl AppContext {
             .multisig_with_mode(&raw.signatories, raw.threshold, raw.account_mode)
             .await
             .map_err(CliError::transaction)?;
-        if intent
-            .signer_role_dyn()
-            .map_err(|error| CliError::input(error.to_string()))?
-            == SignerRole::Hotkey
-        {
+        if role == SignerRole::Hotkey {
             self.output.message(&format!("note: {} runs with the multisig account as its hotkey — {} ({}) must be the registered hotkey on-chain",intent.spec().name,self.globals.wallet_name,group.address)).map_err(|error|CliError::failure(error.to_string()))?;
         }
         // Selected members already carry their public identity. Register every

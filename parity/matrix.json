@@ -10810,7 +10810,7 @@
         "rust": [
           "crates/rtao-cli/src/commands/stake_exit.rs"
         ],
-        "synced_blob": "cb3c9e17c0100dcc56b9e6eac493aad946bea7c4"
+        "synced_blob": "0f96ca8e5456567a724b9d7ce0d6d79590dff02f"
       },
       {
         "kind": "ported",
@@ -10822,7 +10822,7 @@
           "crates/rtao-cli/src/commands/stake_picker.rs",
           "crates/rtao-cli/src/commands/generated.rs"
         ],
-        "synced_blob": "78579a3e84d44bd6ea999cd1501927fe785e7a9f"
+        "synced_blob": "08a785d988e28b14bc806fce7686c233f4a0d364"
       },
       {
         "kind": "ported",

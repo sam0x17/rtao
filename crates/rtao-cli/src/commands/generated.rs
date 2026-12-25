@@ -1,6 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/tx.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_picker.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_picker.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/intent_prompts.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 //! Real schema-built command dispatch over implemented SDK intents and reads.
@@ -620,20 +620,27 @@ impl TxRequest {
                 _ => {}
             }
             let hint = if prompt.free_balance {
-                let owner = match ctx.dispatch_proxy(None)? {
-                    Some(owner) => owner,
-                    None => {
-                        let account = if ctx.globals.uses_external_signer()
-                            && ctx.books.multisig(&ctx.globals.wallet_name).is_none()
-                        {
-                            ctx.external_signer_public_account().await?
-                        } else {
-                            ctx.resolve_address("coldkey_ss58", None)?
-                        };
-                        account.ok_or_else(|| input("amount prompt needs a public coldkey"))?
-                    }
+                let (owner, label) = if let Some(protected) =
+                    super::stake::picker::protected_owner_with_label(ctx, client, history).await?
+                {
+                    protected
+                } else {
+                    let owner = match ctx.dispatch_proxy(None)? {
+                        Some(owner) => owner,
+                        None => {
+                            let account = if ctx.globals.uses_external_signer()
+                                && ctx.books.multisig(&ctx.globals.wallet_name).is_none()
+                            {
+                                ctx.external_signer_public_account().await?
+                            } else {
+                                ctx.resolve_address("coldkey_ss58", None)?
+                            };
+                            account.ok_or_else(|| input("amount prompt needs a public coldkey"))?
+                        }
+                    };
+                    let label = super::stake::picker::owner_label(ctx, owner);
+                    (owner, label)
                 };
-                let label = super::stake::picker::owner_label(ctx, owner);
                 let free = rtao_reads::generated::interfaces::balance(client, owner)
                     .await
                     .map_err(CliError::from)?;

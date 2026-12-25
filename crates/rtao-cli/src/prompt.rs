@@ -1270,6 +1270,9 @@ pub fn confirm_wallet(
 /// Invocation-local public answers and SDK hint, never hidden-input values.
 #[derive(Clone, Debug, Default)]
 pub struct PromptHistory {
+    // A prompt prepared for a protected origin must never fall back to the
+    // controller if the binding or wallet changes before submission.
+    pub(crate) protected_owner: Option<rtao_primitives::AccountId>,
     entered_tokens: Vec<String>,
     sdk_hint: Option<String>,
 }

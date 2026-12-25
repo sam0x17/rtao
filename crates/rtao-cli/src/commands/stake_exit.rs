@@ -1,4 +1,4 @@
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_exit.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_exit.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Single-hotkey exits and atomic sweeps of discovered live positions.
 
 use super::{failure, generated, picker};
@@ -171,7 +171,7 @@ pub async fn execute(
 ) -> Result<Option<ExtrinsicResult>, CliError> {
     let previous = history.replay_command(&[]);
     let hotkeys = if request.all_hotkeys {
-        let owner = picker::owner(ctx).await?;
+        let (owner, _) = picker::owner_with_label(ctx, client, history).await?;
         let positions = m6_staking::stake_for_coldkey(client, owner)
             .await
             .map_err(CliError::from)?;

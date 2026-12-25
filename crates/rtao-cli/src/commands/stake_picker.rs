@@ -1,5 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
-// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_picker.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_picker.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/root_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Public-only stake source, validator target and destination pickers.
 
@@ -61,7 +61,8 @@ fn choice_index(raw: &str) -> Option<usize> {
         .checked_sub(1)
 }
 
-/// Resolve the stake owner without asking an account to sign anything.
+/// Resolve the offline stake owner without asking an account to sign anything.
+/// Connected reads use the chain-scoped protected binding first.
 /// Proxies and saved multisigs precede external or ordinary wallet accounts.
 pub async fn owner(ctx: &AppContext) -> Result<AccountId, CliError> {
     if let Some(account) = ctx.dispatch_proxy(None)? {
@@ -119,7 +120,33 @@ pub(crate) fn owner_label(ctx: &AppContext, account: AccountId) -> String {
     )
 }
 
-pub(crate) async fn owner_with_label(ctx: &AppContext) -> Result<(AccountId, String), CliError> {
+pub(crate) async fn protected_owner_with_label(
+    ctx: &AppContext,
+    client: &Client,
+    history: &mut PromptHistory,
+) -> Result<Option<(AccountId, String)>, CliError> {
+    Ok(crate::commands::proxy::protected_owner(ctx, client)
+        .await?
+        .map(|account| {
+            history.protected_owner = Some(account);
+            (
+                account,
+                format!(
+                    "protected account for {}",
+                    rtao_primitives::pyfmt::string_repr(&ctx.globals.wallet_name)
+                ),
+            )
+        }))
+}
+
+pub(crate) async fn owner_with_label(
+    ctx: &AppContext,
+    client: &Client,
+    history: &mut PromptHistory,
+) -> Result<(AccountId, String), CliError> {
+    if let Some(owner) = protected_owner_with_label(ctx, client, history).await? {
+        return Ok(owner);
+    }
     let account = owner(ctx).await?;
     Ok((account, owner_label(ctx, account)))
 }
@@ -127,7 +154,7 @@ pub(crate) async fn owner_with_label(ctx: &AppContext) -> Result<(AccountId, Str
 /// Show the free balance before the command's ordinary amount prompt.
 /// The caller retains its normal amount parser and records its own answer.
 pub async fn free_balance(ctx: &AppContext, client: &Client) -> Result<DynBalance, CliError> {
-    let (account, label) = owner_with_label(ctx).await?;
+    let (account, label) = owner_with_label(ctx, client, &mut PromptHistory::default()).await?;
     let balance = owner::balance(client, account)
         .await
         .map_err(CliError::from)?;
@@ -374,7 +401,7 @@ pub async fn source(
     answers: &mut Map<String, Value>,
     history: &mut PromptHistory,
 ) -> Result<(), CliError> {
-    let (account, label) = owner_with_label(ctx).await?;
+    let (account, label) = owner_with_label(ctx, client, history).await?;
     source_for_labeled_owner(
         ctx,
         client,
@@ -740,7 +767,11 @@ pub async fn claim_root_source(
     answers: &mut Map<String, Value>,
     history: &mut PromptHistory,
 ) -> Result<(), CliError> {
-    let positions = crate::root_helpers::fetch_root_positions(client, owner(ctx).await?).await?;
+    let positions = crate::root_helpers::fetch_root_positions(
+        client,
+        owner_with_label(ctx, client, history).await?.0,
+    )
+    .await?;
     let held = held_root_positions(&positions)?;
     if held.is_empty() {
         ctx.output

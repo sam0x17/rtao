@@ -27,6 +27,7 @@ use std::collections::BTreeSet;
 mod journal;
 mod protected;
 pub(super) use protected::pow_registration_context;
+pub(crate) use protected::{check_controller_dispatch, protected_owner};
 
 fn failure(error: impl std::fmt::Display) -> CliError {
     CliError::failure(error.to_string())
@@ -2305,6 +2306,166 @@ mod tests {
         let rows = journal::scoped_rows(journal, "owner", &genesis).await?;
         assert_eq!(rows[0]["status"], "pending");
         assert!(rows[0].get("execution_receipt").is_none());
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn protected_stake_reads_do_not_authorize_direct_controller_submissions() -> TestResult {
+        use crate::commands::stake::{exit, picker::owner_with_label};
+        let parsed = parse(&["rtao", "proxy", "show", "--wallet", "owner", "--json"])?;
+        let files = Files::new()?;
+        let path = files.paths.protected_accounts();
+        std::fs::create_dir_all(path.parent().ok_or("binding directory")?)?;
+        let (mut ctx, _, reads) = context(&parsed, Books::default(), false, &[])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut state = FakeState::try_default()?;
+        state.seed_runtime(
+            "StakeInfoRuntimeApi",
+            "get_stake_info_for_coldkey",
+            json!([]),
+        )?;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let genesis = format!("0x{}", hex::encode_upper(client.genesis().0));
+        let binding = json!({"controller_wallet":"owner", "protected_ss58":PURE,
+                             "genesis_hash":genesis,"setup":{"status":"ready"}});
+        let write = |v: Value| std::fs::write(path, v.to_string());
+        write(json!([binding]))?;
+        let mut history = PromptHistory::default();
+        let request = exit::Request {
+            include_root: true,
+            hotkey: None,
+            all_hotkeys: true,
+            period: None,
+        };
+        let err = exit::execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            None,
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("empty sweep")?;
+        assert_eq!(err.message, format!("coldkey {PURE} has no stake"));
+        let calls = chain
+            .requests()
+            .into_iter()
+            .filter(|r| {
+                r.method == "state_call"
+                    && r.params[0] == "StakeInfoRuntimeApi_get_stake_info_for_coldkey"
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].params[1], format!("0x{}", hex::encode(PURE.0)));
+        let before = chain.requests().len();
+        write(json!([]))?;
+        let intent = exit::transaction(true, &[SPAWNER], None)?.intent()?;
+        let err = ctx
+            .submit_with_options(
+                &client,
+                intent.as_dyn(),
+                Default::default(),
+                None,
+                &mut history,
+            )
+            .await
+            .err()
+            .ok_or("binding disappeared")?;
+        assert!(err.message.contains("prepared for protected account"));
+        write(json!([binding]))?;
+        assert_eq!(
+            owner_with_label(&ctx, &client, &mut PromptHistory::default()).await?,
+            (PURE, "protected account for 'owner'".into())
+        );
+        assert!(ctx.globals.proxy_for.is_none());
+        assert!(ctx.globals.force_proxy_type.is_none());
+        let keys = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::default(),
+        };
+        for hotkeys in [vec![PURE], vec![SPAWNER, PURE]] {
+            let intent = exit::transaction(true, &hotkeys, None)?.intent()?;
+            let err = ctx
+                .submit_with(&client, intent.as_dyn(), &keys, false, None)
+                .await
+                .err()
+                .ok_or("implicit controller submission")?;
+            assert!(
+                err.message.contains("automatic protected routing"),
+                "{}",
+                err.message
+            );
+        }
+        check_controller_dispatch(&ctx, &client, SignerRole::Hotkey, "set_weights").await?;
+        check_controller_dispatch(
+            &ctx,
+            &client,
+            SignerRole::Coldkey,
+            "execute_proxy_announced",
+        )
+        .await?;
+        let mut other = binding.clone();
+        other["genesis_hash"] = json!(format!("0x{}", "ff".repeat(32)));
+        write(json!([other]))?;
+        assert!(protected_owner(&ctx, &client).await?.is_none());
+        write(json!([other, binding]))?;
+        assert_eq!(protected_owner(&ctx, &client).await?, Some(PURE));
+        write(json!([binding, binding]))?;
+        assert!(
+            owner_with_label(&ctx, &client, &mut PromptHistory::default())
+                .await
+                .is_err()
+        );
+        for (field, value) in [
+            ("setup", json!({"status":"pending"})),
+            ("genesis_hash", Value::Null),
+            ("genesis_hash", json!("")),
+            ("genesis_hash", json!(7)),
+            ("genesis_hash", json!(format!("0x{}", "zz".repeat(32)))),
+            ("protected_ss58", json!("invalid")),
+        ] {
+            let mut bad = binding.clone();
+            bad[field] = value;
+            write(json!([bad]))?;
+            assert!(
+                owner_with_label(&ctx, &client, &mut PromptHistory::default())
+                    .await
+                    .is_err()
+            );
+        }
+        let mut legacy = binding.clone();
+        legacy["setup"] = Value::Null;
+        legacy["coldkey_swap"] = json!({"status":"pending"});
+        write(json!([legacy]))?;
+        assert!(protected_owner(&ctx, &client).await.is_err());
+        ctx.config.insert("proxy_for".into(), json!(SPAWNER));
+        assert_eq!(
+            owner_with_label(&ctx, &client, &mut PromptHistory::default())
+                .await?
+                .0,
+            SPAWNER
+        );
+        ctx.globals.proxy_for = Some("self".into());
+        assert!(protected_owner(&ctx, &client).await?.is_none());
+        check_controller_dispatch(&ctx, &client, SignerRole::Coldkey, "unstake_all").await?;
+        ctx.globals.proxy_for = None;
+        ctx.config.insert("proxy_for".into(), json!("self"));
+        assert!(protected_owner(&ctx, &client).await?.is_none());
+        ctx.globals.proxy_for = Some(SPAWNER.to_string());
+        assert_eq!(
+            owner_with_label(&ctx, &client, &mut PromptHistory::default())
+                .await?
+                .0,
+            SPAWNER
+        );
+        assert_eq!(chain.requests().len(), before);
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|s| s.submissions.is_empty()));
         client.close().await;
         Ok(())
     }
