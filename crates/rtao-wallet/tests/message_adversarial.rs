@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_mldsa_messages.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Adversarial message verification against receiving addresses (D-173).
 //!
 //! A receiving address binds its descriptor's scheme and account: no other
@@ -61,4 +62,49 @@ fn classical_signatures_never_verify_as_a_receiving_address() {
     let raw = hex::encode(classical.sign(b"hello").unwrap());
     assert!(!verify_message_as("hello", &raw, &address, None).unwrap());
     assert!(!verify_message_as("hello", &raw, &address, Some(1)).unwrap());
+}
+
+#[test]
+fn transaction_proofs_are_not_message_signatures() {
+    for code in 7..=12 {
+        let key = Keypair::from_seed(&[82; 32], code).unwrap();
+        let proof = hex::encode(key.sign_authorization(b"hello").unwrap());
+        let account = key.ss58_address();
+        let unsupported = |address: &str, signature: &str, scheme| {
+            let error = verify_message_as("hello", signature, address, scheme).unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("post-quantum message verification is not supported"),
+                "{error}"
+            );
+        };
+        unsupported(&account, &proof, Some(code));
+        unsupported("invalid address", "not-hex", Some(code));
+        if matches!(code, 7 | 10 | 12) {
+            let descriptor = key.authorization_descriptor().unwrap();
+            let address = encode_hashed_receiving_address(&descriptor).unwrap();
+            for signature in [proof.as_str(), "not-hex", "0x123"] {
+                unsupported(&address, signature, None);
+                unsupported(&address, signature, Some(code));
+                for classical in [0, 1, 4, 6] {
+                    assert!(
+                        !verify_message_as("hello", signature, &address, Some(classical)).unwrap()
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn scheme_selection_precedes_signature_decoding() {
+    let address = hashed(7, CRYPTO_HASHED);
+    let bare = AuthoritySigner::account(&address).to_string();
+    for signature in ["not-hex", "0x123"] {
+        assert!(verify_message_as("hello", signature, &bare, None).is_err());
+        assert!(!verify_message_as("hello", signature, &bare, Some(1)).unwrap());
+        assert!(!verify_message_as("hello", signature, &receiving(&address), None).unwrap());
+        assert!(!verify_message_as("hello", signature, "invalid address", None).unwrap());
+    }
 }

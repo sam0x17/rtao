@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/wallets.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/wallets.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Message operations share the wallet's authenticated private-key reader.
 
@@ -41,13 +42,27 @@ pub fn verify_message(message: &str, signature: &str, ss58_address: &str) -> boo
     verify_message_as(message, signature, ss58_address, None).unwrap_or(false)
 }
 
-/// Python v488 `verify_message(message, signature, address, crypto_type)`:
+fn require_message_scheme(code: u8) -> Result<(), WalletError> {
+    use rtao_primitives::AuthorityType;
+    if AuthorityType::try_from(code).is_ok_and(AuthorityType::is_post_quantum) {
+        return Err(WalletError::Core(rtao_core::CoreError::Crypto(
+            "post-quantum message verification is not supported".into(),
+        )));
+    }
+    Ok(())
+}
+
+/// Python `verify_message(message, signature, address, crypto_type)`:
 /// verify with a trusted scheme, never one inferred from the signature.
 ///
 /// A receiving address binds its descriptor's scheme (a different
 /// `crypto_type` fails). A bare SS58 address requires `crypto_type` from
 /// trusted configuration or the account registry and refuses without one.
-/// Malformed signatures and addresses verify as false.
+/// Post-quantum keys have no arbitrary message signatures. An explicit
+/// post-quantum scheme returns an error before parsing the address. A
+/// trusted classical scheme that disagrees with the descriptor returns
+/// false. Otherwise the descriptor's scheme must support messages before
+/// signature decoding. Malformed signatures for supported keys return false.
 #[doc(alias = "bittensor.wallets.verify_message")]
 pub fn verify_message_as(
     message: &str,
@@ -55,31 +70,35 @@ pub fn verify_message_as(
     address: &str,
     crypto_type: Option<u8>,
 ) -> Result<bool, WalletError> {
-    let Some(raw) = python_hex(signature.strip_prefix("0x").unwrap_or(signature)) else {
+    if let Some(code) = crypto_type {
+        require_message_scheme(code)?;
+    }
+    let Ok(recipient) = rtao_primitives::receiving::parse_recipient(address) else {
         return Ok(false);
     };
-    if rtao_primitives::receiving::is_receiving_address(address) {
-        let Ok(recipient) = rtao_primitives::receiving::parse_recipient(address) else {
-            return Ok(false);
-        };
-        let Some(descriptor) = recipient.descriptor else {
-            return Ok(false);
-        };
-        let Ok(key) = rtao_core::keys::Keypair::from_hashed_descriptor(&descriptor, 42) else {
+    let decode = || python_hex(signature.strip_prefix("0x").unwrap_or(signature));
+    if let Some(descriptor) = recipient.descriptor {
+        let Ok(key) = rtao_core::keys::Keypair::from_hashed_descriptor(
+            &descriptor,
+            rtao_core::keys::DEFAULT_SS58_FORMAT,
+        ) else {
             return Ok(false);
         };
         if crypto_type.is_some_and(|crypto| crypto != key.crypto_type()) {
             return Ok(false);
         }
-        return Ok(key.verify(message.as_bytes(), &raw).unwrap_or(false));
-    }
-    if address.parse::<rtao_primitives::AccountId>().is_err() {
-        return Ok(false);
+        require_message_scheme(key.crypto_type())?;
+        return Ok(
+            decode().is_some_and(|raw| key.verify(message.as_bytes(), &raw).unwrap_or(false))
+        );
     }
     let Some(crypto) = crypto_type else {
         return Err(WalletError::Core(rtao_core::CoreError::Crypto(
             "bare SS58 verification requires a trusted crypto_type (--crypto-type), or use a descriptor-bearing receiving address".into(),
         )));
+    };
+    let Some(raw) = decode() else {
+        return Ok(false);
     };
     Ok(rtao_core::keys::verify(message.as_bytes(), &raw, address, crypto).unwrap_or(false))
 }

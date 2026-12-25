@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_mldsa_messages.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/helpers.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_subnet_lifecycle.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
@@ -460,6 +461,51 @@ async fn sign_verify_uses_exact_utf8_bare_hex_and_false_exit_contract() -> TestR
         "{}",
         error.message
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn verify_rejects_post_quantum_schemes_without_a_validity_verdict() -> TestResult {
+    let root = Root::new()?;
+    let key = Keypair::from_seed(&[82; 32], 7)?;
+    let receiving =
+        rtao_core::keys::encode_hashed_receiving_address(&key.authorization_descriptor()?)?;
+    let standard = Keypair::from_seed(&[82; 32], 9)?;
+    let address = standard.ss58_address();
+    let proof = hex::encode(standard.sign_authorization(b"hello")?);
+    for (recipient, signature, scheme) in [
+        (&receiving, "not-hex", None),
+        (&receiving, "0x123", None),
+        (&address, proof.as_str(), Some("falcon512")),
+    ] {
+        let mut args = vec![
+            "wallet",
+            "verify",
+            "--message",
+            "hello",
+            "--signature",
+            signature,
+            "--ss58",
+            recipient,
+        ];
+        if let Some(name) = scheme {
+            args.extend(["--crypto-type", name]);
+        }
+        let (parsed, mut ctx, sink) = context(&root, &args)?;
+        let error = wallet::run(&mut ctx, group(&parsed)?, &mut PromptHistory::default())
+            .await
+            .err()
+            .ok_or("unsupported verification must refuse")?;
+        assert_eq!(error.code, 1);
+        assert!(
+            error
+                .message
+                .contains("post-quantum message verification is not supported"),
+            "{}",
+            error.message
+        );
+        assert!(sink.text(Stream::Stdout)?.is_empty());
+    }
     Ok(())
 }
 
