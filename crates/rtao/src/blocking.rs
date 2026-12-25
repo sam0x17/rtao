@@ -752,6 +752,39 @@ impl SyncClient {
         })
     }
 
+    /// Preview a proxy call with a proxied carrier on the Shield route.
+    /// Requires `proxy_for`. Execution still submits a direct carrier.
+    pub fn preflight_proxied_carrier<I, K>(
+        &self,
+        intent: I,
+        keys: Arc<K>,
+        options: PlanOptions,
+    ) -> Result<IntentPreflight, Error>
+    where
+        I: Intent + 'static,
+        K: KeySource<I::Role> + 'static,
+    {
+        self.view.with_executor(move |executor| async move {
+            executor
+                .preflight_proxied_carrier(&intent, keys.as_ref(), &options)
+                .await
+        })
+    }
+
+    /// Dynamic counterpart of [Self::preflight_proxied_carrier].
+    pub fn preflight_proxied_carrier_dyn(
+        &self,
+        intent: Arc<dyn rtao_tx::DynIntent>,
+        keys: Arc<dyn DynKeySource>,
+        options: PlanOptions,
+    ) -> Result<IntentPreflight, Error> {
+        self.view.with_executor(move |executor| async move {
+            executor
+                .preflight_proxied_carrier_dyn(intent.as_ref(), keys.as_ref(), &options)
+                .await
+        })
+    }
+
     /// Execute a typed intent using the async executor and shared nonce state.
     pub fn execute<I, K>(
         &self,
@@ -2272,6 +2305,20 @@ mod tests {
                 .to_json()["data"]["free"],
             json!(10_000_000_000u64)
         );
+        // Re-open by explicit hash after the head changes (Python query(block_hash=...)).
+        let pinned = client.at(BlockRef::Hash(old_hash)).unwrap();
+        assert_eq!(pinned.block().hash, old_hash);
+        assert_eq!(
+            pinned
+                .query(
+                    "System".into(),
+                    "Account".into(),
+                    vec![Value::Str(COLD.to_string())]
+                )
+                .unwrap()
+                .to_json()["data"]["free"],
+            json!(10_000_000_000u64)
+        );
         let expected = json!(format!(
             "0x{}",
             old_hash
@@ -2652,6 +2699,122 @@ mod tests {
                 .requests()
                 .iter()
                 .all(|request| !request.method.starts_with("author_"))
+        );
+        client.close().unwrap();
+    }
+    impl DynKeySource for PublicOnly {
+        fn signer_for<'a>(
+            &'a self,
+            _: rtao_signer::SignerRole,
+        ) -> rtao_signer::BoxFuture<'a, Result<Arc<dyn Signer>, SignerError>> {
+            Box::pin(self.signer())
+        }
+    }
+
+    #[test]
+    fn proxied_carrier_preview_checks_the_sponsor_without_signing() {
+        let (client, chain, _) = setup();
+        let keys = Arc::new(PublicOnly {
+            acquisitions: AtomicUsize::new(0),
+        });
+        let intent = rtao_intents::Transfer {
+            dest_ss58: OTHER.into(),
+            amount_tao: Balance::<Tao>::from_rao(42).into(),
+            keep_alive: true,
+            hashed_descriptor: None,
+        };
+        let real = AccountId([9; 32]);
+        let options = PlanOptions {
+            proxy_for: Some(real),
+            shielded: true,
+            ..Default::default()
+        };
+        assert!(
+            client
+                .preflight_proxied_carrier(intent.clone(), keys.clone(), PlanOptions::default())
+                .unwrap_err()
+                .to_string()
+                .contains("proxy_for")
+        );
+        let approval = rtao_intents::MultisigCancel {
+            threshold: 2,
+            other_signatories: vec![json!(OTHER)],
+            timepoint: json!({"height": 42, "index": 0}),
+            call: None,
+            account_mode: "safe".into(),
+            call_hash: None,
+        };
+        assert!(
+            client
+                .preflight_proxied_carrier(approval, keys.clone(), options.clone())
+                .unwrap_err()
+                .to_string()
+                .contains("multisig member")
+        );
+        let preview = client
+            .preflight_proxied_carrier(intent.clone(), keys.clone(), options.clone())
+            .unwrap();
+        let reports = |p: &IntentPreflight, payer| {
+            p.facts.iter().any(|(label, value)| {
+                label == "Shield carrier" && value.ends_with(&format!("paid by {payer}"))
+            })
+        };
+        assert!(reports(&preview, COLD));
+        chain.mutate_state(|s| {
+            s.seed_typed("Proxy", "RealPaysFeeConsentV1", (real, COLD), ())
+                .unwrap();
+            s.seed_python(
+                "Proxy",
+                "Proxies",
+                &[json!(real)],
+                json!([[{"delegate":COLD,"proxy_type":"Any","delay":0}],0]),
+            )
+            .unwrap();
+            s.seed_python(
+                "System",
+                "Account",
+                &[json!(real)],
+                json!({"data":{"free":0}}),
+            )
+            .unwrap();
+        });
+        let poor = client
+            .preflight_proxied_carrier_dyn(Arc::new(intent.clone()), keys.clone(), options.clone())
+            .unwrap();
+        assert!(reports(&poor, real));
+        assert!(poor.blocks.iter().any(|b| b.contains("RealPaysFee")));
+        assert!(poor.estimated_fee.is_some());
+        chain.mutate_state(|s| {
+            s.seed_python(
+                "System",
+                "Account",
+                &[json!(real)],
+                json!({"data":{"free":10_000_000_000u64}}),
+            )
+            .unwrap()
+        });
+        let funded = client
+            .preflight_proxied_carrier(intent.clone(), keys.clone(), options.clone())
+            .unwrap();
+        assert!(reports(&funded, real));
+        assert!(funded.blocks.is_empty(), "{:?}", funded.blocks);
+        let clear = client
+            .preflight_proxied_carrier(
+                intent,
+                keys.clone(),
+                PlanOptions {
+                    shielded: false,
+                    ..options
+                },
+            )
+            .unwrap();
+        assert!(clear.facts.iter().all(|(k, _)| k != "Shield carrier"));
+        assert_eq!(keys.acquisitions.load(Ordering::SeqCst), 0);
+        assert!(
+            !chain
+                .requests()
+                .iter()
+                .any(|r| r.method.starts_with("author_submit"))
         );
         client.close().unwrap();
     }

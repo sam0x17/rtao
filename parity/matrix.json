@@ -12385,7 +12385,7 @@
           "rtao::blocking::{SyncClient,SyncSnapshot,SyncView,Blocks,SyncMultisig}",
           "crates/rtao/tests/facade_contract.rs"
         ],
-        "synced_blob": "cf6b9ea077d0d5bca3823240868bd333a0481eba"
+        "synced_blob": "202ccfc196905f77e07dce7a3d8e5ed8bf8d9a85"
       },
       {
         "kind": "ported",

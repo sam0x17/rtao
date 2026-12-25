@@ -461,6 +461,67 @@ impl Executor {
             .map(|(_, preview)| preview)
     }
 
+    /// Preview a proxy dispatch that also wraps the carrier if Shield is used.
+    ///
+    /// Requires a real account in `opts.proxy_for`. This is a fee preview only.
+    /// Execution methods still submit a direct carrier.
+    pub async fn preflight_proxied_carrier<I: Intent, K: KeySource<I::Role>>(
+        &self,
+        intent: &I,
+        keys: &K,
+        opts: &PlanOptions,
+    ) -> Result<IntentPreflight, TxError> {
+        check_typed_role(intent)?;
+        self.preview_carrier(intent, keys, keys.address()?, opts)
+            .await
+    }
+
+    /// Dynamic counterpart of [Self::preflight_proxied_carrier].
+    pub async fn preflight_proxied_carrier_dyn(
+        &self,
+        intent: &dyn DynIntent,
+        keys: &dyn DynKeySource,
+        opts: &PlanOptions,
+    ) -> Result<IntentPreflight, TxError> {
+        self.preview_carrier(intent, keys, public_address(intent, keys)?, opts)
+            .await
+    }
+
+    async fn preview_carrier(
+        &self,
+        intent: &dyn DynIntent,
+        keys: &dyn KeyView,
+        signer: AccountId,
+        opts: &PlanOptions,
+    ) -> Result<IntentPreflight, TxError> {
+        let real = opts
+            .proxy_for
+            .ok_or_else(|| IntentError::validation("a proxied carrier requires proxy_for"))?;
+        if matches!(
+            intent.spec().name,
+            "multisig_approve" | "multisig_cancel" | "multisig_execute" | "multisig_threshold_1"
+        ) {
+            return Err(IntentError::validation(
+                "a multisig member cannot proxy the carrier on behalf of the multisig",
+            )
+            .into());
+        }
+        let proxy = rtao_client::ShieldCarrierProxy {
+            real,
+            force_proxy_type: opts.force_proxy_type,
+        };
+        let review = TimeBudget::new(opts.deadline)?
+            .run(
+                &self.client,
+                self.review_with_keys(intent, keys, signer, opts, Some(proxy)),
+            )
+            .await?;
+        Ok(IntentPreflight {
+            warnings: review.warnings,
+            ..review.preview
+        })
+    }
+
     async fn plan_with_keys(
         &self,
         intent: &dyn DynIntent,
@@ -476,7 +537,7 @@ impl Executor {
             role,
             shielded,
         } = self
-            .review_with_keys(intent, keys, signer_address, opts)
+            .review_with_keys(intent, keys, signer_address, opts, None)
             .await?;
         let mut plan = Plan::new(
             built.call,
@@ -519,6 +580,7 @@ impl Executor {
         keys: &dyn KeyView,
         signer_address: AccountId,
         opts: &PlanOptions,
+        carrier_proxy: Option<rtao_client::ShieldCarrierProxy>,
     ) -> Result<ReviewedIntent, TxError> {
         // Fee probes price the signing key's own proof length (D-149).
         let probe = crate::intent::FeeProbe::from_descriptor(
@@ -529,7 +591,7 @@ impl Executor {
         );
         Box::pin(crate::intent::with_fee_probe(
             probe,
-            self.review_with_keys_probed(intent, keys, signer_address, opts),
+            self.review_with_keys_probed(intent, keys, signer_address, opts, carrier_proxy),
         ))
         .await
     }
@@ -540,6 +602,7 @@ impl Executor {
         keys: &dyn KeyView,
         signer_address: AccountId,
         opts: &PlanOptions,
+        carrier_proxy: Option<rtao_client::ShieldCarrierProxy>,
     ) -> Result<ReviewedIntent, TxError> {
         let shielded = opts.shielded;
         intent.validate_dyn()?;
@@ -774,15 +837,30 @@ impl Executor {
         };
         if quote_shielded {
             let probe = crate::intent::fee_probe();
-            let carrier = self
-                .client
-                .estimate_shielded_carrier_fee_as(
-                    signer_address,
-                    probe.signer(),
-                    built.call.clone(),
-                    carrier_period,
-                )
-                .await;
+            let real = carrier_proxy.as_ref().map(|proxy| proxy.real);
+            let carrier = match carrier_proxy {
+                Some(proxy) => {
+                    self.client
+                        .estimate_proxied_shielded_carrier_fee(
+                            signer_address,
+                            probe.signer(),
+                            built.call.clone(),
+                            carrier_period,
+                            proxy,
+                        )
+                        .await
+                }
+                None => {
+                    self.client
+                        .estimate_shielded_carrier_fee_as(
+                            signer_address,
+                            probe.signer(),
+                            built.call.clone(),
+                            carrier_period,
+                        )
+                        .await
+                }
+            };
             let carrier = match carrier {
                 Err(error @ rtao_client::ClientError::ShieldCarrierTooLarge) => {
                     preview.blocks.push(error.to_string());
@@ -800,7 +878,41 @@ impl Executor {
                     None
                 }
                 Ok(carrier) => {
-                    if let Some(required) = preview.required_free {
+                    let payer = if let Some(real) = real {
+                        let payer = snapshot
+                            .shield_carrier_fee_payer(real, signer_address)
+                            .await?;
+                        preview.facts.push((
+                            "Shield carrier".into(),
+                            format!("Proxy.proxy as {real}, carrier fee paid by {payer}"),
+                        ));
+                        payer
+                    } else {
+                        signer_address
+                    };
+                    if payer != signer_address {
+                        let free = crate::multisig::free_balance(&snapshot, payer).await?;
+                        let combined = match preview.required_free {
+                            Some(required) => {
+                                let total = required
+                                    .rao()
+                                    .checked_add(carrier.rao())
+                                    .ok_or(rtao_primitives::UnitError::Overflow)
+                                    .map_err(IntentError::from)?;
+                                let total = Balance::<Tao>::from_rao(total);
+                                preview.required_free = Some(total);
+                                total
+                            }
+                            None => carrier,
+                        };
+                        if free.rao() < combined.rao() {
+                            preview.blocks.push(format!(
+                                "free TAO of {payer} ({}) cannot cover the required balance including the MEV-shield carrier fee (~{}) under RealPaysFee",
+                                rtao_primitives::DynBalance::from(free),
+                                rtao_primitives::DynBalance::from(combined),
+                            ));
+                        }
+                    } else if let Some(required) = preview.required_free {
                         let available = match preview.available_free {
                             Some(free) => Some(free),
                             None => crate::multisig::free_balance(&snapshot, signer_address)
@@ -1523,7 +1635,7 @@ impl Executor {
             let reviewed = budget
                 .run(
                     &self.client,
-                    self.review_with_keys(intent, keys, address, &plan_opts),
+                    self.review_with_keys(intent, keys, address, &plan_opts, None),
                 )
                 .await?;
             let mut violations = active_policy.as_ref().map_or_else(Vec::new, |policy| {

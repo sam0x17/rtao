@@ -2268,3 +2268,187 @@ async fn canonical_inner_hash_and_receipt_reads_recover_or_stop_without_retransm
         client.close().await;
     }
 }
+
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_proxied_shield_carrier.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+mod sponsorship {
+    use super::*;
+    use rtao_client::BlockRef;
+
+    const REAL: AccountId = AccountId([31; 32]);
+    const DELEGATE: AccountId = AccountId([32; 32]);
+
+    fn consent(state: &mut FakeState) {
+        state
+            .seed_typed("Proxy", "RealPaysFeeConsentV1", (REAL, DELEGATE), ())
+            .unwrap();
+    }
+
+    fn grant(state: &mut FakeState, who: AccountId, kind: &str, delay: u32) {
+        state
+            .seed_python(
+                "Proxy",
+                "Proxies",
+                &[json!(REAL)],
+                json!([[{
+            "delegate":who,"proxy_type":kind,"delay":delay
+        }],0]),
+            )
+            .unwrap();
+    }
+
+    fn record(state: &mut FakeState, item: &str, who: AccountId) {
+        let info = state.runtime.storage_entry("HashedAccounts", item).unwrap();
+        let key = state
+            .runtime
+            .storage_key(info, &[Value::Bytes(who.0.to_vec())])
+            .unwrap();
+        state.seed_encoded(key, vec![1]);
+    }
+
+    async fn payer(client: &Client) -> Result<AccountId, ClientError> {
+        client
+            .at(BlockRef::Best)
+            .await?
+            .shield_carrier_fee_payer(REAL, DELEGATE)
+            .await
+    }
+
+    #[tokio::test]
+    async fn consent_and_a_matching_zero_delay_grant_are_both_required() {
+        let (client, fake, _) = fixture().await;
+        fake.mutate_state(|s| grant(s, DELEGATE, "Any", 0));
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        fake.mutate_state(|s| {
+            consent(s);
+            grant(s, REAL, "Any", 0);
+        });
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        fake.mutate_state(|s| grant(s, DELEGATE, "Any", 1));
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        for kind in [
+            "Validate",
+            "Weights",
+            "Triumvirate",
+            "Senate",
+            "Governance",
+            "RootWeights",
+            "GammaSpend",
+        ] {
+            fake.mutate_state(|s| grant(s, DELEGATE, kind, 0));
+            assert_eq!(payer(&client).await.unwrap(), DELEGATE, "{kind}");
+        }
+        fake.mutate_state(|s| grant(s, DELEGATE, "NonTransfer", 0));
+        assert_eq!(payer(&client).await.unwrap(), REAL);
+    }
+
+    #[tokio::test]
+    async fn account_policy_tracks_registration_and_verified_derived_authorities() {
+        let (client, fake, _) = fixture().await;
+        fake.mutate_state(|s| {
+            consent(s);
+            grant(s, DELEGATE, "Any", 0);
+            record(s, "Accounts", REAL);
+        });
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        fake.mutate_state(|s| record(s, "DerivedAuthorities", DELEGATE));
+        assert_eq!(payer(&client).await.unwrap(), REAL);
+        fake.mutate_state(|s| record(s, "MlDsaAccounts", REAL));
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        fake.mutate_state(|s| record(s, "VerifiedDerivedPq", DELEGATE));
+        assert_eq!(payer(&client).await.unwrap(), REAL);
+    }
+
+    #[tokio::test]
+    async fn nonzero_ml_dsa_commitment_raises_the_real_account_floor() {
+        let (client, fake, _) = fixture().await;
+        let bind = |who: AccountId, alg: &str, byte: u8| {
+            fake.mutate_state(|s| {
+                s.seed_python(
+                    "PqKeys",
+                    "PqCommitmentOf",
+                    &[json!(who)],
+                    json!({"alg":alg,"hash":format!("0x{}",hex::encode([byte;32]))}),
+                )
+                .unwrap()
+            });
+        };
+        fake.mutate_state(|s| {
+            consent(s);
+            grant(s, DELEGATE, "Any", 0);
+        });
+        bind(REAL, "P384Rolling", 1);
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        bind(DELEGATE, "P384Rolling", 2);
+        assert_eq!(payer(&client).await.unwrap(), REAL);
+        bind(REAL, "MlDsa65", 0);
+        assert_eq!(payer(&client).await.unwrap(), REAL);
+        bind(REAL, "MlDsa65", 3);
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        bind(DELEGATE, "MlDsa65", 4);
+        assert_eq!(payer(&client).await.unwrap(), REAL);
+    }
+
+    #[tokio::test]
+    async fn malformed_commitment_is_not_an_absent_registration() {
+        let (client, fake, _) = fixture().await;
+        fake.mutate_state(|s| {
+            consent(s);
+            grant(s, DELEGATE, "Any", 0);
+            let info = s.runtime.storage_entry("PqKeys", "PqCommitmentOf").unwrap();
+            let key = s
+                .runtime
+                .storage_key(info, &[Value::Bytes(REAL.0.to_vec())])
+                .unwrap();
+            s.seed_encoded(key, vec![255]);
+        });
+        assert!(payer(&client).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn carrier_policy_reads_share_one_block_and_surface_storage_errors() {
+        let (client, fake, _) = fixture().await;
+        fake.mutate_state(|s| {
+            consent(s);
+            grant(s, DELEGATE, "Any", 0);
+        });
+        let view = client.at(BlockRef::Best).await.unwrap();
+        let hash = format!("0x{}", hex::encode(view.block().hash.0));
+        let before = fake.requests().len();
+        fake.mutate_state(|s| s.advance(1));
+        assert_eq!(
+            view.shield_carrier_fee_payer(REAL, DELEGATE).await.unwrap(),
+            REAL
+        );
+        let requests = fake.requests();
+        let reads = &requests[before..];
+        assert!(reads.len() >= 6);
+        assert!(reads.iter().all(|r| matches!(
+            r.method.as_str(),
+            "state_getStorage" | "state_queryStorageAt"
+        ) && r.params[1] == hash));
+        let consent_key = hex::decode(
+            reads[0].params[0]
+                .as_str()
+                .unwrap()
+                .trim_start_matches("0x"),
+        )
+        .unwrap();
+        fake.mutate_state(|s| s.seed_encoded(consent_key, None));
+        assert_eq!(payer(&client).await.unwrap(), DELEGATE);
+        assert_eq!(
+            view.shield_carrier_fee_payer(REAL, DELEGATE).await.unwrap(),
+            REAL
+        );
+        let policy = reads[1].params[0].clone();
+        fake.mutate_state(|s| {
+            s.set_handler("state_getStorage", move |state, req| {
+                if req.params[0] == policy {
+                    Reply::error(-32603, "policy unavailable", None)
+                } else {
+                    state.dispatch(req)
+                }
+            })
+        });
+        assert!(view.shield_carrier_fee_payer(REAL, DELEGATE).await.is_err());
+    }
+}

@@ -1,6 +1,8 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Paired-nonce MEV shield submission and bounded inner-receipt resolution.
 
+mod payer;
+
 use crate::{
     BlockRef, CallBytes, Client, ClientError, ExtrinsicReport, Mortality, Period, PoolRejection,
     SubmitFailure, SubmitOptions, ViewExt, Wait,
