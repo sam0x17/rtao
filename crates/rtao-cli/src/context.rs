@@ -82,7 +82,8 @@ impl AppContext {
             json_mode: globals.json,
             quiet: globals.quiet,
             network: Some(globals.network.clone()),
-        });
+        })
+        .with_verbosity(globals.verbosity);
         let passwords = PasswordSources {
             prompt_callback: Some(Arc::new(crate::prompt::TerminalPasswordPrompt::new(
                 terminal.clone(),

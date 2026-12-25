@@ -3,6 +3,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/context.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/error_descriptions/lending.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/result.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/output.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! CLI data and diagnostics, with injectable streams and human renderers.
 //!
 //! Machine values bypass human rendering. Domain objects supply their existing
@@ -491,6 +492,7 @@ pub struct Output {
     /// Active output switches, also inspected by prompts and command context.
     pub options: OutputOptions,
     pub(crate) lending: Option<LendingContext>,
+    verbosity: u8,
     sink: Arc<dyn OutputSink>,
     registry: RenderRegistry,
     address_names: Arc<RwLock<BTreeMap<String, String>>>,
@@ -514,6 +516,7 @@ impl Output {
             options,
             sink,
             lending: None,
+            verbosity: 0,
             registry: RenderRegistry::default(),
             address_names: Arc::new(RwLock::new(BTreeMap::new())),
             address_name_order: Arc::new(RwLock::new(Vec::new())),
@@ -528,6 +531,12 @@ impl Output {
     /// Alias for [`Self::new`] for embedding callers supplying controlled streams.
     pub fn with_sink(options: OutputOptions, sink: Arc<dyn OutputSink>) -> Self {
         Self::new(options, sink)
+    }
+
+    /// Set the invocation's `-v` count for human diagnostics. JSON is unchanged.
+    pub fn with_verbosity(mut self, verbosity: u8) -> Self {
+        self.verbosity = verbosity;
+        self
     }
 
     /// Current output switches.
@@ -1966,8 +1975,9 @@ impl Output {
             Stream::Stderr,
             &format!("error[{}]: {}", guide.code, guide.what),
         )?;
-        self.sub_diag(Stream::Stderr, "why", guide.why)?;
-        self.sub_diag(Stream::Stderr, "next", &guide.next)?;
+        // The guide uses complete sentences, including punctuation after commands.
+        self.line(Stream::Stderr, &format!("   why: {}", guide.why))?;
+        self.line(Stream::Stderr, &format!("  next: {}", guide.next))?;
         self.sub_diag(
             Stream::Stderr,
             "note",
@@ -1976,6 +1986,11 @@ impl Output {
                 guide.name, error.code
             ),
         )?;
+        if self.verbosity > 0
+            && let Some(description) = error.description().filter(|s| !s.is_empty())
+        {
+            self.sub_diag(Stream::Stderr, "detail", description)?;
+        }
         if let Some(help) = help {
             self.sub_diag(Stream::Stderr, "help", help)?;
         }

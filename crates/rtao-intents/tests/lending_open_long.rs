@@ -79,8 +79,8 @@ async fn preview<I: Intent>(
     view: &Snapshot,
     client: &Client,
     built: &Built,
-) -> Result<IntentPreflight> {
-    Ok(intent
+) -> Result<IntentPreflight, rtao_tx::IntentError> {
+    intent
         .preflight(&PreflightCx {
             view,
             runtime: &view.block().runtime,
@@ -91,7 +91,7 @@ async fn preview<I: Intent>(
             fee_payer: PAYER,
             call: &built.call,
         })
-        .await?)
+        .await
 }
 
 #[tokio::test]
@@ -153,6 +153,47 @@ async fn explicit_tao_sizes_both_loans_and_retains_the_approved_buy_bound() -> R
     let approval = pinned::PinnedInputs::decode(&bought.call, runtime)?;
     let changed_call = pinned::scope(approval, build(&changed, &view)).await?;
     assert_ne!(changed_call.call, bought.call);
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn refused_requotes_keep_the_chain_error_in_both_preflights() -> Result<()> {
+    let (client, view, chain) = client(fake_state(9 * RAO, 10 * RAO)?).await?;
+    let args = json!({"netuid": SUBNET, "hotkey_ss58": HOTKEY, "tao": "1"});
+    let borrow: OpenLong = serde_json::from_value(args.clone())?;
+    let buy: OpenBuyLong = serde_json::from_value(args)?;
+    let borrowed = build(&borrow, &view).await?;
+    let bought = build(&buy, &view).await?;
+    // Force a refusal after composition so the error must survive the
+    // preflight hook, independently of the initial sizing quote.
+    chain.mutate_state(|state| {
+        for method in ["quote_open_long", "quote_open_buy_long"] {
+            state
+                .seed_runtime(
+                    API,
+                    method,
+                    json!({"Err":{"Module":{"index":35,"error":[3,0,0,0]}}}),
+                )
+                .expect("seed a refused quote");
+        }
+    });
+    for result in [
+        preview(&borrow, &view, &client, &borrowed).await,
+        preview(&buy, &view, &client, &bought).await,
+    ] {
+        let error = result.expect_err("a refused quote must block the preview");
+        let rtao_tx::IntentError::Chain(chain) = error else {
+            anyhow::bail!("expected a chain refusal, got {error}");
+        };
+        assert_eq!(chain.pallet(), Some("Lending"));
+        assert_eq!(chain.name.as_deref(), Some("PositionExists"));
+        assert_eq!(chain.code.as_str(), "already_exists");
+        assert_eq!(
+            chain.lending_guide(false).map(|g| g.code),
+            Some("LEND-E003")
+        );
+    }
     client.close().await;
     Ok(())
 }
