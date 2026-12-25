@@ -26,8 +26,8 @@ use std::{
 use bytes::Bytes;
 use futures::{StreamExt, TryStreamExt};
 use rtao_client::{
-    BlockHeader, BlockRef, Client, ClientConfig, ClientError, Finality, PinnedBlock, RuntimeHandle,
-    Snapshot, View, ViewExt,
+    BlockHeader, BlockRef, Client, ClientConfig, ClientError, Finality, PinnedBlock, ProbeSigner,
+    RuntimeHandle, ShieldCarrierProxy, Snapshot, View, ViewExt,
     blocking::{BlockingError, BlockingRuntime},
 };
 use rtao_core::{DynValue, codec::Value};
@@ -990,18 +990,31 @@ impl SyncClient {
         })
     }
 
-    /// Quote the MEV shield carrier for `call` at a 4- or 8-block era.
+    /// Quote an Sr25519 Shield carrier at a 4- or 8-block era.
     pub fn estimate_shielded_carrier_fee(
         &self,
         fee_payer: AccountId,
         call: rtao_client::CallBytes,
         period: u64,
     ) -> Result<rtao_primitives::Balance<rtao_primitives::Tao>, Error> {
-        self.view.with_view(move |view| async move {
-            view.client()
-                .estimate_shielded_carrier_fee(fee_payer, call, period)
-                .await
-        })
+        self.estimate_shielded_carrier_fee_as(
+            fee_payer,
+            ProbeSigner::Classical(CryptoType::Sr25519),
+            call,
+            period,
+        )
+    }
+
+    /// Quote a Shield carrier using the payer's public signing identity to
+    /// size both the inner transaction and the carrier. No signer is required.
+    pub fn estimate_shielded_carrier_fee_as(
+        &self,
+        fee_payer: AccountId,
+        signer: ProbeSigner<'_>,
+        call: rtao_client::CallBytes,
+        period: u64,
+    ) -> Result<rtao_primitives::Balance<rtao_primitives::Tao>, Error> {
+        self.quote_shielded_carrier_fee(fee_payer, signer, call, period, None)
     }
 
     /// Quote a proxy-wrapped Shield carrier using the delegate's Sr25519 envelope
@@ -1011,18 +1024,68 @@ impl SyncClient {
         delegate: AccountId,
         call: rtao_client::CallBytes,
         period: u64,
-        proxy: rtao_client::ShieldCarrierProxy,
+        proxy: ShieldCarrierProxy,
     ) -> Result<rtao_primitives::Balance<rtao_primitives::Tao>, Error> {
+        self.estimate_proxied_shielded_carrier_fee_as(
+            delegate,
+            ProbeSigner::Classical(CryptoType::Sr25519),
+            call,
+            period,
+            proxy,
+        )
+    }
+
+    /// Quote a proxy-wrapped Shield carrier using the delegate's public
+    /// signing identity. Supply the already composed inner call.
+    pub fn estimate_proxied_shielded_carrier_fee_as(
+        &self,
+        delegate: AccountId,
+        signer: ProbeSigner<'_>,
+        call: rtao_client::CallBytes,
+        period: u64,
+        proxy: ShieldCarrierProxy,
+    ) -> Result<rtao_primitives::Balance<rtao_primitives::Tao>, Error> {
+        self.quote_shielded_carrier_fee(delegate, signer, call, period, Some(proxy))
+    }
+
+    fn quote_shielded_carrier_fee(
+        &self,
+        payer: AccountId,
+        signer: ProbeSigner<'_>,
+        call: rtao_client::CallBytes,
+        period: u64,
+        proxy: Option<ShieldCarrierProxy>,
+    ) -> Result<rtao_primitives::Balance<rtao_primitives::Tao>, Error> {
+        // Only owned public data can cross into the private runtime.
+        enum OwnedProbe {
+            Classical(CryptoType),
+            Authority(rtao_primitives::AuthorityType, Vec<u8>),
+        }
+        let owned = match signer {
+            ProbeSigner::Classical(crypto) => OwnedProbe::Classical(crypto),
+            ProbeSigner::Authority { kind, descriptor } => {
+                OwnedProbe::Authority(kind, descriptor.to_vec())
+            }
+        };
         self.view.with_view(move |view| async move {
-            view.client()
-                .estimate_proxied_shielded_carrier_fee(
-                    delegate,
-                    rtao_client::ProbeSigner::Classical(CryptoType::Sr25519),
-                    call,
-                    period,
-                    proxy,
-                )
-                .await
+            let signer = match owned {
+                OwnedProbe::Classical(crypto) => ProbeSigner::Classical(crypto),
+                OwnedProbe::Authority(kind, ref descriptor) => {
+                    ProbeSigner::Authority { kind, descriptor }
+                }
+            };
+            match proxy {
+                Some(proxy) => {
+                    view.client()
+                        .estimate_proxied_shielded_carrier_fee(payer, signer, call, period, proxy)
+                        .await
+                }
+                None => {
+                    view.client()
+                        .estimate_shielded_carrier_fee_as(payer, signer, call, period)
+                        .await
+                }
+            }
         })
     }
 
@@ -1873,6 +1936,108 @@ mod tests {
             async move { Client::from_rpc(RpcClient::new(backend), config).await }
         });
         (client, chain, starts)
+    }
+
+    fn mldsa_probe(descriptor: &[u8]) -> ProbeSigner<'_> {
+        ProbeSigner::Authority {
+            kind: rtao_primitives::AuthorityType::MlDsa65Fixed,
+            descriptor,
+        }
+    }
+
+    #[test]
+    fn shield_quotes_match_async_envelopes_and_keep_sr25519_defaults() {
+        let (client, chain, _) = setup();
+        let call = client
+            .compose(rtao_runtime::calls::system::remark(vec![42]))
+            .unwrap();
+        let proxy = ShieldCarrierProxy {
+            real: OTHER,
+            force_proxy_type: Some(rtao_runtime::models::ProxyType::Any),
+        };
+        let mut descriptor = [9; 66];
+        descriptor[..2].copy_from_slice(&[2, 5]);
+        let signer = mldsa_probe(&descriptor);
+        client
+            .estimate_shielded_carrier_fee_as(COLD, signer, call.clone(), 4)
+            .unwrap();
+        client
+            .estimate_proxied_shielded_carrier_fee_as(COLD, signer, call.clone(), 8, proxy.clone())
+            .unwrap();
+        client
+            .estimate_shielded_carrier_fee(COLD, call.clone(), 4)
+            .unwrap();
+        client
+            .estimate_proxied_shielded_carrier_fee(COLD, call.clone(), 8, proxy.clone())
+            .unwrap();
+        client
+            .view
+            .with_view(move |view| async move {
+                for probe in [
+                    mldsa_probe(&descriptor),
+                    ProbeSigner::Classical(CryptoType::Sr25519),
+                ] {
+                    view.client()
+                        .estimate_shielded_carrier_fee_as(COLD, probe, call.clone(), 4)
+                        .await?;
+                    view.client()
+                        .estimate_proxied_shielded_carrier_fee(
+                            COLD,
+                            probe,
+                            call.clone(),
+                            8,
+                            proxy.clone(),
+                        )
+                        .await?;
+                }
+                Ok::<_, ClientError>(())
+            })
+            .unwrap();
+        let probes: Vec<_> = chain
+            .requests()
+            .into_iter()
+            .filter(|req| {
+                req.method == "state_call" && req.params[0] == "TransactionPaymentApi_query_info"
+            })
+            .map(|req| req.params)
+            .collect();
+        assert_eq!(probes.len(), 8);
+        assert_eq!(probes[..4], probes[4..]);
+        assert_ne!(probes[0], probes[1]);
+        assert_ne!(probes[0], probes[2]);
+        assert_ne!(probes[1], probes[3]);
+        assert!(chain.state().lock().unwrap().submissions.is_empty());
+    }
+
+    #[test]
+    fn shield_quote_enforces_the_authority_envelope_size() {
+        let (client, chain, _) = setup();
+        let size = usize::try_from(rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES).unwrap()
+            - rtao_client::SHIELD_ENCRYPTION_OVERHEAD
+            - 512;
+        let call = client
+            .compose(rtao_runtime::calls::system::remark(vec![0; size]))
+            .unwrap();
+        client
+            .estimate_shielded_carrier_fee(COLD, call.clone(), 8)
+            .unwrap();
+        let mut descriptor = [9; 66];
+        descriptor[..2].copy_from_slice(&[2, 5]);
+        let signer = mldsa_probe(&descriptor);
+        let proxy = ShieldCarrierProxy {
+            real: OTHER,
+            force_proxy_type: None,
+        };
+        for quote in [
+            client.estimate_shielded_carrier_fee_as(COLD, signer, call.clone(), 8),
+            client.estimate_proxied_shielded_carrier_fee_as(COLD, signer, call, 8, proxy),
+        ] {
+            assert!(matches!(
+                quote,
+                Err(Error::Client(ClientError::ShieldCarrierTooLarge))
+            ));
+        }
+        assert!(chain.state().lock().unwrap().submissions.is_empty());
     }
 
     // Check that every catalog namespace borrows the original view without I/O.
