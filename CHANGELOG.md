@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.2.16 - 2026-12-25
+
+### Transactions
+
+- Honor explicit nonces when preparing offline post-quantum signing
+  requests. Reject consumed nonces and invalid selections for rotating
+  accounts (D-716).
+- Require a destination on both immediate coldkey swap commands
+  before dispatch (D-713).
+
+### Tests
+
+- Check registration admission and stale work against the v602
+  policy (D-714, D-715).
+
 ## 0.2.15 - 2026-12-25
 
 ### Transactions
