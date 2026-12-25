@@ -332,6 +332,78 @@ async fn rejects_disabled_uid_zero_and_zero_limit_before_workers() {
     ));
 }
 
+#[tokio::test]
+async fn admission_errors_take_precedence_over_waiting_for_a_new_block() {
+    // Every case has a full block and a reused challenge. These temporary
+    // conditions must not hide an error that a new block cannot resolve.
+    for (allowed, registered) in [(false, true), (true, true), (true, false)] {
+        let (client, fake) = fixture().await;
+        fake.mutate_state(|s| {
+            s.seed_typed(
+                "SubtensorModule",
+                "NetworkPowRegistrationAllowed",
+                (NETUID,),
+                allowed,
+            )
+            .unwrap();
+            if registered {
+                s.seed_typed("SubtensorModule", "Uids", (NETUID, HOT), 0u16)
+                    .unwrap();
+            }
+            s.seed_typed(
+                "SubtensorModule",
+                "MaxRegistrationsPerBlock",
+                (NETUID,),
+                0u16,
+            )
+            .unwrap();
+            s.seed_typed(
+                "SubtensorModule",
+                "LastPowRegistrationBlock",
+                (HOT,),
+                100u64,
+            )
+            .unwrap();
+        });
+        let result = mine(&client).await;
+        match (allowed, registered) {
+            (false, _) => assert!(matches!(result, Err(PowError::Disabled))),
+            (true, true) => assert!(matches!(result, Err(PowError::AlreadyRegistered))),
+            (true, false) => assert!(matches!(result, Err(PowError::ZeroRegistrationLimit))),
+        }
+    }
+}
+
+#[tokio::test]
+async fn winning_work_cannot_reuse_a_block_consumed_during_search() {
+    let (client, fake) = fixture().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let miner: Miner = Arc::new(move |prefix, difficulty, start, attempts| {
+        if count.fetch_add(1, Ordering::SeqCst) == 0 {
+            fake.mutate_state(|s| {
+                s.advance(1);
+                s.seed_typed(
+                    "SubtensorModule",
+                    "LastPowRegistrationBlock",
+                    (HOT,),
+                    100u64,
+                )
+                .unwrap();
+            });
+        }
+        rtao_core::pow::mine_cpu(prefix, difficulty, start, attempts)
+    });
+    let proof = solver(Duration::from_secs(10))
+        .solve_with(&client, NETUID, HOT, COLD, &CancellationToken::new(), miner)
+        .await
+        .unwrap();
+    // Block 100 remains canonical and young enough. Only the renewed
+    // admission check can disqualify its otherwise valid solution.
+    assert_eq!(proof.work_block, 101);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
 // pyt: unit/test_pow_registration.py::test_miner_waits_for_next_block_when_registration_capacity_is_used
 // The native test observes noncompletion and the newly admitted block rather
 // than replacing asyncio.sleep and asserting its exact call list.
