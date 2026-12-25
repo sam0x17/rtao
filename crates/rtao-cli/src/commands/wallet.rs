@@ -4,6 +4,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/multisig_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/wallet_addresses.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
 // Additional sources at the same commit/license: sdk/python/bittensor/wallets.py; sdk/python/bittensor/cli/helpers.py; sdk/python/bittensor/cli/multisig_helpers.py.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Explicit wallet key management and public account information.
 
 use crate::{
@@ -3068,26 +3069,30 @@ mod chain {
             .map(|(netuid, position, value)| {
                 let address = position.hotkey.to_string();
                 vec![
-                    json!(output.subnet_text(netuid, true)),
-                    json!(
-                        position
-                            .stake
-                            .to_python_string()
-                            .trim_start_matches(position.stake.unit().as_ref())
-                            .trim_end_matches(position.stake.unit().as_ref())
-                    ),
-                    json!(value.to_python_string().trim_start_matches('τ')),
+                    json!(output.subnet_text(netuid, false)),
+                    // A chain symbol can itself be a digit. Never strip it
+                    // from an already formatted number.
+                    json!(pyfmt::fmt_comma_9f(position.stake.amount())),
+                    json!(pyfmt::fmt_comma_9f(value.amount())),
                     json!(label(&position.hotkey, names, identities)),
                     json!(format!("{}…", address.chars().take(8).collect::<String>())),
+                    json!(position.stake.unit()),
                 ]
             })
             .collect();
         let mut table = TableSpec::new(
             STAKE_TITLE,
-            ["netuid", "stake (α)", "value (τ)", "validator", "hotkey"]
-                .into_iter()
-                .map(str::to_owned)
-                .collect(),
+            [
+                "netuid",
+                "stake",
+                "value (τ)",
+                "validator",
+                "hotkey",
+                "unit",
+            ]
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
             rows,
         );
         table.right_align.extend([1, 2]);
@@ -3102,7 +3107,7 @@ mod chain {
         let ratio = ratio::integer_division(i128::from(row.beta.rao), root.rao)
             .map(|value| format!("  ({:.2}% of root stake)", value * 100.0))
             .unwrap_or_default();
-        output.columns(&table).map_err(failure)?;
+        output.columns_with_isolated_unit(&table).map_err(failure)?;
         for (netuid, note) in payout_notes {
             output
                 .value(&format!(

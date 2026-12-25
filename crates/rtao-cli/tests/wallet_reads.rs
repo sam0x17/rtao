@@ -558,3 +558,58 @@ async fn inspect_keeps_dust_in_json_and_omits_yield_hint_without_root_context() 
     client.close().await;
     Ok(())
 }
+
+#[tokio::test]
+async fn inspect_keeps_stake_digits_and_escapes_trailing_chain_units() -> TestResult {
+    let address = COLD.to_string();
+    let short = format!("{}…", HOT.to_string().chars().take(8).collect::<String>());
+    for (symbol, escaped) in [
+        ("3", "3"),
+        ("0", "0"),
+        ("ש", "ש"),
+        ("\u{1680}", "\u{1680}"),
+        ("ش\u{2069}\n", r"ش\u{2069}\n"),
+    ] {
+        let mut state = seed()?;
+        state.seed_python("SubtensorModule", "TokenSymbol", &[json!(1)], json!(symbol))?;
+        let (client, chain) = client(state).await?;
+        for machine in [false, true] {
+            let (mut ctx, sink, parsed) = context(
+                &["wallet", "inspect", "--coldkey", &address],
+                machine,
+                Path::new("/isolated/no-local-wallets"),
+            )?;
+            ctx.output
+                .update_subnet_names([(1, "test\u{202e}".into())])?;
+            let before = chain.requests().len();
+            run(&mut ctx, &client, &parsed).await?;
+            assert_pinned_reads(&chain.requests()[before..]);
+            let text = sink.text(Stream::Stdout)?;
+            if machine {
+                let data: Value = serde_json::from_str(&text)?;
+                assert_eq!(data["stakes"][0]["stake"], format!("3.000000000{symbol}"));
+                assert_eq!(data["stakes"][1]["stake"], "τ2.000000000");
+                assert_eq!(data["stakes"][0]["value"], "τ1.500000000");
+            } else {
+                let row = text
+                    .lines()
+                    .find(|s| s.contains(&short))
+                    .ok_or("stake row")?;
+                assert!(row.contains("3.000000000"), "{row:?}");
+                assert!(row.contains("1.500000000"), "{row:?}");
+                assert!(row.contains(r"1 (test\u{202e})"), "{row:?}");
+                assert!(
+                    row.ends_with(&format!("\u{2068}{escaped}\u{2069}")),
+                    "{row:?}"
+                );
+                assert_eq!(row.matches('\u{2069}').count(), 1);
+                assert!(!row.contains('\u{202e}'));
+                assert!(text.lines().any(
+                    |line| line.contains("2.000000000") && line.ends_with("\u{2068}τ\u{2069}")
+                ));
+            }
+        }
+        client.close().await;
+    }
+    Ok(())
+}

@@ -1035,6 +1035,15 @@ impl Output {
 
     /// Borderless human columns with unchanged machine records.
     pub fn columns(&self, spec: &TableSpec) -> Result<(), OutputError> {
+        self.render_columns(spec, false)
+    }
+
+    /// Keep a chain currency symbol after all amounts and account labels.
+    pub(crate) fn columns_with_isolated_unit(&self, spec: &TableSpec) -> Result<(), OutputError> {
+        self.render_columns(spec, true)
+    }
+
+    fn render_columns(&self, spec: &TableSpec, isolate_unit: bool) -> Result<(), OutputError> {
         if self.options.json_mode {
             return self.json(Stream::Stdout, &spec.json_payload());
         }
@@ -1069,11 +1078,15 @@ impl Output {
                     .unwrap_or(0)
             })
             .collect();
-        for row in std::iter::once(&columns).chain(cells.iter()) {
+        for (index, row) in std::iter::once(&columns).chain(cells.iter()).enumerate() {
             let rendered = row
                 .iter()
                 .enumerate()
                 .map(|(i, cell)| {
+                    if isolate_unit && index != 0 && i + 1 == columns.len() {
+                        // Do not trim the symbol. U+1680 is a valid unit.
+                        return format!("\u{2068}{cell}\u{2069}");
+                    }
                     let padding = " ".repeat(widths[i].saturating_sub(cell.chars().count()));
                     if spec.right_align.contains(&i) {
                         format!("{padding}{cell}")
@@ -1083,7 +1096,10 @@ impl Output {
                 })
                 .collect::<Vec<_>>()
                 .join("  ");
-            self.line(Stream::Stdout, &format!("  {rendered}"))?;
+            // Headers and cells were escaped before alignment. Preserve
+            // only the renderer's own directional isolates.
+            self.sink
+                .write(Stream::Stdout, format!("  {rendered}\n").as_bytes())?;
         }
         if let Some(footer) = &spec.footer {
             self.line(Stream::Stdout, footer)?;

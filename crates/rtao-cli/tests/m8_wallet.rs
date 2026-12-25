@@ -1203,7 +1203,7 @@ async fn overview_human_groups_wallet_subtotals_and_lock_targets_without_repeati
         json!({"name":"chain-validator"}),
     )?;
     state.seed_python("SubtensorModule", "TokenSymbol", &[json!(1)], json!("Ω"))?;
-    state.seed_python("SubtensorModule", "TokenSymbol", &[json!(2)], json!("Ψ"))?;
+    state.seed_python("SubtensorModule", "TokenSymbol", &[json!(2)], json!("ש"))?;
     state.seed_python(
         "SubtensorModule",
         "Uids",
@@ -1289,6 +1289,8 @@ async fn overview_human_groups_wallet_subtotals_and_lock_targets_without_repeati
                 .into_iter()
                 .map(|(netuid, symbol)| (netuid.get(), rtao_primitives::Symbol::new(symbol))),
         )?;
+        // A stale presentation cache must not override the balance's own unit.
+        ctx.output.update_token_symbols([(2, "Ψ".into())])?;
         wallet::run_with_client(
             &mut ctx,
             &client,
@@ -1298,7 +1300,7 @@ async fn overview_human_groups_wallet_subtotals_and_lock_targets_without_repeati
         .await?;
         let text = sink.text(Stream::Stdout)?;
         let alice_one = text.find("alice · netuid 1 Ω").ok_or("alice subnet 1")?;
-        let alice_two = text.find("alice · netuid 2 Ψ").ok_or("alice subnet 2")?;
+        let alice_two = text.find("alice · netuid 2 ש").ok_or("alice subnet 2")?;
         let bob_one = text.find("bob · netuid 1 Ω").ok_or("bob subnet 1")?;
         assert!(alice_one < alice_two && alice_two < bob_one);
         let first = &text[alice_one..alice_two];
@@ -1310,8 +1312,16 @@ async fn overview_human_groups_wallet_subtotals_and_lock_targets_without_repeati
         assert!(second.contains("unavailable for manual unstaking"));
         assert!(first.contains("5.000000001Ω"));
         assert!(first.contains("τ2.500000000"));
-        assert!(second.contains("7.000000000Ψ"));
+        assert!(second.contains("7.000000000ש"));
         assert!(second.contains("τ1.750000000"));
+        assert!(!second.contains('Ψ'));
+        let position = second
+            .lines()
+            .find(|s| s.contains(&OWNED.to_string()))
+            .ok_or("position")?;
+        assert!(position.contains("7.000000000") && position.contains("τ1.750000000"));
+        assert!(position.ends_with("\u{2068}ש\u{2069}"), "{position:?}");
+        assert_eq!(position.matches('ש').count(), 1);
         assert!(bob.contains("4.000000000Ω"));
         assert!(bob.contains("τ2.000000000"));
         assert_eq!(
@@ -1330,7 +1340,12 @@ async fn overview_human_groups_wallet_subtotals_and_lock_targets_without_repeati
                 < first.find("chain-validator").ok_or("chain name")?
         );
         assert!(!text.contains("contact-must-not-replace-local"));
-        assert_eq!(first.contains("0.000000001Ω"), dust);
+        assert_eq!(
+            first.lines().any(|line| line.contains("0.000000001")
+                && line.contains(&DUST.to_string())
+                && line.ends_with("\u{2068}Ω\u{2069}")),
+            dust
+        );
         assert_eq!(text.contains("alice · netuid 3"), dust);
         assert!(!text.contains("dust subnet"));
         assert!(!text.contains("dust position"));

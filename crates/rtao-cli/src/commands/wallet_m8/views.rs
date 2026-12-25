@@ -1,5 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 
 async fn overview_targets(
     ctx: &mut AppContext,
@@ -274,25 +275,27 @@ pub(super) async fn overview(
                         .unwrap_or_default();
                     positions_rows.push(vec![
                         json!(uid),
-                        display(&position.stake),
+                        json!(pyfmt::fmt_comma_9f(position.stake.amount())),
                         display(&value),
                         json!(label(&position.hotkey, &names, &identities)),
                         json!(position.hotkey),
                         json!(note),
+                        json!(position.stake.unit()),
                     ]);
                 }
                 let title = format!(
-                    "{}netuid {}",
+                    "{}netuid {} {}",
                     if enabled(matches, "all") {
                         format!("{name} · ")
                     } else {
                         String::new()
                     },
-                    ctx.output.subnet_text(netuid, true)
+                    ctx.output.subnet_text(netuid, false),
+                    stake.unit()
                 );
                 let mut table = TableSpec::new(
                     "",
-                    ["uid", "stake", "value (τ)", "validator", "hotkey", "note"]
+                    ["uid", "stake", "value (τ)", "validator", "hotkey", "note", "unit"]
                         .into_iter()
                         .map(str::to_owned)
                         .collect(),
@@ -350,7 +353,7 @@ pub(super) async fn overview(
             .detail(Some(&title), &fields, None)
             .map_err(failure)?;
         if !table.rows.is_empty() {
-            ctx.output.columns(&table).map_err(failure)?;
+            ctx.output.columns_with_isolated_unit(&table).map_err(failure)?;
         }
     }
     ctx.output
