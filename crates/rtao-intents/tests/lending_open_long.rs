@@ -168,31 +168,39 @@ async fn refused_requotes_keep_the_chain_error_in_both_preflights() -> Result<()
     // Force a refusal after composition so the error must survive the
     // preflight hook, independently of the initial sizing quote.
     chain.mutate_state(|state| {
-        for method in ["quote_open_long", "quote_open_buy_long"] {
+        for (method, index) in [("quote_open_long", 18), ("quote_open_buy_long", 3)] {
             state
                 .seed_runtime(
                     API,
                     method,
-                    json!({"Err":{"Module":{"index":35,"error":[3,0,0,0]}}}),
+                    json!({"Err":{"Module":{"index":35,"error":[index,0,0,0]}}}),
                 )
                 .expect("seed a refused quote");
         }
     });
-    for result in [
-        preview(&borrow, &view, &client, &borrowed).await,
-        preview(&buy, &view, &client, &bought).await,
+    for (result, name, code, guide) in [
+        (
+            preview(&borrow, &view, &client, &borrowed).await,
+            "InsufficientStake",
+            "insufficient_balance",
+            "LEND-E018",
+        ),
+        (
+            preview(&buy, &view, &client, &bought).await,
+            "PositionExists",
+            "already_exists",
+            "LEND-E003",
+        ),
     ] {
         let error = result.expect_err("a refused quote must block the preview");
-        let rtao_tx::IntentError::Chain(chain) = error else {
-            anyhow::bail!("expected a chain refusal, got {error}");
+        assert!(matches!(error, rtao_tx::IntentError::Chain(_)));
+        let rtao_tx::TxError::Chain(chain) = rtao_tx::TxError::from(error) else {
+            anyhow::bail!("transaction conversion lost the chain refusal");
         };
         assert_eq!(chain.pallet(), Some("Lending"));
-        assert_eq!(chain.name.as_deref(), Some("PositionExists"));
-        assert_eq!(chain.code.as_str(), "already_exists");
-        assert_eq!(
-            chain.lending_guide(false).map(|g| g.code),
-            Some("LEND-E003")
-        );
+        assert_eq!(chain.name.as_deref(), Some(name));
+        assert_eq!(chain.code.as_str(), code);
+        assert_eq!(chain.lending_guide(false).map(|g| g.code), Some(guide));
     }
     client.close().await;
     Ok(())

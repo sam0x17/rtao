@@ -11704,7 +11704,7 @@
         "rust": [
           "`rtao_tx::{IntentInterface, Intent, DynIntent, IntentPreflight, Built, BuildCx, PreflightCx}`"
         ],
-        "synced_blob": "c7d9d5ddea5988c1ff2809d454af10eb4e3347ed"
+        "synced_blob": "99c4d1862f7fe3ed5ce92eec11d138c672a07d01"
       },
       {
         "kind": "ported",

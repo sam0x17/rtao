@@ -182,6 +182,10 @@ impl FactsTitle {
 }
 
 /// State-aware preview assembled without signing.
+///
+/// A completed preview can report local reasons to stop in [`Self::blocks`].
+/// A refused lending quote returns [`IntentError::Chain`] from preflight so
+/// the caller can identify the pallet error before signing.
 #[derive(Clone, Debug, Default)]
 pub struct IntentPreflight {
     /// Predicted effects.
