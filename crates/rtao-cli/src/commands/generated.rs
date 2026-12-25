@@ -823,10 +823,12 @@ fn confirm_coldkey_destination(
     history: &mut PromptHistory,
 ) -> Result<(), CliError> {
     let expected = crate::books::account_of(destination).map_err(input)?;
+    // A supplied leaf value, even an empty one, overrides the root flag.
     let explicit = matches
         .try_get_one::<String>("confirm_destination")
         .ok()
-        .flatten();
+        .flatten()
+        .or(ctx.globals.confirm_destination.as_ref());
     let mut terminal = ctx.terminal.clone();
     let prompted = if explicit.is_none() && ctx.prompt_context().interactive(&terminal) {
         terminal

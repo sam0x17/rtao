@@ -245,6 +245,56 @@ fn context(
 }
 
 #[test]
+fn immediate_coldkey_swap_honors_root_confirmation_and_leaf_overrides() -> TestResult {
+    let commands = commands::command_tree()?;
+    let reserved = generated::intent_reserved("swap_coldkey")?;
+    let destination = HOT.to_string();
+    let different = COLD.to_string();
+    for group in ["tx", "wallet"] {
+        for (root, override_address, accepted) in [
+            (different.as_str(), None, false),
+            (&destination, Some(different.as_str()), false),
+            (&destination, Some(""), false),
+            (&different, Some(destination.as_str()), true),
+            (&destination, None, true),
+        ] {
+            let argv = [
+                "rtao",
+                "--confirm-destination",
+                root,
+                "--yes",
+                group,
+                "swap-coldkey",
+                "--new-coldkey",
+                &destination,
+            ]
+            .into_iter()
+            .chain(
+                override_address
+                    .into_iter()
+                    .flat_map(|v| ["--confirm-destination", v]),
+            );
+            let parsed = commands.clone().try_get_matches_from(argv)?;
+            let (mut ctx, _) = context(&parsed, &reserved)?;
+            let mut history = PromptHistory::default();
+            let request =
+                TxRequest::from_matches(&mut ctx, "swap_coldkey", leaf(&parsed)?, &mut history);
+            if accepted {
+                let request = request?;
+                assert_eq!(ctx.globals.confirm_destination.as_ref(), Some(&destination));
+                assert_eq!(request.args["new_coldkey_ss58"], json!(destination));
+                assert!(!request.args.contains_key("confirm_destination"));
+            } else {
+                let error = request.err().ok_or("invalid confirmation accepted")?;
+                assert_eq!(error.code, 2);
+                assert!(error.message.contains("--confirm-destination"));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn immediate_coldkey_swap_requires_the_same_destination_in_both_command_groups() -> TestResult {
     let commands = commands::command_tree()?;
     let reserved = generated::intent_reserved("swap_coldkey")?;
