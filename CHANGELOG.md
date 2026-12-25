@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.2.15 - 2026-12-25
+
+### Transactions
+
+- Calculate staking price limits using decimal tolerance. This fixes
+  one-rao rounding errors and preserves large integer prices (D-710).
+- Preview Shield carrier fees for a specific signing identity and check
+  proxy sponsorship at a single block (D-708, D-709).
+- Preserve the chain error when a lending quote fails during preflight
+  (D-706).
+- Accept empty registration guard lists in batches while preserving
+  direct payment requirements (D-711).
+
+### CLI
+
+- Look up protected staking and root positions on the connected chain
+  without granting permission to submit as the controller (D-704, D-705).
+- Honor the global destination confirmation on both coldkey swap
+  commands (D-707).
+- Require explicit units for required amounts in different currencies.
+  Keep stake digits separate from subnet symbols in wallet output (D-712).
+
+### Wallet
+
+- Report unsupported post-quantum message verification before decoding
+  signatures (D-173, D-174).
+
 ## 0.2.14 - 2026-12-25
 
 ### Signing and transactions
