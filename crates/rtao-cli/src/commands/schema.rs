@@ -216,21 +216,33 @@ pub fn read_fields(name: ReadName) -> Result<Vec<Field>, CliError> {
         .collect()
 }
 
+// A bare --amount must identify a single unit. A required second money
+// field without a unit suffix is ambiguous too. Optional caps are separate.
+fn amount_alias(fields: &[Field]) -> Option<&'static str> {
+    let mut candidates = fields
+        .iter()
+        .filter(|f| matches!(f.name, "amount_tao" | "amount_alpha" | "amount_gamma"));
+    let amount = candidates.next()?;
+    let suffix = amount.name.strip_prefix("amount")?;
+    if candidates.next().is_some()
+        || fields
+            .iter()
+            .any(|f| f.required && base(f.annotation) == "Money" && !f.name.ends_with(suffix))
+    {
+        return None;
+    }
+    Some(amount.name)
+}
+
 /// Install source-shaped options. Required values reach the body for typed prompts.
 /// This mirrors Python's optional Click layer and preserves richer address pickers.
 pub fn arguments(mut command: Command, fields: &[Field], tx: bool) -> Command {
-    let amount_fields = fields
-        .iter()
-        .filter(|f| matches!(f.name, "amount_tao" | "amount_alpha" | "amount_gamma"))
-        .count();
+    let alias = amount_alias(fields);
     for field in fields {
         let mut arg = Arg::new(field.name)
             .long(field.flag().trim_start_matches("--").to_owned())
             .help(field.help.clone());
-        if tx
-            && amount_fields == 1
-            && matches!(field.name, "amount_tao" | "amount_alpha" | "amount_gamma")
-        {
+        if tx && alias == Some(field.name) {
             arg = arg.alias("amount");
         }
         if tx && field.name == "dest_coldkey_ss58" && !fields.iter().any(|f| f.name == "dest_ss58")

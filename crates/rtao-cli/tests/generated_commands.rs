@@ -570,6 +570,57 @@ fn catalog_interface_metadata_covers_every_operation_and_pending_body() -> TestR
 }
 
 #[test]
+fn amount_shortcut_requires_an_unambiguous_unit() -> TestResult {
+    let spec = rtao_catalog::INTENTS
+        .iter()
+        .find(|spec| spec.name == "remove_stake")
+        .ok_or("remove_stake")?;
+    let amount = schema::intent_fields(spec)?
+        .into_iter()
+        .find(|field| field.name == "amount_alpha")
+        .ok_or("amount_alpha")?;
+    for (name, annotation, required, accepts) in [
+        ("collateral_tao", "Money", true, false),
+        ("collateral", "Money", true, false),
+        ("amount_gamma", "Money", false, false),
+        ("minimum_alpha", "Money", true, true),
+        ("collateral_tao", "Optional[Money]", false, true),
+        ("limit", "int", true, true),
+    ] {
+        let other = schema::Field {
+            name,
+            annotation,
+            required,
+            allow_all: false,
+            ..amount.clone()
+        };
+        let fields = [other, amount.clone()];
+        let command = schema::arguments(clap::Command::new("probe"), &fields, true);
+        let explicit = command.clone().try_get_matches_from([
+            "probe",
+            "--amount-alpha",
+            "1.25",
+            &fields[0].flag(),
+            "2",
+        ])?;
+        let short =
+            command.try_get_matches_from(["probe", "--amount", "1.25", &fields[0].flag(), "2"]);
+        if accepts {
+            assert_eq!(
+                schema::values(&short?, &fields)?,
+                schema::values(&explicit, &fields)?
+            );
+        } else {
+            assert_eq!(
+                short.err().ok_or(name)?.kind(),
+                clap::error::ErrorKind::UnknownArgument
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn lending_help_uses_the_currency_of_each_amount() -> TestResult {
     for (operation, collateral_description) in [
         ("open_short", "TAO collateral to lock"),
