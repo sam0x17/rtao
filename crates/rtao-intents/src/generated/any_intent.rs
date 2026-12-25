@@ -525,99 +525,90 @@ impl AnyIntent {
         match op {
             #[cfg(feature = "collateral")]
             "add_collateral" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AddCollateral as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AddCollateral = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AddCollateral(intent))
             }
             #[cfg(feature = "proxy")]
             "add_proxy" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AddProxy as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AddProxy = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AddProxy(intent))
             }
             #[cfg(feature = "staking")]
             "add_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AddStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AddStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AddStake(intent))
             }
             #[cfg(feature = "staking")]
             "add_stake_limit" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AddStakeLimit as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AddStakeLimit = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AddStakeLimit(intent))
             }
             #[cfg(feature = "proxy")]
             "announce_proxy_call" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AnnounceProxyCall as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AnnounceProxyCall = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AnnounceProxyCall(intent))
             }
             #[cfg(feature = "association")]
             "associate_evm_key" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AssociateEvmKey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AssociateEvmKey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AssociateEvmKey(intent))
             }
             #[cfg(feature = "association")]
             "associate_hotkey" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AssociateHotkey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AssociateHotkey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AssociateHotkey(intent))
             }
             #[cfg(feature = "limit_orders")]
             "authorize_order" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::AuthorizeOrder as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::AuthorizeOrder = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::AuthorizeOrder(intent))
             }
             #[cfg(feature = "batch")]
             "batch" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::Batch as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::batch::check_constructor_input(&args)?;
                 let mut intent: super::interfaces::Batch = serde_json::from_value(args)?;
                 crate::batch::canonicalize(&mut intent)?;
@@ -626,55 +617,47 @@ impl AnyIntent {
             }
             #[cfg(feature = "registration")]
             "burned_register" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::BurnedRegister as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::BurnedRegister = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::BurnedRegister(intent))
             }
             #[cfg(feature = "limit_orders")]
             "cancel_order" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CancelOrder as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CancelOrder = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CancelOrder(intent))
             }
             #[cfg(feature = "registration")]
             "claim_root" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ClaimRoot as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ClaimRoot = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ClaimRoot(intent))
             }
             #[cfg(feature = "registration")]
             "claim_root_with_hotkey" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ClaimRootWithHotkey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ClaimRootWithHotkey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ClaimRootWithHotkey(intent))
             }
             #[cfg(feature = "coldkey")]
             "clear_coldkey_swap_announcement" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::ClearColdkeySwapAnnouncement as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::ClearColdkeySwapAnnouncement =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -682,66 +665,60 @@ impl AnyIntent {
             }
             #[cfg(feature = "lending")]
             "close_buy_long" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CloseBuyLong as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CloseBuyLong = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CloseBuyLong(intent))
             }
             #[cfg(feature = "gamma")]
             "close_gamma_deposit" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CloseGammaDeposit as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CloseGammaDeposit = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CloseGammaDeposit(intent))
             }
             #[cfg(feature = "lending")]
             "close_long" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CloseLong as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CloseLong = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CloseLong(intent))
             }
             #[cfg(feature = "lending")]
             "close_short" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CloseShort as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CloseShort = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CloseShort(intent))
             }
             #[cfg(feature = "weights")]
             "commit_weight_hash" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CommitWeightHash as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CommitWeightHash = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CommitWeightHash(intent))
             }
             #[cfg(feature = "weights")]
             "commit_weights" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CommitWeights as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::CommitWeights = serde_json::from_value(args)?;
                 crate::arguments::canonical_weights(&mut intent.uids, &mut intent.weights)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -749,22 +726,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "crowdloan")]
             "contribute_crowdloan" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ContributeCrowdloan as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ContributeCrowdloan = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ContributeCrowdloan(intent))
             }
             #[cfg(feature = "crowdloan")]
             "create_crowdloan" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CreateCrowdloan as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::crowdloan::check_constructor_input(&args)?;
                 let intent: super::interfaces::CreateCrowdloan = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -772,22 +747,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "proxy")]
             "create_pure_proxy" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::CreatePureProxy as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::CreatePureProxy = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::CreatePureProxy(intent))
             }
             #[cfg(feature = "children")]
             "decrease_take" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::DecreaseTake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::DecreaseTake = serde_json::from_value(args)?;
                 crate::children::canonical_take(&mut intent.take)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -795,11 +768,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "gamma")]
             "deposit_gamma" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::DepositGamma as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::DepositGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -807,77 +779,70 @@ impl AnyIntent {
             }
             #[cfg(feature = "association")]
             "disassociate_hotkey" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::DisassociateHotkey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::DisassociateHotkey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::DisassociateHotkey(intent))
             }
             #[cfg(feature = "coldkey")]
             "dispute_coldkey_swap" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::DisputeColdkeySwap as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::DisputeColdkeySwap = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::DisputeColdkeySwap(intent))
             }
             #[cfg(feature = "crowdloan")]
             "dissolve_crowdloan" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::DissolveCrowdloan as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::DissolveCrowdloan = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::DissolveCrowdloan(intent))
             }
             #[cfg(feature = "evm")]
             "evm_withdraw" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::EvmWithdraw as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::EvmWithdraw = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::EvmWithdraw(intent))
             }
             #[cfg(feature = "limit_orders")]
             "execute_batched_orders" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ExecuteBatchedOrders as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ExecuteBatchedOrders = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ExecuteBatchedOrders(intent))
             }
             #[cfg(feature = "limit_orders")]
             "execute_orders" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ExecuteOrders as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ExecuteOrders = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ExecuteOrders(intent))
             }
             #[cfg(feature = "proxy")]
             "execute_proxy_announced" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ExecuteProxyAnnounced as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::proxy::check_constructor_input(&args)?;
                 let intent: super::interfaces::ExecuteProxyAnnounced =
                     serde_json::from_value(args)?;
@@ -886,22 +851,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "crowdloan")]
             "finalize_crowdloan" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::FinalizeCrowdloan as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::FinalizeCrowdloan = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::FinalizeCrowdloan(intent))
             }
             #[cfg(feature = "evm")]
             "fund_evm_key" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::FundEvmKey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::evm::canonicalize_fund_input(&mut args)?;
                 let intent: super::interfaces::FundEvmKey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -909,11 +872,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "children")]
             "increase_take" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::IncreaseTake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::IncreaseTake = serde_json::from_value(args)?;
                 crate::children::canonical_take(&mut intent.take)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -921,33 +883,30 @@ impl AnyIntent {
             }
             #[cfg(feature = "proxy")]
             "kill_pure_proxy" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::KillPureProxy as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::KillPureProxy = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::KillPureProxy(intent))
             }
             #[cfg(feature = "lock")]
             "lock_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::LockStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::LockStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::LockStake(intent))
             }
             #[cfg(feature = "gamma")]
             "mint_gamma" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MintGamma as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::MintGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -955,11 +914,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "gamma")]
             "mint_gamma_with_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MintGammaWithStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::MintGammaWithStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -967,11 +925,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "gamma")]
             "move_gamma" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MoveGamma as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::MoveGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -979,44 +936,40 @@ impl AnyIntent {
             }
             #[cfg(feature = "lock")]
             "move_lock" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MoveLock as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::MoveLock = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::MoveLock(intent))
             }
             #[cfg(feature = "staking")]
             "move_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MoveStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::MoveStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::MoveStake(intent))
             }
             #[cfg(feature = "staking")]
             "move_swap_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MoveSwapStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::MoveSwapStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::MoveSwapStake(intent))
             }
             #[cfg(feature = "multisig")]
             "multisig_approve" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MultisigApprove as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::multisig::check_constructor_input(&args)?;
                 let intent: super::interfaces::MultisigApprove = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1024,11 +977,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "multisig")]
             "multisig_cancel" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MultisigCancel as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::multisig::check_constructor_input(&args)?;
                 let intent: super::interfaces::MultisigCancel = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1036,11 +988,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "multisig")]
             "multisig_execute" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MultisigExecute as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::multisig::check_constructor_input(&args)?;
                 let intent: super::interfaces::MultisigExecute = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1048,11 +999,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "multisig")]
             "multisig_threshold_1" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::MultisigThreshold1 as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::multisig::check_constructor_input(&args)?;
                 let intent: super::interfaces::MultisigThreshold1 = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1060,44 +1010,40 @@ impl AnyIntent {
             }
             #[cfg(feature = "lending")]
             "open_buy_long" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::OpenBuyLong as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::OpenBuyLong = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::OpenBuyLong(intent))
             }
             #[cfg(feature = "lending")]
             "open_long" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::OpenLong as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::OpenLong = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::OpenLong(intent))
             }
             #[cfg(feature = "lending")]
             "open_short" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::OpenShort as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::OpenShort = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::OpenShort(intent))
             }
             #[cfg(feature = "lending")]
             "open_short_with_root_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::OpenShortWithRootStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::OpenShortWithRootStake =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1105,22 +1051,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "registration")]
             "pow_register" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::PowRegister as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::PowRegister = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::PowRegister(intent))
             }
             #[cfg(feature = "staking")]
             "redeem_basket" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RedeemBasket as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::arguments::canonicalize_beta_shares(&mut args)?;
                 let intent: super::interfaces::RedeemBasket = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1128,22 +1072,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "crowdloan")]
             "refund_crowdloan" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RefundCrowdloan as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RefundCrowdloan = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RefundCrowdloan(intent))
             }
             #[cfg(feature = "leasing")]
             "register_leased_network" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RegisterLeasedNetwork as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RegisterLeasedNetwork =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1151,22 +1093,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "registration")]
             "register_subnet" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RegisterSubnet as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RegisterSubnet = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RegisterSubnet(intent))
             }
             #[cfg(feature = "proxy")]
             "reject_proxy_announcement" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RejectProxyAnnouncement as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RejectProxyAnnouncement =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1174,11 +1114,7 @@ impl AnyIntent {
             }
             #[cfg(feature = "coldkey")]
             "release_own_coldkey_swap_destination_reservation" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::ReleaseOwnColdkeySwapDestinationReservation as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::ReleaseOwnColdkeySwapDestinationReservation =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1186,44 +1122,40 @@ impl AnyIntent {
             }
             #[cfg(feature = "remark")]
             "remark" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::Remark as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::Remark = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::Remark(intent))
             }
             #[cfg(feature = "proxy")]
             "remove_proxies" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RemoveProxies as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RemoveProxies = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RemoveProxies(intent))
             }
             #[cfg(feature = "proxy")]
             "remove_proxy" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RemoveProxy as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RemoveProxy = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RemoveProxy(intent))
             }
             #[cfg(feature = "proxy")]
             "remove_proxy_announcement" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RemoveProxyAnnouncement as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RemoveProxyAnnouncement =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1231,132 +1163,120 @@ impl AnyIntent {
             }
             #[cfg(feature = "staking")]
             "remove_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RemoveStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RemoveStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RemoveStake(intent))
             }
             #[cfg(feature = "staking")]
             "remove_stake_limit" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RemoveStakeLimit as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RemoveStakeLimit = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RemoveStakeLimit(intent))
             }
             #[cfg(feature = "serving")]
             "reset_axon" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ResetAxon as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ResetAxon = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ResetAxon(intent))
             }
             #[cfg(feature = "weights")]
             "reveal_weights" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RevealWeights as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RevealWeights = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RevealWeights(intent))
             }
             #[cfg(feature = "registration")]
             "root_register" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::RootRegister as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::RootRegister = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::RootRegister(intent))
             }
             #[cfg(feature = "serving")]
             "serve_axon" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ServeAxon as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ServeAxon = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ServeAxon(intent))
             }
             #[cfg(feature = "serving")]
             "serve_axon_tls" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ServeAxonTls as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ServeAxonTls = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ServeAxonTls(intent))
             }
             #[cfg(feature = "serving")]
             "serve_prometheus" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::ServePrometheus as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::ServePrometheus = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::ServePrometheus(intent))
             }
             #[cfg(feature = "staking")]
             "set_auto_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetAutoStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetAutoStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetAutoStake(intent))
             }
             #[cfg(feature = "lending_admin")]
             "set_buy_longing_enabled" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetBuyLongingEnabled as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetBuyLongingEnabled = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetBuyLongingEnabled(intent))
             }
             #[cfg(feature = "commitments")]
             "set_channel_commitment" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetChannelCommitment as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetChannelCommitment = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetChannelCommitment(intent))
             }
             #[cfg(feature = "children")]
             "set_childkey_take" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetChildkeyTake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetChildkeyTake = serde_json::from_value(args)?;
                 crate::children::canonical_take(&mut intent.take)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1364,11 +1284,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "children")]
             "set_children" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetChildren as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetChildren = serde_json::from_value(args)?;
                 crate::children::canonical_children(&mut intent.children)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1376,22 +1295,17 @@ impl AnyIntent {
             }
             #[cfg(feature = "commitments")]
             "set_commit_burn" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetCommitBurn as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetCommitBurn = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetCommitBurn(intent))
             }
             #[cfg(feature = "crowdloan")]
             "set_crowdloan_max_contribution" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::SetCrowdloanMaxContribution as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::SetCrowdloanMaxContribution =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1399,11 +1313,7 @@ impl AnyIntent {
             }
             #[cfg(feature = "gamma")]
             "set_gamma_deposit_daily_spend_cap" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::SetGammaDepositDailySpendCap as rtao_tx::IntentInterface>::SPEC, &args)?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::SetGammaDepositDailySpendCap =
                     serde_json::from_value(args)?;
@@ -1412,11 +1322,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "hyperparameters")]
             "set_hyperparameter" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetHyperparameter as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetHyperparameter =
                     serde_json::from_value(args)?;
                 crate::hyperparameters::canonicalize(&mut intent)?;
@@ -1425,44 +1334,37 @@ impl AnyIntent {
             }
             #[cfg(feature = "identity")]
             "set_identity" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetIdentity as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetIdentity = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetIdentity(intent))
             }
             #[cfg(feature = "lending_admin")]
             "set_lending_params" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetLendingParams as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetLendingParams = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetLendingParams(intent))
             }
             #[cfg(feature = "lending_admin")]
             "set_long_params" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetLongParams as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetLongParams = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetLongParams(intent))
             }
             #[cfg(feature = "lending_admin")]
             "set_long_yield_per_root_proportion" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::SetLongYieldPerRootProportion as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::SetLongYieldPerRootProportion =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1470,22 +1372,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "lending_admin")]
             "set_longing_enabled" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetLongingEnabled as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetLongingEnabled = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetLongingEnabled(intent))
             }
             #[cfg(feature = "weights")]
             "set_mech_weight_delegate" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetMechWeightDelegate as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetMechWeightDelegate =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1493,55 +1393,47 @@ impl AnyIntent {
             }
             #[cfg(feature = "governance")]
             "set_mechanism_count" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetMechanismCount as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetMechanismCount = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetMechanismCount(intent))
             }
             #[cfg(feature = "collateral")]
             "set_min_collateral" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetMinCollateral as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetMinCollateral = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetMinCollateral(intent))
             }
             #[cfg(feature = "lock")]
             "set_perpetual_lock" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetPerpetualLock as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetPerpetualLock = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetPerpetualLock(intent))
             }
             #[cfg(feature = "lock")]
             "set_reject_locked_alpha" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetRejectLockedAlpha as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetRejectLockedAlpha = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetRejectLockedAlpha(intent))
             }
             #[cfg(feature = "staking")]
             "set_reject_staking_hotkey_growth" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::SetRejectStakingHotkeyGrowth as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::SetRejectStakingHotkeyGrowth =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1549,11 +1441,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "root")]
             "set_root_claim_threshold" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetRootClaimThreshold as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetRootClaimThreshold =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1561,22 +1452,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "serving")]
             "set_service" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetService as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetService = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetService(intent))
             }
             #[cfg(feature = "lending_admin")]
             "set_short_funding" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetShortFunding as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetShortFunding = serde_json::from_value(args)?;
                 intent.kind = intent.kind.trim().to_ascii_lowercase();
                 rtao_tx::Intent::validate(&intent)?;
@@ -1584,22 +1473,17 @@ impl AnyIntent {
             }
             #[cfg(feature = "lending_admin")]
             "set_short_params" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetShortParams as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetShortParams = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetShortParams(intent))
             }
             #[cfg(feature = "lending_admin")]
             "set_short_yield_per_root_proportion" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::SetShortYieldPerRootProportion as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::SetShortYieldPerRootProportion =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1607,22 +1491,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "lending_admin")]
             "set_shorting_enabled" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetShortingEnabled as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetShortingEnabled = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetShortingEnabled(intent))
             }
             #[cfg(feature = "root")]
             "set_subnet_emission_enabled" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetSubnetEmissionEnabled as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetSubnetEmissionEnabled =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1630,11 +1512,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "emission_weights")]
             "set_subnet_emission_weights" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetSubnetEmissionWeights as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetSubnetEmissionWeights =
                     serde_json::from_value(args)?;
                 crate::emission_weights::canonicalize(&mut intent)?;
@@ -1643,11 +1524,7 @@ impl AnyIntent {
             }
             #[cfg(feature = "root")]
             "set_subnet_gamma_emission_whitelisted" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::SetSubnetGammaEmissionWhitelisted as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::SetSubnetGammaEmissionWhitelisted =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1655,22 +1532,20 @@ impl AnyIntent {
             }
             #[cfg(feature = "identity")]
             "set_subnet_identity" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetSubnetIdentity as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SetSubnetIdentity = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SetSubnetIdentity(intent))
             }
             #[cfg(feature = "children")]
             "set_take" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetTake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetTake = serde_json::from_value(args)?;
                 crate::children::canonical_take(&mut intent.take)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1678,11 +1553,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "weights")]
             "set_weights" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SetWeights as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SetWeights = serde_json::from_value(args)?;
                 crate::arguments::canonical_weights(&mut intent.uids, &mut intent.weights)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1690,11 +1564,10 @@ impl AnyIntent {
             }
             #[cfg(feature = "gamma")]
             "spend_gamma" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SpendGamma as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::SpendGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1702,55 +1575,50 @@ impl AnyIntent {
             }
             #[cfg(feature = "governance")]
             "stake_burn" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::StakeBurn as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::StakeBurn = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::StakeBurn(intent))
             }
             #[cfg(feature = "staking")]
             "stake_into_basket" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::StakeIntoBasket as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::StakeIntoBasket = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::StakeIntoBasket(intent))
             }
             #[cfg(feature = "registration")]
             "start_call" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::StartCall as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::StartCall = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::StartCall(intent))
             }
             #[cfg(feature = "staking")]
             "swap_basket" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SwapBasket as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SwapBasket = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SwapBasket(intent))
             }
             #[cfg(feature = "staking")]
             "swap_basket_many" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SwapBasketMany as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let mut intent: super::interfaces::SwapBasketMany = serde_json::from_value(args)?;
                 crate::staking_baskets::canonical_legs(&mut intent.legs)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1758,88 +1626,80 @@ impl AnyIntent {
             }
             #[cfg(feature = "coldkey")]
             "swap_coldkey" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SwapColdkey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SwapColdkey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SwapColdkey(intent))
             }
             #[cfg(feature = "coldkey")]
             "swap_coldkey_announced" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SwapColdkeyAnnounced as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SwapColdkeyAnnounced = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SwapColdkeyAnnounced(intent))
             }
             #[cfg(feature = "registration")]
             "swap_hotkey" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SwapHotkey as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SwapHotkey = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SwapHotkey(intent))
             }
             #[cfg(feature = "staking")]
             "swap_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::SwapStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::SwapStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::SwapStake(intent))
             }
             #[cfg(feature = "leasing")]
             "terminate_lease" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::TerminateLease as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::TerminateLease = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::TerminateLease(intent))
             }
             #[cfg(feature = "transfer")]
             "transfer" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::Transfer as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::Transfer = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::Transfer(intent))
             }
             #[cfg(feature = "transfer")]
             "transfer_all" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::TransferAll as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::TransferAll = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::TransferAll(intent))
             }
             #[cfg(feature = "gamma")]
             "transfer_gamma" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::TransferGamma as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::TransferGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1847,88 +1707,77 @@ impl AnyIntent {
             }
             #[cfg(feature = "staking")]
             "transfer_stake" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::TransferStake as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::TransferStake = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::TransferStake(intent))
             }
             #[cfg(feature = "governance")]
             "trim_null_subnet_batch" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::TrimNullSubnetBatch as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::TrimNullSubnetBatch = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::TrimNullSubnetBatch(intent))
             }
             #[cfg(feature = "governance")]
             "trim_subnet" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::TrimSubnet as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::TrimSubnet = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::TrimSubnet(intent))
             }
             #[cfg(feature = "staking")]
             "unstake_all" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::UnstakeAll as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::UnstakeAll = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::UnstakeAll(intent))
             }
             #[cfg(feature = "staking")]
             "unstake_all_alpha" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::UnstakeAllAlpha as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::UnstakeAllAlpha = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::UnstakeAllAlpha(intent))
             }
             #[cfg(feature = "crowdloan")]
             "update_crowdloan_cap" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::UpdateCrowdloanCap as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::UpdateCrowdloanCap = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::UpdateCrowdloanCap(intent))
             }
             #[cfg(feature = "crowdloan")]
             "update_crowdloan_end" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::UpdateCrowdloanEnd as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::UpdateCrowdloanEnd = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::UpdateCrowdloanEnd(intent))
             }
             #[cfg(feature = "crowdloan")]
             "update_crowdloan_min_contribution" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(<super::interfaces::UpdateCrowdloanMinContribution as rtao_tx::IntentInterface>::SPEC, &args)?;
                 let intent: super::interfaces::UpdateCrowdloanMinContribution =
                     serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
@@ -1936,33 +1785,30 @@ impl AnyIntent {
             }
             #[cfg(feature = "governance")]
             "update_symbol" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::UpdateSymbol as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::UpdateSymbol = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::UpdateSymbol(intent))
             }
             #[cfg(feature = "crowdloan")]
             "withdraw_crowdloan" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::WithdrawCrowdloan as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 let intent: super::interfaces::WithdrawCrowdloan = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;
                 Ok(Self::WithdrawCrowdloan(intent))
             }
             #[cfg(feature = "gamma")]
             "withdraw_gamma" => {
-                if !args.is_object() {
-                    return Err(rtao_tx::IntentError::Validation(
-                        "Intent arguments must be a JSON object.".into(),
-                    ));
-                }
+                crate::registry::check_arguments(
+                    <super::interfaces::WithdrawGamma as rtao_tx::IntentInterface>::SPEC,
+                    &args,
+                )?;
                 crate::gamma::canonicalize_amounts(&mut args)?;
                 let intent: super::interfaces::WithdrawGamma = serde_json::from_value(args)?;
                 rtao_tx::Intent::validate(&intent)?;

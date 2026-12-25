@@ -470,7 +470,7 @@ fn inputs_are_checked_as_python_constructs_them() {
         (
             "mint_gamma",
             json!({"netuid": 1, "hotkey_ss58": hot, "amount_tao": 1, "spender_ss58": other, "service_hotkey_ss58": other}),
-            "unknown field",
+            "Unknown arguments for mint_gamma: ['service_hotkey_ss58', 'spender_ss58']",
         ),
         (
             "mint_gamma",
@@ -490,7 +490,7 @@ fn inputs_are_checked_as_python_constructs_them() {
         (
             "spend_gamma",
             json!({"netuid":1,"spends":[]}),
-            "unknown field",
+            "Unknown arguments for spend_gamma: ['spends']",
         ),
         (
             "spend_gamma",

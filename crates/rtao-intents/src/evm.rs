@@ -537,14 +537,14 @@ mod tests {
         ] {
             assert!(crate::AnyIntent::from_tool("fund_evm_key", input).is_err());
         }
-        assert!(
+        assert_eq!(
             crate::AnyIntent::from_tool(
                 "fund_evm_key",
                 json!({"evm_address":"bad","amount_tao":"1","unexpected":true}),
             )
             .expect_err("unknown constructor argument precedes post-init normalization")
-            .to_string()
-            .contains("unknown field `unexpected`")
+            .to_string(),
+            "Unknown arguments for fund_evm_key: ['unexpected']"
         );
         Ok(())
     }

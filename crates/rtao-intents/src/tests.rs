@@ -129,6 +129,43 @@ fn tool_arguments_require_an_object_and_keep_unknown_op_precedence() {
     assert_eq!(intent.to_json(), json!({"op":"reset_axon", "netuid":1}));
 }
 
+#[cfg(feature = "serving")]
+#[test]
+fn tool_argument_names_are_checked_before_values() {
+    use rtao_tx::{IntentError, IntentRegistry};
+    use serde_json::json;
+    for (args, expected) in [
+        (
+            json!({"op":"ignored"}),
+            "Missing arguments for serve_axon: ['netuid', 'ip', 'port']",
+        ),
+        (
+            json!({"ip":null, "version":"bad"}),
+            "Missing arguments for serve_axon: ['netuid', 'port']",
+        ),
+        (
+            json!({"z":1, "a'\n":true, "netuid":null}),
+            "Unknown arguments for serve_axon: [\"a'\\n\", 'z']",
+        ),
+    ] {
+        for result in [
+            crate::AnyIntent::from_tool("serve_axon", args.clone()).map(|_| ()),
+            crate::Registry.from_tool("serve_axon", args).map(|_| ()),
+        ] {
+            assert!(
+                matches!(&result, Err(IntentError::Validation(message)) if message == expected),
+                "expected validation error for {expected}, got {result:?}"
+            );
+        }
+    }
+    // A present null still reaches the typed decoder.
+    let invalid = json!({"netuid":1, "ip":null, "port":8080});
+    assert!(matches!(
+        crate::AnyIntent::from_tool("serve_axon", invalid),
+        Err(IntentError::InvalidArgument(_))
+    ));
+}
+
 #[cfg(feature = "weights")]
 #[test]
 fn weight_tool_construction_canonicalizes_the_python_mapping_shape() {
@@ -403,16 +440,22 @@ fn all_catalog_interfaces_preserve_defaults_specs_field_sets_and_tool_roundtrip(
         }
         let mut unknown = json.clone();
         unknown["unexpected_field"] = json!(true);
-        assert!(
-            AnyIntent::from_tool(spec.name, unknown).is_err(),
+        assert_eq!(
+            AnyIntent::from_tool(spec.name, unknown)
+                .unwrap_err()
+                .to_string(),
+            format!("Unknown arguments for {}: ['unexpected_field']", spec.name),
             "{} unknown field",
             spec.name
         );
         for field in spec.fields.iter().filter(|field| field.required) {
             let mut missing = json.clone();
             missing.as_object_mut().unwrap().remove(field.name);
-            assert!(
-                AnyIntent::from_tool(spec.name, missing).is_err(),
+            assert_eq!(
+                AnyIntent::from_tool(spec.name, missing)
+                    .unwrap_err()
+                    .to_string(),
+                format!("Missing arguments for {}: ['{}']", spec.name, field.name),
                 "{}.{} required",
                 spec.name,
                 field.name

@@ -1,10 +1,62 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/registry.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/base.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Generated tool dispatch attached to the lower-layer transaction executor.
 
 use std::sync::Arc;
 
 use crate::Registry;
 use rtao_client::Client;
+
+fn quoted_names(names: Vec<&str>) -> String {
+    names
+        .into_iter()
+        .map(rtao_primitives::pyfmt::string_repr)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+// Match Intent.from_args before per-intent normalization or typed decoding.
+#[allow(
+    dead_code,
+    reason = "no dispatch arms when all intent features are disabled"
+)]
+pub(crate) fn check_arguments(
+    spec: &rtao_catalog::IntentSpec,
+    args: &serde_json::Value,
+) -> Result<(), rtao_tx::IntentError> {
+    use rtao_tx::IntentError;
+    let fields = args
+        .as_object()
+        .ok_or_else(|| IntentError::Validation("Intent arguments must be a JSON object.".into()))?;
+    let mut unknown = fields
+        .keys()
+        .map(String::as_str)
+        .filter(|name| !spec.fields.iter().any(|field| field.name == *name))
+        .collect::<Vec<_>>();
+    if !unknown.is_empty() {
+        unknown.sort_unstable();
+        return Err(IntentError::Validation(format!(
+            "Unknown arguments for {}: [{}]",
+            spec.name,
+            quoted_names(unknown)
+        )));
+    }
+    // Use declaration order and distinguish a missing key from an explicit null.
+    let missing = spec
+        .fields
+        .iter()
+        .filter(|field| field.required && !fields.contains_key(field.name))
+        .map(|field| field.name)
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(IntentError::Validation(format!(
+            "Missing arguments for {}: [{}]",
+            spec.name,
+            quoted_names(missing)
+        )));
+    }
+    Ok(())
+}
 
 pub(crate) fn unknown_op(op: &str) -> rtao_tx::IntentError {
     let mut known = crate::interface_metadata()
@@ -13,11 +65,7 @@ pub(crate) fn unknown_op(op: &str) -> rtao_tx::IntentError {
         .map(|entry| entry.name)
         .collect::<Vec<_>>();
     known.sort_unstable();
-    let known = known
-        .into_iter()
-        .map(rtao_primitives::pyfmt::string_repr)
-        .collect::<Vec<_>>()
-        .join(", ");
+    let known = quoted_names(known);
     rtao_tx::IntentError::Validation(format!(
         "Unknown op {}. Known ops: [{known}]",
         rtao_primitives::pyfmt::string_repr(op)

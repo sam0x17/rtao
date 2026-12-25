@@ -1422,7 +1422,10 @@ mod tests {
         assert_eq!(fs::read(fixture.root.join(path))?, root_notice);
 
         write_if_changed(&fixture.root, path, b"stale attribution\n")?;
-        assert!(format!("{:#}", verify(&fixture.root).unwrap_err()).contains(path));
+        let error = verify(&fixture.root)
+            .err()
+            .context("stale attribution was accepted")?;
+        assert!(format!("{error:#}").contains(path));
         fixture.import()?;
         assert_eq!(fs::read(fixture.root.join(path))?, root_notice);
         Ok(())
