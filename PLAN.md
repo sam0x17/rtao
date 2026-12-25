@@ -1341,6 +1341,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-698 | Make doctor workspace discovery tests independent of the temporary directory | Cargo continues looking for an ancestor workspace after an exclusion. Create that ancestor in the fixture and verify rejection of the unlisted package, explicit standalone ownership and parent membership. | Release verification maintenance |
 | D-699 | Block oversized Shield carriers before signing | Use the encoded inner extrinsic and the exact ciphertext overhead for fee quotes and prepared transactions. Report an oversized carrier as a typed preflight block. Preserve journal reconciliation before fresh signing and the existing policy for transient fee errors. | Shield submission safety |
 | D-700 | Explain lending limits and recovery in the CLI | Use the parsed option source to distinguish an explicit close-short tolerance from the default even when both values match. Render lending diagnostics with the operation and subnet while respecting the error pallet. Keep presentation details out of typed intents, encoded calls and canonical JSON receipts. | Lending CLI |
+| D-701 | Bind hashed HTTP signing to the finalized account | Keep the account, authority scheme and descriptor alongside the generation. Check this identity after reading finalized state and before and after asynchronous signing. Client clones share the binding. Recheck a changed identity even when the generation number is unchanged. | HTTP authentication |
 
 ## 9. Testing strategy
 

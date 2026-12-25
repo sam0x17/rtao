@@ -167,10 +167,10 @@ impl FanOutError {
 
 /// How a [`SignedClient`] signs (D-171): a classical key directly, a hashed
 /// SR/ED key at a generation read from finalized chain state, or not at all.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 enum HttpIdentity {
     Classical,
-    Hashed(u64),
+    Hashed(Arc<HashedHttpSigner>),
     Unprepared(String),
 }
 
@@ -268,23 +268,43 @@ impl SignedClient {
     }
     /// Bind a hashed SR/ED signer to `generation`, which the caller read from
     /// the account's finalized `HashedAccounts` record after checking its
-    /// descriptor (Python `prepare_signer`). Generation zero is refused (its
-    /// signatures would reveal the original identity key) and leaves the
-    /// client unable to sign until a later call succeeds; so is a classical
-    /// or post-quantum signer. Clones share the binding.
+    /// descriptor (Python `prepare_signer`). Use [`Self::prepare_hashed_for`]
+    /// when the signer may change during the read.
+    /// Refuses generation zero, classical keys and post-quantum keys.
+    /// A failed binding clears any previous hashed binding across clones.
+    /// Classical clients continue to use their ordinary signing path.
     pub fn prepare_hashed(&self, generation: u64) -> Result<(), SignerError> {
-        let prepared = HashedHttpSigner::new(self.signer.clone(), generation);
+        self.bind_hashed(HashedHttpSigner::new(self.signer.clone(), generation))
+    }
+    /// Bind a generation to the account and descriptor read from finalized
+    /// state, even when the signer can change while that read is in flight.
+    pub fn prepare_hashed_for(
+        &self,
+        generation: u64,
+        account: AccountId,
+        descriptor: &[u8],
+    ) -> Result<(), SignerError> {
+        let prepared = HashedHttpSigner::new(self.signer.clone(), generation).and_then(|signer| {
+            signer.require_identity(account, descriptor)?;
+            Ok(signer)
+        });
+        self.bind_hashed(prepared)
+    }
+    fn bind_hashed(
+        &self,
+        prepared: Result<HashedHttpSigner, SignerError>,
+    ) -> Result<(), SignerError> {
         let mut identity = self
             .identity
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         match prepared {
-            Ok(_) => {
-                *identity = HttpIdentity::Hashed(generation);
+            Ok(signer) => {
+                *identity = HttpIdentity::Hashed(Arc::new(signer));
                 Ok(())
             }
             Err(error) => {
-                if self.signer.authority().is_some() {
+                if !matches!(*identity, HttpIdentity::Classical) {
                     *identity = HttpIdentity::Unprepared(error.to_string());
                 }
                 Err(error)
@@ -296,34 +316,36 @@ impl SignedClient {
     /// registration is missing from finalized state). No effect on a
     /// classical signer.
     pub fn unprepare_hashed(&self, reason: &str) {
-        if self.signer.authority().is_some() {
-            *self
-                .identity
-                .write()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                HttpIdentity::Unprepared(reason.to_owned());
+        let mut identity = self
+            .identity
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !matches!(*identity, HttpIdentity::Classical) {
+            *identity = HttpIdentity::Unprepared(reason.to_owned());
         }
     }
     /// The finalized generation a hashed signer is bound to, if any.
     pub fn hashed_generation(&self) -> Option<u64> {
-        match *self
-            .identity
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-        {
-            HttpIdentity::Hashed(generation) => Some(generation),
-            _ => None,
-        }
-    }
-    /// Whether requests can be signed now.
-    pub fn ready(&self) -> Result<(), SignerError> {
         match &*self
             .identity
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
         {
-            HttpIdentity::Unprepared(reason) => Err(SignerError::InvalidSignature(reason.clone())),
-            _ => Ok(()),
+            HttpIdentity::Hashed(signer) => Some(signer.generation()),
+            _ => None,
+        }
+    }
+    /// Whether requests can be signed now.
+    pub fn ready(&self) -> Result<(), SignerError> {
+        let identity = self
+            .identity
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        match identity {
+            HttpIdentity::Unprepared(reason) => Err(SignerError::InvalidSignature(reason)),
+            HttpIdentity::Classical => Ok(()),
+            HttpIdentity::Hashed(signer) => signer.checked_authority().map(|_| ()),
         }
     }
     async fn authenticate(
@@ -350,9 +372,7 @@ impl SignedClient {
                 )
                 .await
             }
-            HttpIdentity::Hashed(generation) => {
-                let signer = HashedHttpSigner::new(self.signer.clone(), generation)
-                    .map_err(AuthError::Signing)?;
+            HttpIdentity::Hashed(signer) => {
                 sign_hashed(
                     &signer,
                     method,

@@ -783,8 +783,8 @@ pub(crate) async fn refresh_http_identity(
             false
         }
         Some(generation) => {
-            if previous != Some(generation) {
-                if let Err(error) = http.prepare_hashed(generation) {
+            if previous != Some(generation) || http.ready().is_err() {
+                if let Err(error) = http.prepare_hashed_for(generation, account, &descriptor) {
                     tracing::warn!(%error, "hashed hotkey HTTP signer refused");
                     metrics.gauge("rtao_http_signer_ready", 0.0);
                     return;

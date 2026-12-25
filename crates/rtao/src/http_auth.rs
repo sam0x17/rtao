@@ -67,6 +67,11 @@ pub async fn prepare_signer(
         return Err(refuse("post-quantum HTTP signing is not supported"));
     }
     let account = authority.account();
+    if account != signer.account() {
+        return Err(refuse(
+            "hashed HTTP authority does not match the signing account",
+        ));
+    }
     let descriptor = authority.descriptor().to_vec();
     let finalized = client.at(BlockRef::Finalized).await?;
     let record = finalized
@@ -95,7 +100,9 @@ pub async fn prepare_signer(
             "hashed HTTP signing requires generation zero to be retired by a finalized on-chain transaction first",
         ));
     }
-    HashedHttpSigner::new(signer, generation)
-        .map(PreparedHttpSigner::Hashed)
-        .map_err(ClientError::Signing)
+    let prepared = HashedHttpSigner::new(signer, generation).map_err(ClientError::Signing)?;
+    prepared
+        .require_identity(account, &descriptor)
+        .map_err(ClientError::Signing)?;
+    Ok(PreparedHttpSigner::Hashed(prepared))
 }

@@ -32,8 +32,8 @@ pub use nonce::{
 
 use http::{HeaderMap, HeaderValue, Method};
 use num_bigint::BigInt;
-use rtao_primitives::{AccountId, CryptoType, pyfmt};
-use rtao_signer::{Signer, SignerError};
+use rtao_primitives::{AccountId, AuthorityType, CryptoType, pyfmt, receiving::descriptor_account};
+use rtao_signer::{AuthoritySigner, Signer, SignerError};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -337,9 +337,12 @@ pub async fn sign(
 /// at least one (hashed signatures reveal the original identity key, so
 /// generation zero must already be retired by a finalized transaction).
 ///
-/// `rtao::btauth_prepare_signer` reads the generation from a client.
+/// `rtao::http_auth::prepare_signer` reads the generation from a client.
 pub struct HashedHttpSigner {
     signer: Arc<dyn Signer>,
+    account: AccountId,
+    kind: AuthorityType,
+    descriptor: Vec<u8>,
     generation: u64,
 }
 
@@ -353,7 +356,8 @@ impl HashedHttpSigner {
                 "a classical signer signs btauth requests directly".into(),
             ));
         };
-        if authority.authority_type().is_post_quantum() {
+        let kind = authority.authority_type();
+        if kind.is_post_quantum() {
             return Err(SignerError::InvalidSignature(
                 "post-quantum HTTP signing is not supported".into(),
             ));
@@ -363,20 +367,61 @@ impl HashedHttpSigner {
                 "hashed HTTP signing requires generation zero to be retired by a finalized on-chain transaction first".into(),
             ));
         }
-        Ok(Self { signer, generation })
+        let account = signer.account();
+        let descriptor = authority.descriptor();
+        if authority.account() != account
+            || AuthorityType::from_descriptor(descriptor) != Some(kind)
+            || !descriptor_account(descriptor).is_ok_and(|derived| derived == account)
+        {
+            return Err(SignerError::InvalidSignature(
+                "hashed HTTP signer descriptor does not match its account and scheme".into(),
+            ));
+        }
+        let descriptor = descriptor.to_vec();
+        Ok(Self {
+            signer,
+            account,
+            kind,
+            descriptor,
+            generation,
+        })
     }
     /// The signing account.
     pub fn account(&self) -> AccountId {
-        self.signer.account()
+        self.account
     }
     /// The finalized generation it signs at.
     pub fn generation(&self) -> u64 {
         self.generation
     }
-    fn code(&self) -> u8 {
+    /// Require the identity whose retirement was read from finalized state.
+    pub fn require_identity(
+        &self,
+        account: AccountId,
+        descriptor: &[u8],
+    ) -> Result<(), SignerError> {
+        if self.account == account && self.descriptor == descriptor {
+            return Ok(());
+        }
+        Err(SignerError::InvalidSignature(
+            "hashed HTTP signer identity changed after its finalized generation was read".into(),
+        ))
+    }
+
+    pub(crate) fn checked_authority(&self) -> Result<&dyn AuthoritySigner, SignerError> {
         self.signer
             .authority()
-            .map_or(0, |authority| authority.authority_type().code())
+            .filter(|authority| {
+                self.signer.account() == self.account
+                    && authority.account() == self.account
+                    && authority.authority_type() == self.kind
+                    && authority.descriptor() == self.descriptor
+            })
+            .ok_or_else(|| {
+                SignerError::InvalidSignature(
+                    "hashed HTTP signer identity changed after preparation".into(),
+                )
+            })
     }
 }
 
@@ -394,7 +439,7 @@ pub async fn sign_hashed(
 ) -> Result<HeaderMap, AuthError> {
     let nonce = now.now_ns().map_err(AuthError::Clock)?;
     let sender = signer.account();
-    let code = signer.code();
+    let code = signer.kind.code();
     let scheme = code_name(code).ok_or_else(|| {
         AuthError::Signing(SignerError::InvalidSignature(format!(
             "cannot sign btauth requests with crypto type {code}"
@@ -409,15 +454,13 @@ pub async fn sign_hashed(
         &sender.to_string(),
         receiver.map(|receiver| receiver.to_string()).as_deref(),
     );
-    let authority = signer.signer.authority().ok_or_else(|| {
-        AuthError::Signing(SignerError::InvalidSignature(
-            "hashed HTTP signer lost its authority".into(),
-        ))
-    })?;
+    let authority = signer.checked_authority().map_err(AuthError::Signing)?;
     let signature = authority
         .sign_message(signer.generation, &payload)
         .await
         .map_err(AuthError::Signing)?;
+    // A remote signer may have changed identities during the await.
+    signer.checked_authority().map_err(AuthError::Signing)?;
     let mut headers = HeaderMap::new();
     for (name, value) in [
         (HEADER_VERSION, VERSION.to_string()),
