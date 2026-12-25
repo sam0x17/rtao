@@ -1161,9 +1161,10 @@ impl Client {
     /// versioned full-payload request for an offline post-quantum signer
     /// identified by its public `descriptor`.
     ///
-    /// A rotating account's finalized authority must have no pending
-    /// transaction; a standard account's request takes the node's next index
-    /// (never the pipelining cache: the proof may return much later).
+    /// A rotating account requires the finalized nonce and no pending
+    /// transaction. A fixed-key account defaults to the pool's next index
+    /// and accepts an explicit nonce at or above the finalized nonce.
+    /// Preparation does not reserve the nonce or update the local cache.
     #[doc(alias = "bittensor.client.Client.prepare_pq_call")]
     #[doc(alias = "bittensor.client.Client.prepare_mldsa_call")]
     pub async fn prepare_pq_call(
@@ -1186,10 +1187,30 @@ impl Client {
         };
         let snapshot = if kind.is_stateless() {
             let mut snapshot = self.hashed_snapshot(&public, BlockRef::Finalized).await?;
-            snapshot.nonce = self.nonces().fresh(&public.account).await?;
+            let nonce = match opts.nonce {
+                NoncePolicy::Auto => self.nonces().fresh(&public.account).await?,
+                NoncePolicy::Explicit(nonce) => nonce,
+            };
+            if nonce < snapshot.nonce {
+                return Err(refused(
+                    "post-quantum transaction nonce has already been consumed",
+                ));
+            }
+            if nonce >= u64::from(u32::MAX) {
+                return Err(refused(
+                    "standard post-quantum nonce is exhausted or invalid",
+                ));
+            }
+            snapshot.nonce = nonce;
             snapshot
         } else {
-            self.prepare_hashed_snapshot(&public).await?
+            let snapshot = self.prepare_hashed_snapshot(&public).await?;
+            if matches!(opts.nonce, NoncePolicy::Explicit(nonce) if nonce != snapshot.nonce) {
+                return Err(refused(
+                    "hashed accounts must use the current on-chain nonce; refresh and sign again",
+                ));
+            }
+            snapshot
         };
         self.ensure_signing_network()?;
         let (runtime, version) = self.refresh_runtime_version().await?;

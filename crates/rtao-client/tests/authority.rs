@@ -670,3 +670,129 @@ async fn offline_requests_refuse_classical_descriptors_and_changed_authority() {
     );
     assert!(fake.mutate_state(|state| state.submissions.is_empty()));
 }
+
+fn explicit_nonce(nonce: u64) -> SubmitOptions {
+    SubmitOptions {
+        nonce: NoncePolicy::Explicit(nonce),
+        ..SubmitOptions::default()
+    }
+}
+
+#[tokio::test]
+async fn offline_fixed_key_uses_the_requested_nonce_without_reserving_it() {
+    let signer = signer(CRYPTO_MLDSA65_FIXED);
+    let (client, fake) = connect(state(&signer, 0, 6)).await;
+    let account = signer.account().to_string();
+    fake.mutate_state(|s| s.set_nonce(account.clone(), 8));
+    let call = remark(&client).await;
+    let start = fake.requests().len();
+    for nonce in [6, 7, 9, u64::from(u32::MAX) - 1] {
+        let request = client
+            .prepare_pq_call(call.clone(), signer.descriptor(), &explicit_nonce(nonce))
+            .await
+            .unwrap();
+        assert_eq!(request.authority.nonce, nonce);
+        let parsed =
+            rtao_client::PreparedPqExtrinsic::from_json(&request.to_json().unwrap()).unwrap();
+        assert_eq!(parsed, request);
+    }
+    for nonce in [5, u64::from(u32::MAX), u64::MAX] {
+        let result = client
+            .prepare_pq_call(call.clone(), signer.descriptor(), &explicit_nonce(nonce))
+            .await;
+        assert!(matches!(result, Err(ClientError::SigningDisabled { .. })));
+    }
+    assert!(
+        !fake.requests()[start..]
+            .iter()
+            .any(|r| r.method == "system_accountNextIndex")
+    );
+    let auto = client
+        .prepare_pq_call(call.clone(), signer.descriptor(), &SubmitOptions::default())
+        .await
+        .unwrap();
+    assert_eq!(auto.authority.nonce, 8);
+    fake.mutate_state(|s| s.set_nonce(account.clone(), 5));
+    let stale = client
+        .prepare_pq_call(call, signer.descriptor(), &SubmitOptions::default())
+        .await
+        .unwrap_err();
+    assert!(refusal(stale).contains("already been consumed"));
+    assert_eq!(client.nonces().cached(&account).await, None);
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+}
+
+#[tokio::test]
+async fn offline_rotating_key_requires_an_uncontested_current_nonce() {
+    let signer = signer(rtao_core::keys::CRYPTO_MLDSA65);
+    let (client, fake) = connect(state(&signer, 2, 6)).await;
+    let call = remark(&client).await;
+    for nonce in [5, 7] {
+        let result = client
+            .prepare_pq_call(call.clone(), signer.descriptor(), &explicit_nonce(nonce))
+            .await;
+        assert!(matches!(result, Err(ClientError::SigningDisabled { .. })));
+    }
+    let current = client
+        .prepare_pq_call(call.clone(), signer.descriptor(), &explicit_nonce(6))
+        .await
+        .unwrap();
+    assert_eq!(
+        (current.authority.generation, current.authority.nonce),
+        (2, 6)
+    );
+    let account = signer.account().to_string();
+    fake.mutate_state(|s| s.set_nonce(account.clone(), 7));
+    let error = client
+        .prepare_pq_call(call, signer.descriptor(), &explicit_nonce(6))
+        .await
+        .unwrap_err();
+    assert!(refusal(error).contains("pending transaction"));
+    assert_eq!(client.nonces().cached(&account).await, None);
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+}
+
+#[tokio::test]
+async fn offline_fixed_key_keeps_the_explicit_nonce_through_attachment() {
+    use rtao_client::{PreparedPqExtrinsic, sign_prepared_pq};
+    let signer = signer(CRYPTO_MLDSA65_FIXED);
+    let (client, fake) = connect(state(&signer, 0, 6)).await;
+    let call = remark(&client).await;
+    let request = client
+        .prepare_pq_call(call, signer.descriptor(), &explicit_nonce(7))
+        .await
+        .unwrap();
+    let parsed = PreparedPqExtrinsic::from_json(&request.to_json().unwrap()).unwrap();
+    let runtime = client.refresh_runtime().await.unwrap();
+    let proof = sign_prepared_pq(&parsed, &signer, &runtime, request.genesis_hash)
+        .await
+        .unwrap();
+    fake.mutate_state(|s| s.queue_submit(SubmitScript::InBlockThenFinalized { events: json!([]) }));
+    client
+        .submit_pq_proof(&parsed, &proof.bytes, &SubmitOptions::default())
+        .await
+        .unwrap();
+    let submitted = fake.mutate_state(|s| s.submissions.clone());
+    assert_eq!(submitted.len(), 1);
+    assert_eq!(decoded_nonce(&runtime, &submitted[0]), 7);
+
+    // A delayed copy must fail locally once the finalized nonce advances.
+    fake.mutate_state(|s| {
+        s.seed_python(
+            "System",
+            "Account",
+            &[json!(signer.account())],
+            json!({"nonce": 8}),
+        )
+        .unwrap();
+    });
+    let error = client
+        .submit_pq_proof(&parsed, &proof.bytes, &SubmitOptions::default())
+        .await
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("already been consumed"),
+        "{error}"
+    );
+    assert_eq!(fake.mutate_state(|s| s.submissions.len()), 1);
+}
