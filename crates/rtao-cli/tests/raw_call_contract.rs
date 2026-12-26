@@ -1829,6 +1829,152 @@ async fn failed_receipt_is_rendered_once_and_returns_only_an_empty_exit_error() 
 }
 
 #[tokio::test]
+async fn approval_receipt_replays_only_a_verified_exact_announcement() -> TestResult {
+    let temp = Temp::new()?;
+    let paths = rtao_client::config::Paths::new(&temp.0, |_| None);
+    let journal = paths.proxy_announcements().to_owned();
+    std::fs::create_dir_all(journal.parent().ok_or("journal parent")?)?;
+    let (mut ctx, _) = context(&["--yes"])?;
+    ctx.config_store = Some(rtao_client::config::Store::new(paths));
+    let keys = [Keys::new(7)?, Keys::new(8)?];
+    let (client, chain) = fixture(&keys).await?;
+    let runtime = View::runtime(&client).await?;
+    let mut raw = chained_request(&keys);
+    let members = raw.multisig.as_ref().ok_or("members")?;
+    let group = Multisig::new(&runtime, &members.signatories, 2)?;
+    let real = AccountId([35; 32]);
+    let inner = call::compose(&runtime, &request())?;
+    let hash = |bytes: [u8; 32]| format!("0x{}", hex::encode(bytes));
+    raw.target = "Proxy.announce".into();
+    raw.params = serde_json::Map::from_iter([
+        ("real".into(), json!(real)),
+        ("call_hash".into(), json!(hash(inner.hash()))),
+    ]);
+    raw.args_file = Some(temp.0.join("mutable.json"));
+    let call = call::compose(&runtime, &raw)?;
+    let mut spec = MultisigCallSpec::from(&raw);
+    spec.params
+        .insert("real".to_owned(), json!("editable-alias"));
+    assert!(
+        call::multisig_replay_command(
+            &ctx,
+            &spec,
+            members,
+            members.signatories[1],
+            &BTreeMap::new()
+        )
+        .is_err()
+    );
+    let offline = call::pending_multisig_followup(&ctx, &spec, members, &group, &call, None)?;
+    assert_eq!(offline["commands_available"], false);
+    for target in ["Proxy.proxy", "Sudo.sudo"] {
+        let wrapper = MultisigCallSpec {
+            target: Some(target.into()),
+            ..spec.clone()
+        };
+        assert!(
+            call::multisig_replay_command(
+                &ctx,
+                &wrapper,
+                members,
+                members.signatories[1],
+                &BTreeMap::new()
+            )
+            .is_err()
+        );
+        assert_eq!(
+            call::pending_multisig_followup(&ctx, &wrapper, members, &group, &call, None)?["commands_available"],
+            false
+        );
+    }
+    chain.mutate_state(|state| {
+        state.queue_submit(SubmitScript::InBlockThenFinalized {
+            events: approval_events(keys[0].key.account(), &group, call.hash(), None),
+        })
+    });
+    let executor = rtao_intents::executor(client.clone());
+    let receipt = group
+        .approve(
+            &executor,
+            call.clone(),
+            &keys[0],
+            &ApproveOptions::default(),
+        )
+        .await?;
+    assert!(receipt.success);
+    let cache = Cache::default();
+    let row = json!({
+        "genesis_hash":hash(client.genesis().0), "real_ss58":real,
+        "delegate_ss58":group.address, "call_hash":hash(inner.hash()),
+        "call_data":format!("0x{}",hex::encode(inner.as_bytes())),
+        "summary":"editable description",
+    });
+    for visible in [false, true] {
+        if visible {
+            chain.mutate_state(|state|state.seed_python("Multisig","Multisigs",&[json!(group.address),json!(hash(call.hash()))],json!({"when":{"height":10,"index":1},"deposit":0,"depositor":keys[0].key.account(),"approvals":[keys[0].key.account()]})))?;
+        }
+        for verified in [false, true] {
+            std::fs::write(
+                &journal,
+                serde_json::to_vec(
+                    &json!({"version":1, "announcements":if verified {vec![&row]} else {vec![]}}),
+                )?,
+            )?;
+            let followup = call::multisig_followup_for_spec(
+                &ctx,
+                &client,
+                MultisigFollowup {
+                    spec: &spec,
+                    group: members,
+                    multisig: &group,
+                    call: &call,
+                    result: &receipt,
+                },
+                &cache,
+            )
+            .await?;
+            assert_eq!(followup["status"], "pending");
+            assert_eq!(followup["call_hash"], hash(call.hash()));
+            assert_eq!(
+                followup["timepoint_display"],
+                if visible { "10:1" } else { "?" }
+            );
+            assert_eq!(followup["commands_available"], verified);
+            if verified {
+                assert_eq!(followup["protected_inner"]["op"], "System.remark");
+                let command = followup["co_signer_commands"][0]["command"]
+                    .as_str()
+                    .ok_or("command")?;
+                assert!(command.contains(&real.to_string()));
+                assert!(command.contains(&hash(inner.hash())));
+                assert!(command.contains(&format!("--expected-call-hash {}", hash(call.hash()))));
+                assert!(!command.contains("--args-file"));
+                assert!(!command.contains("editable"));
+                if !visible {
+                    assert!(
+                        followup["decode_note"]
+                            .as_str()
+                            .ok_or("note")?
+                            .contains("approval recorded")
+                    );
+                }
+            } else {
+                assert_eq!(followup["co_signer_commands"], json!([]));
+                assert!(
+                    followup["decode_note"]
+                        .as_str()
+                        .ok_or("note")?
+                        .contains("Proxy.announce")
+                );
+            }
+        }
+    }
+    assert_eq!(chain.mutate_state(|state| state.submissions.len()), 1);
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn pending_followup_retains_timepoint_approvals_and_copyable_commands() -> TestResult {
     let keys = vec![Keys::new(7)?, Keys::new(8)?];
     let (client, chain) = fixture(&keys).await?;

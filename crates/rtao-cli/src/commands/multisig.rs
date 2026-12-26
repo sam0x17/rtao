@@ -7,8 +7,8 @@
 use crate::{
     books::{AccountLookup, FsAccountLookup, MultisigBook, split_signatory_refs},
     call::{
-        FsRawCallCache, MultisigCallSpec, RawCallCache, RawMultisig, decode_multisig_call_spec_at,
-        multisig_replay_command, resolve_preset, signatory_labels,
+        AnnouncementJournal, FsRawCallCache, MultisigCallSpec, PendingCall, RawCallCache,
+        RawMultisig, decode_multisig_call_spec_at, resolve_preset,
     },
     context::AppContext,
     error::CliError,
@@ -883,7 +883,7 @@ async fn execute_saved(
                 &snapshot,
                 group,
                 &multisig,
-                &FsRawCallCache::new(paths),
+                paths,
                 *call_hash,
                 call_data.as_deref(),
             )
@@ -1005,10 +1005,12 @@ async fn pending_records(
     snapshot: &Snapshot,
     group: &RawMultisig,
     multisig: &Multisig,
-    cache: &FsRawCallCache,
+    paths: &rtao_client::config::Paths,
     filter: Option<[u8; 32]>,
     supplied: Option<&str>,
 ) -> Result<Vec<Value>, CliError> {
+    let cache = FsRawCallCache::new(paths);
+    let mut journal = AnnouncementJournal::new(paths, client, &snapshot.block().runtime);
     let mut records = Vec::new();
     for (hash, pending) in list_pending(snapshot, multisig.address).await? {
         if filter.is_some_and(|filter| filter != hash) {
@@ -1047,58 +1049,18 @@ async fn pending_records(
         {
             cache.save(hex_hash(hash), json!({"target":spec.target,"params":spec.params,"sudo":spec.sudo,"proxy_for":spec.proxy_for,"force_proxy_type":spec.force_proxy_type,"call_data":format!("0x{}",hex::encode(call.as_bytes())),"call_hash":hex_hash(hash),"threshold":group.threshold,"signatories":group.signatories,"multisig_address":multisig.address,"account_mode":group.account_mode.as_str(),"multisig_preset":group.preset,"network":ctx.globals.network})).await?;
         }
-        records.push(pending_record(
-            ctx,
-            group,
-            multisig.address,
+        let operation = PendingCall {
             hash,
-            &pending,
-            &spec,
-            call.as_ref(),
-        )?);
+            call: call.as_ref(),
+            pending: Some(&pending),
+        };
+        records.push(
+            operation
+                .review(ctx, &spec, group, multisig, &mut journal)
+                .await?,
+        );
     }
     Ok(records)
-}
-
-fn pending_record(
-    ctx: &AppContext,
-    group: &RawMultisig,
-    address: AccountId,
-    hash: [u8; 32],
-    pending: &MultisigInfo,
-    spec: &MultisigCallSpec,
-    call: Option<&CallBytes>,
-) -> Result<Value, CliError> {
-    let labels = signatory_labels(ctx, group)?;
-    let display = |account: AccountId| {
-        let address = account.to_string();
-        labels
-            .get(&account)
-            .filter(|name| **name != address)
-            .map_or_else(|| address.clone(), |name| format!("{name} ({address})"))
-    };
-    let remaining: Vec<_> = group
-        .signatories
-        .iter()
-        .copied()
-        .filter(|member| !pending.approvals.contains(member))
-        .collect();
-    let mut commands = Vec::new();
-    if spec.target.is_some() {
-        for member in &remaining {
-            commands.push(json!({"ss58":member,"label":display(*member),"name":labels.get(member).cloned().unwrap_or_else(||member.to_string()),"command":multisig_replay_command(ctx,spec,group,*member,&labels)?}));
-        }
-    }
-    let available = !commands.is_empty();
-    Ok(json!({
-        "status":"pending","target":spec.target,"sudo":spec.sudo,"proxy_for":spec.proxy_for,"force_proxy_type":spec.force_proxy_type,"params":spec.params,
-        "approvals":pending.approvals.len(),"threshold":group.threshold,"call_hash":hex_hash(hash),"call_data":call.map(|call|format!("0x{}",hex::encode(call.as_bytes()))),
-        "timepoint":pending.when,"timepoint_display":format!("{}:{}",pending.when.height,pending.when.index),"multisig_address":address,"account_mode":group.account_mode.as_str(),"multisig_preset":group.preset,
-        "depositor":pending.depositor,"depositor_label":display(pending.depositor),"approvals_so_far":pending.approvals,"approval_labels":pending.approvals.iter().copied().map(display).collect::<Vec<_>>(),
-        "remaining_signatories":remaining,"remaining_labels":remaining.iter().copied().map(display).collect::<Vec<_>>(),"co_signer_commands":commands,"commands_available":available,
-        "decode_note":(!available).then_some("call details unknown — the opening block may be pruned on this RPC node, the op may have used approve_as_multi (hash only), or local cache may be missing"),
-        "decode_hint":(!available).then_some("pass `--call-data 0x..` once, or re-open the op with a current SDK build")
-    }))
 }
 
 fn render_pending(
@@ -2266,6 +2228,201 @@ mod tests {
                 .submissions
                 .is_empty()
         );
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn protected_replay_requires_valid_inner_scale_and_exact_wrapper_bytes() -> TestResult {
+        use rtao_primitives::{H256, IntoCoreValue};
+        let files = Files::new()?;
+        let runtime = runtime()?;
+        let group = group();
+        let ms = Multisig::new(&runtime, &group.signatories, group.threshold)?;
+        let real = AccountId([22; 32]);
+        let delegate = AccountId([23; 32]);
+        let inner = rtao_runtime::calls::system::remark(vec![9]).compose(&runtime)?;
+        let (client, chain) = client(FakeState::try_default()?).await?;
+        let (ctx, _, _) = context(&["pending", "--multisig", "team"], books())?;
+        let journal = files.paths.proxy_announcements();
+        fs::create_dir_all(journal.parent().ok_or("journal parent")?)?;
+        for bytes in [inner.as_bytes(), &[0xff][..]] {
+            let hash = hash_blob(bytes)?;
+            let announcement = rtao_runtime::calls::proxy::announce(
+                DynValue::new((&real.to_string()).into_core_value()),
+                H256(hash),
+            )
+            .compose(&runtime)?;
+            let wrapped = rtao_client::compose::proxy(&runtime, delegate, None, announcement)?;
+            let double = rtao_client::compose::proxy(&runtime, delegate, None, wrapped.clone())?;
+            let row = json!({
+                "genesis_hash":hex_hash(client.genesis().0), "real_ss58":real, "delegate_ss58":delegate,
+                "call_hash":hex_hash(hash), "call_data":format!("0x{}",hex::encode(bytes)),
+            });
+            fs::write(
+                journal,
+                serde_json::to_vec(&json!({"version":1,"announcements":[row]}))?,
+            )?;
+            let mut review = AnnouncementJournal::new(&files.paths, &client, &runtime);
+            for (call, key, allowed) in [
+                (&wrapped, wrapped.hash(), bytes == inner.as_bytes()),
+                (&double, double.hash(), false),
+                (&wrapped, double.hash(), false),
+            ] {
+                let spec = decode_multisig_call_spec_at(&runtime, call, SignerRole::Coldkey);
+                assert_eq!(spec.target.as_deref(), Some("Proxy.announce"));
+                let record = PendingCall {
+                    hash: key,
+                    call: Some(call),
+                    pending: None,
+                }
+                .review(&ctx, &spec, &group, &ms, &mut review)
+                .await?;
+                assert_eq!(record["commands_available"], allowed);
+                assert_eq!(record["protected_inner"].is_object(), allowed);
+                if allowed {
+                    assert!(
+                        record["co_signer_commands"][0]["command"]
+                            .as_str()
+                            .ok_or("command")?
+                            .contains(&format!("--proxy-for {delegate}"))
+                    );
+                }
+            }
+        }
+        assert!(chain.mutate_state(|s| s.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn pending_announcement_requires_verified_protected_call_before_replay() -> TestResult {
+        use rtao_primitives::{H256, IntoCoreValue};
+
+        let files = Files::new()?;
+        let runtime = runtime()?;
+        let group = group();
+        let ms = Multisig::new(&runtime, &group.signatories, group.threshold)?;
+        let real = AccountId([22; 32]);
+        let inner = rtao_runtime::calls::system::remark(vec![9]).compose(&runtime)?;
+        let call = rtao_runtime::calls::proxy::announce(
+            DynValue::new((&real.to_string()).into_core_value()),
+            H256(inner.hash()),
+        )
+        .compose(&runtime)?;
+        let cache = FsRawCallCache::new(&files.paths);
+        cache
+            .save(
+                hex_hash(call.hash()),
+                json!({
+                    "target":"System.remark", "params":{},
+                    "call_data":format!("0x{}",hex::encode(call.as_bytes()))
+                }),
+            )
+            .await?;
+        let mut state = FakeState::try_default()?;
+        clear_sudo(&mut state)?;
+        seed_pending(
+            &mut state,
+            ms.address,
+            call.hash(),
+            &pending(97, vec![accounts()[0]]),
+        )?;
+        let (client, chain) = client(state).await?;
+        let saved = json!({
+            "controller_wallet":"team", "genesis_hash":hex_hash(client.genesis().0),
+            "real_ss58":real, "delegate_ss58":ms.address, "call_hash":hex_hash(inner.hash()),
+            "call_data":format!("0x{}",hex::encode(inner.as_bytes())),
+            "summary":"untrusted description", "inner_op":"untrusted op",
+        });
+        let journal = files.paths.proxy_announcements();
+        fs::create_dir_all(journal.parent().ok_or("journal parent")?)?;
+        for (field, value) in [
+            ("missing", Value::Null),
+            ("malformed", Value::Null),
+            ("call_data", json!("0x00")),
+            ("call_hash", json!(hex_hash([0; 32]))),
+            ("real_ss58", json!(accounts()[1])),
+            ("delegate_ss58", json!(accounts()[2])),
+            ("genesis_hash", json!(hex_hash([42; 32]))),
+            ("verified", Value::Null),
+        ] {
+            let mut row = saved.clone();
+            match field {
+                "missing" => (),
+                "malformed" => fs::write(journal, b"{")?,
+                _ => {
+                    if field != "verified" {
+                        row[field] = value;
+                    }
+                    fs::write(
+                        journal,
+                        serde_json::to_vec(&json!({"version":1,"announcements":[row]}))?,
+                    )?;
+                }
+            }
+            let (ctx, _, sink) = context(&["pending", "--multisig", "team"], books())?;
+            execute_with_fetch(
+                &ctx,
+                &files.paths,
+                &Request::Pending {
+                    group: group.clone(),
+                    call_hash: Some(call.hash()),
+                    call_data: None,
+                },
+                Some(&client),
+                &Fetch::default(),
+            )
+            .await?;
+            let result = output(&sink)?;
+            let record = &result["pending_multisigs"][0];
+            assert_eq!(record["call_hash"], hex_hash(call.hash()));
+            assert_eq!(record["timepoint_display"], "97:1");
+            assert_eq!(record["remaining_signatories"], json!(&accounts()[1..]));
+            assert_eq!(
+                record["commands_available"],
+                field == "verified",
+                "{field} {:?}",
+                record["params"]
+            );
+            if field == "verified" {
+                assert_eq!(record["target"], "Proxy.announce");
+                assert_eq!(record["protected_inner"]["call_hash"], saved["call_hash"]);
+                assert_eq!(record["protected_inner"]["call_data"], saved["call_data"]);
+                assert_eq!(record["protected_inner"]["op"], "System.remark");
+                assert!(!record.to_string().contains("untrusted"));
+                assert_eq!(
+                    record["co_signer_commands"]
+                        .as_array()
+                        .ok_or("commands")?
+                        .len(),
+                    2
+                );
+                assert!(
+                    record["co_signer_commands"][0]["command"]
+                        .as_str()
+                        .ok_or("command")?
+                        .contains("Proxy.announce")
+                );
+            } else {
+                assert!(record["target"].is_null());
+                assert!(record["protected_inner"].is_null());
+                assert_eq!(record["co_signer_commands"], json!([]));
+                assert!(
+                    record["decode_note"]
+                        .as_str()
+                        .ok_or("note")?
+                        .contains("Proxy.announce")
+                );
+                assert!(
+                    record["decode_hint"]
+                        .as_str()
+                        .ok_or("hint")?
+                        .contains("proxy show")
+                );
+            }
+        }
+        assert!(chain.mutate_state(|s| s.submissions.is_empty()));
         client.close().await;
         Ok(())
     }

@@ -11857,7 +11857,7 @@
           "rtao_intents::multisig",
           "rtao_intents::multisig_adapter::{MultisigAdapter, MultisigThreshold1Adapter, MultisigContinuation}"
         ],
-        "synced_blob": "70dd6b22c6ee4788fa96e628eb33eff586dcc22a"
+        "synced_blob": "6cb7de13afc8ea97c63f5788a1e7f2d6aba2b1bf"
       },
       {
         "kind": "ported",

@@ -212,13 +212,15 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Result<Self, Box<dyn std::error::Error>> {
+        Self::with_other(AccountId([20; 32])).await
+    }
+    async fn with_other(other: AccountId) -> Result<Self, Box<dyn std::error::Error>> {
         let root = Root::new()?;
         let keys = Keys {
             key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
             trace: Trace::default(),
             signatures: Arc::new(AtomicUsize::new(0)),
         };
-        let other = AccountId([20; 32]);
         let mut state = FakeState::try_default()?;
         state.seed_constant("Multisig", "DepositBase", json!(100))?;
         state.seed_constant("Multisig", "DepositFactor", json!(10))?;
@@ -295,7 +297,9 @@ impl Fixture {
             json!([
                 {"name":"wrong-threshold","threshold":3,"signatories":["alice","bob"]},
                 {"name":"wrong-members","threshold":2,"signatories":["alice",AccountId([30;32])]},
-                {"name":"team","threshold":2,"signatories":["bob","alice","bob","unavailable-public-ref"]},
+                {"name":"incomplete","threshold":2,"signatories":["bob","alice","unavailable-public-ref"]},
+                {"name":"wrong-mode","threshold":2,"signatories":["bob","alice"],"account_mode":"safe"},
+                {"name":"team","threshold":2,"signatories":["bob","alice"]},
                 {"name":"later-match","threshold":2,"signatories":["alice","bob"]}
             ]),
         );
@@ -430,6 +434,90 @@ async fn generated_approve_and_execute_attach_saved_book_followup_after_raw_rece
         fixture.assert_once(&factory)?;
         fixture.client.close().await;
     }
+    Ok(())
+}
+
+#[tokio::test]
+async fn incomplete_or_shadowed_presets_keep_the_original_approval_and_inline_members() -> TestResult
+{
+    let fixture = Fixture::new().await?;
+    let (mut ctx, request, _) = fixture.context("multisig_approve")?;
+    let evm = format!("0x{}", "ab".repeat(20));
+    ctx.books
+        .addresses
+        .push(json!({"name":evm,"address":fixture.other}));
+    ctx.books.multisigs = vec![
+        json!({"name":"stale","threshold":2,"signatories":["bob","alice","missing"]}),
+        json!({"name":"stale","threshold":2,"signatories":["alice","bob"]}),
+        json!({"name":"unmapped","threshold":2,"signatories":["alice",evm]}),
+        json!({"name":"malformed","threshold":2,"signatories":["bob","alice","tao_invalid"]}),
+    ];
+    let factory = fixture.factory(true);
+    let receipt = generated::execute_tx(
+        &mut ctx,
+        &fixture.client,
+        &request,
+        SubmissionOptions::default(),
+        Some(&factory),
+        &mut PromptHistory::default(),
+    )
+    .await?
+    .ok_or("receipt")?;
+    assert!(receipt.success);
+    let followup = &receipt.data["multisig_followup"];
+    assert_eq!(followup["status"], "pending");
+    assert_eq!(followup["multisig_address"], json!(fixture.group.address));
+    assert_eq!(followup["multisig_preset"], Value::Null);
+    assert_eq!(followup["remaining_signatories"], json!([fixture.other]));
+    let command = followup["co_signer_commands"][0]["command"]
+        .as_str()
+        .ok_or("command")?;
+    assert!(command.contains("--multisig-threshold 2"));
+    assert!(command.contains("--other-signatories alice"));
+    assert!(command.contains("-w bob"));
+    assert!(!command.contains("--signatory "));
+    let cache: Value = serde_json::from_slice(&std::fs::read(fixture.cache_path())?)?;
+    let hash = format!("0x{}", hex::encode(fixture.inner.hash()));
+    assert_eq!(cache[&hash]["multisig_preset"], Value::Null);
+    assert_eq!(
+        cache[&hash]["call_data"],
+        receipt.data["multisig_call_data"]
+    );
+    fixture.assert_once(&factory)?;
+    fixture.client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn saved_group_matches_a_receiving_contact_by_its_native_account() -> TestResult {
+    let key =
+        rtao_core::keys::Keypair::from_seed(&[31; 32], rtao_core::keys::CRYPTO_HASHED_ED25519)?;
+    let fixture = Fixture::with_other(AccountId(key.public_key_bytes())).await?;
+    let (mut ctx, request, _) = fixture.context("multisig_approve")?;
+    ctx.books.addresses[1]["address"] = json!(key.hashed_receiving_address()?);
+    let factory = fixture.factory(true);
+    let receipt = generated::execute_tx(
+        &mut ctx,
+        &fixture.client,
+        &request,
+        SubmissionOptions::default(),
+        Some(&factory),
+        &mut PromptHistory::default(),
+    )
+    .await?
+    .ok_or("receipt")?;
+    let followup = &receipt.data["multisig_followup"];
+    assert_eq!(followup["multisig_preset"], "team");
+    assert_eq!(followup["multisig_address"], json!(fixture.group.address));
+    assert_eq!(followup["remaining_signatories"], json!([fixture.other]));
+    assert!(
+        followup["co_signer_commands"][0]["command"]
+            .as_str()
+            .ok_or("command")?
+            .contains("-w team --signatory bob")
+    );
+    fixture.assert_once(&factory)?;
+    fixture.client.close().await;
     Ok(())
 }
 

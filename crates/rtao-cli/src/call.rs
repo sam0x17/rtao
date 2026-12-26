@@ -802,16 +802,14 @@ fn review_raw_policy(
 
 /// Compose exactly once, with Sudo inside Proxy and both runtime stamps checked.
 pub fn compose(runtime: &RuntimeHandle, request: &RawCallRequest) -> Result<CallBytes, CliError> {
-    let mut call = compose_target(runtime, &request.target, &request.params, 0)?;
-    if request.sudo {
-        call = rtao_client::compose::sudo(runtime, call).map_err(public_input)?;
-    }
-    if let Some(proxy) = request.proxy_for {
-        call = rtao_client::compose::proxy(runtime, proxy, request.force_proxy_type, call)
-            .map_err(public_input)?;
-    } else if request.force_proxy_type.is_some() {
-        return Err(CliError::input("--force-proxy-type requires --proxy-for"));
-    }
+    let call = compose_wrapped(
+        runtime,
+        &request.target,
+        &request.params,
+        request.sudo,
+        request.proxy_for,
+        request.force_proxy_type,
+    )?;
     if let Some(expected) = request.expected_call_hash
         && expected != call.hash()
     {
@@ -827,6 +825,27 @@ pub fn compose(runtime: &RuntimeHandle, request: &RawCallRequest) -> Result<Call
             "composed runtime spec version {} differs from reviewed {expected}. Regenerate and review the proposal",
             call.spec_version(),
         )));
+    }
+    Ok(call)
+}
+
+fn compose_wrapped(
+    runtime: &RuntimeHandle,
+    target: &str,
+    params: &Map<String, Json>,
+    sudo: bool,
+    proxy_for: Option<AccountId>,
+    force_proxy_type: Option<ProxyType>,
+) -> Result<CallBytes, CliError> {
+    let mut call = compose_target(runtime, target, params, 0)?;
+    if sudo {
+        call = rtao_client::compose::sudo(runtime, call).map_err(public_input)?;
+    }
+    if let Some(proxy) = proxy_for {
+        call = rtao_client::compose::proxy(runtime, proxy, force_proxy_type, call)
+            .map_err(public_input)?;
+    } else if force_proxy_type.is_some() {
+        return Err(CliError::input("--force-proxy-type requires --proxy-for"));
     }
     Ok(call)
 }
@@ -2734,13 +2753,16 @@ async fn raw_scan_pending<V: View>(
     Ok(None)
 }
 
-fn raw_soft_resolve_coldkey(
+pub(crate) fn raw_soft_resolve_coldkey(
     ctx: &AppContext,
     lookup: &FsAccountLookup,
     reference: &str,
 ) -> Option<AccountId> {
-    // Python v488 `_soft_resolve_coldkey`: members are identities, so a
-    // receiving address (raw or booked) names its account.
+    // A raw EVM member needs an online pin. Never interpret it as a
+    // wallet or contact name during offline matching.
+    if rtao_primitives::evm::is_h160(reference) {
+        return None;
+    }
     if rtao_primitives::receiving::is_receiving_address(reference)
         || is_bittensor_address(reference)
     {
@@ -2850,6 +2872,12 @@ fn raw_ascii_json(params: &Map<String, Json>) -> Result<String, CliError> {
     Ok(text)
 }
 
+// The offline helpers cannot decode opaque wrapper arguments against a
+// runtime. Normal --sudo and --proxy-for flags retain the inner target.
+fn opaque_wrapper(spec: &MultisigCallSpec) -> bool {
+    matches!(spec.target.as_deref(), Some("Proxy.proxy" | "Sudo.sudo"))
+}
+
 /// Build one member's portable replay command for a known public call spec.
 /// Unknown targets cannot yield a command and return an explicit input error.
 pub fn multisig_replay_command(
@@ -2858,6 +2886,22 @@ pub fn multisig_replay_command(
     raw: &RawMultisig,
     member: AccountId,
     labels: &BTreeMap<AccountId, String>,
+) -> Result<String, CliError> {
+    if request.target.as_deref() == Some("Proxy.announce") || opaque_wrapper(request) {
+        return Err(CliError::input(
+            "use multisig pending to check for a protected Proxy.announce call before replay",
+        ));
+    }
+    replay_command(ctx, request, raw, member, labels, None)
+}
+
+fn replay_command(
+    ctx: &AppContext,
+    request: &MultisigCallSpec,
+    raw: &RawMultisig,
+    member: AccountId,
+    labels: &BTreeMap<AccountId, String>,
+    expected_hash: Option<[u8; 32]>,
 ) -> Result<String, CliError> {
     let target = request
         .target
@@ -2876,6 +2920,12 @@ pub fn multisig_replay_command(
         tokens.extend(["-n".into(), network.into()]);
     }
     tokens.extend(["call".into(), target.into()]);
+    if let Some(hash) = expected_hash {
+        tokens.extend([
+            "--expected-call-hash".into(),
+            format!("0x{}", hex::encode(hash)),
+        ]);
+    }
     if let Some(path) = &request.args_file {
         let path = path.to_str().ok_or_else(|| {
             CliError::input("args-file path cannot be represented in a replay command")
@@ -2949,8 +2999,229 @@ pub fn multisig_replay_command(
     Ok(format!("{environment}{command}"))
 }
 
-/// Build pending approval data from immutable bytes and known public state.
-/// Unknown targets retain all receipt data but produce no replay commands.
+/// Journal reads are lazy and shared across a single pending list. Absence,
+/// corruption or a read failure must leave the on-chain operation visible.
+pub(crate) struct AnnouncementJournal<'a> {
+    paths: &'a Paths,
+    genesis: String,
+    runtime: &'a RuntimeHandle,
+    rows: Option<Vec<Json>>,
+}
+
+impl<'a> AnnouncementJournal<'a> {
+    pub(crate) fn new(paths: &'a Paths, client: &Client, runtime: &'a RuntimeHandle) -> Self {
+        Self {
+            paths,
+            genesis: format!("0x{}", hex::encode(client.genesis().0)),
+            runtime,
+            rows: None,
+        }
+    }
+
+    async fn verified_inner(
+        &mut self,
+        delegate: AccountId,
+        spec: &MultisigCallSpec,
+        pending: &PendingCall<'_>,
+    ) -> Option<Json> {
+        // Flattening a nested wrapper for display can lose its order or
+        // multiplicity. Only offer a command that recreates the exact bytes.
+        let runtime = self.runtime;
+        let original = pending.call?;
+        original.ensure_runtime(runtime).ok()?;
+        let rebuilt = compose_wrapped(
+            runtime,
+            "Proxy.announce",
+            &spec.params,
+            spec.sudo,
+            spec.proxy_for,
+            spec.force_proxy_type,
+        )
+        .ok()?;
+        if spec.args_file.is_some()
+            || rebuilt.hash() != pending.hash
+            || rebuilt.as_bytes() != original.as_bytes()
+        {
+            return None;
+        }
+        let real = spec
+            .params
+            .get("real")?
+            .as_str()?
+            .parse::<AccountId>()
+            .ok()?;
+        let hash = normalize_cache_hash(spec.params.get("call_hash")?.as_str()?).ok()?;
+        if self.rows.is_none() {
+            let path = self.paths.proxy_announcements().to_owned();
+            self.rows = Some(
+                rtao_core::offload(move || crate::commands::proxy::load_announcement_rows(&path))
+                    .await
+                    .ok()
+                    .and_then(Result::ok)
+                    .unwrap_or_default(),
+            );
+        }
+        for row in self.rows.as_ref()? {
+            let account = |key: &str| {
+                row[key]
+                    .as_str()
+                    .and_then(|v| crate::books::account_of(v).ok())
+            };
+            if !row["genesis_hash"]
+                .as_str()
+                .is_some_and(|s| s.eq_ignore_ascii_case(&self.genesis))
+                || account("real_ss58") != Some(real)
+                || account("delegate_ss58") != Some(delegate)
+                || !row["call_hash"]
+                    .as_str()
+                    .is_some_and(|s| s.eq_ignore_ascii_case(&hash))
+            {
+                continue;
+            }
+            let Ok(bytes) = authenticated_cache_data(&hash, row) else {
+                continue;
+            };
+            // Display the operation decoded from the committed bytes. Journal
+            // summaries and names are editable and cannot identify the call.
+            let inner = CallBytes::decode(&bytes, runtime).ok()?;
+            let decoded = runtime
+                .core()
+                .decode_spec(&rtao_core::runtime::TypeSpec::Call, inner.as_bytes(), true)
+                .ok()?;
+            let value = rtao_core::DynValue::new(decoded).to_json();
+            let op = format!(
+                "{}.{}",
+                value["call_module"].as_str()?,
+                value["call_function"].as_str()?
+            );
+            return Some(
+                json!({"op":op, "params":value["call_args"], "call_hash":hash,
+                "call_data":format!("0x{}",hex::encode(inner.as_bytes()))}),
+            );
+        }
+        None
+    }
+}
+
+/// The pending key is available even when the opening block has been pruned.
+pub(crate) struct PendingCall<'a> {
+    pub hash: [u8; 32],
+    pub call: Option<&'a CallBytes>,
+    pub pending: Option<&'a MultisigInfo>,
+}
+
+impl PendingCall<'_> {
+    pub(crate) async fn review(
+        &self,
+        ctx: &AppContext,
+        spec: &MultisigCallSpec,
+        raw: &RawMultisig,
+        ms: &Multisig,
+        journal: &mut AnnouncementJournal<'_>,
+    ) -> Result<Json, CliError> {
+        let protected = if spec.target.as_deref() == Some("Proxy.announce") {
+            journal
+                .verified_inner(spec.proxy_for.unwrap_or(ms.address), spec, self)
+                .await
+        } else {
+            None
+        };
+        self.render(ctx, spec, raw, ms, protected)
+    }
+
+    fn render(
+        &self,
+        ctx: &AppContext,
+        request: &MultisigCallSpec,
+        raw: &RawMultisig,
+        ms: &Multisig,
+        protected: Option<Json>,
+    ) -> Result<Json, CliError> {
+        let pending = self.pending;
+        let missing = request.target.as_deref() == Some("Proxy.announce") && protected.is_none();
+        let target = request.target.as_deref().filter(|_| !missing);
+        let labels = signatory_labels(ctx, raw)?;
+        let approvals = pending
+            .map(|pending| pending.approvals.as_slice())
+            .unwrap_or(&[]);
+        let remaining: Vec<_> = raw
+            .signatories
+            .iter()
+            .copied()
+            .filter(|account| !approvals.contains(account))
+            .collect();
+        let label = |account: AccountId| {
+            raw_display_member(
+                account,
+                labels
+                    .get(&account)
+                    .map(String::as_str)
+                    .unwrap_or(&account.to_string()),
+            )
+        };
+        let mut commands = Vec::new();
+        for member in remaining
+            .iter()
+            .filter(|_| target.is_some_and(|t| !t.is_empty()))
+        {
+            let address = member.to_string();
+            let name = labels.get(member).map(String::as_str).unwrap_or(&address);
+            commands.push(json!({
+                "ss58": address,
+                "label": raw_display_member(*member, name),
+                "name": name,
+                "command": replay_command(ctx, request, raw, *member, &labels, protected.as_ref().map(|_| self.hash))?,
+            }));
+        }
+        let timepoint = pending
+            .map(|pending| json!({"height":pending.when.height,"index":pending.when.index}))
+            .unwrap_or_else(|| json!({"height":0,"index":0}));
+        let timepoint_display = pending
+            .map(|pending| format!("{}:{}", pending.when.height, pending.when.index))
+            .unwrap_or_else(|| "?".into());
+        let depositor = pending.map(|pending| pending.depositor.to_string());
+        let depositor_label = pending.map(|pending| label(pending.depositor));
+        let commands_available = !commands.is_empty();
+        let decode_note = if missing {
+            Some("protected Proxy.announce call unavailable or unverified on this device")
+        } else {
+            (!commands_available).then_some("call details unknown — the opening block may be pruned on this RPC node, the op may have used approve_as_multi (hash only), or local cache may be missing")
+        };
+        let decode_hint = if missing {
+            Some(
+                "obtain the protected call receipt from the initiator and verify the bytes with `rtao proxy show` before approving",
+            )
+        } else {
+            (!commands_available).then_some(
+                "pass `--call-data 0x..` once, or re-open the op with a current SDK build",
+            )
+        };
+        let mut record = json!({
+            "status":"pending", "target":target, "sudo":request.sudo,
+            "proxy_for":request.proxy_for.map(|account|account.to_string()),
+            "force_proxy_type":proxy_type_name(request.force_proxy_type)?, "params":request.params,
+            "approvals":approvals.len(), "threshold":raw.threshold,
+            "call_hash":format!("0x{}",hex::encode(self.hash)),
+            "call_data":self.call.map(|call| format!("0x{}",hex::encode(call.as_bytes()))),
+            "timepoint":timepoint, "timepoint_display":timepoint_display,
+            "multisig_address":ms.address.to_string(), "account_mode":raw.account_mode.as_str(), "multisig_preset":raw.preset,
+            "depositor":depositor, "depositor_label":depositor_label,
+            "approvals_so_far":approvals.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            "approval_labels":approvals.iter().copied().map(label).collect::<Vec<_>>(),
+            "remaining_signatories":remaining.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            "remaining_labels":remaining.iter().copied().map(label).collect::<Vec<_>>(),
+            "co_signer_commands":commands, "commands_available":commands_available,
+            "decode_note":decode_note, "decode_hint":decode_hint,
+        });
+        if let Some(protected) = protected {
+            record["protected_inner"] = protected;
+        }
+        Ok(record)
+    }
+}
+
+/// Build pending approval data without chain or journal access. Protected
+/// announcements require a verified preimage before offering replay commands.
 pub fn pending_multisig_followup(
     ctx: &AppContext,
     request: &MultisigCallSpec,
@@ -2959,70 +3230,15 @@ pub fn pending_multisig_followup(
     call: &CallBytes,
     pending: Option<&MultisigInfo>,
 ) -> Result<Json, CliError> {
-    let labels = signatory_labels(ctx, raw)?;
-    let approvals = pending
-        .map(|pending| pending.approvals.as_slice())
-        .unwrap_or(&[]);
-    let remaining: Vec<_> = raw
-        .signatories
-        .iter()
-        .copied()
-        .filter(|account| !approvals.contains(account))
-        .collect();
-    let label = |account: AccountId| {
-        raw_display_member(
-            account,
-            labels
-                .get(&account)
-                .map(String::as_str)
-                .unwrap_or(&account.to_string()),
-        )
+    let operation = PendingCall {
+        hash: call.hash(),
+        call: Some(call),
+        pending,
     };
-    let mut commands = Vec::new();
-    for member in remaining.iter().filter(|_| {
-        request
-            .target
-            .as_deref()
-            .is_some_and(|target| !target.is_empty())
-    }) {
-        let address = member.to_string();
-        let name = labels.get(member).map(String::as_str).unwrap_or(&address);
-        commands.push(json!({
-            "ss58": address,
-            "label": raw_display_member(*member, name),
-            "name": name,
-            "command": multisig_replay_command(ctx, request, raw, *member, &labels)?,
-        }));
+    if opaque_wrapper(request) {
+        return operation.render(ctx, &MultisigCallSpec::unknown(request.role), raw, ms, None);
     }
-    let timepoint = pending
-        .map(|pending| json!({"height":pending.when.height,"index":pending.when.index}))
-        .unwrap_or_else(|| json!({"height":0,"index":0}));
-    let timepoint_display = pending
-        .map(|pending| format!("{}:{}", pending.when.height, pending.when.index))
-        .unwrap_or_else(|| "?".into());
-    let depositor = pending.map(|pending| pending.depositor.to_string());
-    let depositor_label = pending.map(|pending| label(pending.depositor));
-    let commands_available = !commands.is_empty();
-    let decode_note = (!commands_available).then_some("call details unknown — the opening block may be pruned on this RPC node, the op may have used approve_as_multi (hash only), or local cache may be missing");
-    let decode_hint = (!commands_available)
-        .then_some("pass `--call-data 0x..` once, or re-open the op with a current SDK build");
-    Ok(json!({
-        "status":"pending", "target":request.target, "sudo":request.sudo,
-        "proxy_for":request.proxy_for.map(|account|account.to_string()),
-        "force_proxy_type":proxy_type_name(request.force_proxy_type)?, "params":request.params,
-        "approvals":approvals.len(), "threshold":raw.threshold,
-        "call_hash":format!("0x{}",hex::encode(call.hash())),
-        "call_data":format!("0x{}",hex::encode(call.as_bytes())),
-        "timepoint":timepoint, "timepoint_display":timepoint_display,
-        "multisig_address":ms.address.to_string(), "account_mode":raw.account_mode.as_str(), "multisig_preset":raw.preset,
-        "depositor":depositor, "depositor_label":depositor_label,
-        "approvals_so_far":approvals.iter().map(ToString::to_string).collect::<Vec<_>>(),
-        "approval_labels":approvals.iter().copied().map(label).collect::<Vec<_>>(),
-        "remaining_signatories":remaining.iter().map(ToString::to_string).collect::<Vec<_>>(),
-        "remaining_labels":remaining.iter().copied().map(label).collect::<Vec<_>>(),
-        "co_signer_commands":commands, "commands_available":commands_available,
-        "decode_note":decode_note, "decode_hint":decode_hint,
-    }))
+    operation.render(ctx, request, raw, ms, None)
 }
 
 /// Cache the composed public spec and attach accurate approval followup.
@@ -3115,15 +3331,51 @@ pub async fn multisig_followup_for_spec(
     if multisig_executed(result) {
         return Ok(common("executed"));
     }
-    if let Some(pending) = raw_query_pending(client, ms, call, result.block_hash).await? {
-        return pending_multisig_followup(ctx, request, raw, ms, call, Some(&pending));
-    }
-    if raw_has_multisig_event(result) {
-        let mut followup = pending_multisig_followup(ctx, request, raw, ms, call, None)?;
-        followup["decode_note"] =
-            json!("approval recorded on-chain but pending state is not visible yet");
-        followup["decode_hint"] =
-            json!("run `rtao multisig pending` to inspect co-signer commands");
+    let pending = raw_query_pending(client, ms, call, result.block_hash).await?;
+    if pending.is_some() || raw_has_multisig_event(result) {
+        let operation = PendingCall {
+            hash: call.hash(),
+            call: Some(call),
+            pending: pending.as_ref(),
+        };
+        let mut followup = if request.target.as_deref() == Some("Proxy.announce")
+            || opaque_wrapper(request)
+        {
+            // The original arguments may contain aliases or a mutable file.
+            // Recover protected replay parameters only from the exact call.
+            let runtime = View::runtime(client).await.ok();
+            let decoded = runtime
+                .as_ref()
+                .map(|rt| decode_multisig_call_spec_at(rt, call, request.role))
+                .unwrap_or_else(|| MultisigCallSpec::unknown(request.role));
+            if decoded.target.as_deref() == Some("Proxy.announce") {
+                let paths = ctx
+                    .config_store
+                    .as_ref()
+                    .map(|s| s.paths().clone())
+                    .or_else(|| Paths::from_process().ok());
+                if let (Some(runtime), Some(paths)) = (runtime, paths) {
+                    let mut journal = AnnouncementJournal::new(&paths, client, &runtime);
+                    operation
+                        .review(ctx, &decoded, raw, ms, &mut journal)
+                        .await?
+                } else {
+                    operation.render(ctx, &decoded, raw, ms, None)?
+                }
+            } else if decoded.target.is_some() && opaque_wrapper(request) {
+                operation.render(ctx, request, raw, ms, None)?
+            } else {
+                operation.render(ctx, &MultisigCallSpec::unknown(request.role), raw, ms, None)?
+            }
+        } else {
+            operation.render(ctx, request, raw, ms, None)?
+        };
+        if pending.is_none() && (followup["target"].is_string() || request.target.is_none()) {
+            followup["decode_note"] =
+                json!("approval recorded on-chain but pending state is not visible yet");
+            followup["decode_hint"] =
+                json!("run `rtao multisig pending` to inspect co-signer commands");
+        }
         return Ok(followup);
     }
     let mut followup = common("submitted");

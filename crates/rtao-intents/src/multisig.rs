@@ -235,34 +235,20 @@ fn timepoint(value: Option<&Value>) -> Result<Option<MultisigTimepoint>, IntentE
         let value = fields.get(field).ok_or_else(|| {
             IntentError::validation(format!("multisig timepoint needs '{field}'"))
         })?;
-        match value {
-            Value::Bool(value) => Ok(u32::from(*value)),
-            Value::Number(value) => {
-                if let Some(value) = value.as_u64() {
-                    return u32::try_from(value).map_err(|_| {
-                        IntentError::validation(format!("multisig timepoint {field} exceeds u32"))
-                    });
-                }
-                if let Some(value) = value.as_f64()
-                    && value.is_finite()
-                    && value.trunc() >= 0.0
-                    && value.trunc() <= f64::from(u32::MAX)
-                {
-                    return Ok(value.trunc() as u32);
-                }
-                Err(IntentError::validation(format!(
-                    "multisig timepoint {field} must fit u32"
-                )))
+        // The commitment policy checks the original JSON fields before
+        // encoding. Truncating a fraction could select a different opening.
+        let integer = match value {
+            Value::Number(number) => number.as_u64().and_then(|n| u32::try_from(n).ok()),
+            Value::String(text) if text.bytes().all(|b| b.is_ascii_digit()) => {
+                text.parse::<u32>().ok()
             }
-            Value::String(value) => rtao_primitives::pyfmt::parse_integer(value)
-                .and_then(|value| value.to_string().parse::<u32>().ok())
-                .ok_or_else(|| {
-                    IntentError::validation(format!("multisig timepoint {field} must fit u32"))
-                }),
-            _ => Err(IntentError::validation(format!(
-                "multisig timepoint {field} must be an integer"
-            ))),
-        }
+            _ => None,
+        };
+        integer.ok_or_else(|| {
+            IntentError::validation(format!(
+                "multisig timepoint {field} must be an unsigned 32-bit integer"
+            ))
+        })
     };
     Ok(Some(MultisigTimepoint {
         height: integer("height")?,
@@ -377,11 +363,9 @@ async fn build_approval<V: View + ?Sized>(
     }
     let snapshot = cx.view.pin().await?;
     let when = timepoint(when)?;
-    if let Some(expected) = &when
-        && (commitment.data.is_some()
-            || expected_hash.is_some()
-            || commitment.spec_version.is_some())
-    {
+    // Without saved bytes the recomposed hash must still identify the
+    // operation that opened at this timepoint.
+    if let Some(expected) = &when {
         let pending = snapshot
             .storage(
                 &rtao_runtime::storage::multisig::MULTISIGS,
@@ -715,6 +699,10 @@ impl Intent for MultisigApprove {
         .await
     }
 
+    fn requires_build_for_policy(&self) -> bool {
+        inner_requires_build_for_policy(&self.call)
+    }
+
     async fn warnings<V: View + ?Sized>(
         &self,
         cx: &PreflightCx<'_, V>,
@@ -1003,6 +991,37 @@ mod tests {
             .ok_or_else(|| anyhow::anyhow!("missing {name}"))
     }
 
+    #[cfg(feature = "proxy")]
+    #[test]
+    fn multisig_approval_forwards_the_child_policy_build_requirement() -> anyhow::Result<()> {
+        for (child, expected) in [("create_pure_proxy", true), ("remove_proxies", false)] {
+            let call = json!({"op": child});
+            assert_eq!(
+                inner_intent(&call)?
+                    .as_dyn()
+                    .requires_build_for_policy_dyn(),
+                expected
+            );
+            for op in [
+                "multisig_approve",
+                "multisig_execute",
+                "multisig_threshold_1",
+            ] {
+                let mut args = json!({"other_signatories": [OTHER], "call": call});
+                if op != "multisig_threshold_1" {
+                    args["threshold"] = json!(2);
+                }
+                let intent = crate::AnyIntent::from_tool(op, args)?;
+                assert_eq!(
+                    intent.as_dyn().requires_build_for_policy_dyn(),
+                    expected,
+                    "{op} wrapping {child}"
+                );
+            }
+        }
+        Ok(())
+    }
+
     #[cfg(feature = "transfer")]
     fn transfer() -> Value {
         json!({"op":"transfer","dest_ss58":AccountId([1;32]).to_string(),"amount_tao":"0.000000001","keep_alive":false})
@@ -1017,11 +1036,73 @@ mod tests {
     }
 
     #[cfg(feature = "transfer")]
+    fn seed_pending_transfer(
+        chain: &FakeChain,
+        runtime: &RuntimeHandle,
+        mode: &str,
+    ) -> anyhow::Result<()> {
+        let account = group_account(runtime, MEMBER, 2, &[json!(OTHER)], mode)?;
+        let hash = CallBytes::decode(&transfer_bytes(), runtime)?.hash();
+        chain.mutate_state(|state| {
+            state.seed_python(
+                "Multisig",
+                "Multisigs",
+                &[json!(account), json!(format!("0x{}", hex::encode(hash)))],
+                json!({"when":{"height":12,"index":3},"deposit":120,"depositor":OTHER,"approvals":[OTHER]}),
+            )
+        })?;
+        Ok(())
+    }
+
+    #[cfg(feature = "transfer")]
+    #[tokio::test]
+    async fn timepoint_alone_requires_the_recomposed_call_to_be_pending() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture(1_000).await?;
+        let runtime = &snapshot.block().runtime;
+        seed_pending_transfer(&chain, runtime, "legacy")?;
+        for op in ["multisig_approve", "multisig_execute"] {
+            for (index, amount) in [(4, "0.000000001"), (3, "0.000000002")] {
+                let mut call = transfer();
+                call["amount_tao"] = json!(amount);
+                let intent = crate::AnyIntent::from_tool(
+                    op,
+                    json!({
+                        "other_signatories": [OTHER],
+                        "threshold": 2,
+                        "account_mode": "legacy",
+                        "call": call,
+                        "timepoint": {"height": 12, "index": index}
+                    }),
+                )?;
+                let intent = intent.as_dyn();
+                let result = intent
+                    .build_dyn(&BuildCx {
+                        view: &snapshot as &dyn DynView,
+                        origin: OriginView::Account(MEMBER),
+                        runtime,
+                        clock: &SystemClock,
+                        spec: intent.spec(),
+                    })
+                    .await;
+                let error = result.expect_err("stale timepoint or unmatched call");
+                assert!(
+                    error.to_string().contains("hash and timepoint"),
+                    "{op}: {error}"
+                );
+            }
+        }
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "transfer")]
     #[tokio::test]
     async fn raw_multisig_operations_encode_full_openings_hash_approvals_and_fixed_width_timepoints()
     -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
+        seed_pending_transfer(&chain, runtime, "legacy")?;
         let inner_bytes = transfer_bytes();
         let inner = CallBytes::decode(&inner_bytes, runtime)?;
         let execute = MultisigExecute {
@@ -1045,7 +1126,7 @@ mod tests {
             timepoint: None,
         };
         let approve_later = MultisigApprove {
-            timepoint: Some(json!({"height":"12","index":3.9,"ignored":true})),
+            timepoint: Some(json!({"height":"12","index":3,"ignored":true})),
             ..approve.clone()
         };
         let execute_later = MultisigExecute {
@@ -1130,6 +1211,10 @@ mod tests {
                 assert_eq!(built.extras, expected_extras);
                 let typed = rtao_tx::MultisigCall::from_data(&built.extras)?;
                 assert_eq!(typed.call_hash, Some(H256(inner.hash())));
+                assert_eq!(
+                    built.extras["multisig_call_spec_version"],
+                    json!(runtime.spec_version())
+                );
                 assert_eq!(typed.call_data, Some(inner_bytes.clone()));
                 assert_eq!(
                     arg(&decoded, "max_weight")?,
@@ -1365,6 +1450,7 @@ mod tests {
     async fn safe_groups_compose_the_safe_calls_from_their_safe_account() -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
+        seed_pending_transfer(&chain, runtime, "safe")?;
         let others = vec![json!(OTHER)];
         let legacy = group_account(runtime, MEMBER, 2, &others, "legacy")?;
         let safe = group_account(runtime, MEMBER, 2, &others, "safe")?;
@@ -1537,6 +1623,9 @@ mod tests {
             (0, Some(json!({"height":12,"index":3})), true),
         ] {
             let (chain, client, snapshot) = fixture(free).await?;
+            if when.is_some() {
+                seed_pending_transfer(&chain, &snapshot.block().runtime, "legacy")?;
+            }
             let intent = MultisigApprove {
                 call_data: None,
                 call_hash: None,
@@ -1674,10 +1763,23 @@ mod tests {
             };
             let account = group_account(runtime, MEMBER, 3, &intent.other_signatories, "legacy")?;
             let inner = CallBytes::decode(&transfer_bytes(), runtime)?;
-            chain.mutate_state(|state| state.seed_python(
-                "Multisig", "Multisigs", &[json!(account), json!(format!("0x{}", hex::encode(inner.hash())))],
-                json!({"when":{"height":height,"index":3},"deposit":130,"depositor":OTHER,"approvals":approvals}),
-            ))?;
+            let hash = format!("0x{}", hex::encode(inner.hash()));
+            let seed = |height: u32| {
+                chain.mutate_state(|state| {
+                    state.seed_python(
+                        "Multisig",
+                        "Multisigs",
+                        &[json!(account), json!(hash)],
+                        json!({
+                            "when": {"height": height, "index": 3},
+                            "deposit": 130,
+                            "depositor": OTHER,
+                            "approvals": approvals
+                        }),
+                    )
+                })
+            };
+            seed(12)?;
             let build = BuildCx {
                 view: &snapshot,
                 origin: OriginView::Account(MEMBER),
@@ -1686,6 +1788,8 @@ mod tests {
                 spec: MultisigApprove::SPEC,
             };
             let before = intent.build(&build).await?;
+            // A different opening may replace the operation before preflight.
+            seed(height)?;
             let warnings = intent
                 .warnings(&PreflightCx {
                     view: &snapshot,
@@ -1706,9 +1810,12 @@ mod tests {
                     vec![]
                 }
             );
-            let after = intent.build(&build).await?;
-            assert_eq!(before.call, after.call);
-            let decoded = decode(&after.call, runtime)?;
+            if height == 12 {
+                assert_eq!(before.call, intent.build(&build).await?.call);
+            } else {
+                assert!(intent.build(&build).await.is_err());
+            }
+            let decoded = decode(&before.call, runtime)?;
             assert_eq!(decoded["call_function"], "approve_as_multi");
             assert_eq!(
                 arg(&decoded, "call_hash")?,
@@ -1882,6 +1989,7 @@ mod tests {
     async fn stalled_approval_count_returns_a_warning_within_two_seconds() -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
+        seed_pending_transfer(&chain, runtime, "legacy")?;
         let intent = MultisigApprove {
             call_data: None,
             call_hash: None,
@@ -1937,6 +2045,7 @@ mod tests {
     -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(1_000).await?;
         let runtime = &snapshot.block().runtime;
+        seed_pending_transfer(&chain, runtime, "legacy")?;
         let intent = MultisigApprove {
             call_data: None,
             call_hash: None,
@@ -1980,7 +2089,17 @@ mod tests {
                 "could not determine the multisig approval count; approve_as_multi cannot execute the call"
             ]
         );
-        assert_eq!(intent.build(&build).await?.call, before.call);
+        let decoded = decode(&before.call, runtime)?;
+        assert_eq!(decoded["call_function"], "approve_as_multi");
+        assert_eq!(
+            arg(&decoded, "call_hash")?,
+            &json!(format!(
+                "0x{}",
+                hex::encode(CallBytes::decode(&transfer_bytes(), runtime)?.hash())
+            ))
+        );
+        // A warning lookup is advisory. A new approval needs a verified opening.
+        assert!(intent.build(&build).await.is_err());
         assert!(chain.requests().iter().any(|request| matches!(
             request.method.as_str(),
             "state_getStorage" | "state_queryStorageAt"
@@ -2090,24 +2209,29 @@ mod tests {
     #[test]
     fn raw_multisig_timepoint_coercion_defaults_and_bounded_nested_inputs() -> anyhow::Result<()> {
         assert_eq!(
-            timepoint(Some(
-                &json!({"height":"١_٢","index":3.9,"unused":"retained in JSON only"})
-            ))?,
+            timepoint(Some(&json!({"height":"0012","index":3,"unused":"extra"})))?,
             Some(MultisigTimepoint {
                 height: 12,
                 index: 3
             })
         );
         assert_eq!(
-            timepoint(Some(&json!({"height":true,"index":false})))?,
+            timepoint(Some(&json!({"height":u32::MAX,"index":"4294967295"})))?,
             Some(MultisigTimepoint {
-                height: 1,
-                index: 0
+                height: u32::MAX,
+                index: u32::MAX
             })
         );
         for value in [
             json!({}),
             json!({"height":1}),
+            json!({"height":true,"index":false}),
+            json!({"height":"١_٢","index":3}),
+            json!({"height":"12","index":3.9}),
+            json!({"height":12.0,"index":3}),
+            json!({"height":12,"index":"+3"}),
+            json!({"height":12,"index":" 3"}),
+            json!({"height":12,"index":"4294967296"}),
             json!({"height":-1,"index":0}),
             json!({"height":4294967296u64,"index":0}),
             json!({"height":"12.0","index":0}),
@@ -2226,6 +2350,7 @@ mod tests {
     -> anyhow::Result<()> {
         let (chain, client, snapshot) = fixture(0).await?;
         let runtime = &snapshot.block().runtime;
+        seed_pending_transfer(&chain, runtime, "legacy")?;
         let info = rtao_core::codec::Value::record(vec![
             (
                 "weight".into(),

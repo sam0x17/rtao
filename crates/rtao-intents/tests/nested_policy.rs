@@ -696,16 +696,52 @@ async fn stored_lookup_and_legacy_preimages_authenticate_length_hash_and_policy(
 }
 
 #[tokio::test]
+async fn missing_multisig_opening_stops_before_key_acquisition() -> Result<()> {
+    let (executor, chain, keys) = fixture().await?;
+    for op in ["multisig_approve", "multisig_execute"] {
+        let error = executor
+            .execute_tool(
+                op,
+                json!({"threshold":2,"other_signatories":[OTHER],
+                       "call":{"op":"transfer_all","dest_ss58":DEST},
+                       "timepoint":{"height":1,"index":0}}),
+                &keys,
+                &pool(),
+            )
+            .await
+            .expect_err("no matching pending multisig");
+        assert!(
+            error.to_string().contains("hash and timepoint"),
+            "{op}: {error}"
+        );
+        no_private_or_submit(&chain, &keys);
+    }
+    executor.client().close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn opaque_missing_cyclic_and_over_budget_callbacks_fail_closed_before_signing() -> Result<()>
 {
     let (executor, chain, keys) = fixture().await?;
     let runtime = executor.client().refresh_runtime().await?;
     let unsupported = calls::system::set_code(vec![1, 2]).compose(&runtime)?;
+    let transfer = json!({"op":"transfer_all","dest_ss58":DEST});
+    let inner = child_bytes(&executor, &keys, transfer.clone()).await?;
+    let group = rtao_tx::Multisig::new(&runtime, &[keys.signer.account(), OTHER], 2)?;
+    chain.mutate_state(|state| {
+        state.seed_python(
+            "Multisig",
+            "Multisigs",
+            &[json!(group.address), json!(format!("0x{}", hex::encode(inner.hash())))],
+            json!({"when":{"height":1,"index":0},"deposit":120,"depositor":OTHER,"approvals":[OTHER]}),
+        )
+    })?;
     let hash_only = child_bytes(
         &executor,
         &keys,
         json!({"op":"multisig_approve","threshold":2,
-        "other_signatories":[OTHER],"call":{"op":"transfer_all","dest_ss58":DEST},
+        "other_signatories":[OTHER],"call":transfer,
         "timepoint":{"height":1,"index":0}}),
     )
     .await?;
