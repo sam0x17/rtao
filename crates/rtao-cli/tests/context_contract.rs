@@ -1024,14 +1024,23 @@ impl Intent for Preview {
 #[tokio::test]
 async fn default_shield_downgrades_before_dry_run_and_forced_shortfall_refuses() -> TestResult {
     let (client, chain, keys) = fixture(0).await?;
+    // Exercise an actual bare alpha-fee operation. The remark fixture
+    // cannot pay in alpha and must never select this fallback.
+    let swap = rtao_intents::AnyIntent::from_tool(
+        "swap_stake",
+        json!({
+            "hotkey_ss58":keys.key.account(),"origin_netuid":1,"dest_netuid":2,
+            "amount_alpha":"1.0","slippage_protection":false
+        }),
+    )?;
     let (ctx, sink, _) = context(&["--dry-run", "--json"])?;
     assert!(
         ctx.submit_with(
             &client,
-            &Preview { blocked: false },
+            swap.as_dyn(),
             &keys,
             false,
-            Some("rtao tx add-stake")
+            Some("rtao tx swap-stake")
         )
         .await?
         .is_none()
@@ -1057,12 +1066,117 @@ async fn default_shield_downgrades_before_dry_run_and_forced_shortfall_refuses()
     );
     let (ctx, _, reads) = context(&["--mev-shield", "--dry-run", "--json"])?;
     let error = ctx
-        .submit_with(&client, &Preview { blocked: false }, &keys, false, None)
+        .submit_with(&client, swap.as_dyn(), &keys, false, None)
         .await
         .err()
         .ok_or("forced shortfall")?;
     assert_eq!(error.code, 2);
     assert_eq!(reads.load(Ordering::SeqCst), 0);
+    client.close().await;
+    Ok(())
+}
+// pyt: unit/test_shield_key_window.py::test_a_registering_batch_cannot_pay_in_alpha
+#[tokio::test]
+async fn carrier_shortfall_only_allows_bare_alpha_fee_calls() -> TestResult {
+    use rtao_cli::context::ShieldChoice;
+    use rtao_primitives::IntoCoreValue;
+    use rtao_runtime::calls::{proxy, subtensor_module, utility};
+    let (client, chain, keys) = fixture(0).await?;
+    let runtime = rtao_client::View::runtime(&client).await?;
+    let owner = keys.key.account();
+    let bare = subtensor_module::remove_stake(
+        owner,
+        rtao_primitives::NetUid(1),
+        rtao_primitives::AlphaBalance(10),
+    )
+    .compose(&runtime)?;
+    let wrapped = utility::batch_all(vec![bare.clone()]).compose(&runtime)?;
+    let registration = proxy::create_protected_pure(rtao_runtime::models::ProxyType::Any, 0, 0)
+        .compose(&runtime)?;
+    let registering = utility::batch_all(vec![registration, bare.clone()]).compose(&runtime)?;
+    assert!(rtao_tx::contains_account_registration(
+        &runtime,
+        &registering
+    )?);
+    let proxied = proxy::proxy(
+        rtao_core::DynValue::new(owner.into_core_value()),
+        None,
+        bare.clone(),
+    )
+    .compose(&runtime)?;
+
+    let (ctx, _, reads) = context(&["--yes"])?;
+    let choice = ShieldChoice {
+        enabled: true,
+        forced: false,
+    };
+    for (op, call, allowed) in [
+        ("remove_stake", Some(&bare), true),
+        ("remove_stake", Some(&wrapped), false),
+        ("remove_stake", Some(&registering), false),
+        ("remove_stake", Some(&proxied), false),
+        ("batch", Some(&wrapped), false),
+        ("batch", Some(&bare), false),
+        ("remove_stake", None, false),
+    ] {
+        let decision = ctx
+            .preflight_shield_fee(&client, owner, call, choice, false, op)
+            .await;
+        if allowed {
+            assert!(!decision?.enabled);
+        } else {
+            let err = decision.err().ok_or("unexpected fallback")?;
+            let help = err.help.as_deref().ok_or("funding help")?;
+            assert!(
+                help.contains("cannot pay transaction fees in alpha"),
+                "{help}"
+            );
+            assert!(!help.contains("--no-mev-shield"), "{help}");
+        }
+    }
+    assert_eq!(reads.load(Ordering::SeqCst), 0);
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn carrier_shortfall_keeps_tao_only_preview_shielded_and_refuses_before_unlock() -> TestResult
+{
+    let (client, chain, keys) = fixture(0).await?;
+    chain.mutate_state(|state| state.seed_shield_key(vec![171; 1184]))?;
+    for preview in [true, false] {
+        let args = if preview {
+            &["--dry-run", "--json"][..]
+        } else {
+            &["--yes"]
+        };
+        let (ctx, sink, reads) = context(args)?;
+        let outcome = ctx
+            .submit_with(&client, &Preview { blocked: false }, &keys, false, None)
+            .await;
+        let advice = if preview {
+            assert!(outcome?.is_none());
+            let plan: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            assert_eq!(plan["shielded"], true);
+            plan["warnings"].to_string()
+        } else {
+            outcome
+                .err()
+                .ok_or("expected funding refusal")?
+                .help
+                .ok_or("funding advice")?
+        };
+        assert!(
+            advice.contains("cannot pay transaction fees in alpha"),
+            "{advice}"
+        );
+        assert!(!advice.contains("--no-mev-shield"), "{advice}");
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    }
     client.close().await;
     Ok(())
 }

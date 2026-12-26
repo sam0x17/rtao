@@ -2927,3 +2927,157 @@ async fn sweep_root_claims_are_flat_and_respect_the_unlock_interval() -> TestRes
     }
     Ok(())
 }
+
+fn seed_two_exit_wallet(state: &mut FakeState, accounts: &[AccountId]) -> TestResult {
+    let mut rows = Vec::new();
+    for (index, &owner) in accounts.iter().enumerate() {
+        let mut positions = vec![(HOT, 1, 1_000_000_000)];
+        if index == 0 {
+            positions.push((OTHER, 1, 1_000_000_000));
+        }
+        let amount = positions.len() as u64 * 1_000_000_000;
+        let records = seed_sweep_positions(state, owner, &positions)?;
+        seed_sweep_availability(state, owner, &[1], &[(1, amount, amount)])?;
+        rows.push(json!([owner, records]));
+    }
+    state.seed_runtime(
+        "StakeInfoRuntimeApi",
+        "get_stake_info_for_coldkeys",
+        json!(rows),
+    )?;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_zero_tao_batch_does_not_downgrade_mev_shield_as_alpha_fee
+#[tokio::test]
+async fn sweep_never_downgrades_a_batch_to_pay_fees_in_alpha() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    chain.mutate_state(|state| -> TestResult {
+        seed_two_exit_wallet(state, &accounts)?;
+        state.seed_shield_key(vec![171; 1184])?;
+        state.fee = 100_000;
+        for owner in &accounts {
+            state.seed_python(
+                "System",
+                "Account",
+                &[json!(owner)],
+                json!({"data":{"free":0}}),
+            )?;
+        }
+        Ok(())
+    })?;
+    for (name, flags, allowed) in [
+        ("first", &[][..], false),
+        ("first", &["--mev-shield"], false),
+        ("second", &["--mev-shield"], false),
+        ("second", &[], true),
+    ] {
+        let mut args = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            name,
+            "--no-slippage-protection",
+            "--yes",
+        ];
+        args.extend_from_slice(flags);
+        let parsed = parse(&args)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let sweep = request(&mut ctx, &parsed)?;
+        let result = stake::execute(
+            &mut ctx,
+            &client,
+            &sweep,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await;
+        let text = sink.text(Stream::Stderr)?;
+        let sent = chain.mutate_state(|state| std::mem::take(&mut state.submissions));
+        assert_eq!(sent.len(), usize::from(allowed), "{name} {flags:?} {text}");
+        if allowed {
+            result?;
+            assert!(
+                text.contains("alpha fees only work on the unshielded call"),
+                "{text}"
+            );
+        } else {
+            let error = result.err().ok_or("expected refusal")?;
+            assert!(error.help.is_none(), "{error}");
+            assert!(text.contains("Nothing submitted"), "{text}");
+            if name == "first" {
+                assert!(
+                    text.contains("cannot pay transaction fees in alpha"),
+                    "{text}"
+                );
+                assert!(!text.contains("--no-mev-shield"), "{text}");
+            }
+        }
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_overweight_wallet_does_not_block_other_wallets_in_all_wallets_sweep
+#[tokio::test]
+async fn sweep_overweight_batch_leaves_the_next_wallet_independent() -> TestResult {
+    use rtao_core::value_ext::ValueExt;
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    chain.mutate_state(|state| -> TestResult {
+        seed_two_exit_wallet(state, &accounts)?;
+        state.weight = json!({"ref_time":10_000_000_000_000u64, "proof_size":0});
+        Ok(())
+    })?;
+    let parsed = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-wallets",
+        "--no-slippage-protection",
+        "--no-mev-shield",
+        "--yes",
+    ])?;
+    let (mut ctx, sink) = context(&parsed)?;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    let sweep = request(&mut ctx, &parsed)?;
+    let result = stake::execute(
+        &mut ctx,
+        &client,
+        &sweep,
+        Default::default(),
+        None,
+        &mut PromptHistory::default(),
+    )
+    .await;
+    let text = sink.text(Stream::Stderr)?;
+    let error = result.err().ok_or("expected partial sweep")?;
+    assert_eq!(error.message, "sweep incomplete for first", "{text}");
+    assert!(error.help.is_none());
+    for part in [
+        "ref_time 10000000000000 >",
+        "Nothing submitted for \"first\"",
+        "Unstaked \"second\"",
+    ] {
+        assert!(text.contains(part), "{text}");
+    }
+    chain.mutate_state(|state| -> TestResult {
+        assert_eq!(state.submissions.len(), 1);
+        let signed = state
+            .runtime
+            .decode_extrinsic(&state.submissions[0], true)?;
+        let address = signed
+            .field("address")
+            .and_then(ValueExt::as_str)
+            .ok_or("address")?;
+        assert_eq!(address.parse::<AccountId>()?, accounts[1]);
+        Ok(())
+    })?;
+    client.close().await;
+    Ok(())
+}
