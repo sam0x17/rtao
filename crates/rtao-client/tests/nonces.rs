@@ -217,9 +217,7 @@ fn shield_state(slot_millis: u64) -> FakeState {
         .seed_constant("Aura", "SlotDuration", json!(slot_millis))
         .unwrap();
     // An encoded 1184-byte ML-KEM-768 encapsulation key accepted by the core.
-    state
-        .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-        .unwrap();
+    state.seed_shield_key(vec![0u8; 1184]).unwrap();
     state
 }
 

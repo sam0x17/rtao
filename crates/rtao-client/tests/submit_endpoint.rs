@@ -475,7 +475,7 @@ fn seed_shield(state: &mut FakeState, key: Vec<u8>) {
     state
         .seed_constant("Aura", "SlotDuration", serde_json::json!(1))
         .unwrap();
-    state.seed_typed("MevShield", "NextKey", (), key).unwrap();
+    state.seed_shield_key(key).unwrap();
 }
 
 /// Drive a pooled shielded submission and return the recorded methods with a
@@ -526,9 +526,10 @@ async fn without_a_submit_endpoint_shield_requests_are_unchanged() {
 /// `state_getStorage(key)`, once when a fresh nonce began reading
 /// `author_pendingExtrinsics` for pending shield carriers (D-084), and once
 /// when the era-headroom heights, preparation and signature attachment
-/// stopped re-reading what they already had (D-097). Every other request is
-/// unchanged.
-const SHIELD_DIGEST: &str = "03b4d77f0d3b69ca54c098e5f42a2031b7ba10ef80b5673c046e1536acf2326f";
+/// stopped re-reading what they already had (D-097). The v602 key window
+/// adds a latest-state batch before inner approval and before broadcast.
+/// Sealing reads key, expiry and height together instead of the key alone.
+const SHIELD_DIGEST: &str = "0bd51e63d40dc6a5634c8a94405c6ef5ce2bbf2e7f166db9288c3e544d18e22a";
 
 /// A read endpoint behind the submitting node, with its own NextKey.
 async fn shield_split(
@@ -601,7 +602,7 @@ fn next_key_storage_key() -> String {
 }
 
 /// Recorded storage requests, from `from` on, that name `MevShield.NextKey`;
-/// asserts each is an unpinned single-key read of the newest state.
+/// asserts every read goes to the newest state, with no block hash.
 fn next_key_reads(fake: &FakeChain, from: usize) -> Vec<rtao_testkit::RpcRequest> {
     let key = next_key_storage_key();
     let reads: Vec<_> = fake
@@ -613,8 +614,15 @@ fn next_key_reads(fake: &FakeChain, from: usize) -> Vec<rtao_testkit::RpcRequest
         })
         .collect();
     for request in &reads {
-        assert_eq!(request.method, "state_getStorage", "{request:?}");
-        assert_eq!(request.params, serde_json::json!([key]), "{request:?}");
+        match request.method.as_str() {
+            "state_getStorage" => assert_eq!(request.params, serde_json::json!([key])),
+            "state_queryStorageAt" => {
+                assert_eq!(request.params.as_array().unwrap().len(), 1);
+                let keys = request.params[0].as_array().unwrap();
+                assert!(keys.iter().any(|item| item == &key));
+            }
+            _ => panic!("unexpected key request: {request:?}"),
+        }
     }
     reads
 }
@@ -635,9 +643,7 @@ fn trailing_headers_with_rotated_key(expired: Vec<u8>, current: Vec<u8>) -> Fake
     seed_shield(&mut state, expired);
     state.advance(1);
     state.set_finalized(state.block - 1).unwrap();
-    state
-        .seed_typed("MevShield", "NextKey", (), current)
-        .unwrap();
+    state.seed_shield_key(current).unwrap();
     state.set_handler("chain_getHeader", |state, request| {
         let best = request
             .params
@@ -699,8 +705,8 @@ async fn shield_key_is_read_unpinned_when_the_best_header_trails_the_state() {
         !sealed_to(&submissions[0], &expired),
         "sealed to the expired key"
     );
-    // Availability check and seal: two unpinned reads, none at a block hash.
-    assert_eq!(next_key_reads(&fake, start).len(), 2);
+    // Availability, pre-approval, sealing and final validation all use the newest state.
+    assert_eq!(next_key_reads(&fake, start).len(), 4);
     client.close().await;
 }
 
@@ -747,7 +753,7 @@ async fn shield_key_is_read_unpinned_from_a_submit_endpoint_with_trailing_header
         !sealed_to(&submissions[0], &expired),
         "sealed to the expired key"
     );
-    assert_eq!(next_key_reads(&node, 0).len(), 2);
+    assert_eq!(next_key_reads(&node, 0).len(), 4);
     assert!(next_key_reads(&read, read_start).is_empty());
     client.close().await;
 }

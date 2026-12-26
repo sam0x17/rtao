@@ -33,9 +33,7 @@ async fn executor(next_key: bool, signer: &KeypairSigner) -> Executor {
         )
         .unwrap();
     if next_key {
-        state
-            .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-            .unwrap();
+        state.seed_shield_key(vec![0u8; 1184]).unwrap();
     }
     let fake = FakeChain::from_state(state);
     let mut config = ClientConfig::new(Network::resolve_with("local", |_| None).unwrap()).unwrap();

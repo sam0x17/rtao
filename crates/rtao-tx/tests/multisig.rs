@@ -59,9 +59,7 @@ async fn fixture(free: u64) -> (Executor, FakeChain, Keys, rtao_client::CallByte
             json!({"data":{"free":free}}),
         )
         .unwrap();
-    state
-        .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-        .unwrap();
+    state.seed_shield_key(vec![0u8; 1184]).unwrap();
     state
         .seed_constant("Aura", "SlotDuration", json!(1))
         .unwrap();

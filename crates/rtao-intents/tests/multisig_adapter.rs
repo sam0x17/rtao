@@ -622,9 +622,7 @@ async fn wrapped_registration_completion_uses_group_origin_in_both_transports() 
                     rtao_primitives::TaoBalance(777),
                 )
                 .unwrap();
-            state
-                .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-                .unwrap();
+            state.seed_shield_key(vec![0u8; 1184]).unwrap();
         });
         let adapter = MultisigThreshold1Adapter::new(
             rtao_intents::RegisterSubnet {
@@ -1954,9 +1952,7 @@ async fn production_root_and_proxy_shield_sign_the_wrapped_semantic_call_before_
             let (executor, fake, keys) = fixture(u64::MAX).await;
             let real = AccountId([3; 32]);
             fake.mutate_state(|state| {
-                state
-                    .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-                    .unwrap();
+                state.seed_shield_key(vec![0u8; 1184]).unwrap();
                 state
                     .seed_python(
                         "System",

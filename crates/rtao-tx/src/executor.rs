@@ -3176,7 +3176,7 @@ mod tests {
 
     async fn role_fixture() -> TestResult<(Executor, FakeChain, RoleKeys, InstanceHotkey)> {
         let mut state = FakeState::try_default()?;
-        state.seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])?;
+        state.seed_shield_key(vec![0u8; 1184])?;
         state.seed_constant("Aura", "SlotDuration", json!(1))?;
         let chain = FakeChain::from_state(state);
         let mut config = ClientConfig::new(Network::resolve_with("local", |_| None)?)?;

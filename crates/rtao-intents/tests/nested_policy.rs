@@ -112,7 +112,7 @@ async fn fixture() -> Result<(Executor, FakeChain, Keys)> {
         &[json!(keys.signer.account())],
         json!({"data":{"free":1_000_000_000_000u64}}),
     )?;
-    state.seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])?;
+    state.seed_shield_key(vec![0u8; 1184])?;
     state.seed_constant("Aura", "SlotDuration", json!(1))?;
     state.seed(&st::BURN, (NetUid(3),), TaoBalance(10))?;
     state.seed(&st::COLLATERAL_LOCK_SHARE, (NetUid(3),), 0u16)?;

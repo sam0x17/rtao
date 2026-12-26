@@ -427,9 +427,7 @@ async fn shield_pairs_sign_both_proofs_from_one_snapshot() {
         state
             .seed_constant("Aura", "SlotDuration", json!(1))
             .unwrap();
-        state
-            .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-            .unwrap();
+        state.seed_shield_key(vec![0u8; 1184]).unwrap();
         let (client, fake) = connect(state).await;
         client
             .submit_shielded(

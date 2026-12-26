@@ -144,9 +144,7 @@ impl KeySource<Coldkey> for Keys {
 async fn fixture() -> (Executor, FakeChain, Keys) {
     let key = KeypairSigner::from_seed(&[7; 32], CryptoType::Ed25519).unwrap();
     let mut state = FakeState::default();
-    state
-        .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-        .unwrap();
+    state.seed_shield_key(vec![0u8; 1184]).unwrap();
     state
         .seed_constant("Aura", "SlotDuration", json!(1))
         .unwrap();

@@ -94,7 +94,7 @@ async fn live_registration_review_discloses_exact_burn_lock_and_root_recycling_b
                 &[json!(netuid)],
                 json!(share),
             )?;
-            state.seed_python("MevShield", "NextKey", &[], json!(vec![171u8; 1184]))?;
+            state.seed_shield_key(vec![171u8; 1184])?;
             Ok(())
         })?;
         let arguments = if op == "root_register" {
@@ -1161,7 +1161,7 @@ async fn real_execution_unlocks_once_and_renders_one_canonical_receipt() -> Test
             let (client, chain, keys) = fixture(1_000_000_000).await?;
             chain.mutate_state(|state| -> TestResult {
                 if !downgraded {
-                    state.seed_python("MevShield", "NextKey", &[], json!(vec![0u8; 1184]))?;
+                    state.seed_shield_key(vec![0u8; 1184])?;
                 }
                 if unknown {
                     state.queue_submit(rtao_testkit::SubmitScript::Statuses(vec![json!("ready")]));
@@ -2806,7 +2806,7 @@ async fn saved_semantic_executed_first_round_stops_and_emits_one_receipt() -> Te
                 publish()?;
                 next_chain
                     .mutate_state(|state| {
-                        state.seed_python("MevShield", "NextKey", &[], json!(vec![0u8; 1184]))?;
+                        state.seed_shield_key(vec![0u8; 1184])?;
                         state.queue_reply(
                             "author_submitAndWatchExtrinsic",
                             rtao_testkit::Reply::error(
@@ -2824,7 +2824,7 @@ async fn saved_semantic_executed_first_round_stops_and_emits_one_receipt() -> Te
         } else {
             chain.mutate_state(|state| -> TestResult {
                 if !downgraded {
-                    state.seed_python("MevShield", "NextKey", &[], json!(vec![0u8; 1184]))?;
+                    state.seed_shield_key(vec![0u8; 1184])?;
                 }
                 state.queue_reply(
                     "author_submitAndWatchExtrinsic",
@@ -3392,9 +3392,7 @@ async fn shield_signing_notices_use_actual_backends_and_respect_machine_quiet_an
             (None, false, false, false),
         ] {
             let (client, chain, keys) = fixture(1_000_000_000).await?;
-            chain.mutate_state(|state| {
-                state.seed_python("MevShield", "NextKey", &[], json!(vec![171u8; 1184]))
-            })?;
+            chain.mutate_state(|state| state.seed_shield_key(vec![171u8; 1184]))?;
             let mut flags = vec![
                 "--yes",
                 "--signer",
@@ -3454,7 +3452,7 @@ async fn shield_signing_notices_use_actual_backends_and_respect_machine_quiet_an
     let keys = members()?;
     let (client, chain, _) = fixture(1_000_000_000).await?;
     chain.mutate_state(|state| {
-        state.seed_python("MevShield", "NextKey", &[], json!(vec![171u8; 1184]))?;
+        state.seed_shield_key(vec![171u8; 1184])?;
         for member in &keys {
             state.seed_python(
                 "System",
@@ -5391,9 +5389,7 @@ async fn command_review_external_label_retains_custom_action_proxy_and_shield_su
     // browser/device or Ledger display behavior is exercised by this fixture.
     for shield in [false, true] {
         let (client, chain, keys) = fixture(1_000_000_000).await?;
-        chain.mutate_state(|state| {
-            state.seed_python("MevShield", "NextKey", &[], json!(vec![171u8; 1184]))
-        })?;
+        chain.mutate_state(|state| state.seed_shield_key(vec![171u8; 1184]))?;
         let inner = DirectExternalFactory::new(&keys, false);
         let factory = ReviewExternalFactory {
             inner: &inner,
@@ -5876,7 +5872,7 @@ async fn external_carrier_shortfall_downgrades_default_refuses_forced_and_keeps_
         let (client, chain, keys) = fixture(0).await?;
         chain.mutate_state(|state| -> TestResult {
             state.fee = 100_000;
-            state.seed_python("MevShield", "NextKey", &[], json!(vec![171u8; 1184]))?;
+            state.seed_shield_key(vec![171u8; 1184])?;
             state.seed_python("SubtensorModule", "Burn", &[json!(3)], json!(1u64))?;
             state.seed_python(
                 "SubtensorModule",

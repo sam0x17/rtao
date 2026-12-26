@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_shield_key_window.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_proxied_shield_carrier.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Signed shield carriers, paired nonce accounting and canonical inner receipts.
@@ -39,6 +40,7 @@ struct RecordingSigner {
     signed: Arc<Mutex<Vec<SignedView>>>,
     delay: Duration,
     after_inner: Option<FakeChain>,
+    after_carrier: Option<(FakeChain, u64, bool)>,
 }
 impl Signer for RecordingSigner {
     fn account(&self) -> AccountId {
@@ -73,6 +75,14 @@ impl Signer for RecordingSigner {
                     state.advance(1);
                 });
             }
+            if request.purpose == SignPurpose::ShieldCarrier
+                && let Some((fake, blocks, matching)) = &self.after_carrier
+            {
+                fake.mutate_state(|s| {
+                    s.advance(*blocks);
+                    seed_window(s, *blocks, *matching);
+                });
+            }
             self.key.sign(request).await
         })
     }
@@ -84,9 +94,7 @@ async fn fixture() -> (Client, FakeChain, RecordingSigner) {
         .seed_constant("Aura", "SlotDuration", json!(1))
         .unwrap();
     // An encoded 1184-byte ML-KEM-768 encapsulation key accepted by the core.
-    state
-        .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-        .unwrap();
+    state.seed_shield_key(vec![0u8; 1184]).unwrap();
     let fake = FakeChain::from_state(state);
     let mut config = ClientConfig::new(Network::resolve_with("local", |_| None).unwrap()).unwrap();
     config.track_heads = false;
@@ -100,6 +108,7 @@ async fn fixture() -> (Client, FakeChain, RecordingSigner) {
         signed: Arc::new(Mutex::new(Vec::new())),
         delay: Duration::ZERO,
         after_inner: None,
+        after_carrier: None,
     };
     (client, fake, signer)
 }
@@ -186,6 +195,140 @@ fn assert_unknown(
         1
     );
     error
+}
+
+// pyt: unit/test_shield_key_window.py
+fn seed_window(s: &mut FakeState, blocks: u64, matching: bool) {
+    let height = u32::try_from(s.block).unwrap();
+    let next = u8::from(blocks != 0 || !matching);
+    s.seed_typed("System", "Number", (), height).unwrap();
+    s.seed_typed("MevShield", "NextKey", (), vec![next; 1184])
+        .unwrap();
+    s.seed_typed("MevShield", "NextKeyExpiresAt", (), height + 3)
+        .unwrap();
+    s.seed_typed(
+        "MevShield",
+        "PendingKey",
+        (),
+        vec![u8::from(!matching); 1184],
+    )
+    .unwrap();
+    s.seed_typed("MevShield", "PendingKeyExpiresAt", (), height + 2)
+        .unwrap();
+}
+
+#[tokio::test]
+async fn shield_key_window_checks_the_slot_and_key_after_carrier_signing() {
+    for (blocks, matching, allowed) in [
+        (2, true, false),
+        (0, false, false),
+        (1, false, false),
+        (1, true, true),
+        (0, true, true),
+    ] {
+        let (client, fake, mut signer) = fixture().await;
+        fake.mutate_state(|s| seed_window(s, 0, true));
+        signer.after_carrier = Some((fake.clone(), blocks, matching));
+        let result = client
+            .submit_shielded(call(&client, 1).await, &signer, &pool())
+            .await;
+        assert_eq!(signer.signed.lock().unwrap().len(), 2);
+        assert_eq!(
+            fake.state().lock().unwrap().submissions.len(),
+            usize::from(allowed)
+        );
+        if allowed {
+            assert_eq!(result.unwrap().inclusion, Inclusion::PoolAccepted);
+        } else {
+            assert!(
+                matches!(result, Err(SubmitFailure::Client(ClientError::Protocol(ref reason))) if reason.contains("Shield key window"))
+            );
+            assert_eq!(
+                client.nonces().cached(&signer.account().to_string()).await,
+                None
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn missing_or_inconsistent_shield_expiry_stops_before_inner_approval() {
+    for expiry in [None, Some(102u32), Some(104)] {
+        let (client, fake, signer) = fixture().await;
+        fake.mutate_state(|s| {
+            let mut key = rtao_core::mlkem::twox_128(b"MevShield").to_vec();
+            key.extend_from_slice(&rtao_core::mlkem::twox_128(b"NextKeyExpiresAt"));
+            s.seed_encoded(key, expiry.map(|n| n.to_le_bytes().to_vec()));
+        });
+        let result = client
+            .submit_shielded(call(&client, 1).await, &signer, &pool())
+            .await;
+        assert!(
+            matches!(result, Err(SubmitFailure::Client(ClientError::Protocol(ref reason)))
+            if reason.contains("NextKeyExpiresAt") || reason.contains("Shield key window"))
+        );
+        assert!(signer.signed.lock().unwrap().is_empty());
+        assert!(fake.state().lock().unwrap().submissions.is_empty());
+        assert_eq!(
+            client.nonces().cached(&signer.account().to_string()).await,
+            None
+        );
+    }
+}
+
+#[tokio::test]
+async fn rotated_key_must_land_before_inner_expiry_even_after_a_slow_approval() {
+    let (client, fake, mut signer) = fixture().await;
+    // At best 100 and finalized 99, a four-block inner expires at 103.
+    // A key announced at 100 lands at 102. After approval it would land at 103.
+    fake.mutate_state(|s| s.set_finalized(99).unwrap());
+    signer.after_inner = Some(fake.clone());
+    let opts = ShieldOptions {
+        period: ShieldPeriod::P4,
+        finality_wait: Duration::ZERO,
+        ..pool()
+    };
+    let error = client
+        .submit_shielded(call(&client, 1).await, &signer, &opts)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, SubmitFailure::Client(ClientError::Protocol(ref reason))
+        if reason.contains("inner transaction expires")),
+        "{error:?}"
+    );
+    let signed = signer.signed.lock().unwrap();
+    assert_eq!(signed.len(), 1);
+    assert_eq!(signed[0].purpose, SignPurpose::ShieldInner);
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
+}
+
+#[tokio::test]
+async fn shield_announcement_cannot_be_assembled_from_multiple_change_sets() {
+    let (client, fake, signer) = fixture().await;
+    fake.mutate_state(|s| {
+        s.set_handler("state_queryStorageAt", |s, req| {
+            if req.params.as_array().unwrap().len() == 1 {
+                let hash = s.block_hash(s.block).unwrap();
+                return Reply::result(json!([
+                    {"block": hash, "changes": []},
+                    {"block": hash, "changes": []}
+                ]));
+            }
+            s.dispatch(req)
+        });
+    });
+    let error = client
+        .submit_shielded(call(&client, 1).await, &signer, &pool())
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, SubmitFailure::Client(ClientError::Protocol(ref reason))
+        if reason.contains("one latest storage change set")),
+        "{error:?}"
+    );
+    assert!(signer.signed.lock().unwrap().is_empty());
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
 }
 
 #[test]

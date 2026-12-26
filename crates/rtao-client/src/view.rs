@@ -559,6 +559,21 @@ fn decode_hex(value: &JsonValue) -> Result<Bytes, ClientError> {
         .map(Bytes::from)
         .map_err(|error| ClientError::Protocol(error.to_string()))
 }
+fn fetch_keys<F: Fetch>(runtime: &RuntimeHandle, plan: &F) -> Result<Vec<Vec<u8>>, ClientError> {
+    let queries = plan.queries();
+    let mut keys = Vec::with_capacity(queries.len());
+    for query in &queries {
+        check_surface(
+            runtime,
+            rtao_runtime::SurfaceDescriptor::Storage(query.surface),
+            format!("storage:{}.{}", query.surface.pallet, query.surface.name),
+            query.surface.name,
+        )?;
+        keys.push(storage_key(runtime, query.surface, &query.keys)?);
+    }
+    Ok(keys)
+}
+
 async fn storage_raw(
     client: &Client,
     key: &[u8],
@@ -579,6 +594,33 @@ async fn storage_raw(
 }
 
 impl Client {
+    /// Read a small fixed set in one change set at the endpoint's newest
+    /// state. Never split across requests or resolve a trailing header first.
+    pub(crate) async fn fetch_latest<F: Fetch>(
+        &self,
+        runtime: &RuntimeHandle,
+        plan: F,
+    ) -> Result<F::Output, ClientError> {
+        let keys = fetch_keys(runtime, &plan)?;
+        if keys.is_empty() || keys.len() > STORAGE_PAGE {
+            return Err(ClientError::Protocol("expected one storage batch".into()));
+        }
+        let result = self
+            .read_request(
+                ReadMethod::StateQueryStorageAt,
+                json!([keys.iter().map(|key| hex_bytes(key)).collect::<Vec<_>>()]),
+            )
+            .await?;
+        let [group] = result.as_array().map(Vec::as_slice).unwrap_or_default() else {
+            return Err(ClientError::Protocol(
+                "expected one latest storage change set".into(),
+            ));
+        };
+        let at = crate::parse_hash(&group["block"])?;
+        let values = decode_changes(&result, &keys, at)?;
+        plan.decode(runtime, &values)
+    }
+
     /// Read one typed storage entry from the endpoint's newest state.
     ///
     /// The request carries no block hash, so the endpoint answers from its
@@ -1242,17 +1284,7 @@ pub trait ViewExt: View {
         async move {
             let snapshot = View::pin(self).await?;
             let runtime = snapshot.block.runtime.clone();
-            let queries = plan.queries();
-            let mut keys = Vec::with_capacity(queries.len());
-            for query in &queries {
-                check_surface(
-                    &runtime,
-                    rtao_runtime::SurfaceDescriptor::Storage(query.surface),
-                    format!("storage:{}.{}", query.surface.pallet, query.surface.name),
-                    query.surface.name,
-                )?;
-                keys.push(storage_key(&runtime, query.surface, &query.keys)?);
-            }
+            let keys = fetch_keys(&runtime, &plan)?;
             let values = View::storage_raw_many(&snapshot, &keys).await?;
             if values.iter().flatten().map(Bytes::len).sum::<usize>() > 64 * 1024 {
                 rtao_core::offload(move || plan.decode(&runtime, &values))

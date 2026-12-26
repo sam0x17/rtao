@@ -106,9 +106,7 @@ async fn fixture(
             json!(DEPOSIT),
         )
         .unwrap();
-    state
-        .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-        .unwrap();
+    state.seed_shield_key(vec![0u8; 1184]).unwrap();
     state
         .seed_python(
             "System",

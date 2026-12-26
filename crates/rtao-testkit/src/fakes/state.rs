@@ -177,6 +177,14 @@ struct Block {
     extrinsics: Vec<Vec<u8>>,
 }
 
+struct ShieldClock {
+    number: Vec<u8>,
+    next: Vec<u8>,
+    expiry: Vec<u8>,
+    pending: Vec<u8>,
+    pending_expiry: Vec<u8>,
+}
+
 /// Metadata-backed state shared by `FakeNode` and `FakeChain`.
 pub struct FakeState {
     /// Current parsed metadata used to encode new seeds.
@@ -203,6 +211,8 @@ pub struct FakeState {
     pub python_constant_defaults: BTreeMap<(String, String), Value>,
     /// Exact resolved DEFAULT_RUNTIME table.
     pub python_runtime_defaults: BTreeMap<(String, String), Value>,
+    // Opt-in fixtures reannounce the same Shield key on each new block.
+    shield_clock: Option<ShieldClock>,
     storage: Storage,
     storage_at: BTreeMap<String, Storage>,
     storage_defaults: BTreeMap<Vec<u8>, Vec<u8>>,
@@ -284,6 +294,7 @@ impl FakeState {
             python_storage_defaults: BTreeMap::new(),
             python_constant_defaults: BTreeMap::new(),
             python_runtime_defaults: BTreeMap::new(),
+            shield_clock: None,
             storage: BTreeMap::new(),
             storage_at: BTreeMap::new(),
             storage_defaults: BTreeMap::new(),
@@ -416,6 +427,56 @@ impl FakeState {
             .entry(hash)
             .or_insert_with(|| self.storage.clone())
             .insert(key, value);
+    }
+
+    /// Seed a persistent Shield announcement for submission tests. The same
+    /// test key is announced afresh on each advance. Tests of rotation and
+    /// malformed announcements can override the individual entries directly.
+    pub fn seed_shield_key(&mut self, key: Vec<u8>) -> Result<(), CoreError> {
+        self.seed_typed("MevShield", "NextKey", (), key)?;
+        if self
+            .runtime
+            .storage_entry("MevShield", "NextKeyExpiresAt")
+            .is_some()
+        {
+            let plain = |module: &str, name: &str| {
+                let info = self
+                    .runtime
+                    .storage_entry(module, name)
+                    .ok_or_else(|| CoreError::NotInRuntime(format!("storage {module}.{name}")))?;
+                self.runtime.storage_key(info, &[]).map_err(CoreError::from)
+            };
+            self.shield_clock = Some(ShieldClock {
+                number: plain("System", "Number")?,
+                next: plain("MevShield", "NextKey")?,
+                expiry: plain("MevShield", "NextKeyExpiresAt")?,
+                pending: plain("MevShield", "PendingKey")?,
+                pending_expiry: plain("MevShield", "PendingKeyExpiresAt")?,
+            });
+            self.refresh_shield_clock(false);
+        }
+        Ok(())
+    }
+
+    fn refresh_shield_clock(&mut self, advance: bool) {
+        if let Some(clock) = &self.shield_clock {
+            if advance {
+                for (from, to) in [
+                    (&clock.next, &clock.pending),
+                    (&clock.expiry, &clock.pending_expiry),
+                ] {
+                    let prior = self.storage.get(from).cloned().flatten();
+                    self.storage.insert(to.clone(), prior);
+                }
+            }
+            let height = u32::try_from(self.block).unwrap_or(u32::MAX);
+            self.storage
+                .insert(clock.number.clone(), Some(height.to_le_bytes().to_vec()));
+            self.storage.insert(
+                clock.expiry.clone(),
+                height.checked_add(3).map(|h| h.to_le_bytes().to_vec()),
+            );
+        }
     }
 
     /// Encode typed key/value carriers through the live core, without a descriptor.
@@ -715,6 +776,7 @@ impl FakeState {
             }
             self.block = self.block.saturating_add(1);
             self.ensure_canonical(self.block);
+            self.refresh_shield_clock(true);
             if let Some(hash) = self.block_hash(self.block) {
                 self.storage_at
                     .entry(hash.clone())

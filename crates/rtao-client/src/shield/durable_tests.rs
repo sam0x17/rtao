@@ -65,9 +65,7 @@ impl Fixture {
         state
             .seed_constant("Aura", "SlotDuration", json!(1))
             .unwrap();
-        state
-            .seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])
-            .unwrap();
+        state.seed_shield_key(vec![0u8; 1184]).unwrap();
         state.set_result(
             "state_getStorageHash",
             json!(crate::hash_hex(H256([42; 32]))),
@@ -885,7 +883,7 @@ async fn paired_native_inner_only_sealing_failure_retires_without_renewing_pair_
         }));
     options.submit.journal = Some(rebound);
     f.node
-        .mutate_state(|state| state.seed_typed("MevShield", "NextKey", (), vec![0u8; 1184]))
+        .mutate_state(|state| state.seed_shield_key(vec![0u8; 1184]))
         .unwrap();
     assert!(matches!(
         f.client

@@ -324,7 +324,7 @@ impl JournalLab {
             state.genesis_hash = format!("0x{}", hex::encode(Client::SYNTHETIC_JOURNAL_GENESIS.0));
         }
         state.seed_constant("Aura", "SlotDuration", json!(1))?;
-        state.seed_typed("MevShield", "NextKey", (), vec![0u8; 1184])?;
+        state.seed_shield_key(vec![0u8; 1184])?;
         state.set_result(
             "state_getStorageHash",
             json!(format!("0x{}", hex::encode(H256([42; 32]).0))),

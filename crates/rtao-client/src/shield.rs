@@ -1,4 +1,6 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/_substrate.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Paired-nonce MEV shield submission and bounded inner-receipt resolution.
 
 mod payer;
@@ -19,6 +21,46 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::Duration,
 };
+
+/// The announced key can only land in the block immediately before expiry.
+/// Earlier pallets have no advertised window.
+struct ShieldKey {
+    bytes: Vec<u8>,
+    expires_at: Option<u32>,
+}
+
+impl ShieldKey {
+    async fn check_before_broadcast(&self, chain: &Client) -> Result<(), ClientError> {
+        use rtao_runtime::storage::{mev_shield as shield, system};
+        let Some(expiry) = self.expires_at else {
+            return Ok(());
+        };
+        let runtime = chain.runtime_for(None).await?;
+        let (height, next, next_expiry, pending, pending_expiry) = chain
+            .fetch_latest(
+                &runtime,
+                (
+                    system::NUMBER.at(()),
+                    shield::NEXT_KEY.at(()),
+                    shield::NEXT_KEY_EXPIRES_AT.at(()),
+                    shield::PENDING_KEY.at(()),
+                    shield::PENDING_KEY_EXPIRES_AT.at(()),
+                ),
+            )
+            .await?;
+        let slot = match expiry.checked_sub(height) {
+            Some(3) => (next, next_expiry),
+            Some(2) => (pending, pending_expiry),
+            _ => (None, None),
+        };
+        if slot.0.as_ref() != Some(&self.bytes) || slot.1 != self.expires_at {
+            return Err(ClientError::Protocol(
+                "Shield key window closed or announcement changed during signing".into(),
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// Bytes ML-KEM-768 sealing adds to a signed inner transaction.
 #[doc(alias = "bittensor._transport.extrinsics.SHIELD_ENCRYPTION_OVERHEAD")]
@@ -1067,6 +1109,18 @@ impl Client {
                 version,
                 &inner.params(),
             )?;
+            // Do not ask for an inner approval if the earliest carrier
+            // would land at or after the exclusive end of the signed era.
+            let has_window = inner
+                .runtime
+                .storage_entry("MevShield", "NextKeyExpiresAt")
+                .is_some();
+            if has_window {
+                limits
+                    .admission
+                    .run(self, chain.shield_key_window(receipt_window.expiry))
+                    .await?;
+            }
             let (inner_bytes, inner_hash) = self
                 .sign_prepared_as(
                     limits.admission,
@@ -1095,10 +1149,20 @@ impl Client {
             // Seal with the key current now: signer preparation and the
             // finality wait can outlast a key rotation on fast chains, and a
             // stale key leaves the inner undecryptable and silently dropped.
-            let next_key = limits.admission.run(self, chain.shield_next_key()).await?;
+            let next_key = if has_window {
+                limits
+                    .admission
+                    .run(self, chain.shield_key_window(receipt_window.expiry))
+                    .await?
+            } else {
+                ShieldKey {
+                    bytes: limits.admission.run(self, chain.shield_next_key()).await?,
+                    expires_at: None,
+                }
+            };
             let ciphertext = limits
                 .admission
-                .run(self, ShieldCiphertext::seal(&next_key, &inner_bytes))
+                .run(self, ShieldCiphertext::seal(&next_key.bytes, &inner_bytes))
                 .await?;
             let runtime = limits.admission.run(self, self.refresh_runtime()).await?;
             inner
@@ -1162,7 +1226,14 @@ impl Client {
                     .admission
                     .run(self, async {
                         preparation
-                            .publish_carrier(pair, &unsigned, &bytes, hash, &next_key, &context)
+                            .publish_carrier(
+                                pair,
+                                &unsigned,
+                                &bytes,
+                                hash,
+                                &next_key.bytes,
+                                &context,
+                            )
                             .await
                             .map_err(ClientError::Journal)
                     })
@@ -1180,6 +1251,10 @@ impl Client {
                             .map_err(ClientError::Journal)
                     })
                     .await?;
+                limits
+                    .admission
+                    .run(self, next_key.check_before_broadcast(&chain))
+                    .await?;
                 // Retain identities outside the deadline-cancelled future. A
                 // publication error around authorization may still be durable.
                 let _ = authorization.set((pair, hash, inner_hash));
@@ -1194,6 +1269,10 @@ impl Client {
                     .await?;
                 Some(owner)
             } else {
+                limits
+                    .admission
+                    .run(self, next_key.check_before_broadcast(&chain))
+                    .await?;
                 None
             };
             let mut carrier_report = match self
@@ -1388,6 +1467,41 @@ impl Client {
                 Ok(CarrierConflict::Unproven)
             }
         }
+    }
+
+    async fn shield_key_window(&self, inner_end: u64) -> Result<ShieldKey, ClientError> {
+        use rtao_runtime::storage::{mev_shield as shield, system};
+        let runtime = self.runtime_for(None).await?;
+        let (height, key, expiry) = self
+            .fetch_latest(
+                &runtime,
+                (
+                    system::NUMBER.at(()),
+                    shield::NEXT_KEY.at(()),
+                    shield::NEXT_KEY_EXPIRES_AT.at(()),
+                ),
+            )
+            .await?;
+        let bytes = key
+            .filter(|k| !k.is_empty())
+            .ok_or_else(|| ClientError::Protocol("MEV Shield NextKey not available".into()))?;
+        let expires_at = expiry.ok_or_else(|| {
+            ClientError::Protocol("MEV Shield NextKey has no NextKeyExpiresAt".into())
+        })?;
+        if expires_at.checked_sub(height) != Some(3) {
+            return Err(ClientError::Protocol(
+                "invalid Shield key window for the announced NextKey".into(),
+            ));
+        }
+        if u64::from(expires_at) > inner_end {
+            return Err(ClientError::Protocol(
+                "Shield carrier would land after the inner transaction expires".into(),
+            ));
+        }
+        Ok(ShieldKey {
+            bytes,
+            expires_at: Some(expires_at),
+        })
     }
 
     /// Read the freshest MevShield NextKey this endpoint has.
