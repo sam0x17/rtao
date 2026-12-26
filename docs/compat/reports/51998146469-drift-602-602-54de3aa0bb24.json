@@ -4,21 +4,21 @@
     "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
     "metadata_hash": {
       "kind": "blake2b-256-raw",
-      "value": "0x79b8d313531e4805dbdf17242bed7691bbff2c43dd1750b8ad543cd4b366166e"
+      "value": "0x54de3aa0bb2450d519a8dc05a8acbc2be60ad6336072f71bd9b5c2323705fa1f"
     },
     "network": "finney",
     "spec_version": 602
   },
-  "inputs_sha256": "f79e957e2360ccd493d4e6b88ee5bf6f179a97129d1f4375b723b9d0f4a5da06",
+  "inputs_sha256": "1486ff917144422a07cecf627d3a2b91cb2517404c0bf3c4bc51a90640c60693",
   "kind": "drift",
   "observed": {
     "code_hash": "0x2100c33536a3970b725ffea30b93234c13348884b5276fba01dd61fb1942ec67",
     "endpoint": "https://entrypoint-finney.opentensor.ai:443",
-    "finalized_head": "0x0f976623108ea44cba753d216dedecddec8bdc5fcebbd454fa098c7c966da653"
+    "finalized_head": "0xccf657e2e738e240e48e2d4bea7fefef39c43b584af701a79d8e4ae1fb4a2e89"
   },
   "run": {
-    "head_commit": "04a8f2f671c431e7fea22763cb69dae314d90f63",
-    "url": "https://github.com/sam0x17/rtao/actions/runs/51964078627"
+    "head_commit": "ebacc247142974e46944208b8b4ee5baea17b702",
+    "url": "https://github.com/sam0x17/rtao/actions/runs/51998146469"
   },
   "schema": 1,
   "status": "passed",
@@ -26,7 +26,7 @@
     "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
     "metadata_hash": {
       "kind": "blake2b-256-raw",
-      "value": "0x79b8d313531e4805dbdf17242bed7691bbff2c43dd1750b8ad543cd4b366166e"
+      "value": "0x54de3aa0bb2450d519a8dc05a8acbc2be60ad6336072f71bd9b5c2323705fa1f"
     },
     "network": "finney",
     "spec_version": 602
