@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.2.20 - 2026-12-26
+
+### Stake and wallet commands
+
+- Review bulk stake exits by wallet and see which positions remain,
+  how much stake each exit moves and what to check after an interruption
+  (D-723, D-724, D-725, D-727, D-728, D-729).
+- Use wallet password sources to unlock encrypted hotkeys for signing
+  and decryption without changing the password for new files (D-730).
+
 ## 0.2.19 - 2026-12-26
 
 ### Transactions
