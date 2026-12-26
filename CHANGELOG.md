@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.19 - 2026-12-26
+
+### Transactions
+
+- Keep the default MEV Shield on when an unshielded call would
+  still need free TAO. Report the shortfall before signing (D-726).
+
 ## 0.2.18 - 2026-12-26
 
 ### Transactions
