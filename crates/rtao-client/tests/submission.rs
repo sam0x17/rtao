@@ -302,6 +302,86 @@ async fn fee_probe_uses_public_identity_fresh_nonce_and_runtime_api_without_sign
 }
 
 #[tokio::test]
+async fn mortal_fee_probes_use_the_selected_era_and_the_inner_nonce_without_reserving() {
+    use rtao_client::{ProbeSigner, ShieldPeriod};
+    use rtao_core::{codec::Value, value_ext::ValueExt};
+    let (client, fake, signer) = fixture().await;
+    let runtime = client.refresh_runtime().await.unwrap();
+    let call = call(&client, vec![42]).await;
+    let account = signer.account();
+    let probe = ProbeSigner::of(&signer);
+    fake.mutate_state(|state| {
+        state.finalized = 90;
+        state.set_nonce(account.to_string(), 63);
+    });
+    client.nonces().pin(&account, 80);
+    for (shield, period, nonce) in [
+        (None, 64, 63),
+        (Some(ShieldPeriod::P4), 4, 64),
+        (Some(ShieldPeriod::P8), 8, 64),
+    ] {
+        let start = fake.requests().len();
+        if let Some(p) = shield {
+            client
+                .estimate_shielded_inner_weight_as(call.clone(), account, probe, p)
+                .await
+                .unwrap();
+        } else {
+            client
+                .estimate_weight_with_mortality(
+                    call.clone(),
+                    account,
+                    probe,
+                    Mortality::Mortal(Period::new(period)),
+                )
+                .await
+                .unwrap();
+        }
+        let requests = fake.requests();
+        let reads = &requests[start..];
+        assert!(!reads.iter().any(|r| r.method.starts_with("author_")));
+        let mut probes = reads.iter().filter(|r| {
+            r.method == "state_call" && r.params[0] == "TransactionPaymentApi_query_info"
+        });
+        let query = probes.next().unwrap();
+        assert!(probes.next().is_none());
+        let bytes = hex::decode(
+            query.params[1]
+                .as_str()
+                .unwrap()
+                .strip_prefix("0x")
+                .unwrap(),
+        )
+        .unwrap();
+        let (encoded, len) = bytes.split_at(bytes.len() - 4);
+        assert_eq!(
+            u32::from_le_bytes(len.try_into().unwrap()) as usize,
+            encoded.len()
+        );
+        let decoded = runtime.core().decode_extrinsic(encoded, true).unwrap();
+        assert_eq!(
+            decoded.field("nonce").and_then(ValueExt::as_u128),
+            Some(nonce)
+        );
+        assert_eq!(
+            decoded.field("era"),
+            Some(&Value::Tuple(vec![
+                Value::Int(period.into()),
+                Value::Int((90 % period).into())
+            ]))
+        );
+        assert_eq!(client.nonces().cached(&account.to_string()).await, Some(80));
+    }
+    fake.mutate_state(|state| state.set_nonce(account.to_string(), u64::MAX));
+    let error = client
+        .estimate_shielded_inner_weight_as(call, account, probe, ShieldPeriod::P8)
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("nonce overflow"), "{error}");
+    assert!(fake.mutate_state(|state| state.submissions.is_empty()));
+}
+
+#[tokio::test]
 async fn large_payload_is_hashed_once_and_signature_variant_is_checked() {
     let (client, _, signer) = fixture().await;
     let opts = SubmitOptions {

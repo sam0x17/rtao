@@ -1263,6 +1263,19 @@ impl Output {
         }
     }
 
+    /// Keep scope warnings visible in quiet sessions without changing JSON output.
+    pub(crate) fn alert(&self, text: &str) -> Result<(), OutputError> {
+        if self.options.json_mode {
+            return Ok(());
+        }
+        if self.sink.is_terminal(Stream::Stderr) {
+            let line = format!("\x1b[1;31m{}\x1b[0m\n", terminal_text(text));
+            self.sink.write(Stream::Stderr, line.as_bytes())?;
+            return Ok(());
+        }
+        self.line(Stream::Stderr, text)
+    }
+
     /// Human pre-sign review, suppressed in JSON and quiet sessions.
     pub fn transaction_card(&self, sections: &[ReviewSection]) -> Result<(), OutputError> {
         if self.options.json_mode || self.options.quiet {

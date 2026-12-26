@@ -205,14 +205,6 @@ tag = "v491"
 symbols = ["bittensor.cli.commands.proxy.app", "bittensor.cli.commands.proxy.cancel_announcement", "bittensor.cli.commands.proxy.execute_announced", "bittensor.cli.commands.proxy.fund_controller", "bittensor.cli.commands.proxy.protect_account", "bittensor.cli.commands.proxy.rotate_controller", "bittensor.cli.commands.proxy.run_cancel", "bittensor.cli.commands.proxy.run_execute_protected", "bittensor.cli.commands.proxy.run_fund", "bittensor.cli.commands.proxy.run_protect", "bittensor.cli.commands.proxy.run_rotate", "bittensor.cli.commands.proxy.run_rotate_finalize", "bittensor.cli.commands.proxy.run_show", "bittensor.cli.commands.proxy.show_protected"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/commands/stake.py"
-kind = "ported"
-from = "b3dddb347518217badb56f43655a3dad09948517"
-to = "5631369c0839fab7414ae96910ab7d7ab8c6c1c8"
-tag = "v498"
-symbols = ["bittensor.cli.commands.stake.stake_remove_command"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/commands/wallet.py"
 kind = "ported"
 from = "8283ddf15eae1edcb7228d969c856047874f0ebc"

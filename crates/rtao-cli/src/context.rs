@@ -619,8 +619,8 @@ impl AppContext {
         self.submit_with_hooks(client, intent, keys, wait_for_finalization, replay, None)
             .await
     }
-    /// Run the same mutation flow with optional recovery callbacks. Callbacks
-    /// never run for dry runs; the receipt hook precedes rendering a failure.
+    /// Run the same mutation flow with optional review and recovery callbacks.
+    /// Dry runs only invoke the review hook.
     pub async fn submit_with_hooks(
         &self,
         client: &Client,
@@ -1118,6 +1118,13 @@ impl AppContext {
         if let Some(period) = control.period {
             plan.effects
                 .push(format!("mortal transaction period: {period} blocks"));
+        }
+        if let Some(hooks) = control.hooks {
+            match hooks.review_plan(&plan).await? {
+                Some(PlanCheck::Warning(text)) => plan.warnings.push(text),
+                Some(PlanCheck::Violation(text)) => plan.violations.push(text),
+                None => {}
+            }
         }
         if self.globals.dry_run {
             if choice.enabled {
@@ -1735,8 +1742,23 @@ pub(crate) fn known_receipt_error(
     error
 }
 
+/// A command may add a warning or a refusal without changing the reviewed call.
+pub enum PlanCheck {
+    /// Nonfatal review finding.
+    Warning(String),
+    /// Refuse submission before confirmation.
+    Violation(String),
+}
+
 /// Recovery callbacks owned by commands with sequential or durable workflows.
 pub trait SubmissionHooks: Send + Sync {
+    /// Add command-specific checks to the complete plan before displaying it.
+    fn review_plan<'a>(
+        &'a self,
+        _plan: &'a rtao_tx::Plan,
+    ) -> rtao_signer::BoxFuture<'a, Result<Option<PlanCheck>, CliError>> {
+        Box::pin(async { Ok(None) })
+    }
     /// Persist intent/recovery state after confirmation, before signing.
     fn before_submit(&self) -> rtao_signer::BoxFuture<'_, Result<(), CliError>>;
     /// Persist the reviewed outer call after confirmation, before acquiring an

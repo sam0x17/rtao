@@ -527,40 +527,27 @@ fn fee_probe_bytes(
     signer: ProbeSigner<'_>,
     nonce: u64,
     genesis: [u8; 32],
+    (era, anchor): (Value, [u8; 32]),
 ) -> Result<Vec<u8>, ClientError> {
-    let probe = match signer {
-        ProbeSigner::Classical(crypto_type) => rtao_core::ops::fee::probe(
-            runtime.core(),
+    let (proof, version) = signer.placeholder(account);
+    let (probe, _) = runtime
+        .core()
+        .encode_signed_extrinsic(
             call.as_bytes(),
             account.0,
-            u8::from(crypto_type),
-            nonce,
-            genesis,
+            &proof,
+            version,
+            &TxParams {
+                era,
+                nonce,
+                tip: 0,
+                tip_asset_id: None,
+                genesis_hash: genesis,
+                era_block_hash: anchor,
+                metadata_hash: None,
+            },
         )
-        .map_err(CoreError::from)?,
-        authority => {
-            let (proof, version) = authority.placeholder(account);
-            runtime
-                .core()
-                .encode_signed_extrinsic(
-                    call.as_bytes(),
-                    account.0,
-                    &proof,
-                    version,
-                    &TxParams {
-                        era: Value::str("00"),
-                        nonce,
-                        tip: 0,
-                        tip_asset_id: None,
-                        genesis_hash: genesis,
-                        era_block_hash: genesis,
-                        metadata_hash: None,
-                    },
-                )
-                .map_err(CoreError::from)?
-                .0
-        }
-    };
+        .map_err(CoreError::from)?;
     Ok(probe)
 }
 
@@ -594,7 +581,15 @@ impl crate::Snapshot {
             .and_then(Value::as_u128)
             .and_then(|nonce| u64::try_from(nonce).ok())
             .ok_or_else(|| ClientError::Protocol("System.Account.nonce is not a u64".into()))?;
-        let probe = fee_probe_bytes(&runtime, &call, account, signer, nonce, client.genesis().0)?;
+        let probe = fee_probe_bytes(
+            &runtime,
+            &call,
+            account,
+            signer,
+            nonce,
+            client.genesis().0,
+            (Value::str("00"), client.genesis().0),
+        )?;
         let at = crate::hash_hex(self.block().hash);
         let request = rtao_core::ops::fee::request(&probe, Some(&at)).map_err(CoreError::from)?;
         let response = client.request(request.method, request.params).await?;
@@ -628,11 +623,71 @@ impl Client {
         account: AccountId,
         signer: crate::ProbeSigner<'_>,
     ) -> Result<rtao_core::ops::fee::FeeEstimate, ClientError> {
+        self.estimate_weight_with_mortality(call, account, signer, Mortality::Immortal)
+            .await
+    }
+
+    /// Quote a public-identity probe with the transaction's selected era.
+    pub async fn estimate_weight_with_mortality(
+        &self,
+        call: CallBytes,
+        account: AccountId,
+        signer: crate::ProbeSigner<'_>,
+        mortality: Mortality,
+    ) -> Result<rtao_core::ops::fee::FeeEstimate, ClientError> {
+        self.estimate_weight_at_nonce_offset(call, account, signer, mortality, 0)
+            .await
+    }
+
+    /// Quote a Shield inner transaction at the nonce after the carrier.
+    pub async fn estimate_shielded_inner_weight_as(
+        &self,
+        call: CallBytes,
+        account: AccountId,
+        signer: crate::ProbeSigner<'_>,
+        period: crate::ShieldPeriod,
+    ) -> Result<rtao_core::ops::fee::FeeEstimate, ClientError> {
+        self.estimate_weight_at_nonce_offset(
+            call,
+            account,
+            signer,
+            Mortality::Mortal(Period::new(period.get())),
+            1,
+        )
+        .await
+    }
+
+    async fn estimate_weight_at_nonce_offset(
+        &self,
+        call: CallBytes,
+        account: AccountId,
+        signer: crate::ProbeSigner<'_>,
+        mortality: Mortality,
+        offset: u64,
+    ) -> Result<rtao_core::ops::fee::FeeEstimate, ClientError> {
         self.ensure_signing().await?;
         let runtime = self.refresh_runtime().await?;
         call.ensure_runtime(&runtime).map_err(ClientError::from)?;
-        let nonce = self.nonces().reported(&account).await?;
-        let probe = fee_probe_bytes(&runtime, &call, account, signer, nonce, self.genesis().0)?;
+        let nonce = self
+            .nonces()
+            .reported(&account)
+            .await?
+            .checked_add(offset)
+            .ok_or_else(|| ClientError::Protocol("fee probe nonce overflow".into()))?;
+        let height = match mortality {
+            Mortality::Immortal => 0,
+            Mortality::Mortal(_) => self.finalized_number().await?,
+        };
+        let (era, anchor, _) = self.era_for(mortality, height).await?;
+        let probe = fee_probe_bytes(
+            &runtime,
+            &call,
+            account,
+            signer,
+            nonce,
+            self.genesis().0,
+            (era, anchor.0),
+        )?;
         let request = rtao_core::ops::fee::request(&probe, None).map_err(CoreError::from)?;
         // The fee is queried at the head of the node that receives submissions.
         let response: serde_json::Value = self

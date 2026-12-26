@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/stake.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/stake.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Stake transactions, position views, delegation and valued position selection.
 
 use super::generated::{self, TxRequest};
@@ -24,6 +25,9 @@ pub mod exit;
 /// Source and destination pickers, including hidden dust selections.
 #[path = "stake_picker.rs"]
 pub mod picker;
+/// Explicit one-wallet and all-wallet stake removal.
+#[path = "stake_sweep.rs"]
+pub mod sweep;
 
 /// Explain pending automatic payout for a reporting-only stake position.
 pub fn automatic_payout_note(
@@ -108,7 +112,12 @@ pub fn command() -> Result<Command, CliError> {
             .iter()
             .any(|row| row.name == op && row.compiled && row.implemented)
         {
-            command = command.subcommand(generated::intent_command(op)?.name(alias));
+            let verb = generated::intent_command(op)?.name(alias);
+            command = command.subcommand(if alias == "remove" {
+                sweep::command(verb)
+            } else {
+                verb
+            });
         }
     }
     command = command
@@ -269,6 +278,8 @@ pub enum Request {
     },
     /// Single or atomic multi-hotkey exit.
     Exit(exit::Request),
+    /// Explicit full-position removal across a wallet scope.
+    Sweep(sweep::Request),
     /// Static movement guidance, requiring no chain.
     Wizard,
 }
@@ -283,6 +294,11 @@ impl Request {
         let (name, leaf) = matches
             .subcommand()
             .ok_or_else(|| CliError::input("missing stake command"))?;
+        if name == "remove"
+            && let Some(request) = sweep::Request::from_matches(ctx, leaf)?
+        {
+            return Ok(Self::Sweep(request));
+        }
         if let Ok(op) = operation(matches) {
             return if ctx.prompt_context().interactive(&ctx.terminal) {
                 Ok(Self::InteractiveTx {
@@ -502,6 +518,9 @@ pub async fn execute(
         }
         Request::Exit(request) => {
             return exit::execute(ctx, client, request, options, external, history).await;
+        }
+        Request::Sweep(request) => {
+            sweep::execute(ctx, client, request, options).await?;
         }
         Request::Show {
             owner,

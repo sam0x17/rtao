@@ -33,6 +33,8 @@ pub struct Globals {
     pub wallet_path: PathBuf,
     /// Whether the wallet was supplied by a flag or environment.
     pub wallet_given: bool,
+    /// Whether the command line selects a wallet explicitly.
+    pub wallet_flag_given: bool,
     /// Whether the hotkey was supplied by a flag or environment.
     pub hotkey_given: bool,
     /// Emit value-equal Python JSON.
@@ -489,6 +491,7 @@ impl Globals {
             .into(),
             wallet_given: string(root, "wallet").is_some()
                 || env("BT_WALLET").is_some_and(|v| !v.is_empty()),
+            wallet_flag_given: string(root, "wallet").is_some(),
             hotkey_given: string(root, "wallet_hotkey").is_some()
                 || env("BT_WALLET_HOTKEY").is_some_and(|v| !v.is_empty()),
             json: yes(root, "json") || config.get("json").is_some_and(truthy),
@@ -598,6 +601,7 @@ impl Globals {
         if let Some(v) = value("wallet") {
             self.wallet_name = v;
             self.wallet_given = true;
+            self.wallet_flag_given = true;
         }
         if let Some(v) = value("wallet_hotkey") {
             self.hotkey_name = v;

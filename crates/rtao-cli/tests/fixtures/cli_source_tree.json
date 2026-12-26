@@ -24,7 +24,7 @@
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/stake.py",
-      "sha256": "abdcd4136715177ace0f2afcae176a11f2d0a5dd64e63b5d07d680f3765fbc0f"
+      "sha256": "aa725aa06cef38f1bb05646689e66bc4b601476aa93f0c25176d3d976d46e6a5"
     },
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/gamma.py",
@@ -153,6 +153,10 @@
     {
       "path": "vendor/upstream/src/sdk/python/bittensor/cli/commands/evm/_shared.py",
       "sha256": "c113ad23dfee955f6835ad39e8cb78942d4cf4894825a8741f8e4439a054cc7a"
+    },
+    {
+      "path": "vendor/upstream/src/sdk/python/bittensor/cli/stake_sweep.py",
+      "sha256": "8d886588bda9a6dea63733d21ea2e5b61cd9a5815bcddef97358324e8969d195"
     }
   ],
   "aliases": {
@@ -1985,9 +1989,15 @@
     {
       "path": "stake remove",
       "source": "vendor/upstream/src/sdk/python/bittensor/cli/commands/stake.py",
-      "function": null,
+      "function": "stake_remove_command",
       "generated_intent": "remove_stake",
-      "options": [],
+      "options": [
+        "--all",
+        "--all-positions",
+        "--all-wallets",
+        "--exclude",
+        "--include-small"
+      ],
       "positionals": [],
       "unresolved": []
     },

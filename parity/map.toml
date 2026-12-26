@@ -1216,10 +1216,10 @@ rs = [
   "crates/rtao-cli/src/commands/stake.rs",
 ]
 kind = "ported"
-synced_blob = "b3dddb347518217badb56f43655a3dad09948517"
-synced_tag = "v497"
+synced_blob = "5631369c0839fab7414ae96910ab7d7ab8c6c1c8"
+synced_tag = "v602"
 milestone = "M5–M8"
-notes = "v484 source reconciliation: Add nullable snake-case subnet_state to native position JSON without altering monetary values, registration status or runtime ordering. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim."
+notes = "v484 source reconciliation: Add nullable snake-case subnet_state to native position JSON without altering monetary values, registration status or runtime ordering. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. D-723 routes only explicit bulk removals to the v602 sweep. Single-position removals still use the generated intent."
 
 [[file]]
 py = "sdk/python/bittensor/cli/commands/subnet_emission.py"
@@ -4432,12 +4432,12 @@ notes = "Added by the v498 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/bittensor/cli/stake_sweep.py"
-rs = ["pending: new upstream file at v498, not yet classified or ported"]
+rs = ["crates/rtao-cli/src/commands/stake_sweep.rs"]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v498"
-milestone = "port due"
-notes = "Added by the v498 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "e6a6eb6c8cf2394defa0ad61efc2ae4ac94e007c"
+synced_tag = "v602"
+milestone = "M8"
+notes = "D-723 uses pinned balances, limits, collateral, unlock holds and subtoken availability. Canonical exclusions apply to every alias. Each wallet signs directly under its own reviewed identity. The shared executor confirms one atomic transaction per wallet and records any unresolved outcome. Unsupported proxied carriers are refused during argument parsing."
 
 [[file]]
 py = "sdk/python/bittensor/evm/abi/gamma.json"
