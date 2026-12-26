@@ -10834,7 +10834,7 @@
           "crates/rtao-cli/src/commands/schema.rs",
           "crates/rtao-cli/src/commands/generated.rs"
         ],
-        "synced_blob": "fb6ed4e78335dc2b1fe95611406f5059df6ebccc"
+        "synced_blob": "7a92b6a2f7d71eca714fe82a1444941c07213f42"
       },
       {
         "kind": "ported",

@@ -3212,25 +3212,55 @@ fn gamma_spend_alias_prepares_the_service_payment() -> TestResult {
     Ok(())
 }
 
+// The v602 transaction builder chooses 23 unit-specific aliases from
+// the pinned dataclass fields. Basket swaps declare "amount" directly.
 #[test]
-fn gamma_amounts_take_the_bare_alias() -> TestResult {
-    for name in ["move_gamma", "spend_gamma"] {
-        let spec = rtao_catalog::INTENTS
-            .iter()
-            .find(|spec| spec.name == name)
-            .ok_or("gamma intent")?;
+fn generated_amount_flags_preserve_the_catalog_unit_and_exact_value() -> TestResult {
+    let amount = "9007199.254740993"; // 2^53 + 1 rao
+    for spec in &rtao_catalog::INTENTS {
+        let expected = match spec.name {
+            "add_collateral"
+            | "lock_stake"
+            | "mint_gamma_with_stake"
+            | "move_stake"
+            | "move_swap_stake"
+            | "remove_stake"
+            | "remove_stake_limit"
+            | "swap_stake"
+            | "transfer_stake" => Some("amount_alpha"),
+            "deposit_gamma" | "move_gamma" | "spend_gamma" | "transfer_gamma"
+            | "withdraw_gamma" => Some("amount_gamma"),
+            "add_stake"
+            | "add_stake_limit"
+            | "contribute_crowdloan"
+            | "evm_withdraw"
+            | "fund_evm_key"
+            | "mint_gamma"
+            | "stake_burn"
+            | "stake_into_basket"
+            | "transfer" => Some("amount_tao"),
+            "swap_basket" => Some("amount"),
+            _ => None,
+        };
+        let command = generated::intent_command(spec.name)?;
+        let parsed = command
+            .clone()
+            .try_get_matches_from([spec.name, "--amount", amount]);
+        let Some(field) = expected else {
+            assert_eq!(
+                parsed.err().ok_or(spec.name)?.kind(),
+                clap::error::ErrorKind::UnknownArgument,
+                "{}",
+                spec.name
+            );
+            continue;
+        };
         let fields = schema::intent_fields(spec)?;
-        let command = schema::arguments(clap::Command::new(name), &fields, true);
-        let amount = command
-            .get_arguments()
-            .find(|arg| arg.get_id() == "amount_gamma")
-            .ok_or("amount_gamma")?;
-        assert!(
-            amount
-                .get_all_aliases()
-                .is_some_and(|aliases| aliases.contains(&"amount")),
-            "{name}"
-        );
+        let values = schema::values(&parsed?, &fields)?;
+        assert_eq!(values[field], amount, "{}", spec.name);
+        let flag = format!("--{}", field.replace('_', "-"));
+        let explicit = command.try_get_matches_from([spec.name, &flag, amount])?;
+        assert_eq!(schema::values(&explicit, &fields)?, values, "{}", spec.name);
     }
     Ok(())
 }
