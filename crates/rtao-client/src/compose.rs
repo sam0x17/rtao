@@ -1,9 +1,10 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/shielding.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/multisig.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/_transport/interface.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Origin wrappers that preserve the encoded inner call and runtime stamp.
 
-use crate::{ClientError, View, ViewExt};
+use crate::{ClientError, ShieldCarrierProxy, ShieldCiphertext, View, ViewExt};
 use rtao_core::{CoreError, DynValue, codec::Value, value_ext::ValueExt};
 use rtao_primitives::{AccountId, AccountMode, H256, IntoCoreValue};
 use rtao_runtime::models::{MultisigTimepoint, ProxyType};
@@ -19,6 +20,25 @@ pub fn proxy(
     inner.ensure_runtime(runtime)?;
     rtao_runtime::calls::proxy::proxy(DynValue::new(real.into_core_value()), force, inner)
         .compose(runtime)
+}
+
+/// Compose `MevShield.submit_encrypted`, optionally inside a single `Proxy.proxy`.
+///
+/// The proxy applies only to the carrier. Acting on behalf of the real
+/// account inside the ciphertext requires a separately authorized inner call.
+/// This helper neither signs nor submits either transaction.
+#[doc(alias = "bittensor.shielding.compose_shield_carrier")]
+pub fn shield_carrier(
+    runtime: &RuntimeHandle,
+    ciphertext: ShieldCiphertext,
+    carrier_proxy: Option<ShieldCarrierProxy>,
+) -> Result<CallBytes, ComposeError> {
+    let carrier = rtao_runtime::calls::mev_shield::submit_encrypted(ciphertext.into_bytes())
+        .compose(runtime)?;
+    match carrier_proxy {
+        Some(route) => proxy(runtime, route.real, route.force_proxy_type, carrier),
+        None => Ok(carrier),
+    }
 }
 
 /// Compose an atomic batch, refusing a batch anywhere inside a child wrapper.

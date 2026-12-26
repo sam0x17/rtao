@@ -393,16 +393,8 @@ impl Client {
             version,
             &params(inner_nonce),
         )?;
-        let carrier = rtao_runtime::calls::mev_shield::submit_encrypted(vec![0; size])
-            .compose(&runtime)
-            .map_err(ClientError::from)?;
-        let carrier = match proxy {
-            Some(proxy) => {
-                crate::compose::proxy(&runtime, proxy.real, proxy.force_proxy_type, carrier)
-                    .map_err(ClientError::from)?
-            }
-            None => carrier,
-        };
+        let carrier =
+            crate::compose::shield_carrier(&runtime, ShieldCiphertext::new(vec![0; size])?, proxy)?;
         let (outer, _) = runtime
             .core()
             .encode_signed_extrinsic(
@@ -1113,10 +1105,8 @@ impl Client {
                 .call()
                 .ensure_runtime(&runtime)
                 .map_err(ClientError::from)?;
-            let carrier =
-                rtao_runtime::calls::mev_shield::submit_encrypted(ciphertext.into_bytes())
-                    .compose(&runtime)
-                    .map_err(ClientError::from)?;
+            let carrier = crate::compose::shield_carrier(&runtime, ciphertext, None)
+                .map_err(ClientError::from)?;
             let unsigned = limits
                 .admission
                 .run(

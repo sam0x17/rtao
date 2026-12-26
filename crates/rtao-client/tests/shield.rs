@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_proxied_shield_carrier.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Signed shield carriers, paired nonce accounting and canonical inner receipts.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -203,6 +204,67 @@ fn ciphertext_and_period_bounds_are_closed() {
     let bound = usize::try_from(rtao_catalog::py::MAX_SHIELDED_CIPHERTEXT_BYTES).unwrap();
     assert!(ShieldCiphertext::new(vec![0; bound]).is_ok());
     assert!(ShieldCiphertext::new(vec![0; bound + 1]).is_err());
+}
+
+// pyt: unit/test_proxied_shield_carrier.py (composition helpers)
+#[tokio::test]
+async fn compose_direct_and_single_proxy_carriers_preserves_ciphertext() {
+    use parity_scale_codec::Encode;
+    use rtao_client::compose::shield_carrier;
+
+    let (client, fake, signer) = fixture().await;
+    let runtime = client.refresh_runtime().await.unwrap();
+    let real = AccountId([0x52; 32]);
+    let bytes = vec![0xff; 64];
+    let ciphertext = ShieldCiphertext::new(bytes.clone()).unwrap();
+    let direct = shield_carrier(&runtime, ciphertext.clone(), None).unwrap();
+    let mut expected = vec![
+        runtime.pallet_index("MevShield").unwrap(),
+        runtime.call_index("MevShield", "submit_encrypted").unwrap(),
+    ];
+    expected.extend(bytes.encode());
+    assert_eq!(direct.as_bytes(), expected);
+    for force_proxy_type in [None, Some(ProxyType::Staking)] {
+        let route = ShieldCarrierProxy {
+            real,
+            force_proxy_type,
+        };
+        let outer = shield_carrier(&runtime, ciphertext.clone(), Some(route)).unwrap();
+        outer.ensure_runtime(&runtime).unwrap();
+        assert!(outer.as_bytes().ends_with(&expected));
+        let call = runtime
+            .core()
+            .decode_spec(&rtao_core::runtime::TypeSpec::Call, outer.as_bytes(), true)
+            .unwrap();
+        assert_eq!(
+            call.field("call_module").and_then(ValueExt::as_str),
+            Some("Proxy")
+        );
+        assert_eq!(
+            call.field("call_function").and_then(ValueExt::as_str),
+            Some("proxy")
+        );
+        let Value::List(args) = call.field("call_args").unwrap() else {
+            panic!("expected proxy arguments");
+        };
+        let arg = |i: usize| args[i].field("value").unwrap();
+        assert_eq!(arg(0).as_str(), Some(real.to_string().as_str()));
+        if force_proxy_type.is_some() {
+            assert!(arg(1).field("Staking").is_some() || arg(1).as_str() == Some("Staking"));
+        } else {
+            assert!(matches!(arg(1), Value::Null));
+        }
+        assert_eq!(
+            arg(2).field("call_module").and_then(ValueExt::as_str),
+            Some("MevShield")
+        );
+        assert_eq!(
+            arg(2).field("call_function").and_then(ValueExt::as_str),
+            Some("submit_encrypted")
+        );
+    }
+    assert!(signer.signed.lock().unwrap().is_empty());
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
 }
 
 #[tokio::test]
