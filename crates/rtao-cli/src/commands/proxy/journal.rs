@@ -131,7 +131,7 @@ pub(super) fn belongs_to(row: &Value, wallet: &str, genesis: &str) -> bool {
             .is_some_and(|stored| stored.eq_ignore_ascii_case(genesis))
 }
 
-fn load(path: &Path) -> io::Result<Vec<Value>> {
+pub(crate) fn load(path: &Path) -> io::Result<Vec<Value>> {
     let bytes = match read_bounded_json_file(path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),

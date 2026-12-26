@@ -25,6 +25,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
 mod journal;
+pub(crate) use journal::load as load_announcement_rows;
 mod protected;
 pub(super) use protected::pow_registration_context;
 pub(crate) use protected::{check_controller_dispatch, protected_owner};
