@@ -1932,19 +1932,90 @@ async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -
     Ok(())
 }
 
+fn seed_sweep_positions(
+    state: &mut FakeState,
+    coldkey: AccountId,
+    positions: &[(AccountId, u16, u64)],
+) -> Result<Vec<Value>, Box<dyn std::error::Error>> {
+    use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
+    let api = "StakeInfoRuntimeApi";
+    let method = "get_stake_info_for_hotkey_coldkey_netuid";
+    let mut records = Vec::new();
+    for &(hotkey, netuid, stake) in positions {
+        let row = json!({"hotkey":hotkey,"netuid":netuid,"coldkey":coldkey,"stake":stake,"is_registered":true});
+        let sig = runtime_api::runtime_api_method(&state.runtime, api, method)?;
+        let input = runtime_api::encode_params(
+            &state.runtime,
+            api,
+            sig,
+            &[
+                CoreValue::Bytes(hotkey.0.to_vec()),
+                CoreValue::Bytes(coldkey.0.to_vec()),
+                CoreValue::Int(netuid.into()),
+            ],
+        )?;
+        let value = rtao_testkit::fakes::fill_defaults(&state.runtime, sig.output, row.clone())?;
+        let output = state
+            .runtime
+            .encode_spec(&TypeSpec::Id(sig.output), &value)?;
+        state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
+        records.push(row);
+    }
+    Ok(records)
+}
+
+fn seed_sweep_availability(
+    state: &mut FakeState,
+    coldkey: AccountId,
+    requested: &[u16],
+    // The runtime can omit a requested subnet from the response.
+    balances: &[(u16, u64, u64)],
+) -> TestResult {
+    use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
+    use rtao_testkit::fakes::json_to_core;
+    let api = "StakeInfoRuntimeApi";
+    let method = "get_stake_availability_for_coldkeys";
+    let sig = runtime_api::runtime_api_method(&state.runtime, api, method)?;
+    let account = CoreValue::Bytes(coldkey.0.to_vec());
+    let input = runtime_api::encode_params(
+        &state.runtime,
+        api,
+        sig,
+        &[
+            CoreValue::List(vec![account.clone()]),
+            CoreValue::List(
+                requested
+                    .iter()
+                    .map(|&n| CoreValue::Int(n.into()))
+                    .collect(),
+            ),
+        ],
+    )?;
+    let mut rows = Vec::new();
+    for &(netuid, total, available) in balances {
+        let row =
+            json_to_core(&json!({"total":total,"available":available,"locked":total-available}))?;
+        rows.push((CoreValue::Int(netuid.into()), row));
+    }
+    let output = state.runtime.encode_spec(
+        &TypeSpec::Id(sig.output),
+        &CoreValue::Dict(vec![(account, CoreValue::Dict(rows))]),
+    )?;
+    state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
+    Ok(())
+}
+
 // The upstream stakes fixture exercises a bonded large position without
 // consuming the shared allowance, a root unlock hold, a disabled subnet,
 // absent availability and the exact spot dust thresholds in one sweep.
 // pyt: unit/test_cli_stake_remove_all.py::test_locks_are_read_at_the_block_the_positions_were
 // pyt: unit/test_cli_stake_remove_all.py::test_miner_collateral_pins_its_own_hotkey
-// pyt: unit/test_cli_stake_remove_all.py::test_root_unlock_hold_keeps_immature_root_and_exits_other_positions
+// pyt: unit/test_cli_stake_remove_all.py::test_exits_sharing_a_subnet_are_flagged
 // pyt: unit/test_cli_stake_remove_all.py::test_overweight_proof_size_is_also_refused
 // pyt: unit/test_cli_stake_remove_all.py::test_batch_at_exact_max_extrinsic_weight_is_allowed
 // pyt: unit/test_cli_stake_remove_all.py::test_quiet_keeps_the_scope_warning
 #[tokio::test]
 async fn sweep_preserves_protected_positions_and_submits_one_atomic_batch() -> TestResult {
-    use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
-    use rtao_testkit::fakes::json_to_core;
     const BONDED: AccountId = AccountId([11; 32]);
     const SMALL: AccountId = AccountId([12; 32]);
     const EXCLUDED: AccountId = AccountId([13; 32]);
@@ -1972,45 +2043,29 @@ async fn sweep_preserves_protected_positions_and_submits_one_atomic_batch() -> T
         )?;
     }
     let mut state = FakeState::try_default()?;
-    let position = |hotkey, netuid, stake| {
-        json!({
-            "hotkey":hotkey, "coldkey":coldkey, "netuid":netuid, "stake":stake, "is_registered":true
-        })
-    };
-    state.seed_runtime("StakeInfoRuntimeApi", "get_stake_info_for_coldkeys", json!([[coldkey, [
-        position(BONDED, 1, 6_000_000_000u64), position(HOT, 1, 3_000_000_000),
-        position(OTHER, 1, 2_000_000_000), position(SMALL, 1, 125_000),
-        position(HOT, 0, 4_000_000_000), position(HOT, 2, 4_000_000_000),
-        position(HOT, 3, 4_000_000_000)
-    ]], [EXCLUDED, [{"hotkey":HOT,"coldkey":EXCLUDED,"netuid":1,"stake":1_000_000_000,"is_registered":true}]]]))?;
-    let api = "StakeInfoRuntimeApi";
-    let method = "get_stake_info_for_hotkey_coldkey_netuid";
-    for (hotkey, stake) in [
-        (HOT, 3_000_000_000),
-        (OTHER, 2_000_000_000),
-        (SMALL, 125_000),
-    ] {
-        let signature = runtime_api::runtime_api_method(&state.runtime, api, method)?;
-        let input = runtime_api::encode_params(
-            &state.runtime,
-            api,
-            signature,
-            &[
-                CoreValue::Bytes(hotkey.0.to_vec()),
-                CoreValue::Bytes(coldkey.0.to_vec()),
-                CoreValue::Int(1),
-            ],
-        )?;
-        let value = rtao_testkit::fakes::fill_defaults(
-            &state.runtime,
-            signature.output,
-            position(hotkey, 1, stake),
-        )?;
-        let output = state
-            .runtime
-            .encode_spec(&TypeSpec::Id(signature.output), &value)?;
-        state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
-    }
+    // The bonded position fits in the free balance. Only the per-hotkey
+    // collateral check keeps it from consuming its siblings' allowance.
+    let records = seed_sweep_positions(
+        &mut state,
+        coldkey,
+        &[
+            (BONDED, 1, 4_000_000_000),
+            (HOT, 1, 3_000_000_000),
+            (OTHER, 1, 2_000_000_000),
+            (SMALL, 1, 125_000),
+            (HOT, 0, 4_000_000_000),
+            (HOT, 2, 4_000_000_000),
+            (HOT, 3, 4_000_000_000),
+        ],
+    )?;
+    state.seed_runtime("StakeInfoRuntimeApi", "get_stake_info_for_coldkeys", json!([
+        [coldkey, records], [EXCLUDED, [{"hotkey":HOT,"coldkey":EXCLUDED,"netuid":1,"stake":1_000_000_000,"is_registered":true}]]
+    ]))?;
+    state.seed_runtime(
+        "SwapRuntimeApi",
+        "current_alpha_price",
+        json!(1_000_000_000u64),
+    )?;
     state.seed_runtime("SwapRuntimeApi", "current_alpha_price_all",
         json!([{"netuid":1,"price":1_000_000_000},{"netuid":2,"price":1_000_000_000},{"netuid":3,"price":1_000_000_000}]))?;
     state.seed_python(
@@ -2035,7 +2090,7 @@ async fn sweep_preserves_protected_positions_and_submits_one_atomic_batch() -> T
         "SubtensorModule",
         "MinerCollateral",
         &[json!(1), json!(BONDED), json!(coldkey)],
-        json!({"locked":6_000_000_000u64}),
+        json!({"locked":4_000_000_000u64}),
     )?;
     state.seed_python(
         "System",
@@ -2043,35 +2098,16 @@ async fn sweep_preserves_protected_positions_and_submits_one_atomic_batch() -> T
         &[json!(coldkey)],
         json!({"data":{"free":1_000_000_000_000u64}}),
     )?;
-    let api = "StakeInfoRuntimeApi";
-    let method = "get_stake_availability_for_coldkeys";
-    let signature = runtime_api::runtime_api_method(&state.runtime, api, method)?;
-    let input = runtime_api::encode_params(
-        &state.runtime,
-        api,
-        signature,
+    seed_sweep_availability(
+        &mut state,
+        coldkey,
+        &[0, 1, 2, 3],
         &[
-            CoreValue::List(vec![CoreValue::Bytes(coldkey.0.to_vec())]),
-            CoreValue::List([0, 1, 2, 3].into_iter().map(CoreValue::Int).collect()),
+            (0, 4_000_000_000, 4_000_000_000),
+            (1, 9_000_125_000, 5_000_125_000),
+            (2, 4_000_000_000, 4_000_000_000),
         ],
     )?;
-    let free =
-        json_to_core(&json!({"total":4_000_000_000u64,"locked":0,"available":4_000_000_000u64}))?;
-    let locked = json_to_core(
-        &json!({"total":11_000_125_000u64,"locked":6_000_000_000u64,"available":5_000_125_000u64}),
-    )?;
-    let output = state.runtime.encode_spec(
-        &TypeSpec::Id(signature.output),
-        &CoreValue::Dict(vec![(
-            CoreValue::Bytes(coldkey.0.to_vec()),
-            CoreValue::Dict(vec![
-                (CoreValue::Int(0), free.clone()),
-                (CoreValue::Int(1), locked),
-                (CoreValue::Int(2), free),
-            ]),
-        )]),
-    )?;
-    state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
     let (client, chain) = client(state).await?;
     use rtao_client::ViewExt;
     use rtao_core::value_ext::ValueExt;
@@ -2203,37 +2239,56 @@ async fn sweep_preserves_protected_positions_and_submits_one_atomic_batch() -> T
         assert!(availability.iter().all(|r| r.params[2] == pin));
         assert!(reads.iter().all(|r| !r.method.starts_with("author_")));
     }
-    let parsed = parse(&[
-        "rtao",
-        "stake",
-        "remove",
-        "--all",
-        "--all-positions",
-        "-w",
-        "sweep",
-        "--dry-run",
-        "--no-slippage-protection",
-        "--no-mev-shield",
-    ])?;
-    let (mut ctx, sink) = context(&parsed)?;
-    ctx.globals.wallet_path = wallets.path().to_owned();
-    let sweep = request(&mut ctx, &parsed)?;
-    let error = stake::execute(
-        &mut ctx,
-        &client,
-        &sweep,
-        Default::default(),
-        None,
-        &mut PromptHistory::default(),
-    )
-    .await
-    .err()
-    .ok_or("overweight preview")?;
-    assert_eq!(error.message, "sweep preview failed for sweep");
-    assert!(error.help.is_none());
-    let preview = sink.text(Stream::Stdout)?;
-    assert!(preview.contains("per-extrinsic limit"), "{preview}");
-
+    for (limits, warning) in [
+        (
+            &["--rate-tolerance", "0.02"][..],
+            "combined price impact exceeds 2.00%",
+        ),
+        (&["--no-slippage-protection"][..], "with no price limit"),
+    ] {
+        let mut args = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            "sweep",
+            "--dry-run",
+            "--no-mev-shield",
+        ];
+        args.extend_from_slice(limits);
+        let parsed = parse(&args)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let sweep = request(&mut ctx, &parsed)?;
+        let error = stake::execute(
+            &mut ctx,
+            &client,
+            &sweep,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await
+        .err()
+        .ok_or("overweight preview")?;
+        assert_eq!(error.message, "sweep preview failed for sweep");
+        assert!(error.help.is_none());
+        let reasons = sink.text(Stream::Stderr)?;
+        for explanation in [
+            "2 exits for \"sweep\" share the same pool on subnet 1",
+            warning,
+            "on subnet 0 because root unlock hold is still active",
+            "on subnet 1 because the hotkey has locked miner collateral",
+            "on subnet 2 because subtoken is disabled",
+            "on subnet 3 because the reported available balance",
+        ] {
+            assert!(reasons.contains(explanation), "{reasons}");
+        }
+        let preview = sink.text(Stream::Stdout)?;
+        assert!(preview.contains("per-extrinsic limit"), "{preview}");
+    }
     // A live request must stop before either confirmation or submission.
     std::fs::rename(&parked, &private)?;
     let live = parse(&[
@@ -2355,5 +2410,201 @@ async fn sweep_preserves_protected_positions_and_submits_one_atomic_batch() -> T
         Ok(())
     })?;
     client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_root_claim_flag_only_applies_on_root
+// pyt: unit/test_cli_stake_remove_all.py::test_a_claim_is_never_a_batch_inside_the_wallets_batch
+// pyt: unit/test_cli_stake_remove_all.py::test_a_claiming_sweep_submits_no_nested_batch
+// pyt: unit/test_cli_stake_remove_all.py::test_root_unlock_hold_leaves_root_out_when_claiming
+// pyt: unit/test_cli_stake_remove_all.py::test_root_unlock_hold_keeps_immature_root_and_exits_other_positions
+// pyt: unit/test_cli_stake_remove_all.py::test_json_reports_stake_it_left_locked
+#[tokio::test]
+async fn sweep_root_claims_are_flat_and_respect_the_unlock_interval() -> TestResult {
+    const SUBNET_HOT: AccountId = AccountId([14; 32]);
+    let wallets = TempRoot::new();
+    let wallet = rtao_wallet::Wallet::new("mixed", "default", wallets.path())?;
+    let coldkey = wallet
+        .regenerate_coldkey(
+            rtao_wallet::RegenerateFrom::Seed(zeroize::Zeroizing::new(vec![47; 32])),
+            rtao_primitives::CryptoType::Sr25519,
+            rtao_wallet::WriteOptions {
+                encrypt: false,
+                ..rtao_wallet::WriteOptions::coldkey()
+            },
+        )
+        .await?;
+    for (interval, claim, enabled) in [
+        (0, true, true),
+        (50, true, true),
+        (50, false, true),
+        (50, true, false),
+    ] {
+        let mut state = FakeState::try_default()?;
+        let api = "StakeInfoRuntimeApi";
+        let positions = [
+            (HOT, 0, 2_000_000_000u64),
+            (OTHER, 0, 1_000_000_000),
+            (SUBNET_HOT, 1, 3_000_000_000),
+        ];
+        let records = seed_sweep_positions(&mut state, coldkey, &positions)?;
+        state.seed_runtime(
+            api,
+            "get_stake_info_for_coldkeys",
+            json!([[coldkey, records]]),
+        )?;
+        seed_sweep_availability(
+            &mut state,
+            coldkey,
+            &[0, 1],
+            &[
+                (0, 3_000_000_000, 3_000_000_000),
+                (1, 3_000_000_000, 3_000_000_000),
+            ],
+        )?;
+        state.seed_runtime(
+            "SwapRuntimeApi",
+            "current_alpha_price_all",
+            json!([{"netuid":1,"price":1_000_000_000}]),
+        )?;
+        state.seed_runtime(
+            "SwapRuntimeApi",
+            "current_alpha_price",
+            json!(1_000_000_000u64),
+        )?;
+        state.seed_runtime("BetaBasketRuntimeApi", "get_validator_basket", json!([]))?;
+        state.seed_runtime("BetaBasketRuntimeApi", "get_basket_payout", json!(0u64))?;
+        state.seed_python(
+            "System",
+            "Account",
+            &[json!(coldkey)],
+            json!({"data":{"free":1_000_000_000_000u64}}),
+        )?;
+        state.seed_python("SubtensorModule", "NetworksAdded", &[json!(0)], json!(true))?;
+        state.seed_python(
+            "SubtensorModule",
+            "SubtokenEnabled",
+            &[json!(1)],
+            json!(enabled),
+        )?;
+        state.seed_python(
+            "SubtensorModule",
+            "RootStakeUnlockInterval",
+            &[],
+            json!(interval),
+        )?;
+        // One validator is one block short, the other exactly at maturity.
+        for (hotkey, age) in [(HOT, 49), (OTHER, 50)] {
+            state.seed_python(
+                "SubtensorModule",
+                "LastColdkeyHotkeyStakeBlock",
+                &[json!(coldkey), json!(hotkey)],
+                json!(state.finalized - age),
+            )?;
+        }
+        let (client, chain) = client(state).await?;
+        let mut args = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            "mixed",
+            "--yes",
+            "--no-mev-shield",
+        ];
+        if claim {
+            args.push("--claim");
+        }
+        if !enabled {
+            args.push("--json");
+        }
+        let parsed = parse(&args)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let req = request(&mut ctx, &parsed)?;
+        let outcome = stake::execute(
+            &mut ctx,
+            &client,
+            &req,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await;
+        let text = sink.text(Stream::Stderr)?;
+        assert!(outcome.is_ok(), "{outcome:?} {text}");
+        client.close().await;
+        if !enabled {
+            assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+            let data: Value = serde_json::from_slice(&sink.bytes(Stream::Stdout)?)?;
+            assert_eq!(
+                data,
+                json!({"unstaked_positions":0,"minimum_value_tao":0.05,"locked_positions":3})
+            );
+            continue;
+        }
+        assert!(
+            text.contains("WARNING: ALL SUBNETS") && !text.contains("ALL WALLETS"),
+            "{text}"
+        );
+        assert!(!text.contains("share the same pool"), "{text}");
+        if interval == 0 {
+            assert!(!text.contains("root unlock hold"), "{text}");
+        } else if claim {
+            assert!(text.contains("Leaving 2 positions in \"mixed\" on subnet 0 because --claim would renew the root unlock hold"), "{text}");
+        } else {
+            assert!(text.contains("Leaving 1 position in \"mixed\" on subnet 0 because root unlock hold is still active"), "{text}");
+        }
+        let call = chain.mutate_state(|state| -> Result<Value, Box<dyn std::error::Error>> {
+            assert_eq!(state.submissions.len(), 1);
+            let signed = rtao_core::DynValue::new(
+                state
+                    .runtime
+                    .decode_extrinsic(&state.submissions[0], true)?,
+            )
+            .to_json();
+            assert_eq!(signed["address"], json!(coldkey));
+            Ok(signed["call"].clone())
+        })?;
+        let calls = if claim && interval > 0 {
+            // Claiming would renew both holds. Only the non-root exit can run.
+            std::slice::from_ref(&call)
+        } else {
+            assert_eq!(call["call_module"], "Utility");
+            assert_eq!(call["call_function"], "batch_all");
+            call["call_args"][0]["value"]
+                .as_array()
+                .ok_or("batch children")?
+                .as_slice()
+        };
+        let mut expected = vec![(
+            "remove_stake_limit",
+            SUBNET_HOT,
+            Some((1, 3_000_000_000u64)),
+        )];
+        if interval == 0 {
+            for hotkey in [HOT, OTHER] {
+                expected.push(("claim_root_with_hotkey", hotkey, None));
+                expected.push(("remove_stake", hotkey, Some((0, u64::MAX))));
+            }
+        } else if !claim {
+            expected.push(("remove_stake_limit", OTHER, Some((0, 1_000_000_000))));
+        }
+        assert_eq!(calls.len(), expected.len(), "{calls:?}");
+        for (child, (method, hotkey, amount)) in calls.iter().zip(expected) {
+            assert_eq!(child["call_module"], "SubtensorModule");
+            assert_eq!(child["call_function"], method);
+            if method == "remove_stake_limit" {
+                assert_eq!(child["call_args"][4]["value"], false);
+            }
+            assert_eq!(child["call_args"][0]["value"], json!(hotkey));
+            if let Some((netuid, rao)) = amount {
+                assert_eq!(child["call_args"][1]["value"], netuid);
+                assert_eq!(child["call_args"][2]["value"], rao);
+            }
+        }
+    }
     Ok(())
 }

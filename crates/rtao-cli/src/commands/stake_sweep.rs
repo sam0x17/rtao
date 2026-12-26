@@ -325,7 +325,7 @@ struct Position {
 struct WalletPlan {
     exits: Vec<Position>,
     small: usize,
-    locked: usize,
+    locked: BTreeMap<(NetUid, &'static str), usize>,
     held: usize,
 }
 
@@ -413,35 +413,41 @@ async fn wallet_plan(
     let candidates = std::mem::take(&mut plan.exits);
     for position in candidates {
         let (remaining, limited) = free.entry(position.netuid).or_default();
-        if position.dissolving
-            || position.stake.rao > *remaining
-            || enabled.get(&position.netuid) == Some(&false)
-        {
-            plan.locked += 1;
-            continue;
-        }
-        let root_hold = position.netuid == NetUid::ROOT
+        let reason = if position.dissolving {
+            Some("subnet is dissolving")
+        } else if enabled.get(&position.netuid) == Some(&false) {
+            Some("subtoken is disabled")
+        } else if position.stake.rao > *remaining {
+            Some("the reported available balance cannot cover a full exit")
+        } else if position.netuid == NetUid::ROOT && interval > 0 && request.claim() {
+            Some("--claim would renew the root unlock hold")
+        } else if position.netuid == NetUid::ROOT
             && interval > 0
-            && (request.claim()
-                || view.block().number.saturating_sub(
-                    view.storage(
-                        &st::LAST_COLDKEY_HOTKEY_STAKE_BLOCK,
-                        (scope.account, position.hotkey),
-                    )
-                    .await?
-                    .unwrap_or_default(),
-                ) < interval);
-        if root_hold
-            || (*limited
-                && view
-                    .storage(
-                        &st::MINER_COLLATERAL,
-                        (position.netuid, position.hotkey, scope.account),
-                    )
-                    .await?
-                    .is_some_and(|bond| bond.locked.0 != 0))
+            && view.block().number.saturating_sub(
+                view.storage(
+                    &st::LAST_COLDKEY_HOTKEY_STAKE_BLOCK,
+                    (scope.account, position.hotkey),
+                )
+                .await?
+                .unwrap_or_default(),
+            ) < interval
         {
-            plan.locked += 1;
+            Some("root unlock hold is still active")
+        } else if *limited
+            && view
+                .storage(
+                    &st::MINER_COLLATERAL,
+                    (position.netuid, position.hotkey, scope.account),
+                )
+                .await?
+                .is_some_and(|bond| bond.locked.0 != 0)
+        {
+            Some("the hotkey has locked miner collateral")
+        } else {
+            None
+        };
+        if let Some(reason) = reason {
+            *plan.locked.entry((position.netuid, reason)).or_default() += 1;
             continue;
         }
         *remaining -= position.stake.rao;
@@ -475,11 +481,12 @@ fn render_plan(ctx: &AppContext, request: &Request, plans: &[WalletPlan]) -> Res
                 ))
                 .map_err(failure)?;
         }
-        if plan.locked > 0 {
+        for ((netuid, reason), count) in &plan.locked {
+            let noun = if *count == 1 { "position" } else { "positions" };
             ctx.output
                 .message(&format!(
-                    "Leaving {} positions in {:?} that cannot exit in full under current chain restrictions.",
-                    plan.locked, scope.name
+                    "Leaving {count} {noun} in {:?} on subnet {netuid} because {reason}.",
+                    scope.name
                 ))
                 .map_err(failure)?;
         }
@@ -801,7 +808,7 @@ pub(super) async fn execute(
             return ctx
                 .output
                 .value(&json!({"unstaked_positions":0,"minimum_value_tao":minimum,
-                "locked_positions":plans.iter().map(|plan| plan.locked).sum::<usize>()}))
+                "locked_positions":plans.iter().flat_map(|plan| plan.locked.values()).sum::<usize>()}))
                 .map_err(failure);
         }
         render_plan(ctx, request, &plans)?;
