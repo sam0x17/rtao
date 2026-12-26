@@ -841,7 +841,9 @@ impl Client {
         };
         let attempted_hash = SubmissionAttempt::default();
         let authorization = std::sync::OnceLock::<(u64, H256, H256)>::new();
-        let operation = async {
+        // Keep the signing and recovery state off the polling stack of the
+        // deadline wrapper, especially when journal reads nest inside it.
+        let operation = Box::pin(async {
             let account = signer.account();
             let crypto_type = signer.crypto_type();
             let mut durable: Option<(
@@ -1384,7 +1386,7 @@ impl Client {
                 lease.settle();
             }
             Ok(report)
-        };
+        });
         let outcome = limits.full.run(self, operation).await.map_err(|error| {
             submission_attempt_error(self, signer.account(), error, &attempted_hash)
         });
