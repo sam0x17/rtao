@@ -353,6 +353,7 @@ struct WalletPlan {
     small: usize,
     locked: BTreeMap<(NetUid, &'static str), usize>,
     held: usize,
+    has_partial_balance: bool,
 }
 
 async fn wallet_plan(
@@ -436,6 +437,7 @@ async fn wallet_plan(
             .buffer_unordered(8)
             .try_collect()
             .await?;
+    let mut shortfalls = BTreeSet::new();
     let candidates = std::mem::take(&mut plan.exits);
     for position in candidates {
         let (remaining, limited) = free.entry(position.netuid).or_default();
@@ -444,6 +446,9 @@ async fn wallet_plan(
         } else if enabled.get(&position.netuid) == Some(&false) {
             Some("subtoken is disabled")
         } else if position.stake.rao > *remaining {
+            if *remaining > 0 && position.netuid != NetUid::ROOT {
+                shortfalls.insert(position.netuid);
+            }
             Some("the reported available balance cannot cover a full exit")
         } else if position.netuid == NetUid::ROOT && interval > 0 && request.claim() {
             Some("--claim would renew the root unlock hold")
@@ -479,6 +484,8 @@ async fn wallet_plan(
         *remaining -= position.stake.rao;
         plan.exits.push(position);
     }
+    // A smaller position can consume the rest of a subnet's allowance.
+    plan.has_partial_balance = shortfalls.iter().any(|netuid| free[netuid].0 > 0);
     Ok(plan)
 }
 
@@ -543,6 +550,14 @@ fn render_plan(ctx: &AppContext, request: &Request, plans: &[WalletPlan]) -> Res
     }
     if ctx.globals.json {
         return Ok(());
+    }
+    if plans.iter().any(|plan| plan.has_partial_balance) {
+        ctx.output
+            .message(concat!(
+                "For a partial exit, check the available stake first. ",
+                "Use rtao stake remove --proxy-for self -w WALLET --hotkey H --netuid N --amount-alpha A."
+            ))
+            .map_err(failure)?;
     }
     let names = picker::local_names(ctx)?;
     let mut rows = Vec::new();

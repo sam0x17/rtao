@@ -1782,9 +1782,6 @@ fn sweep_rejects_empty_exclusions_and_misplaced_flags_in_json() -> TestResult {
 
 async fn sweep_fixture()
 -> Result<(TempRoot, Vec<AccountId>, Client, FakeChain), Box<dyn std::error::Error>> {
-    use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
-    use rtao_testkit::fakes::json_to_core;
-
     let wallets = TempRoot::new();
     let mut accounts = Vec::new();
     for (name, seed) in [("first", 21), ("second", 22), ("watch", 23)] {
@@ -1839,7 +1836,6 @@ async fn sweep_fixture()
         &[json!(1)],
         json!(true),
     )?;
-    let method = "get_stake_availability_for_coldkeys";
     for account in &accounts {
         state.seed_python(
             "System",
@@ -1847,30 +1843,12 @@ async fn sweep_fixture()
             &[json!(account)],
             json!({"data":{"free":1_000_000_000_000u64}}),
         )?;
-        let signature = runtime_api::runtime_api_method(&state.runtime, api, method)?;
-        let account = CoreValue::Bytes(account.0.to_vec());
-        let input = runtime_api::encode_params(
-            &state.runtime,
-            api,
-            signature,
-            &[
-                CoreValue::List(vec![account.clone()]),
-                CoreValue::List(vec![CoreValue::Int(1)]),
-            ],
+        seed_sweep_availability(
+            &mut state,
+            *account,
+            &[1],
+            &[(1, 1_000_000_000, 1_000_000_000)],
         )?;
-        let output = state.runtime.encode_spec(
-            &TypeSpec::Id(signature.output),
-            &CoreValue::Dict(vec![(
-                account,
-                CoreValue::Dict(vec![(
-                    CoreValue::Int(1),
-                    json_to_core(
-                        &json!({"total":1_000_000_000,"locked":0,"available":1_000_000_000}),
-                    )?,
-                )]),
-            )]),
-        )?;
-        state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
     }
     let (client, chain) = client(state).await?;
     Ok((wallets, accounts, client, chain))
@@ -2366,6 +2344,303 @@ fn seed_sweep_availability(
         &CoreValue::Dict(vec![(account, CoreValue::Dict(rows))]),
     )?;
     state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_locked_stake_stays_put_and_the_rest_of_the_wallet_exits
+// pyt: unit/test_cli_stake_remove_all.py::test_a_lock_only_keeps_as_many_positions_as_it_needs
+// pyt: unit/test_cli_stake_remove_all.py::test_each_wallet_signs_its_own_exits_on_chain
+#[tokio::test]
+async fn sweep_applies_the_free_balance_per_coldkey_and_signs_each_exit_in_full() -> TestResult {
+    use rtao_core::value_ext::ValueExt;
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    let [first, second, watch] = accounts[..] else {
+        return Err("wallet count".into());
+    };
+    chain.mutate_state(|state| -> TestResult {
+        // Only exact (hotkey, coldkey, subnet) reads can fund a removal.
+        state.seed_runtime(
+            "StakeInfoRuntimeApi",
+            "get_stake_info_for_hotkey_coldkey_netuid",
+            json!({"stake":0}),
+        )?;
+        let a = seed_sweep_positions(
+            state,
+            first,
+            &[
+                (OTHER, 1, 30_000_000_000),
+                (HOT, 1, 50_000_000_000),
+                (OTHER, 2, 100_000_000_000),
+            ],
+        )?;
+        let b = seed_sweep_positions(state, second, &[(HOT, 1, 12_500_000_000)])?;
+        state.seed_runtime(
+            "StakeInfoRuntimeApi",
+            "get_stake_info_for_coldkeys",
+            json!([[first, a], [second, b], [watch, []]]),
+        )?;
+        state.seed_runtime(
+            "SwapRuntimeApi",
+            "current_alpha_price_all",
+            json!([{"netuid":1,"price":1_000_000_000},{"netuid":2,"price":1_000_000_000}]),
+        )?;
+        state.seed_python(
+            "SubtensorModule",
+            "SubtokenEnabled",
+            &[json!(2)],
+            json!(true),
+        )?;
+        seed_sweep_availability(
+            state,
+            first,
+            &[1, 2],
+            &[
+                (1, 80_000_000_000, 70_000_000_000),
+                (2, 100_000_000_000, 100_000_000_000),
+            ],
+        )?;
+        seed_sweep_availability(state, second, &[1], &[(1, 12_500_000_000, 12_500_000_000)])
+    })?;
+    let parsed = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-wallets",
+        "--yes",
+        "--no-slippage-protection",
+        "--no-mev-shield",
+    ])?;
+    let (mut ctx, sink) = context(&parsed)?;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    ctx.config.insert("proxy_for".into(), json!(watch));
+    let plan = request(&mut ctx, &parsed)?;
+    stake::execute(
+        &mut ctx,
+        &client,
+        &plan,
+        Default::default(),
+        None,
+        &mut PromptHistory::default(),
+    )
+    .await?;
+    let text = sink.text(Stream::Stderr)?;
+    assert!(
+        text.contains("Leaving 1 position in \"first\" on subnet 1"),
+        "{text}"
+    );
+    assert!(!text.contains("Leaving 1 position in \"second\""), "{text}");
+    chain.mutate_state(|state| -> TestResult {
+        assert_eq!(state.submissions.len(), 2);
+        for (bytes, owner) in state.submissions.iter().zip([first, second]) {
+            let signed = state.runtime.decode_extrinsic(bytes, true)?;
+            let address = signed
+                .field("address")
+                .and_then(ValueExt::as_str)
+                .ok_or("signed address")?;
+            assert_eq!(address.parse::<AccountId>()?, owner);
+            let call =
+                rtao_core::DynValue::new(signed.field("call").ok_or("call")?.clone()).to_json();
+            let check = |child: &Value, hot: AccountId, netuid: u16, amount: u64| {
+                assert_eq!(child["call_function"], "remove_stake", "{child}");
+                let args = &child["call_args"];
+                assert_eq!(args[0]["value"], json!(hot));
+                assert_eq!(args[1]["value"], netuid);
+                assert_eq!(args[2]["value"], amount);
+            };
+            if owner == first {
+                assert_eq!(call["call_function"], "batch_all");
+                let children = call["call_args"][0]["value"].as_array().ok_or("children")?;
+                assert_eq!(children.len(), 2);
+                check(&children[0], OTHER, 2, 100_000_000_000);
+                check(&children[1], HOT, 1, 50_000_000_000);
+            } else {
+                check(&call, HOT, 1, 12_500_000_000);
+            }
+        }
+        Ok(())
+    })?;
+    assert_eq!(text.matches("--amount-alpha").count(), 1, "{text}");
+
+    // If the larger exit no longer fits, the smaller one can use up the
+    // remaining allowance. Do not suggest an additional partial exit.
+    chain.mutate_state(|state| {
+        seed_sweep_availability(
+            state,
+            first,
+            &[1, 2],
+            &[
+                (1, 80_000_000_000, 30_000_000_000),
+                (2, 100_000_000_000, 100_000_000_000),
+            ],
+        )
+    })?;
+    let (mut ctx, sink) = context(&parsed)?;
+    ctx.globals.dry_run = true;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    let plan = request(&mut ctx, &parsed)?;
+    stake::execute(
+        &mut ctx,
+        &client,
+        &plan,
+        Default::default(),
+        None,
+        &mut PromptHistory::default(),
+    )
+    .await?;
+    let text = sink.text(Stream::Stderr)?;
+    assert!(text.contains("Leaving 1 position"), "{text}");
+    assert!(!text.contains("--amount-alpha"), "{text}");
+    assert_eq!(chain.mutate_state(|s| s.submissions.len()), 2);
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_a_dissolving_subnet_releases_nothing
+// pyt: unit/test_cli_stake_remove_all.py::test_absent_availability_and_disabled_subtoken_stay_locked
+#[tokio::test]
+async fn sweep_never_submits_for_missing_disabled_or_dissolving_stake() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    let parsed = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-positions",
+        "-w",
+        "first",
+        "--yes",
+    ])?;
+    for (availability, enabled, dissolving, reason) in [
+        (None, true, false, "available balance"),
+        (Some(1_000_000_000), false, false, "subtoken is disabled"),
+        (Some(0), true, false, "available balance"),
+        // The lifecycle guard also applies if the runtime still reports free stake.
+        (Some(1_000_000_000), true, true, "subnet is dissolving"),
+    ] {
+        chain.mutate_state(|state| -> TestResult {
+            state.seed_python(
+                "SubtensorModule",
+                "SubtokenEnabled",
+                &[json!(1)],
+                json!(enabled),
+            )?;
+            if dissolving {
+                state.seed_python(
+                    "SubtensorModule",
+                    "SubnetState",
+                    &[json!(1)],
+                    json!("Dissolving"),
+                )?;
+            }
+            let rows = availability.map(|free| (1, 1_000_000_000, free));
+            seed_sweep_availability(state, accounts[0], &[1], rows.as_slice())
+        })?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let plan = request(&mut ctx, &parsed)?;
+        stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await?;
+        let text = sink.text(Stream::Stderr)?;
+        assert!(
+            text.contains(reason) && text.contains("No eligible positions"),
+            "{text}"
+        );
+        assert!(!text.contains("--amount-alpha"), "{text}");
+        assert!(chain.mutate_state(|s| s.submissions.is_empty()));
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_all_with_a_netuid_still_means_one_position
+// pyt: unit/test_cli_stake_remove_all.py::test_all_with_a_hotkey_without_netuid_stays_single_position
+// pyt: unit/test_cli_stake_remove_all.py::test_a_single_position_exit_has_no_scope_warning
+#[tokio::test]
+async fn single_exit_requires_a_subnet_and_never_warns_about_a_wallet_sweep() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    let hotkeys = wallets.path().join("first/hotkeys");
+    std::fs::create_dir_all(&hotkeys)?;
+    let public = serde_json::to_vec(&json!({"ss58Address":HOT,"cryptoType":1}))?;
+    std::fs::write(hotkeys.join("defaultpub.txt"), &public)?;
+    std::fs::write(hotkeys.join("default"), public)?;
+    let hot = OTHER.to_string();
+    let args = |flags: &[&str]| {
+        let mut argv = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "-w",
+            "first",
+            "--yes",
+            "--no-mev-shield",
+            "--no-slippage-protection",
+        ];
+        argv.extend_from_slice(flags);
+        parse(&argv)
+    };
+    let parsed = args(&["--hotkey", &hot])?;
+    let (mut ctx, _) = context(&parsed)?;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    let err = request(&mut ctx, &parsed)
+        .err()
+        .ok_or("missing netuid accepted")?;
+    assert_eq!(err.code, 2);
+    assert!(err.message.contains("--netuid"), "{err}");
+    for (flags, expected) in [
+        (&["--netuid", "1", "--hotkey", hot.as_str()][..], OTHER),
+        (&["--netuid", "1"], HOT),
+    ] {
+        let parsed = args(flags)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let plan = request(&mut ctx, &parsed)?;
+        let Request::Tx(tx) = &plan else {
+            return Err("expected single removal".into());
+        };
+        assert_eq!(tx.args["hotkey_ss58"], json!(expected));
+        assert_eq!(tx.args["netuid"], 1);
+        stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await?;
+        let text = sink.text(Stream::Stderr)?;
+        assert!(!text.contains("WARNING: ALL"), "{text}");
+        chain.mutate_state(|state| -> TestResult {
+            use rtao_core::value_ext::ValueExt;
+            assert_eq!(state.submissions.len(), 1);
+            let signed = state
+                .runtime
+                .decode_extrinsic(&state.submissions[0], true)?;
+            let owner = signed
+                .field("address")
+                .and_then(ValueExt::as_str)
+                .ok_or("signer")?;
+            assert_eq!(owner.parse::<AccountId>()?, accounts[0]);
+            let call =
+                rtao_core::DynValue::new(signed.field("call").ok_or("call")?.clone()).to_json();
+            assert_eq!(call["call_function"], "remove_stake");
+            assert_eq!(call["call_args"][0]["value"], json!(expected));
+            assert_eq!(call["call_args"][1]["value"], 1);
+            assert_eq!(call["call_args"][2]["value"], 1_000_000_000u64);
+            state.submissions.clear();
+            Ok(())
+        })?;
+    }
+    client.close().await;
     Ok(())
 }
 
