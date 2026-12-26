@@ -2467,7 +2467,7 @@ fn signatory_without_multisig_and_unavailable_backend_refuse_without_prompting()
 }
 
 #[test]
-fn multisig_alias_labels_and_rounds_use_public_natural_wallet_order() -> TestResult {
+fn multisig_alias_labels_rounds_and_replay_break_ties_by_wallet_name() -> TestResult {
     let alice = AccountId([7; 32]);
     let bob = AccountId([8; 32]);
     for aliases in [["wallet10", "wallet2"], ["wallet2", "wallet10"]] {
@@ -2498,7 +2498,7 @@ fn multisig_alias_labels_and_rounds_use_public_natural_wallet_order() -> TestRes
             refs: vec![bob.to_string(), alice.to_string()],
         };
         let labels = call::signatory_labels(&ctx, &group)?;
-        assert_eq!(labels.get(&alice).map(String::as_str), Some("wallet2"));
+        assert_eq!(labels.get(&alice).map(String::as_str), Some("wallet10"));
         assert_eq!(labels.get(&bob).map(String::as_str), Some("wallet3"));
         let rounds = call::plan_rounds(&ctx, Some(&group), SignerRole::Coldkey, None)?;
         assert_eq!(
@@ -2506,7 +2506,7 @@ fn multisig_alias_labels_and_rounds_use_public_natural_wallet_order() -> TestRes
                 .iter()
                 .map(|round| round.wallet.as_str())
                 .collect::<Vec<_>>(),
-            vec!["wallet3", "wallet2"]
+            vec!["wallet3", "wallet10"]
         );
         assert_eq!(
             rounds
@@ -2526,7 +2526,7 @@ fn multisig_alias_labels_and_rounds_use_public_natural_wallet_order() -> TestRes
         ctx.globals.signatories = vec![alice.to_string()];
         assert_eq!(
             call::select_member(&ctx, &group, SignerRole::Coldkey, None)?.wallet,
-            "wallet2"
+            "wallet10"
         );
         ctx.globals.signatories = vec![alice.to_string(), bob.to_string()];
         assert_eq!(
@@ -2534,78 +2534,55 @@ fn multisig_alias_labels_and_rounds_use_public_natural_wallet_order() -> TestRes
                 .iter()
                 .map(|round| round.wallet.as_str())
                 .collect::<Vec<_>>(),
-            vec!["wallet2", "wallet3"]
+            vec!["wallet10", "wallet3"]
         );
         let spec = MultisigCallSpec::from(&request());
         let replay = call::multisig_replay_command(&ctx, &spec, &group, alice, &labels)?;
-        assert!(replay.contains("--other-signatories wallet3 -w wallet2"));
+        assert!(replay.contains("--other-signatories wallet3 -w wallet10"));
     }
     Ok(())
 }
 
 #[test]
-fn automatic_multisig_aliases_use_last_admission_and_display_but_first_wallet_source() -> TestResult
-{
+fn multisig_aliases_rank_by_coldkey_presence_then_public_scheme_then_name() -> TestResult {
     let alice = AccountId([7; 32]);
     let bob = AccountId([8; 32]);
-    for equal_names in [false, true] {
-        for first_secret in [false, true] {
-            for last_secret in [false, true] {
+    for scheme in [
+        "ml-dsa-44",
+        "ml-dsa-65",
+        "slh-dsa-shake-128s",
+        "p384-rolling",
+        "unknown",
+    ] {
+        for classical in [false, true] {
+            for migrated in [false, true] {
                 let temp = Temp::new()?;
                 let wallet_root = temp.0.join("wallets");
-                let alias_names = if equal_names {
-                    ["wallet02", "wallet2"]
-                } else {
-                    ["wallet2", "wallet10"]
-                };
-                for (name, account) in [
-                    (alias_names[1], alice),
-                    ("wallet3", bob),
-                    (alias_names[0], alice),
+                for (name, account, has_file, kind) in [
+                    ("wallet2", alice, migrated, Some(scheme)),
+                    ("wallet02", alice, classical, None),
+                    ("wallet3", bob, true, None),
                 ] {
                     let directory = wallet_root.join(name);
                     std::fs::create_dir_all(&directory)?;
                     std::fs::write(
                         directory.join("coldkeypub.txt"),
-                        serde_json::to_vec(&json!({"ss58Address":account,"cryptoType":1}))?,
+                        serde_json::to_vec(
+                            &json!({"ss58Address":account,"cryptoType":1,"pqKeyType":kind}),
+                        )?,
                     )?;
-                }
-                // Equal natural names keep incoming public directory order;
-                // no lexical tie-breaker or private key content is consulted.
-                let lookup = rtao_cli::books::FsAccountLookup::new(&wallet_root)?;
-                let candidates = rtao_cli::books::AccountLookup::candidates(&lookup);
-                let natural_aliases = if equal_names {
-                    candidates
-                        .iter()
-                        .filter(|entry| {
-                            entry.source == "wallet" && entry.address == alice.to_string()
-                        })
-                        .map(|entry| entry.name.clone())
-                        .collect::<Vec<_>>()
-                } else {
-                    alias_names
-                        .iter()
-                        .map(|name| (*name).to_owned())
-                        .collect::<Vec<_>>()
-                };
-                assert_eq!(natural_aliases.len(), 2);
-                let first = &natural_aliases[0];
-                let last = &natural_aliases[1];
-                for (name, exists) in [
-                    (first.as_str(), first_secret),
-                    (last.as_str(), last_secret),
-                    ("wallet3", true),
-                ] {
-                    if exists {
-                        std::fs::write(
-                            wallet_root.join(name).join("coldkey"),
-                            b"existence-only public fixture",
-                        )?;
+                    if has_file {
+                        std::fs::write(directory.join("coldkey"), b"public planner fixture")?;
                     }
                 }
                 let (mut ctx, sink) = context(&["--yes"])?;
                 ctx.globals.wallet_path = wallet_root;
                 ctx.globals.wallet_name = "team".into();
+                ctx.books = Books::from_values(
+                    json!([{"name":"contact","address":alice}]),
+                    json!([]),
+                    json!([]),
+                );
                 let group = RawMultisig {
                     account_mode: rtao_primitives::AccountMode::Legacy,
                     threshold: 2,
@@ -2613,34 +2590,51 @@ fn automatic_multisig_aliases_use_last_admission_and_display_but_first_wallet_so
                     preset: None,
                     refs: vec![alice.to_string(), bob.to_string()],
                 };
+                let prefer_migrated = if classical == migrated {
+                    scheme != "unknown"
+                } else {
+                    migrated
+                };
+                let (preferred, other) = if prefer_migrated {
+                    ("wallet2", "wallet02")
+                } else {
+                    ("wallet02", "wallet2")
+                };
                 assert_eq!(
-                    call::signatory_labels(&ctx, &group)?.get(&alice),
-                    Some(first)
+                    call::signatory_labels(&ctx, &group)?
+                        .get(&alice)
+                        .map(String::as_str),
+                    Some(preferred)
                 );
                 let automatic = call::plan_rounds(&ctx, Some(&group), SignerRole::Coldkey, None);
-                if last_secret {
+                if classical || migrated {
                     let rounds = automatic?;
                     assert_eq!(rounds.len(), 2);
-                    assert_eq!(rounds[0].wallet, *first);
-                    assert_eq!(rounds[0].display_wallet(), last.as_str());
+                    assert_eq!(rounds[0].wallet, preferred);
+                    assert_eq!(rounds[0].display_wallet(), preferred);
                     assert_eq!(rounds[0].address, Some(alice));
                     assert_eq!(rounds[1].wallet, "wallet3");
                 } else {
-                    let error = automatic
-                        .err()
-                        .ok_or("last public-only alias must disable automatic local round")?;
+                    let error = automatic.err().ok_or("no Alice coldkey file")?;
                     assert!(error.message.contains("multiple local signatories"));
                     assert!(!sink.text(Stream::Stderr)?.contains("approvals planned"));
                 }
-                ctx.globals.signatories = vec![last.clone()];
-                assert_eq!(
-                    call::select_member(&ctx, &group, SignerRole::Coldkey, None)?.wallet,
-                    *last
-                );
-                ctx.globals.signatories = vec![last.clone(), bob.to_string()];
-                let chained = call::plan_rounds(&ctx, Some(&group), SignerRole::Coldkey, None)?;
-                assert_eq!(chained[0].wallet, *first);
-                assert_eq!(chained[0].display_wallet(), last.as_str());
+                for (reference, expected) in [
+                    (alice.to_string(), preferred),
+                    ("contact".into(), preferred),
+                    (other.into(), other),
+                    (format!("{other}=wallet"), other),
+                ] {
+                    ctx.globals.signatories = vec![reference];
+                    let single = call::select_member(&ctx, &group, SignerRole::Coldkey, None)?;
+                    assert_eq!(single.wallet, expected);
+                    ctx.globals.signatories.push(bob.to_string());
+                    let chained = call::plan_rounds(&ctx, Some(&group), SignerRole::Coldkey, None)?;
+                    assert_eq!(chained[0].wallet, expected);
+                    assert_eq!(chained[0].address, Some(alice));
+                }
+                ctx.globals.signatories = vec![other.into(), preferred.into()];
+                assert!(call::plan_rounds(&ctx, Some(&group), SignerRole::Coldkey, None).is_err());
             }
         }
     }
@@ -2648,7 +2642,7 @@ fn automatic_multisig_aliases_use_last_admission_and_display_but_first_wallet_so
 }
 
 #[test]
-fn interactive_multisig_alias_selection_keeps_chosen_wallet_source() -> TestResult {
+fn multisig_picker_counts_distinct_members_and_explicit_aliases_keep_their_source() -> TestResult {
     let alice = AccountId([7; 32]);
     let bob = AccountId([8; 32]);
     for use_rounds_planner in [false, true] {
@@ -2669,7 +2663,7 @@ fn interactive_multisig_alias_selection_keeps_chosen_wallet_source() -> TestResu
                     serde_json::to_vec(&json!({"ss58Address":alice,"cryptoType":1}))?,
                 )?;
             }
-            let (mut ctx, _) = context(&[])?;
+            let (mut ctx, _) = context(&["--yes"])?;
             ctx.globals.wallet_path = wallet_root.clone();
             ctx.globals.wallet_name = "team".into();
             ctx.books = Books::from_values(
@@ -2689,10 +2683,6 @@ fn interactive_multisig_alias_selection_keeps_chosen_wallet_source() -> TestResu
                     json!([])
                 },
             );
-            ctx.terminal = Arc::new(Mutex::new(Box::new(ScriptedTerminal {
-                answers: ["wallet10".into()].into(),
-                messages: Arc::new(Mutex::new(Vec::new())),
-            })));
             let group = RawMultisig {
                 account_mode: rtao_primitives::AccountMode::Legacy,
                 threshold: 1,
@@ -2712,11 +2702,65 @@ fn interactive_multisig_alias_selection_keeps_chosen_wallet_source() -> TestResu
             assert_eq!(selected.address, Some(alice));
             assert!(!wallet_root.join("wallet2").join("coldkey").exists());
             assert!(!wallet_root.join("wallet10").join("coldkey").exists());
-            ctx.globals.signatories = vec!["wallet10".into()];
+            ctx.globals.signatories = vec!["wallet2".into()];
             let explicit = call::select_member(&ctx, &group, SignerRole::Coldkey, None)?;
-            assert_eq!(explicit.wallet, "wallet10");
+            assert_eq!(explicit.wallet, "wallet2");
             assert_eq!(explicit.address, Some(alice));
+            // A second distinct member requires an actual selection. Only
+            // the preferred wallet for each member belongs in this picker.
+            let bob_dir = wallet_root.join("bob");
+            std::fs::create_dir_all(&bob_dir)?;
+            std::fs::write(
+                bob_dir.join("coldkeypub.txt"),
+                serde_json::to_vec(&json!({"ss58Address":bob,"cryptoType":1}))?,
+            )?;
+            ctx.globals.signatories.clear();
+            ctx.globals.assume_yes = false;
+            ctx.terminal = Arc::new(Mutex::new(Box::new(ScriptedTerminal {
+                answers: ["wallet2".into(), "wallet10".into()].into(),
+                messages: Arc::new(Mutex::new(Vec::new())),
+            })));
+            let picked = call::select_member(&ctx, &group, SignerRole::Coldkey, None)?;
+            assert_eq!(picked.wallet, "wallet10");
+            assert_eq!(picked.address, Some(alice));
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn chained_multisig_rejects_unpinned_evm_members_even_with_a_local_alias() -> TestResult {
+    let temp = Temp::new()?;
+    let alice = AccountId([7; 32]);
+    let bob = AccountId([8; 32]);
+    let evm = format!("0x{}", "AB".repeat(20));
+    let (mut ctx, _) = context(&["--yes"])?;
+    ctx.globals.wallet_path = temp.0.join("wallets");
+    ctx.globals.wallet_name = "team".into();
+    ctx.books = Books::from_values(
+        json!([{"name":"evm-contact","address":evm}]),
+        json!([]),
+        json!([]),
+    );
+    let group = RawMultisig {
+        account_mode: rtao_primitives::AccountMode::Legacy,
+        threshold: 2,
+        signatories: vec![alice, bob],
+        preset: None,
+        refs: vec![alice.to_string(), bob.to_string()],
+    };
+    for reference in [evm.as_str(), "evm-contact"] {
+        let directory = ctx.globals.wallet_path.join(reference);
+        std::fs::create_dir_all(&directory)?;
+        std::fs::write(
+            directory.join("coldkeypub.txt"),
+            serde_json::to_vec(&json!({"ss58Address":alice,"cryptoType":1}))?,
+        )?;
+        ctx.globals.signatories = vec![format!("{reference}=wallet"), format!("{bob}=ledger")];
+        let error = call::plan_rounds(&ctx, Some(&group), SignerRole::Coldkey, None)
+            .err()
+            .ok_or("unpinned EVM reference")?;
+        assert!(error.message.contains("not a member"));
     }
     Ok(())
 }
@@ -2784,14 +2828,14 @@ fn chained_multisig_references_use_only_member_contacts_and_local_names() -> Tes
             signatories,
             preset: None,
         };
-        let contact_first = mode == "contact-member";
+
         ctx.globals.signatories = vec![
             if mode.ends_with("only") {
                 format!("{reference}=ledger")
             } else {
                 reference.into()
             },
-            if contact_first || mode.ends_with("only") {
+            if mode.ends_with("only") {
                 alice.to_string()
             } else {
                 bob.to_string()
@@ -2806,14 +2850,8 @@ fn chained_multisig_references_use_only_member_contacts_and_local_names() -> Tes
         } else {
             let rounds = rounds?;
             assert_eq!(rounds.len(), 2);
-            assert_eq!(
-                rounds[0].address,
-                Some(if contact_first { bob } else { alice })
-            );
-            assert_eq!(
-                rounds[0].wallet,
-                if contact_first { "wallet3" } else { "wallet2" }
-            );
+            assert_eq!(rounds[0].address, Some(alice));
+            assert_eq!(rounds[0].wallet, "wallet10");
             assert_eq!(rounds[0].display_wallet(), "wallet10");
         }
     }

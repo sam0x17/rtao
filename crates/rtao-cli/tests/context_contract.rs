@@ -5936,7 +5936,7 @@ async fn saved_automatic_alias_display_preserves_the_canonical_source_and_json_r
         assert_eq!(result.data["multisig_followup"]["status"], "executed");
         assert_eq!(
             *factory.seen.lock().map_err(|_| "selection capture")?,
-            vec![("wallet2".into(), "wallet10".into(), "wallet2".into())]
+            vec![("wallet10".into(), "wallet10".into(), "wallet10".into())]
         );
         assert_eq!(factory.inner.acquired.load(Ordering::SeqCst), 1);
         assert_eq!(
@@ -5952,7 +5952,7 @@ async fn saved_automatic_alias_display_preserves_the_canonical_source_and_json_r
         );
         assert_eq!(reads.load(Ordering::SeqCst), 0);
         assert_eq!(
-            std::fs::read(wallet_root.join("wallet2/coldkey"))?,
+            std::fs::read(wallet_root.join("wallet10/coldkey"))?,
             b"public planner fixture"
         );
         let stdout = sink.text(Stream::Stdout)?;

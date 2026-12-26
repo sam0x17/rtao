@@ -27,7 +27,7 @@ use serde_json::{Map, Value as Json, json};
 
 use crate::{
     books::{
-        AccountLookup, FsAccountLookup, NameResolver, is_bittensor_address,
+        AccountLookup, FsAccountLookup, LocalColdkey, NameResolver, is_bittensor_address,
         read_public_json_for_update, split_signatory_refs, write_public_json,
     },
     call_names::{GeneratedCallSchema, report_resolved_account, resolve_builder_params_with},
@@ -395,56 +395,31 @@ mod pinned_spec_tests {
     }
 
     #[test]
-    fn multisig_wallet_alias_order_is_natural_and_keeps_equal_name_ties_stable() {
-        use crate::books::{NameCandidate, ResolveError};
-
-        struct Lookup(Vec<NameCandidate>);
-        impl AccountLookup for Lookup {
-            fn coldkey(&self, _: &str) -> Result<String, ResolveError> {
-                Err(ResolveError::new(
-                    "this fixture exposes public candidates only",
-                ))
-            }
-            fn hotkey(&self, _: &str, _: &str) -> Result<String, ResolveError> {
-                Err(ResolveError::new(
-                    "this fixture exposes public candidates only",
-                ))
-            }
-            fn candidates(&self) -> Vec<NameCandidate> {
-                self.0.clone()
-            }
-        }
+    fn multisig_wallet_priority_preserves_member_order_and_excludes_nonmembers() {
         let first = AccountId([7; 32]);
         let second = AccountId([8; 32]);
-        let outsider = AccountId([9; 32]);
-        for equal_names in [["wallet02", "wallet2"], ["wallet2", "wallet02"]] {
-            let candidate = |name: &str, account: AccountId, source: &str| NameCandidate {
-                name: name.into(),
-                address: account.to_string(),
-                source: source.into(),
-            };
-            let lookup = Lookup(vec![
-                candidate("wallet10", first, "wallet"),
-                candidate(equal_names[0], first, "wallet"),
-                candidate("wallet1", second, "wallet"),
-                candidate(equal_names[1], first, "wallet"),
-                candidate("wallet0", first, "hotkey"),
-                candidate("wallet4", outsider, "wallet"),
-                NameCandidate {
-                    name: "wallet9".into(),
-                    address: "invalid-public-address".into(),
-                    source: "wallet".into(),
-                },
-            ]);
+        let wallet = |name: &str, account, has_file, is_pq| LocalColdkey {
+            name: name.to_owned(),
+            account,
+            has_file,
+            is_pq,
+        };
+        let mut wallets = [
+            wallet("watch", first, false, false),
+            wallet("pq-watch", first, false, true),
+            wallet("key", first, true, false),
+            wallet("z", first, true, true),
+            wallet("a", first, true, true),
+            wallet("other", second, true, true),
+            wallet("outsider", AccountId([9; 32]), true, true),
+        ];
+        for _ in 0..2 {
+            let ranked = ranked_wallets(wallets.iter(), &[second, first]);
             assert_eq!(
-                local_multisig_wallets(&lookup, &[first, second]),
-                vec![
-                    (equal_names[0].to_owned(), first),
-                    (equal_names[1].to_owned(), first),
-                    ("wallet10".to_owned(), first),
-                    ("wallet1".to_owned(), second),
-                ]
+                ranked.iter().map(|w| w.name.as_str()).collect::<Vec<_>>(),
+                ["other", "a", "z", "key", "pq-watch", "watch"]
             );
+            wallets.reverse();
         }
     }
 }
@@ -1862,28 +1837,26 @@ pub fn select_member(
     .ok_or_else(|| CliError::input("no selected signing member"))
 }
 
-// Keep Python's naturally ordered wallet scan local to multisig consumers.
-// Both sorts are stable: account order takes precedence, while aliases keep
-// natural wallet order and equal natural names retain the original scan order.
-fn local_multisig_wallets(
-    lookup: &dyn AccountLookup,
+// v602 multisig_helpers ranks aliases within each member by coldkey
+// presence, PQ metadata, then lexical name. Keep every alias available for
+// an explicit choice. Actual signing still validates the selected account.
+fn ranked_wallets<'a>(
+    wallets: impl Iterator<Item = &'a LocalColdkey>,
     signatories: &[AccountId],
-) -> Vec<(String, AccountId)> {
-    let mut locals = lookup
-        .candidates()
-        .into_iter()
-        .filter(|candidate| candidate.source == "wallet")
-        .filter_map(|candidate| {
-            candidate
-                .address
-                .parse::<AccountId>()
-                .ok()
-                .filter(|address| signatories.contains(address))
-                .map(|address| (candidate.name, address))
-        })
+) -> Vec<&'a LocalColdkey> {
+    let mut locals = wallets
+        .filter(|wallet| signatories.contains(&wallet.account))
         .collect::<Vec<_>>();
-    locals.sort_by(|left, right| crate::commands::wallet::natural_cmp(&left.0, &right.0));
-    locals.sort_by_key(|(_, account)| signatories.iter().position(|member| member == account));
+    locals.sort_by_key(|wallet| {
+        (
+            signatories
+                .iter()
+                .position(|account| *account == wallet.account),
+            !wallet.has_file,
+            !wallet.is_pq,
+            wallet.name.as_str(),
+        )
+    });
     locals
 }
 
@@ -1942,7 +1915,10 @@ fn signing_rounds(
             address,
         }]);
     };
-    let locals = local_multisig_wallets(lookup, &group.signatories);
+    let wallets = lookup.local_coldkeys().collect::<Vec<_>>();
+    let locals = ranked_wallets(wallets.iter(), &group.signatories);
+    let mut preferred = locals.clone();
+    preferred.dedup_by_key(|wallet| wallet.account);
     let external = |name: &str, address: AccountId| {
         ctx.books
             .address_entry(name)
@@ -1975,65 +1951,50 @@ fn signing_rounds(
                 "unknown backend {forced:?} in --signatory"
             )));
         }
-        // Local single/picker choices bind the public wallet directly. Repeated
-        // refs follow Python's member namespace: raw address, member contact,
-        // then a local member name; proxy/saved multisig aliases do not enter it.
-        let local_address = || {
-            locals
-                .iter()
-                .find(|(name, member)| name == reference || member.to_string() == reference)
-                .map(|(_, member)| *member)
-        };
-        // Python v488 `resolve_member_ref`: a receiving address, raw or
-        // booked, names its member account.
-        let member_address = || {
-            (rtao_primitives::receiving::is_receiving_address(reference)
-                || is_bittensor_address(reference))
-            .then(|| crate::books::account_of(reference).ok())
-            .flatten()
-            .filter(|address| group.signatories.contains(address))
-            .or_else(|| {
-                ctx.books
-                    .addresses
-                    .iter()
-                    .find(|entry| entry.get("name").and_then(Json::as_str) == Some(reference))
-                    .and_then(|entry| entry.get("address"))
-                    .and_then(Json::as_str)
-                    .and_then(|address| crate::books::account_of(address).ok())
-                    .filter(|address| group.signatories.contains(address))
-            })
-            .or_else(|| {
-                locals
-                    .iter()
-                    .find(|(name, _)| name == reference)
-                    .map(|(_, address)| *address)
-            })
-        };
-        let address = (exact_wallet && forced.as_deref().is_none_or(|backend| backend == "wallet"))
-            .then(local_address)
-            .flatten()
-            .or_else(member_address)
-            .ok_or_else(|| {
-                CliError::input(format!(
-                    "--signatory {reference:?} is not a member of this multisig"
-                ))
-            })?;
-        if !group.signatories.contains(&address) {
-            return Err(CliError::input(format!(
-                "--signatory {reference:?} is not a member of this multisig"
-            )));
+        let native = rtao_primitives::receiving::is_receiving_address(reference)
+            || is_bittensor_address(reference);
+        let contact = ctx
+            .books
+            .addresses
+            .iter()
+            .find(|entry| entry.get("name").and_then(Json::as_str) == Some(reference))
+            .and_then(|entry| entry.get("address"))
+            .and_then(Json::as_str);
+        let named = locals
+            .iter()
+            .copied()
+            .find(|wallet| wallet.name == reference);
+        // An explicit local wallet is distinct from an address-book alias.
+        // An EVM reference needs an online pin before offline member lookup.
+        let direct = exact_wallet && forced.as_deref().is_none_or(|backend| backend == "wallet");
+        let address = if direct && let Some(wallet) = named {
+            Some(wallet.account)
+        } else if native {
+            crate::books::account_of(reference).ok()
+        } else if rtao_primitives::evm::is_h160(&reference.to_ascii_lowercase())
+            || contact
+                .is_some_and(|value| rtao_primitives::evm::is_h160(&value.to_ascii_lowercase()))
+        {
+            None
+        } else {
+            named
+                .map(|wallet| wallet.account)
+                .or_else(|| contact.and_then(|value| crate::books::account_of(value).ok()))
         }
-        // Single explicit and interactive wallet choices retain their exact
-        // file. Python's chained driver selects by address and uses the first
-        // natural alias.
-        let local = exact_wallet
-            .then(|| {
-                locals
+        .filter(|account| group.signatories.contains(account))
+        .ok_or_else(|| {
+            CliError::input(format!(
+                "--signatory {reference:?} is not a member of this multisig"
+            ))
+        })?;
+        let local = named
+            .filter(|wallet| wallet.account == address)
+            .or_else(|| {
+                preferred
                     .iter()
-                    .find(|(name, member)| name == reference && *member == address)
-            })
-            .flatten()
-            .or_else(|| locals.iter().find(|(_, member)| *member == address));
+                    .copied()
+                    .find(|wallet| wallet.account == address)
+            });
         let inferred = if wallet_only || local.is_some() {
             Some("wallet".into())
         } else {
@@ -2044,7 +2005,7 @@ fn signing_rounds(
             None => prompt_member_backend(ctx,reference,address)?.ok_or_else(|| CliError::input(format!("member {reference:?} has no local wallet and no saved signing backend; pass --signatory {reference}=vault (or ledger/extension)")))?,
         };
         let wallet = if selected == "wallet" {
-            local.map(|(name, _)| name.clone()).ok_or_else(|| {
+            local.map(|wallet| wallet.name.clone()).ok_or_else(|| {
                 CliError::input(format!(
                     "member {} has no local wallet for --signatory {reference}=wallet",
                     rtao_primitives::pyfmt::string_repr(reference)
@@ -2053,13 +2014,9 @@ fn signing_rounds(
         } else {
             reference.to_owned()
         };
-        let display = if is_bittensor_address(reference)
-            || rtao_primitives::receiving::is_receiving_address(reference)
-        {
-            locals
-                .iter()
-                .find(|(_, member)| *member == address)
-                .map(|(name, _)| name.clone())
+        let display = if native {
+            local
+                .map(|wallet| wallet.name.clone())
                 .or_else(|| {
                     ctx.books
                         .address_entry(&address.to_string())
@@ -2140,39 +2097,29 @@ fn signing_rounds(
     {
         let mut rounds = Vec::new();
         for address in &group.signatories {
-            // Python's dict keeps the last natural alias for auto admission
-            // and display. Its chained driver selects by account afterwards,
-            // so the first natural alias is the actual wallet source.
-            let last_alias = locals
+            let local = preferred
                 .iter()
-                .rev()
-                .find(|(_, member)| member == address)
-                .map(|(name, _)| name);
-            if let Some(last) = last_alias
-                && lookup.root().join(last).join("coldkey").is_file()
-            {
-                let first = locals
-                    .iter()
-                    .find(|(_, member)| member == address)
-                    .map(|(name, _)| name)
-                    .unwrap_or(last);
+                .copied()
+                .find(|wallet| wallet.account == *address);
+            let alias = local.map(|wallet| &wallet.name);
+            if let Some(wallet) = local.filter(|wallet| wallet.has_file) {
                 rounds.push(SigningSelection {
-                    display_name: (last != first).then(|| last.clone()),
-                    wallet: first.clone(),
+                    display_name: None,
+                    wallet: wallet.name.clone(),
                     backend: "wallet".into(),
                     address: Some(*address),
                 });
             } else if let Some(backend) = external(&address.to_string(), *address)
-                .or_else(|| last_alias.and_then(|name| external(name, *address)))
+                .or_else(|| alias.and_then(|name| external(name, *address)))
             {
                 let name = ctx
                     .books
                     .address_entry(&address.to_string())
-                    .or_else(|| last_alias.and_then(|name| ctx.books.address_entry(name)))
+                    .or_else(|| alias.and_then(|name| ctx.books.address_entry(name)))
                     .and_then(|entry| entry.get("name").and_then(Json::as_str))
                     .filter(|name| !name.is_empty())
                     .map(str::to_owned)
-                    .or_else(|| last_alias.cloned())
+                    .or_else(|| alias.cloned())
                     .unwrap_or_else(|| address.to_string());
                 rounds.push(SigningSelection {
                     display_name: None,
@@ -2210,15 +2157,15 @@ fn signing_rounds(
             "the selected wallet must be a member for a reviewed approval. Select a member with --signatory",
         ));
     }
-    if locals.len() == 1 {
+    if preferred.len() == 1 {
         return Ok(vec![SigningSelection {
             display_name: None,
-            wallet: locals[0].0.clone(),
+            wallet: preferred[0].name.clone(),
             backend: "wallet".into(),
-            address: Some(locals[0].1),
+            address: Some(preferred[0].account),
         }]);
     }
-    if locals.is_empty() {
+    if preferred.is_empty() {
         return Err(CliError::input(
             "no local multisig signatory wallet; select an external member with --signatory",
         ));
@@ -2238,7 +2185,7 @@ fn signing_rounds(
         ));
     }
     let mut spec = crate::prompt::PromptSpec::new("signatory_wallet", "--signatory");
-    spec.default = Some(locals[0].0.clone());
+    spec.default = Some(preferred[0].name.clone());
     spec.help = Some("Which local member of this multisig signs this approval.".into());
     let prompt = crate::prompt::PromptContext {
         json: ctx.globals.json,
@@ -2247,16 +2194,16 @@ fn signing_rounds(
         ..Default::default()
     };
     let (selected, _) = crate::prompt::ask_with(&prompt, &mut **terminal, &spec, |raw| {
-        locals
+        preferred
             .iter()
-            .find(|(name, _)| name == raw)
-            .map(|(name, _)| name.clone())
+            .find(|wallet| wallet.name == raw)
+            .map(|wallet| wallet.name.clone())
             .ok_or_else(|| {
                 crate::prompt::PromptValidation::Message(format!(
                     "unknown local signatory {raw:?}; choose one of: {}",
-                    locals
+                    preferred
                         .iter()
-                        .map(|(name, _)| name.as_str())
+                        .map(|wallet| wallet.name.as_str())
                         .collect::<Vec<_>>()
                         .join(", ")
                 ))
@@ -2791,13 +2738,14 @@ pub fn signatory_labels(
             preset_by_addr.insert(account, reference.clone());
         }
     }
-    let locals = local_multisig_wallets(&lookup, &raw.signatories);
+    let wallets = lookup.local_coldkeys().collect::<Vec<_>>();
+    let locals = ranked_wallets(wallets.iter(), &raw.signatories);
     let mut labels = BTreeMap::new();
     for account in &raw.signatories {
         let preset = preset_by_addr
             .get(account)
             .filter(|reference| !is_bittensor_address(reference));
-        let local = locals.iter().find(|(_, member)| member == account);
+        let local = locals.iter().find(|wallet| wallet.account == *account);
         let contact = ctx.books.addresses.iter().find(|entry| {
             entry
                 .get("address")
@@ -2807,7 +2755,7 @@ pub fn signatory_labels(
         });
         let label = preset
             .cloned()
-            .or_else(|| local.map(|(name, _)| name.clone()))
+            .or_else(|| local.map(|wallet| wallet.name.clone()))
             .or_else(|| {
                 contact
                     .and_then(|entry| entry.get("name").and_then(Json::as_str))

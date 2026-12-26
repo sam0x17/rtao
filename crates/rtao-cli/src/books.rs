@@ -820,7 +820,35 @@ pub struct FsAccountLookup {
     root: PathBuf,
 }
 
+/// Public hints for selecting a wallet, never evidence of signing authority.
+pub(crate) struct LocalColdkey {
+    pub name: String,
+    pub account: AccountId,
+    pub has_file: bool,
+    pub is_pq: bool,
+}
+
 impl FsAccountLookup {
+    /// Inspect only public companions and coldkey file existence. A multisig
+    /// wallet scan has no reason to open any private coldkey or hotkey file.
+    pub(crate) fn local_coldkeys(&self) -> impl Iterator<Item = LocalColdkey> {
+        fs::read_dir(&self.root)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().into_string().ok()?;
+                let path = entry.path();
+                let (address, is_pq) = stored_identity(&path.join("coldkeypub.txt"))?;
+                Some(LocalColdkey {
+                    name,
+                    account: address.parse().ok()?,
+                    has_file: path.join("coldkey").is_file(),
+                    is_pq,
+                })
+            })
+    }
+
     /// Resolve a wallet root, including the wallet library's `~/` expansion.
     pub fn new(root: impl Into<PathBuf>) -> Result<Self, ResolveError> {
         let reference = WalletRef::new("default", "default", root)
@@ -973,14 +1001,18 @@ fn public_lookup_error(error: WalletError, name: &str) -> ResolveError {
 }
 
 fn stored_address(path: &Path) -> Option<String> {
+    stored_identity(path).map(|(address, _)| address)
+}
+
+fn stored_identity(path: &Path) -> Option<(String, bool)> {
     use serde::{Deserialize, de::IgnoredAny};
 
-    // Suggestions inspect plaintext files rather than public companions, as
-    // Python does. Read the bytes in wiping storage and deserialize only the
-    // public address. Unknown fields (including recovery material) are consumed
-    // by IgnoredAny and never copied into owned JSON strings.
+    // The suggestions reader can encounter plaintext keyfiles. Hold bytes in
+    // wiping storage and retain only the public address and PQ marker. Skip
+    // other fields, including recovery material, with IgnoredAny.
     struct PublicAddress {
         address: Option<PublicString>,
+        is_pq: bool,
     }
     impl<'de> Deserialize<'de> for PublicAddress {
         fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -989,6 +1021,8 @@ fn stored_address(path: &Path) -> Option<String> {
             enum Field {
                 #[serde(rename = "ss58Address")]
                 Address,
+                #[serde(rename = "pqKeyType")]
+                Scheme,
                 #[serde(other)]
                 Ignore,
             }
@@ -1003,16 +1037,28 @@ fn stored_address(path: &Path) -> Option<String> {
                     mut access: A,
                 ) -> Result<Self::Value, A::Error> {
                     let mut address = None;
+                    let mut is_pq = false;
                     while let Some(field) = access.next_key::<Field>()? {
                         match field {
                             Field::Address => address = Some(access.next_value::<PublicString>()?),
+                            Field::Scheme => {
+                                is_pq = matches!(
+                                    access.next_value::<PublicString>()?.0.as_deref(),
+                                    Some(
+                                        "ml-dsa-44"
+                                            | "ml-dsa-65"
+                                            | "slh-dsa-shake-128s"
+                                            | "p384-rolling"
+                                    )
+                                );
+                            }
                             Field::Ignore => {
                                 let _: IgnoredAny = access.next_value()?;
                             }
                         }
                     }
                     // Python json.loads keeps the final duplicate-key value.
-                    Ok(PublicAddress { address })
+                    Ok(PublicAddress { address, is_pq })
                 }
             }
             deserializer.deserialize_map(AddressVisitor)
@@ -1084,13 +1130,9 @@ fn stored_address(path: &Path) -> Option<String> {
     if bytes.len() as u64 > MAX_FILE_BYTES {
         return None;
     }
-    // The typed reader retains only a string. It does not deserialize numeric
-    // fields and therefore does not use Serde's untagged/flatten buffering.
-    let address = serde_json::from_slice::<PublicAddress>(&bytes)
-        .ok()?
-        .address?
-        .0?;
-    (!address.is_empty()).then_some(address)
+    let public = serde_json::from_slice::<PublicAddress>(&bytes).ok()?;
+    let address = public.address?.0?;
+    (!address.is_empty()).then_some((address, public.is_pq))
 }
 
 /// Display classification derived from the account parameter's name.
@@ -2180,6 +2222,43 @@ mod tests {
         assert!(expected_size > MAX_FILE_BYTES);
         assert_eq!(fs::metadata(&address_path)?.len(), expected_size);
         assert_eq!(fs::read_dir(&dir.0)?.count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn coldkey_priority_uses_only_public_hints_and_final_json_values() -> Result<(), Box<dyn Error>>
+    {
+        let dir = TempDir::new()?;
+        let wallet = dir.0.join("alias");
+        fs::create_dir_all(wallet.join("hotkeys"))?;
+        let accounts = FsAccountLookup::new(&dir.0)?;
+        fs::write(
+            wallet.join("hotkeys/other"),
+            serde_json::to_vec(&json!({"ss58Address":BOB}))?,
+        )?;
+        fs::write(wallet.join("coldkey"), b"public fixture")?;
+        assert_eq!(accounts.local_coldkeys().count(), 0);
+        for (marker, pq) in [
+            (r#""ml-dsa-65""#, true),
+            ("null", false),
+            ("1", false),
+            ("{}", false),
+            ("[]", false),
+            (r#""ML-DSA-65""#, false),
+        ] {
+            fs::write(
+                wallet.join("coldkeypub.txt"),
+                format!(
+                    r#"{{"ss58Address":"{ALICE}","pqKeyType":"ml-dsa-44","pqKeyType":{marker},"unknown":{{"ignored":7}}}}"#
+                ),
+            )?;
+            let entries = accounts.local_coldkeys().collect::<Vec<_>>();
+            assert_eq!(entries.len(), 1);
+            assert_eq!(entries[0].account.to_string(), ALICE);
+            assert_eq!(entries[0].name, "alias");
+            assert!(entries[0].has_file);
+            assert_eq!(entries[0].is_pq, pq);
+        }
         Ok(())
     }
 
