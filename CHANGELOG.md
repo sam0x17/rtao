@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.2.18 - 2026-12-26
+
+### Transactions
+
+- Check the MEV Shield key again after carrier signing and refuse a
+  stale announcement before broadcast on Finney 602 (D-721).
+- Compose direct and single-proxy encrypted carriers with
+  `rtao_client::compose::shield_carrier` (D-720).
+- Reduce stack use when a validator resumes a queued Shield submission
+  from its operation journal (D-722).
+
 ## 0.2.17 - 2026-12-26
 
 ### Transactions
