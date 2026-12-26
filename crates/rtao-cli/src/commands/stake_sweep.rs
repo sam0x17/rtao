@@ -13,7 +13,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use futures::{StreamExt, TryStreamExt};
 use rtao_client::{Client, Snapshot, View, ViewExt};
 use rtao_core::value_ext::ValueExt;
-use rtao_primitives::{AccountId, CryptoType, DynBalance, NetUid};
+use rtao_primitives::{AccountId, CryptoType, DynBalance, NetUid, pyfmt::fmt_grouped};
 use rtao_reads::{
     SubnetLifecycleState,
     reads::{m6_staking, owner},
@@ -39,7 +39,7 @@ pub(super) fn command(verb: Command) -> Command {
         .arg(Arg::new("all_positions").long("all-positions").action(ArgAction::SetTrue)
             .help("With --all and -w NAME, exit eligible positions of that wallet across all subnets and hotkeys."))
         .arg(Arg::new("all_wallets").long("all-wallets").action(ArgAction::SetTrue)
-            .help("With --all, exit eligible positions across all local wallets. Each wallet signs one atomic transaction."))
+            .help("With --all, exit eligible positions in every local wallet on disk. Each signing wallet submits one atomic transaction."))
         .arg(Arg::new("exclude").long("exclude").action(ArgAction::Append).value_name("WALLETS")
             .help("With --all-wallets, keep these wallets' stake. Accepts comma-separated or repeated names."))
         .arg(Arg::new("include_small").long("include-small").action(ArgAction::SetTrue)
@@ -482,6 +482,20 @@ async fn wallet_plan(
     Ok(plan)
 }
 
+// Keep all nine digits of each amount, including stakes above 2^53 rao.
+fn review_amount(rao: u64) -> String {
+    let whole = fmt_grouped(u128::from(rao / 1_000_000_000));
+    format!("{whole}.{:09}", rao % 1_000_000_000)
+}
+
+fn review_total(spot: u128) -> String {
+    // Round once, after summing the spot estimates, with ties to even.
+    let units = spot / 100_000;
+    let remainder = spot % 100_000;
+    let rounded = units + u128::from(remainder > 50_000 || (remainder == 50_000 && units % 2 == 1));
+    format!("{}.{:04}", fmt_grouped(rounded / 10_000), rounded % 10_000)
+}
+
 fn render_plan(ctx: &AppContext, request: &Request, plans: &[WalletPlan]) -> Result<(), CliError> {
     for (scope, plan) in request.wallets.iter().zip(plans) {
         if plan.held > 0 {
@@ -498,9 +512,19 @@ fn render_plan(ctx: &AppContext, request: &Request, plans: &[WalletPlan]) -> Res
                 .map_err(failure)?;
         }
         if plan.small > 0 {
+            let noun = if plan.small == 1 {
+                "position"
+            } else {
+                "positions"
+            };
+            let hint = if request.minimum == SMALL_MIN_RAO {
+                "The fee may exceed the value of each position."
+            } else {
+                "Use --include-small to lower the threshold to 0.0001 TAO."
+            };
             ctx.output
                 .message(&format!(
-                    "Leaving {} positions worth under {} TAO in {:?}.",
+                    "Leaving {} {noun} worth under {} TAO in {:?}. {hint}",
                     plan.small,
                     DynBalance::from_rao(request.minimum, NetUid::ROOT).amount(),
                     scope.name
@@ -542,8 +566,8 @@ fn render_plan(ctx: &AppContext, request: &Request, plans: &[WalletPlan]) -> Res
                 json!(scope.name),
                 json!(ctx.output.subnet_text(position.netuid, false)),
                 json!(hotkey),
-                json!(format!("{:.9}", position.stake.amount())),
-                json!(format!("{:.9}", position.value.amount())),
+                json!(review_amount(position.stake.rao)),
+                json!(review_amount(position.value.rao)),
                 json!(ctx.output.unit(position.netuid)),
             ]);
             spot += u128::from(position.value.rao);
@@ -598,13 +622,16 @@ fn render_plan(ctx: &AppContext, request: &Request, plans: &[WalletPlan]) -> Res
         rows,
     );
     spec.right_align.extend([3, 4]);
+    let count = spec.rows.len();
+    let position_word = if count == 1 { "position" } else { "positions" };
+    let wallet_word = if wallets == 1 { "wallet" } else { "wallets" };
     spec.footer = Some(format!(
-        "{} positions in {wallets} wallets · τ{:.4} at spot before slippage and fees",
-        spec.rows.len(),
-        spot as f64 / 1e9
+        "{count} {position_word} in {wallets} {wallet_word} · τ{} at spot before slippage and fees · minimum {} TAO",
+        review_total(spot),
+        DynBalance::from_rao(request.minimum, NetUid::ROOT).amount(),
     ));
     ctx.output
-        .table_with_isolated_unit(&spec)
+        .columns_with_isolated_unit(&spec)
         .map_err(failure)?;
     if request.all_wallets {
         let omitted = request
@@ -1020,5 +1047,24 @@ async fn submit_wallet(
             Err(error)
         }
         Err(error) => Err(error),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{review_amount, review_total};
+
+    #[test]
+    fn sweep_amounts_keep_native_precision_and_totals_round_half_to_even() {
+        assert_eq!(review_amount(u64::MAX), "18,446,744,073.709551615");
+        assert_eq!(review_total(50_000), "0.0000");
+        assert_eq!(review_total(50_001), "0.0001");
+        assert_eq!(review_total(149_999), "0.0001");
+        assert_eq!(review_total(150_000), "0.0002");
+        assert_eq!(review_total(999_999_950_000), "1,000.0000");
+        assert_eq!(
+            review_total(2 * u128::from(u64::MAX)),
+            "36,893,488,147.4191"
+        );
     }
 }

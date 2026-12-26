@@ -3334,3 +3334,218 @@ async fn sweep_failed_preview_keeps_reviewing_without_suggesting_submission() ->
     client.close().await;
     Ok(())
 }
+
+// pyt: unit/test_cli_stake_remove_all.py::test_plan_lists_each_position_with_its_symbol_last
+// pyt: unit/test_cli_stake_remove_all.py::test_plan_isolates_a_right_to_left_symbol
+// pyt: unit/test_cli_stake_remove_all.py::test_plan_sanitizes_bidi_controls_in_subnet_names
+// pyt: unit/test_cli_stake_remove_all.py::test_plan_does_not_linkify_urls_in_untrusted_subnet_names
+// pyt: unit/test_cli_stake_remove_all.py::test_small_positions_need_include_small
+#[tokio::test]
+async fn sweep_review_keeps_exact_stake_and_isolates_only_the_final_unit() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    let owner = accounts[0];
+    chain.mutate_state(|state| -> TestResult {
+        let positions = [
+            (HOT, 1, 9_007_199_254_740_995),
+            (OTHER, 1, 1_234_567_890_000),
+            (AccountId([12; 32]), 1, 100_000),
+            (AccountId([13; 32]), 1, 99_999),
+        ];
+        let total = positions.iter().map(|(_, _, rao)| *rao).sum();
+        let records = seed_sweep_positions(state, owner, &positions)?;
+        seed_sweep_availability(state, owner, &[1], &[(1, total, total)])?;
+        state.seed_runtime(
+            "StakeInfoRuntimeApi",
+            "get_stake_info_for_coldkeys",
+            json!([[owner, records]]),
+        )?;
+        Ok(())
+    })?;
+    for include in [false, true] {
+        let mut argv = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            "first",
+            "--dry-run",
+            "--no-mev-shield",
+            "--no-slippage-protection",
+        ];
+        if include {
+            argv.push("--include-small");
+        }
+        let parsed = parse(&argv)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        ctx.output.update_token_symbols([(1, "ש".into())])?;
+        if include {
+            ctx.output.update_subnet_names([(
+                1,
+                "bad\u{202e}name https://example.invalid/name".into(),
+            )])?;
+        }
+        let plan = request(&mut ctx, &parsed)?;
+        stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await?;
+        let out = sink.text(Stream::Stdout)?;
+        let (review, footer) = out.split_once("at spot").ok_or("plan footer")?;
+        let (summary, minimum) = if include {
+            ("3 positions in 1 wallet · τ9,008,433.8227 ", "0.0001")
+        } else {
+            ("2 positions in 1 wallet · τ9,008,433.8226 ", "0.05")
+        };
+        assert!(review.ends_with(summary), "{review}");
+        assert!(
+            footer.contains(&format!("minimum {minimum} TAO")),
+            "{footer}"
+        );
+        let rows = review
+            .lines()
+            .filter(|line| line.contains("first"))
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len(), if include { 3 } else { 2 }, "{review}");
+        // The stake is exact even when the chain's spot estimate rounds up.
+        assert!(rows[0].contains("9,007,199.254740995"), "{review}");
+        assert!(rows[0].contains("9,007,199.254740996"), "{review}");
+        assert_eq!(rows[1].matches("1,234.567890000").count(), 2, "{review}");
+        for row in &rows {
+            assert_eq!(row.matches('ש').count(), 1, "{row}");
+            assert!(row.ends_with("\u{2068}ש\u{2069}"), "{row}");
+            if include {
+                assert!(
+                    row.contains("bad\\u{202e}name https://example.invalid/name"),
+                    "{row}"
+                );
+                assert!(!row.contains(['\u{202e}', '\x1b']), "{row}");
+            }
+        }
+        assert!(!review.contains("0.000099999"), "{review}");
+        let text = sink.text(Stream::Stderr)?;
+        if include {
+            assert!(rows[2].contains("0.000100000"), "{review}");
+            assert!(
+                text.contains("1 position worth under 0.0001 TAO") && text.contains("fee"),
+                "{text}"
+            );
+        } else {
+            assert!(
+                text.contains("2 positions worth under 0.05 TAO")
+                    && text.contains("--include-small"),
+                "{text}"
+            );
+        }
+    }
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_help_documents_the_sweep
+#[test]
+fn sweep_help_explains_the_scope_and_does_not_extend_tx() -> TestResult {
+    for color in [clap::ColorChoice::Never, clap::ColorChoice::Always] {
+        for (group, action) in [("stake", "remove"), ("tx", "remove-stake")] {
+            let error = rtao_cli::commands::command_tree()?
+                .color(color)
+                .try_get_matches_from(["rtao", group, action, "--help"])
+                .err()
+                .ok_or("expected help")?;
+            assert_eq!(error.kind(), clap::error::ErrorKind::DisplayHelp);
+            let help = error
+                .to_string()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            for flag in [
+                "--all-positions",
+                "--all-wallets",
+                "--exclude",
+                "--include-small",
+            ] {
+                assert_eq!(help.contains(flag), group == "stake", "{flag}");
+            }
+            if group == "stake" {
+                assert!(help.contains("every local wallet on disk"), "{help}");
+            }
+        }
+    }
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_the_scope_warning_is_bold_red
+// pyt: unit/test_cli_stake_remove_all.py::test_the_scope_warning_comes_before_the_first_confirmation
+#[tokio::test]
+async fn sweep_warns_about_both_scopes_before_prompting_even_in_quiet_mode() -> TestResult {
+    use rtao_cli::output::OutputSink;
+    struct WarningRecorder(Arc<Mutex<Vec<String>>>);
+    impl OutputSink for WarningRecorder {
+        fn is_terminal(&self, _: Stream) -> bool {
+            true
+        }
+        fn write(&self, stream: Stream, bytes: &[u8]) -> std::io::Result<()> {
+            let text = String::from_utf8_lossy(bytes);
+            if stream == Stream::Stderr && text.contains("WARNING: ALL") {
+                self.0
+                    .lock()
+                    .map_err(|_| std::io::Error::other("warning log"))?
+                    .push(text.into_owned());
+            }
+            Ok(())
+        }
+    }
+    let (wallets, _, client, chain) = sweep_fixture().await?;
+    let parsed = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-wallets",
+        "--quiet",
+        "--no-mev-shield",
+        "--no-slippage-protection",
+    ])?;
+    let (mut ctx, _) = context(&parsed)?;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    let events = interactive(&mut ctx, &["no", "no"]);
+    ctx.output = Output::new(
+        OutputOptions {
+            json_mode: false,
+            quiet: true,
+            network: None,
+        },
+        Arc::new(WarningRecorder(events.clone())),
+    );
+    let sweep = request(&mut ctx, &parsed)?;
+    let result = stake::execute(
+        &mut ctx,
+        &client,
+        &sweep,
+        Default::default(),
+        None,
+        &mut PromptHistory::default(),
+    )
+    .await;
+    assert!(result.is_err());
+    let events = events.lock().map_err(|_| "event log")?.clone();
+    assert_eq!(events.len(), 4, "{events:?}");
+    for (line, scope) in events.iter().zip(["WALLETS", "SUBNETS"]) {
+        assert!(
+            line.starts_with(&format!("\x1b[1;31mWARNING: ALL {scope}"))
+                && line.ends_with("\x1b[0m\n"),
+            "{line:?}"
+        );
+    }
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}
