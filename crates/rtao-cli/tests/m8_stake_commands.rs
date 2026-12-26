@@ -930,7 +930,7 @@ async fn list_keeps_all_json_positions_and_globally_sorts_the_filtered_human_row
 }
 
 struct ScriptTerminal {
-    answers: std::collections::VecDeque<String>,
+    answers: std::collections::VecDeque<Result<String, PromptError>>,
     prompts: Arc<Mutex<Vec<String>>>,
 }
 impl Terminal for ScriptTerminal {
@@ -945,7 +945,9 @@ impl Terminal for ScriptTerminal {
             .lock()
             .map_err(|_| PromptError::Io)?
             .push(label.into());
-        self.answers.pop_front().ok_or(PromptError::Unavailable)
+        self.answers
+            .pop_front()
+            .unwrap_or(Err(PromptError::Unavailable))
     }
     fn read_secret(&mut self, _: &str) -> Result<rtao_wallet::SecretString, PromptError> {
         Err(PromptError::Unavailable)
@@ -958,7 +960,7 @@ fn interactive(ctx: &mut AppContext, answers: &[&str]) -> Arc<Mutex<Vec<String>>
     let prompts = Arc::new(Mutex::new(Vec::new()));
     ctx.globals.wallet_given = true;
     ctx.terminal = Arc::new(Mutex::new(Box::new(ScriptTerminal {
-        answers: answers.iter().map(|value| (*value).into()).collect(),
+        answers: answers.iter().map(|value| Ok((*value).into())).collect(),
         prompts: prompts.clone(),
     })));
     prompts
@@ -2063,6 +2065,8 @@ async fn sweep_refuses_multisig_name_collisions_before_and_after_planning() -> T
 // pyt: unit/test_cli_stake_remove_all.py::test_a_failed_wallet_does_not_stop_the_others
 // pyt: unit/test_cli_stake_remove_all.py::test_a_watch_only_wallet_is_previewed_but_never_submitted
 // pyt: unit/test_cli_stake_remove_all.py::test_the_signer_must_be_the_planned_coldkey
+// pyt: unit/test_cli_stake_remove_all.py::test_json_takes_one_wallet_at_a_time
+// pyt: unit/test_cli_stake_remove_all.py::test_dry_run_previews_every_wallet
 #[tokio::test]
 async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -> TestResult {
     let (wallets, accounts, client, chain) = sweep_fixture().await?;
@@ -2107,6 +2111,47 @@ async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -
         .err()
         .ok_or("multi-wallet JSON")?;
     assert!(err.message.contains("one wallet per sweep"));
+    assert_eq!(err.code, 2);
+    let named = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-positions",
+        "-w",
+        "first",
+        "--json",
+        "--yes",
+        "--no-mev-shield",
+        "--no-slippage-protection",
+    ])?;
+    let (mut direct, output) = context(&named)?;
+    direct.globals.wallet_path = wallets.path().to_owned();
+    let sweep = request(&mut direct, &named)?;
+    stake::execute(
+        &mut direct,
+        &client,
+        &sweep,
+        Default::default(),
+        None,
+        &mut PromptHistory::default(),
+    )
+    .await?;
+    let receipt: Value = serde_json::from_str(&output.text(Stream::Stdout)?)?;
+    assert!(receipt.is_object());
+    assert!(!output.text(Stream::Stderr)?.contains("WARNING"));
+    chain.mutate_state(|state| -> TestResult {
+        use rtao_core::value_ext::ValueExt;
+        let submissions = std::mem::take(&mut state.submissions);
+        assert_eq!(submissions.len(), 1);
+        let signed = state.runtime.decode_extrinsic(&submissions[0], true)?;
+        let address = signed
+            .field("address")
+            .and_then(ValueExt::as_str)
+            .ok_or("signer")?;
+        assert_eq!(address.parse::<AccountId>()?, accounts[0]);
+        Ok(())
+    })?;
     let live = parse(&argv[..argv.len() - 1])?;
     let (mut declined, sink) = context(&live)?;
     declined.globals.wallet_path = wallets.path().to_owned();
@@ -3078,6 +3123,214 @@ async fn sweep_overweight_batch_leaves_the_next_wallet_independent() -> TestResu
         assert_eq!(address.parse::<AccountId>()?, accounts[1]);
         Ok(())
     })?;
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_ctrl_c_stops_the_sweep
+#[tokio::test]
+async fn sweep_interrupt_accounts_for_current_and_remaining_wallets() -> TestResult {
+    let (wallets, _, client, chain) = sweep_fixture().await?;
+    let parsed = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-wallets",
+        "--no-slippage-protection",
+        "--no-mev-shield",
+    ])?;
+    for (answers, submitted, uncertain) in [
+        (vec![], false, false),
+        (vec![Err(PromptError::Aborted)], false, false),
+        (
+            vec![Ok("yes".to_owned()), Err(PromptError::Aborted)],
+            true,
+            false,
+        ),
+        (
+            vec![Ok("yes".to_owned()), Err(PromptError::Aborted)],
+            false,
+            true,
+        ),
+    ] {
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let prompts = Arc::new(Mutex::new(Vec::new()));
+        let count = answers.len();
+        ctx.terminal = Arc::new(Mutex::new(Box::new(ScriptTerminal {
+            answers: answers.into(),
+            prompts: prompts.clone(),
+        })));
+        let sweep = request(&mut ctx, &parsed)?;
+        if count == 0 {
+            let cancel = rtao_cli::prompt::TerminalCancel::default();
+            cancel.cancel();
+            ctx = ctx.with_interruption(cancel);
+        }
+        if uncertain {
+            let hash = rtao_jsonrpc::H256::from([37; 32]);
+            chain.queue_transport_error(
+                "author_submitAndWatchExtrinsic",
+                rtao_testkit::rpc::Error::Client(Box::new(
+                    rtao_jsonrpc::SubmitError::FateUnknown { hash },
+                )),
+            );
+        }
+        let error = stake::execute(
+            &mut ctx,
+            &client,
+            &sweep,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await
+        .err()
+        .ok_or("expected cancellation")?;
+        assert_eq!(error.code, 130);
+        assert_eq!(prompts.lock().map_err(|_| "prompt log")?.len(), count);
+        let text = sink.text(Stream::Stderr)?;
+        assert_eq!(text.contains("Unstaked \"first\""), submitted, "{text}");
+        assert_eq!(
+            text.contains("Nothing submitted for \"first\""),
+            count <= 1,
+            "{text}"
+        );
+        assert!(text.contains("Nothing submitted for \"second\""), "{text}");
+        assert!(!text.contains("Nothing submitted for \"watch\""), "{text}");
+        assert!(!text.contains("Nothing submitted for \"alias\""), "{text}");
+        assert_eq!(
+            text.contains("Check transaction outcomes for \"first\""),
+            uncertain,
+            "{text}"
+        );
+        assert_eq!(
+            chain.mutate_state(|state| std::mem::take(&mut state.submissions).len()),
+            usize::from(submitted),
+        );
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_json_dry_run_emits_plan_json
+// pyt: unit/test_cli_stake_remove_all.py::test_json_reports_nothing_to_unstake
+// pyt: unit/test_cli_stake_remove_all.py::test_nothing_to_unstake
+#[tokio::test]
+async fn sweep_preview_keeps_machine_plans_and_empty_results_distinct() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    for (empty, machine) in [(false, true), (true, true), (true, false)] {
+        if empty {
+            chain.mutate_state(|state| -> TestResult {
+                state.seed_runtime(
+                    "StakeInfoRuntimeApi",
+                    "get_stake_info_for_coldkeys",
+                    json!([[accounts[0], []]]),
+                )?;
+                Ok(())
+            })?;
+        }
+        let mut argv = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            "first",
+            "--dry-run",
+            "--no-mev-shield",
+            "--no-slippage-protection",
+        ];
+        if machine {
+            argv.push("--json");
+        }
+        let parsed = parse(&argv)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let sweep = request(&mut ctx, &parsed)?;
+        stake::execute(
+            &mut ctx,
+            &client,
+            &sweep,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await?;
+        let text = sink.text(Stream::Stderr)?;
+        assert!(!text.contains("WARNING"), "{text}");
+        if machine {
+            let value: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            if empty {
+                assert_eq!(
+                    value,
+                    json!({"unstaked_positions":0,"minimum_value_tao":0.05,"locked_positions":0})
+                );
+            } else {
+                assert_eq!(value["op"], "remove_stake");
+                assert_eq!(value["ok"], true);
+            }
+        } else {
+            assert!(
+                text.contains("No eligible positions worth 0.05 TAO"),
+                "{text}"
+            );
+        }
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_a_dry_run_reports_what_would_not_go_through
+// pyt: unit/test_cli_stake_remove_all.py::test_overweight_batch_shows_violation_in_dry_run
+#[tokio::test]
+async fn sweep_failed_preview_keeps_reviewing_without_suggesting_submission() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    chain.mutate_state(|state| -> TestResult {
+        seed_two_exit_wallet(state, &accounts)?;
+        state.weight = json!({"ref_time":10_000_000_000_000u64,"proof_size":0});
+        Ok(())
+    })?;
+    let parsed = parse(&[
+        "rtao",
+        "stake",
+        "remove",
+        "--all",
+        "--all-wallets",
+        "--dry-run",
+        "--no-mev-shield",
+        "--no-slippage-protection",
+    ])?;
+    let (mut ctx, sink) = context(&parsed)?;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    let sweep = request(&mut ctx, &parsed)?;
+    let error = stake::execute(
+        &mut ctx,
+        &client,
+        &sweep,
+        Default::default(),
+        None,
+        &mut PromptHistory::default(),
+    )
+    .await
+    .err()
+    .ok_or("bad preview accepted")?;
+    assert_eq!(error.code, 1);
+    assert_eq!(error.message, "sweep preview failed for first");
+    assert!(error.help.is_none());
+    let text = sink.text(Stream::Stderr)?;
+    assert!(text.contains("Previewed \"second\""), "{text}");
+    assert!(text.contains("Previewed \"watch\""), "{text}");
+    assert!(!text.contains("Previewed \"first\""), "{text}");
+    assert!(
+        !text.contains("submitted") && !text.contains("retrying"),
+        "{text}"
+    );
+    assert!(sink.text(Stream::Stdout)?.contains("per-extrinsic limit"));
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
     client.close().await;
     Ok(())
 }

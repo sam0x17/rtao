@@ -848,13 +848,12 @@ pub(super) async fn execute(
     render_plan(ctx, request, &plans)?;
     let mut failures = Vec::new();
     let mut unresolved = Vec::new();
-    for (wallet, plan) in request
+    let mut pending = request
         .wallets
         .iter()
         .zip(plans)
-        .filter(|(_, plan)| !plan.exits.is_empty())
-    {
-        ctx.ensure_not_interrupted()?;
+        .filter(|(_, plan)| !plan.exits.is_empty());
+    while let Some((wallet, plan)) = pending.next() {
         let mut direct = ctx.clone();
         direct.globals.wallet_name.clone_from(&wallet.name);
         direct.globals.wallet_given = true;
@@ -884,7 +883,31 @@ pub(super) async fn execute(
                 .map_err(failure)?;
             continue;
         };
-        if error.code == 130 || ctx.globals.json {
+        if ctx.globals.json {
+            return Err(error);
+        }
+        if error.code == 130 {
+            // Cancellation suppresses the outer diagnostic. Report what is
+            // known here, preserving exit 130 even if the terminal closed.
+            if !ctx.globals.dry_run {
+                let state = outcome.load(Ordering::Relaxed);
+                if state == DONE {
+                    let _ = ctx.output.alert(&format!("Unstaked {:?}.", wallet.name));
+                } else if state == UNCERTAIN {
+                    unresolved.push(wallet.name.as_str());
+                }
+                for name in unresolved {
+                    let _ = ctx.output.alert(&format!(
+                        "Check transaction outcomes for {name:?} before retrying."
+                    ));
+                }
+                let unsent = (state == UNSENT).then_some(wallet);
+                for untouched in unsent.into_iter().chain(pending.map(|(w, _)| w)) {
+                    let _ = ctx
+                        .output
+                        .message(&format!("Nothing submitted for {:?}.", untouched.name));
+                }
+            }
             return Err(error);
         }
         // The submission context already rendered receipts for empty errors.
@@ -936,6 +959,7 @@ async fn submit_wallet(
     options: SubmissionOptions<'_>,
     outcome: Arc<AtomicU8>,
 ) -> Result<(), CliError> {
+    ctx.ensure_not_interrupted()?;
     // Resolve the name against the submission context as well as the planning context.
     check_wallet_name(ctx, &wallet.name, request.all_wallets)?;
     let tx = request.transaction(positions)?;
