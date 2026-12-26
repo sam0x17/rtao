@@ -7355,3 +7355,75 @@ async fn interrupted_success_keeps_value_and_drains_cosmetic_names_without_repla
     assert!(sink.text(Stream::Stderr)?.is_empty());
     Ok(())
 }
+
+#[tokio::test]
+async fn carrier_shortfall_stops_all_hotkeys_before_local_or_external_signing() -> TestResult {
+    for external in [false, true] {
+        let (client, chain, keys) = fixture(0).await?;
+        chain.mutate_state(|state| -> TestResult {
+            state.fee = 100_000;
+            state.seed_shield_key(vec![171; 1184])?;
+            Ok(())
+        })?;
+        let args = if external {
+            &["--yes", "--signer", "extension"][..]
+        } else {
+            &["--yes"]
+        };
+        let (mut ctx, _, reads) = context(args)?;
+        let factory = DirectExternalFactory::new(&keys, false);
+        let tx = rtao_cli::commands::stake::exit::transaction(
+            false,
+            &[AccountId([8; 32]), AccountId([9; 32])],
+            None,
+        )?;
+        let intent = tx.intent()?;
+        let options = SubmissionOptions {
+            mev_shield_default: Some(true),
+            ..Default::default()
+        };
+        let outcome = if external {
+            ctx.submit_with_options(
+                &client,
+                intent.as_dyn(),
+                options,
+                Some(&factory),
+                &mut rtao_cli::prompt::PromptHistory::default(),
+            )
+            .await
+        } else {
+            ctx.submit_with_keys_options(&client, intent.as_dyn(), &keys, options)
+                .await
+        };
+        let sent = chain.mutate_state(|state| state.submissions.len());
+        assert_eq!(sent, 0, "unexpected submission, external={external}");
+        let error = outcome.err().ok_or("expected funding refusal")?;
+        assert!(
+            error
+                .help
+                .as_deref()
+                .is_some_and(|s| s.contains("cannot pay transaction fees in alpha")),
+            "{error}"
+        );
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        // External planning opens one public account to resolve the payer.
+        // Release that source exactly once without unlocking or signing.
+        assert_eq!(
+            factory.acquired.load(Ordering::SeqCst),
+            usize::from(external)
+        );
+        assert_eq!(
+            *factory.released.lock().map_err(|_| "release")?,
+            vec![false; usize::from(external)]
+        );
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        assert!(
+            !chain
+                .requests()
+                .iter()
+                .any(|req| req.method.starts_with("author_submit"))
+        );
+        client.close().await;
+    }
+    Ok(())
+}
