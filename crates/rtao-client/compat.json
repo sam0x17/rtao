@@ -2206,10 +2206,73 @@
   },
   "rtao_version": "0.2.16",
   "schema": 1,
-  "validated_runtimes": [],
-  "validated_spec_range": null,
+  "validated_runtimes": [
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0x54de3aa0bb2450d519a8dc05a8acbc2be60ad6336072f71bd9b5c2323705fa1f"
+      },
+      "network": "finney",
+      "spec_version": 602
+    },
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0x79b8d313531e4805dbdf17242bed7691bbff2c43dd1750b8ad543cd4b366166e"
+      },
+      "network": "finney",
+      "spec_version": 602
+    }
+  ],
+  "validated_spec_range": {
+    "max": 602,
+    "min": 602
+  },
   "validation": {
     "inputs_sha256": "db2c096d17a80ae3c64e285c0dba536ae4fcce93a8aedc2add47e86a73ced6b7",
-    "reports": []
+    "reports": [
+      {
+        "path": "docs/compat/reports/51865782638-drift-602-602-54de3aa0bb24.json",
+        "sha256": "a199be6f74997ce7562946dec3db2588863eb477d14514effc7f3e6be5c674de"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-drift-602-602-79b8d313531e.json",
+        "sha256": "589b35a25d75ccb0ec037b34752d83bf1df80d6247b528d12b43cf2c43c18b2e"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-e2e-0d7c5cb84ae9.json",
+        "sha256": "f78fd857643daafb35638a7f18ae3e7e4a4b71a64cacc0ced284237237c2adcd"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-e2e-4a2daabc684e.json",
+        "sha256": "cb7d3c0dddaf04244b08205e4f5f965e6814f77f7279125e65be82ae8cefb114"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-e2e-62ec500505f9.json",
+        "sha256": "f814e9d32149c5891a7bbbbb1cfec18bb72192266ef46fd19c5ea2a8d7e4e75c"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-e2e-ef33f82761d8.json",
+        "sha256": "af0798dd6e18e15d618fa6d0d986ca25156b11d7fc0c0bb2cbd694f370031c8c"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-interop-0d7c5cb84ae9.json",
+        "sha256": "ce2edb6fdbdb413bb7e9afc8831d666edf1d42348dc98553581be57bd461c3e6"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-interop-4a2daabc684e.json",
+        "sha256": "0c5077d8e6acc4dcd16894019a813f7bb28fb140ace0e89d1ac193a147539801"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-interop-62ec500505f9.json",
+        "sha256": "828b9f004c90c5adabfd96c10de99f14b9ff6688c2517d8a8dbf789d360c6b84"
+      },
+      {
+        "path": "docs/compat/reports/51865782638-interop-ef33f82761d8.json",
+        "sha256": "2e7c14fd4e59e7e14404bbbe06a461ddd7c9eb4370680415a51985697727621d"
+      }
+    ]
   }
 }
