@@ -30,8 +30,8 @@ use std::{
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Trace = Arc<Mutex<Vec<String>>>;
 const WRONG_PASSWORD: &str = "wrong-password-private-sentinel";
-#[derive(Default)]
 struct WrongPasswords {
+    role: SignerRole,
     prompts: AtomicUsize,
     keychain: AtomicUsize,
     dialogs: AtomicUsize,
@@ -59,7 +59,7 @@ impl NativePasswordProvider for WrongPasswords {
         message: &'a str,
     ) -> NativePasswordFuture<'a, SecretString> {
         Box::pin(async move {
-            assert_eq!(title, "Unlock encrypted coldkey");
+            assert_eq!(title, format!("Unlock encrypted {}", self.role));
             assert_eq!(message, "Enter the password for wallet 'encrypted'.");
             self.dialogs.fetch_add(1, Ordering::SeqCst);
             Ok(SecretString::new(WRONG_PASSWORD.into()))
@@ -244,7 +244,27 @@ async fn actual_sign_and_decrypt_prompt_wallet_before_required_input_and_do_not_
                 0,
                 1,
                 0,
-                "re-save with `rtao wallet keychain save`",
+                "check the coldkey password saved with `rtao wallet keychain save`",
+            ),
+            (
+                "keychain",
+                SignerRole::Hotkey,
+                false,
+                false,
+                0,
+                1,
+                0,
+                "check the hotkey password saved with `rtao wallet keychain save`",
+            ),
+            (
+                "dialog",
+                SignerRole::Hotkey,
+                false,
+                false,
+                0,
+                0,
+                1,
+                "re-run and enter the hotkey password in the macOS password dialog",
             ),
             (
                 "dialog",
@@ -277,14 +297,18 @@ async fn actual_sign_and_decrypt_prompt_wallet_before_required_input_and_do_not_
                 "correct the selected password file, then retry",
             ),
         ] {
-            let attempts = Arc::new(WrongPasswords::default());
+            let attempts = Arc::new(WrongPasswords {
+                role,
+                prompts: AtomicUsize::new(0),
+                keychain: AtomicUsize::new(0),
+                dialogs: AtomicUsize::new(0),
+            });
             let sources = PasswordSources {
                 password: (source == "explicit").then(|| SecretString::new(WRONG_PASSWORD.into())),
                 password_file: (source == "file").then(|| root.join("password.txt")),
-                keychain: matches!(source, "keychain" | "explicit" | "file")
-                    || role == SignerRole::Hotkey,
-                macos_prompt: matches!(source, "dialog" | "explicit" | "file")
-                    || role == SignerRole::Hotkey,
+                // A keychain hit must stop before the dialog, even on a wrong password.
+                keychain: matches!(source, "keychain" | "explicit" | "file"),
+                macos_prompt: source != "prompt",
                 prompt: PromptPolicy::Always,
                 prompt_callback: Some(attempts.clone()),
                 native_provider: Some(attempts.clone()),
