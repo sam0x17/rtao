@@ -696,7 +696,7 @@ impl SubmissionHooks for SweepHooks<'_> {
             }
             Ok(match self.weight_excess(plan).await {
                 Ok(Some(excess)) => Some(PlanCheck::Violation(format!(
-                    "wallet {:?} has {} positions whose combined weight exceeds the per-extrinsic limit ({excess}). Exit some positions individually first.",
+                    "wallet {:?} has {} positions whose combined weight exceeds the per-extrinsic limit ({excess}). Exit one position at a time with rtao stake remove --proxy-for self -w WALLET --hotkey H --netuid N --all.",
                     self.name, self.count
                 ))),
                 Ok(None) => None,

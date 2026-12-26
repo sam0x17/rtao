@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli_stake_remove_all.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/context.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Shared mutation context through a real Client, SCALE metadata and executor.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -6676,6 +6677,8 @@ impl rtao_cli::context::ExternalSignerFactory for ReleasedBeforeRootClaim<'_> {
         rtao_cli::context::ExternalSignerFactory::release(self.inner, globals, keys, success)
     }
 }
+// pyt: unit/test_cli_stake_remove_all.py::test_root_claim_followup_reads_and_claims_as_the_proxied_account
+// pyt: unit/test_cli_stake_remove_all.py::test_root_unstake_offers_the_claim_through_its_proxy
 #[tokio::test]
 async fn external_root_claim_reacquires_after_release_and_uses_the_effective_proxy_owner()
 -> TestResult {
@@ -6729,6 +6732,34 @@ async fn external_root_claim_reacquires_after_release_and_uses_the_effective_pro
         assert_eq!(reads.load(Ordering::SeqCst), if automatic { 0 } else { 3 });
         let submissions = chain.mutate_state(|state| state.submissions.clone());
         assert_eq!(submissions.len(), expected);
+        // Check the exit itself as well as the subsequent claim. A proxy
+        // signs for the owner whose yield the receipt hook makes available.
+        let runtime = client.refresh_runtime().await?;
+        let exit =
+            rtao_core::DynValue::new(runtime.core().decode_extrinsic(&submissions[0], true)?)
+                .to_json();
+        assert_eq!(exit["address"], json!(keys.key.account()));
+        let exit_call = if proxy {
+            assert_eq!(exit["call"]["call_module"], "Proxy");
+            let args = exit["call"]["call_args"]
+                .as_array()
+                .ok_or("exit proxy args")?;
+            assert_eq!(
+                args.iter()
+                    .find(|a| a["name"] == "real")
+                    .ok_or("exit owner")?["value"],
+                json!(owner)
+            );
+            &args
+                .iter()
+                .find(|a| a["name"] == "call")
+                .ok_or("exit call")?["value"]
+        } else {
+            &exit["call"]
+        };
+        assert_eq!(exit_call["call_function"], "remove_stake");
+        assert_eq!(exit_call["call_args"][0]["value"], json!(hotkey));
+        assert_eq!(exit_call["call_args"][1]["value"], 0);
         if automatic {
             let proxy_flag = if proxy {
                 owner.to_string()
@@ -6777,7 +6808,6 @@ async fn external_root_claim_reacquires_after_release_and_uses_the_effective_pro
             client.close().await;
             continue;
         }
-        let runtime = client.refresh_runtime().await?;
         let decoded =
             rtao_core::DynValue::new(runtime.core().decode_extrinsic(&submissions[1], true)?)
                 .to_json();

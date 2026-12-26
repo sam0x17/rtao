@@ -4477,12 +4477,16 @@ notes = "Added by the v498 runtime adoption (D-128): the file is new upstream; i
 
 [[file]]
 py = "sdk/python/tests/unit/test_cli_stake_remove_all.py"
-rs = ["pending: new upstream file at v498, not yet classified or ported"]
+rs = [
+  "crates/rtao-cli/tests/m8_stake_commands.rs",
+  "crates/rtao-cli/tests/context_contract.rs",
+  "crates/rtao-tx/tests/shield_raw.rs",
+]
 kind = "ported"
-synced_blob = "pending"
-synced_tag = "v498"
-milestone = "port due"
-notes = "Added by the v498 runtime adoption (D-128): the file is new upstream; its kind and Rust home are undecided."
+synced_blob = "188dac4e7304702eaadef4b6fc8c95cad7be0d93"
+synced_tag = "v602"
+milestone = "M8"
+notes = "D-729 covers the v602 bulk exit cases with signed fake-chain calls, including the per-wallet batch, refusal and recovery paths, root claim proxy and signer handling, and Shield carrier preflight."
 
 [[file]]
 py = "sdk/python/tests/unit/test_services.py"

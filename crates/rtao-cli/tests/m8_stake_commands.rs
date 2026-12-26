@@ -3824,3 +3824,317 @@ async fn sweep_warns_about_both_scopes_before_prompting_even_in_quiet_mode() -> 
     client.close().await;
     Ok(())
 }
+
+// pyt: unit/test_cli_stake_remove_all.py::test_overweight_batch_is_refused_before_signing_or_shielding
+// pyt: unit/test_cli_stake_remove_all.py::test_weight_check_tolerates_estimate_weight_failure
+#[tokio::test]
+async fn sweep_distinguishes_an_overweight_shielded_call_from_a_missing_estimate() -> TestResult {
+    use rtao_testkit::Reply;
+    for shielded in [true, false] {
+        let (wallets, accounts, client, chain) = sweep_fixture().await?;
+        chain.mutate_state(|state| -> TestResult {
+            seed_two_exit_wallet(state, &accounts)?;
+            if shielded {
+                state.seed_shield_key(vec![171; 1184])?;
+                state.weight = json!({"ref_time": 10_000_000_000_000u64, "proof_size": 0});
+            } else {
+                // Only the batch weight probe fails after the normal fee quote.
+                let mut quotes = 0;
+                state.set_handler("state_call", move |state, request| {
+                    if request.params[0] == "TransactionPaymentApi_query_info" {
+                        quotes += 1;
+                        if quotes == 2 {
+                            return Reply::error(-32000, "weight unavailable", None);
+                        }
+                    }
+                    state.dispatch(request)
+                });
+            }
+            Ok(())
+        })?;
+        let mode = if shielded {
+            "--mev-shield"
+        } else {
+            "--no-mev-shield"
+        };
+        let parsed = parse(&[
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            "first",
+            "--no-slippage-protection",
+            mode,
+        ])?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let prompts = interactive(&mut ctx, &["yes"]);
+        let plan = request(&mut ctx, &parsed)?;
+        let result = stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await;
+        let text = sink.text(Stream::Stderr)?;
+        let submitted = chain.mutate_state(|s| s.submissions.len());
+        let asked = prompts.lock().map_err(|_| "prompts")?.len();
+        if shielded {
+            let error = result.err().ok_or("overweight batch allowed")?;
+            assert!(error.help.is_none());
+            assert_eq!((asked, submitted), (0, 0), "{text}");
+            for line in [
+                "ref_time 10000000000000 >",
+                "--proxy-for self",
+                "Nothing submitted for \"first\"",
+            ] {
+                assert!(text.contains(line), "{text}");
+            }
+        } else {
+            assert!(result.is_ok(), "{text}");
+            assert!(
+                text.contains("could not verify per-extrinsic weight limit")
+                    && text.contains("weight unavailable"),
+                "{text}"
+            );
+            assert_eq!((asked, submitted), (1, 1), "{text}");
+        }
+        client.close().await;
+    }
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_the_resolved_signer_handle_is_validated_not_reopened
+// pyt: unit/test_cli_stake_remove_all.py::test_a_failed_follow_up_does_not_hide_a_landed_exit
+// pyt: unit/test_cli_stake_remove_all.py::test_root_claim_followup_forwards_validate_signer
+#[tokio::test]
+async fn sweep_rechecks_the_unlocked_signer_and_keeps_the_confirmed_root_exit() -> TestResult {
+    // Replace both companions together after review. The replacement wallet
+    // is internally consistent, but it is not the reviewed coldkey.
+    struct ReplaceOnApproval {
+        root: std::path::PathBuf,
+        prompts: Arc<Mutex<Vec<String>>>,
+        replace_at: usize,
+    }
+    impl Terminal for ReplaceOnApproval {
+        fn stdin_is_tty(&self) -> bool {
+            true
+        }
+        fn stderr_is_tty(&self) -> bool {
+            true
+        }
+        fn read_secret(&mut self, _: &str) -> Result<rtao_wallet::SecretString, PromptError> {
+            Err(PromptError::Unavailable)
+        }
+        fn message(&mut self, _: &str) -> Result<(), PromptError> {
+            Ok(())
+        }
+        fn read_line(&mut self, label: &str) -> Result<String, PromptError> {
+            let mut prompts = self.prompts.lock().map_err(|_| PromptError::Io)?;
+            prompts.push(label.into());
+            if prompts.len() == self.replace_at {
+                std::fs::rename(self.root.join("first"), self.root.join("saved"))
+                    .map_err(|_| PromptError::Io)?;
+                std::fs::rename(self.root.join("second"), self.root.join("first"))
+                    .map_err(|_| PromptError::Io)?;
+            }
+            Ok("yes".into())
+        }
+    }
+    for (replace_at, expected) in [(1, 0), (3, 1), (usize::MAX, 2)] {
+        let (wallets, accounts, client, chain) = sweep_fixture().await?;
+        let owner = accounts[0];
+        chain.mutate_state(|state| -> TestResult {
+            let amount = 1_000_000_000;
+            let records = seed_sweep_positions(state, owner, &[(HOT, 0, amount)])?;
+            state.seed_runtime(
+                "StakeInfoRuntimeApi",
+                "get_stake_info_for_coldkeys",
+                json!([[owner, records]]),
+            )?;
+            seed_sweep_availability(state, owner, &[0], &[(0, amount, amount)])?;
+            state.seed_runtime("BetaBasketRuntimeApi", "get_validator_basket", json!([]))?;
+            state.seed_runtime("BetaBasketRuntimeApi", "get_basket_payout", json!(0u64))?;
+            state.seed_runtime_encoded(
+                "BetaBasketRuntimeApi_get_basket_payout",
+                [HOT.0, owner.0].concat(),
+                900_000u64.to_le_bytes().to_vec(),
+            );
+            state.seed_python("SubtensorModule", "NetworksAdded", &[json!(0)], json!(true))?;
+            state.seed_python(
+                "SubtensorModule",
+                "RootStakeUnlockInterval",
+                &[],
+                json!(0u64),
+            )?;
+            Ok(())
+        })?;
+        let parsed = parse(&[
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-positions",
+            "-w",
+            "first",
+            "--no-mev-shield",
+            "--no-slippage-protection",
+        ])?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        ctx.config.insert("proxy_for".into(), json!(accounts[1]));
+        let prompts = Arc::new(Mutex::new(Vec::new()));
+        ctx.terminal = Arc::new(Mutex::new(Box::new(ReplaceOnApproval {
+            root: wallets.path().into(),
+            prompts: prompts.clone(),
+            replace_at,
+        })));
+        let plan = request(&mut ctx, &parsed)?;
+        let result = stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await;
+        let text = sink.text(Stream::Stderr)?;
+        let submissions = chain.mutate_state(|s| std::mem::take(&mut s.submissions));
+        let questions = prompts.lock().map_err(|_| "prompts")?.clone();
+        assert_eq!(submissions.len(), expected, "{questions:?} {text}");
+        assert_eq!(
+            questions.len(),
+            if expected == 0 { 1 } else { 3 },
+            "{questions:?} {text}"
+        );
+        assert_eq!(result.is_ok(), expected != 0, "{text}");
+        assert_eq!(text.contains("Unstaked \"first\""), expected != 0, "{text}");
+        assert_eq!(text.contains("Nothing submitted"), expected == 0, "{text}");
+        assert_eq!(text.contains("exit succeeded"), expected == 1, "{text}");
+        assert_eq!(
+            text.contains("wallet coldkey changed") || text.contains("unlocked coldkey differs"),
+            expected < 2,
+            "{text}"
+        );
+        let runtime = client.refresh_runtime().await?;
+        for (bytes, method) in submissions
+            .iter()
+            .zip(["remove_stake", "claim_root_with_hotkey"])
+        {
+            let signed =
+                rtao_core::DynValue::new(runtime.core().decode_extrinsic(bytes, true)?).to_json();
+            assert_eq!(signed["address"], json!(owner));
+            assert_eq!(signed["call"]["call_function"], method);
+            assert_eq!(signed["call"]["call_args"][0]["value"], json!(HOT));
+        }
+        client.close().await;
+    }
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_every_wallet_exits_in_its_own_transaction
+// pyt: unit/test_cli_stake_remove_all.py::test_exclude_and_dedup_match_coldkey_across_ss58_prefix_and_receiving_format
+#[tokio::test]
+async fn sweep_uses_one_protected_transaction_per_owner_across_address_formats() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    let [first, second, watch] = accounts[..] else {
+        return Err("accounts".into());
+    };
+    // A classical key receives at its standard SS58 address. "alias" has
+    // that spelling. Add another signing directory using a different prefix.
+    let alternate = wallets.path().join("prefix0");
+    std::fs::create_dir(&alternate)?;
+    std::fs::copy(
+        wallets.path().join("first/coldkey"),
+        alternate.join("coldkey"),
+    )?;
+    let mut public: Value =
+        serde_json::from_slice(&std::fs::read(wallets.path().join("first/coldkeypub.txt"))?)?;
+    assert_ne!(public["ss58Address"], json!(first.to_ss58(0)));
+    public["ss58Address"] = json!(first.to_ss58(0));
+    std::fs::write(
+        alternate.join("coldkeypub.txt"),
+        serde_json::to_vec(&public)?,
+    )?;
+    chain.mutate_state(|state| -> TestResult {
+        seed_two_exit_wallet(state, &accounts)?;
+        state.seed_runtime(
+            "SwapRuntimeApi",
+            "current_alpha_price",
+            json!(1_000_000_000u64),
+        )?;
+        Ok(())
+    })?;
+    for (extra, expected) in [
+        (&["--exclude", "prefix0"][..], vec![second]),
+        (&["--exclude", "first"], vec![second]),
+        (&[], vec![first, second]),
+    ] {
+        let mut args = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--all-wallets",
+            "--yes",
+            "--no-mev-shield",
+        ];
+        args.extend_from_slice(extra);
+        let parsed = parse(&args)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        ctx.config.insert("proxy_for".into(), json!(watch));
+        let plan = request(&mut ctx, &parsed)?;
+        let result = stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await;
+        let text = sink.text(Stream::Stderr)?;
+        assert!(result.is_ok(), "{text}");
+        let runtime = client.refresh_runtime().await?;
+        let calls = chain.mutate_state(|s| std::mem::take(&mut s.submissions));
+        assert_eq!(calls.len(), expected.len(), "{text}");
+        for (bytes, owner) in calls.iter().zip(expected) {
+            let signed =
+                rtao_core::DynValue::new(runtime.core().decode_extrinsic(bytes, true)?).to_json();
+            assert_eq!(signed["address"], json!(owner));
+            let call = &signed["call"];
+            let children = if owner == first {
+                assert_eq!(call["call_function"], "batch_all");
+                call["call_args"][0]["value"]
+                    .as_array()
+                    .ok_or("batch")?
+                    .as_slice()
+            } else {
+                std::slice::from_ref(call)
+            };
+            let hotkeys = if owner == first {
+                &[HOT, OTHER][..]
+            } else {
+                &[HOT][..]
+            };
+            assert_eq!(children.len(), hotkeys.len());
+            for (child, hotkey) in children.iter().zip(hotkeys) {
+                assert_eq!(child["call_function"], "remove_stake_limit", "{child}");
+                let args = &child["call_args"];
+                assert_eq!(args[0]["value"], json!(hotkey));
+                assert_eq!(args[1]["value"], 1);
+                assert_eq!(args[2]["value"], 1_000_000_000u64);
+                assert_eq!(args[3]["value"], 950_000_000u64, "{child}");
+            }
+        }
+    }
+    client.close().await;
+    Ok(())
+}

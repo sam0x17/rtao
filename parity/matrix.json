@@ -14820,14 +14820,16 @@
       },
       {
         "kind": "ported",
-        "milestone": "port due",
+        "milestone": "M8",
         "oracle": "unverified",
         "python": "sdk/python/tests/unit/test_cli_stake_remove_all.py",
-        "rtao": "pending",
+        "rtao": "reconciled",
         "rust": [
-          "pending: new upstream file at v498, not yet classified or ported"
+          "crates/rtao-cli/tests/m8_stake_commands.rs",
+          "crates/rtao-cli/tests/context_contract.rs",
+          "crates/rtao-tx/tests/shield_raw.rs"
         ],
-        "synced_blob": "pending"
+        "synced_blob": "188dac4e7304702eaadef4b6fc8c95cad7be0d93"
       },
       {
         "kind": "ported",
