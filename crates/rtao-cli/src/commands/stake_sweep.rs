@@ -93,6 +93,17 @@ impl Request {
                 "--all-positions and --all-wallets are mutually exclusive",
             ));
         }
+        // Global resolution ignores empty leaf overrides. A blank -w must
+        // never fall back to BT_WALLET or disappear from an all-wallet exit.
+        if leaf
+            .get_one::<String>("wallet")
+            .is_some_and(|name| name.trim().is_empty())
+            || (ctx.globals.wallet_given && ctx.globals.wallet_name.trim().is_empty())
+        {
+            return Err(CliError::input(
+                "a bulk sweep requires a non-empty wallet name when -w or BT_WALLET is set",
+            ));
+        }
         if (all_positions && !ctx.globals.wallet_given)
             || (all_wallets && ctx.globals.wallet_flag_given)
         {
@@ -153,6 +164,15 @@ impl Request {
             return Err(CliError::input("pass --amount-alpha or --all, not both"));
         }
         child_args.insert("amount_alpha".into(), json!("all"));
+        let period = leaf.get_one::<u32>("__period").copied();
+        // Validate the full set of options, including root claims, before
+        // reading any wallet. Real positions supply their own hotkey and subnet.
+        TxRequest {
+            op: "remove_stake",
+            args: Self::child(&child_args, AccountId([0; 32]), NetUid::ROOT),
+            period,
+        }
+        .intent()?;
         let wallets = wallet_scope(ctx, all_wallets, &excluded)?;
         if ctx.globals.json
             && wallets
@@ -176,7 +196,7 @@ impl Request {
             return Err(failure("refusing to submit without confirmation")
                 .with_help("pass --dry-run or --yes in non-interactive sessions"));
         }
-        let request = Self {
+        Ok(Some(Self {
             wallets,
             all_wallets,
             minimum: if include_small {
@@ -185,20 +205,16 @@ impl Request {
                 DEFAULT_MIN_RAO
             },
             child_args,
-            period: leaf.get_one::<u32>("__period").copied(),
-        };
-        let args = request.child(AccountId([0; 32]), NetUid::ROOT);
-        TxRequest {
-            op: "remove_stake",
-            args,
-            period: request.period,
-        }
-        .intent()?;
-        Ok(Some(request))
+            period,
+        }))
     }
 
-    fn child(&self, hotkey: AccountId, netuid: NetUid) -> Map<String, Value> {
-        let mut args = self.child_args.clone();
+    fn child(
+        options: &Map<String, Value>,
+        hotkey: AccountId,
+        netuid: NetUid,
+    ) -> Map<String, Value> {
+        let mut args = options.clone();
         args.insert("hotkey_ss58".into(), json!(hotkey));
         args.insert("netuid".into(), json!(netuid));
         if netuid != NetUid::ROOT {
@@ -211,14 +227,14 @@ impl Request {
         if let [position] = positions {
             return Ok(TxRequest {
                 op: "remove_stake",
-                args: self.child(position.hotkey, position.netuid),
+                args: Self::child(&self.child_args, position.hotkey, position.netuid),
                 period: self.period,
             });
         }
         let intents = positions
             .iter()
             .map(|position| {
-                let mut args = self.child(position.hotkey, position.netuid);
+                let mut args = Self::child(&self.child_args, position.hotkey, position.netuid);
                 args.insert("op".into(), json!("remove_stake"));
                 args
             })
@@ -236,6 +252,20 @@ impl Request {
             .and_then(Value::as_bool)
             .unwrap_or(false)
     }
+}
+
+fn check_wallet_name(ctx: &AppContext, name: &str, all_wallets: bool) -> Result<(), CliError> {
+    if ctx.books.multisig(name).is_none() {
+        return Ok(());
+    }
+    let error = CliError::input(format!(
+        "wallet {name:?} has the same name as a saved multisig"
+    ));
+    Err(if all_wallets {
+        error.with_help("rename the wallet or multisig, or omit the wallet with --exclude")
+    } else {
+        error.with_help("rename the wallet or multisig before a bulk exit")
+    })
 }
 
 fn wallet_scope(
@@ -294,11 +324,7 @@ fn wallet_scope(
         let disposition = if excluded_accounts.contains(&account) {
             Disposition::Excluded
         } else if signable || ctx.globals.dry_run {
-            if ctx.books.multisig(&name).is_some() {
-                return Err(CliError::input(format!(
-                    "wallet {name:?} has the same name as a saved multisig"
-                )));
-            }
+            check_wallet_name(ctx, &name, all_wallets)?;
             Disposition::Sweep
         } else {
             Disposition::WatchOnly
@@ -910,6 +936,8 @@ async fn submit_wallet(
     options: SubmissionOptions<'_>,
     outcome: Arc<AtomicU8>,
 ) -> Result<(), CliError> {
+    // Resolve the name against the submission context as well as the planning context.
+    check_wallet_name(ctx, &wallet.name, request.all_wallets)?;
     let tx = request.transaction(positions)?;
     let intent = tx.intent()?;
     let keys = BoundColdkey {

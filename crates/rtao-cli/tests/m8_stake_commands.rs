@@ -62,6 +62,19 @@ fn parse(args: &[&str]) -> Result<clap::ArgMatches, Box<dyn std::error::Error>> 
 fn context(
     parsed: &clap::ArgMatches,
 ) -> Result<(AppContext, MemorySink), Box<dyn std::error::Error>> {
+    context_with_wallet(parsed, None)
+}
+fn context_with_wallet(
+    parsed: &clap::ArgMatches,
+    wallet: Option<&str>,
+) -> Result<(AppContext, MemorySink), Box<dyn std::error::Error>> {
+    let env = |key: &str| {
+        if key == "BT_WALLET" {
+            wallet.map(str::to_owned)
+        } else {
+            None
+        }
+    };
     let group = parsed.subcommand().ok_or("stake group")?.1;
     let mut leaf = group;
     while let Some((_, child)) = leaf.subcommand() {
@@ -72,9 +85,9 @@ fn context(
         parsed,
         &config,
         Path::new("/isolated/m8-stake-no-home"),
-        |_| None,
+        env,
     )?;
-    globals.apply_with_env(leaf, &stake::reserved(group)?, |_| None)?;
+    globals.apply_with_env(leaf, &stake::reserved(group)?, env)?;
     let mut ctx = AppContext::new(
         globals,
         config,
@@ -1585,33 +1598,16 @@ async fn single_and_all_wallet_stake_lists_explain_payout_without_availability()
 #[test]
 fn sweep_scopes_require_explicit_full_exit_and_keep_single_remove() -> TestResult {
     for (arguments, expected) in [
-        (&["--all-positions"][..], "requires --all"),
-        (&["--all", "--all-positions"][..], "named wallet"),
-        (
-            &["--all", "--all-wallets", "-w", "chosen"][..],
-            "without -w",
-        ),
+        (&["--all-positions", "-w", "chosen"][..], "requires --all"),
+        (&["--all-wallets"][..], "requires --all"),
         (
             &["--all", "--all-positions", "--all-wallets"][..],
             "mutually exclusive",
         ),
         (
-            &["--all", "--all-wallets", "--netuid", "1"][..],
-            "cannot select",
-        ),
-        (
             &["--all", "--all-wallets", "--amount-alpha", "2"][..],
             "not both",
         ),
-        (
-            &["--all", "--all-wallets", "--exclude", "alice, "][..],
-            "non-empty",
-        ),
-        (
-            &["--all", "--all-wallets", "--proxy-for", "Owner"][..],
-            "own coldkey",
-        ),
-        (&["--include-small"][..], "explicit bulk scope"),
     ] {
         let mut argv = vec!["rtao", "stake", "remove", "--dry-run"];
         argv.extend_from_slice(arguments);
@@ -1651,12 +1647,139 @@ fn sweep_scopes_require_explicit_full_exit_and_keep_single_remove() -> TestResul
     Ok(())
 }
 
-// pyt: unit/test_cli_stake_remove_all.py::test_a_declined_wallet_is_not_reported_as_possibly_landed
-// pyt: unit/test_cli_stake_remove_all.py::test_a_failed_wallet_does_not_stop_the_others
-// pyt: unit/test_cli_stake_remove_all.py::test_a_watch_only_wallet_is_previewed_but_never_submitted
-// pyt: unit/test_cli_stake_remove_all.py::test_the_signer_must_be_the_planned_coldkey
-#[tokio::test]
-async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -> TestResult {
+// pyt: unit/test_cli_stake_remove_all.py::test_bare_all_without_bulk_scope_flag_preserves_missing_selector_error
+// pyt: unit/test_cli_stake_remove_all.py::test_all_positions_requires_an_explicit_wallet
+// pyt: unit/test_cli_stake_remove_all.py::test_all_wallets_rejects_explicit_wallet_flag
+// pyt: unit/test_cli_stake_remove_all.py::test_bulk_scope_flags_cannot_combine_with_position_selectors
+// pyt: unit/test_cli_stake_remove_all.py::test_exclude_requires_all_wallets
+// pyt: unit/test_cli_stake_remove_all.py::test_amount_and_sweep_are_exclusive
+// pyt: unit/test_cli_stake_remove_all.py::test_an_invalid_option_is_a_usage_error
+// pyt: unit/test_cli_stake_remove_all.py::test_other_signers_are_refused_up_front
+#[test]
+fn sweep_rejects_ambiguous_scope_and_invalid_options_before_wallet_discovery() -> TestResult {
+    let address = HOT.to_string();
+    let refused = |root: &[&str], flags: &[&str], env, expected: &str| -> TestResult {
+        let mut args = vec!["rtao", "--yes"];
+        args.extend_from_slice(root);
+        args.extend(["stake", "remove", "--all"]);
+        args.extend_from_slice(flags);
+        let parsed = parse(&args)?;
+        let (mut ctx, _) = context_with_wallet(&parsed, env)?;
+        let error = request(&mut ctx, &parsed)
+            .err()
+            .ok_or("expected usage error")?;
+        assert_eq!(error.code, 2, "{args:?}: {error}");
+        assert!(error.message.contains(expected), "{args:?}: {error}");
+        Ok(())
+    };
+    let wallet = &["-w", "chosen"][..];
+    for (root, leaf) in [(&[][..], &[][..]), (wallet, &[][..]), (&[][..], wallet)] {
+        refused(root, leaf, None, "--netuid")?;
+    }
+    refused(&[], &["--all-positions"], None, "named wallet")?;
+    refused(wallet, &["--all-wallets"], None, "without -w")?;
+    refused(&[], &["--all-wallets", "-w", "chosen"], None, "without -w")?;
+    // An empty shell variable must not restore the environment wallet or widen scope.
+    for scope in ["--all-wallets", "--all-positions"] {
+        refused(&[], &[scope, "-w", ""], Some("chosen"), "wallet name")?;
+        refused(&["-w", ""], &[scope], Some("chosen"), "wallet name")?;
+    }
+    refused(
+        &[],
+        &["--all-positions", "-w", "  "],
+        Some("chosen"),
+        "wallet name",
+    )?;
+    refused(
+        &[],
+        &["--all-positions", "--all-wallets"],
+        Some("chosen"),
+        "mutually exclusive",
+    )?;
+    for scope in ["--all-positions", "--all-wallets"] {
+        for (flag, value) in [("--netuid", "1"), ("--hotkey", address.as_str())] {
+            refused(&[], &[scope, flag, value], Some("chosen"), "cannot select")?;
+        }
+    }
+    refused(
+        &[],
+        &["--all-positions", "--exclude", "other"],
+        Some("chosen"),
+        "only to --all-wallets",
+    )?;
+    refused(&[], &["--all-wallets", "--amount", "5"], None, "not both")?;
+    for flags in [
+        &["--proxy-for", address.as_str()][..],
+        &["--force-proxy-type", "Staking"],
+        &["--signatory", "other"],
+        &["--signatory", "other", "--signatory", "third"],
+        &["--signer", "ledger"],
+    ] {
+        refused(
+            &[],
+            &[&["--all-wallets"][..], flags].concat(),
+            None,
+            "own coldkey",
+        )?;
+    }
+    refused(
+        &[],
+        &["--all-wallets", "--rate-tolerance", "2"],
+        None,
+        "rate_tolerance must be a fraction",
+    )?;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_empty_or_blank_exclude_is_rejected
+// pyt: unit/test_cli_stake_remove_all.py::test_empty_exclude_honours_trailing_json
+// pyt: unit/test_cli_stake_remove_all.py::test_sweep_flags_need_the_sweep
+// pyt: unit/test_cli_stake_remove_all.py::test_misplaced_sweep_flags_honour_a_trailing_json
+#[test]
+fn sweep_rejects_empty_exclusions_and_misplaced_flags_in_json() -> TestResult {
+    let address = HOT.to_string();
+    let refused = |flags: &[&str], expected: &str| -> TestResult {
+        let mut args = vec!["rtao", "--yes", "stake", "remove", "--all"];
+        args.extend_from_slice(flags);
+        args.push("--json");
+        let parsed = parse(&args)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        let error = request(&mut ctx, &parsed)
+            .err()
+            .ok_or("expected usage error")?;
+        assert_eq!(error.code, 2, "{args:?}: {error}");
+        ctx.output.error(&error.message, Default::default())?;
+        assert!(sink.bytes(Stream::Stdout)?.is_empty());
+        let report: Value = serde_json::from_slice(&sink.bytes(Stream::Stderr)?)?;
+        assert!(
+            report["error"]
+                .as_str()
+                .is_some_and(|s| s.contains(expected)),
+            "{args:?}: {report}"
+        );
+        Ok(())
+    };
+    for value in ["", "   ", ",", " , , ", "one,", ",one", "one,,two"] {
+        refused(&["--all-wallets", "--exclude", value], "non-empty")?;
+    }
+    refused(
+        &["--all-wallets", "--exclude", "one", "--exclude", ""],
+        "non-empty",
+    )?;
+    for flags in [
+        &["--exclude", "one"][..],
+        &["--exclude", ""],
+        &["--include-small"],
+    ] {
+        let mut args = vec!["--hotkey", address.as_str(), "--netuid", "1"];
+        args.extend_from_slice(flags);
+        refused(&args, "explicit bulk scope")?;
+    }
+    Ok(())
+}
+
+async fn sweep_fixture()
+-> Result<(TempRoot, Vec<AccountId>, Client, FakeChain), Box<dyn std::error::Error>> {
     use rtao_core::{codec::Value as CoreValue, ops::runtime_api, runtime::TypeSpec};
     use rtao_testkit::fakes::json_to_core;
 
@@ -1748,6 +1871,201 @@ async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -
         state.seed_runtime_encoded(format!("{api}_{method}"), input, output);
     }
     let (client, chain) = client(state).await?;
+    Ok((wallets, accounts, client, chain))
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_all_wallets_overrides_bt_wallet_env
+// pyt: unit/test_cli_stake_remove_all.py::test_wallet_flag_sweeps_only_that_wallet
+// pyt: unit/test_cli_stake_remove_all.py::test_an_all_wallets_sweep_warns_all_wallets_and_all_subnets
+// pyt: unit/test_cli_stake_remove_all.py::test_a_named_wallet_warns_all_subnets_only
+// pyt: unit/test_cli_stake_remove_all.py::test_a_shared_coldkey_is_swept_once
+// pyt: unit/test_cli_stake_remove_all.py::test_a_shared_coldkey_is_swept_through_the_directory_that_can_sign
+// pyt: unit/test_cli_stake_remove_all.py::test_exclude_keeps_wallets_out_by_coldkey
+// pyt: unit/test_cli_stake_remove_all.py::test_the_scope_warning_names_what_is_excluded
+// pyt: unit/test_cli_stake_remove_all.py::test_unknown_exclude_name_is_an_error
+// pyt: unit/test_cli_stake_remove_all.py::test_interactive_per_wallet_confirmation_on_real_submit
+#[tokio::test]
+async fn sweep_only_submits_for_selected_and_confirmed_coldkeys() -> TestResult {
+    use rtao_core::value_ext::ValueExt;
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
+    let args = |flags: &[&str]| {
+        let mut argv = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--all",
+            "--no-slippage-protection",
+            "--no-mev-shield",
+        ];
+        argv.extend_from_slice(flags);
+        parse(&argv)
+    };
+    let invalid = args(&["--all-wallets", "--exclude", "unknown", "--yes"])?;
+    let (mut ctx, _) = context(&invalid)?;
+    ctx.globals.wallet_path = wallets.path().to_owned();
+    let error = request(&mut ctx, &invalid)
+        .err()
+        .ok_or("unknown exclusion")?;
+    assert_eq!(error.code, 2);
+    assert!(error.message.contains("unknown"), "{error}");
+    let [first, second, _watch] = accounts[..] else {
+        return Err("wallet count".into());
+    };
+    // The environment selects second. An explicit name takes precedence, and
+    // an explicit all-wallet scope ignores that default. "alias" sorts before
+    // first and has its public key only.
+    for (flags, expected) in [
+        (&["--all-positions", "--yes"][..], vec![second]),
+        (&["--all-positions", "-w", "first", "--yes"], vec![first]),
+        (&["--all-wallets", "--yes"], vec![first, second]),
+        (
+            &["--all-wallets", "--exclude", "alias", "--yes"],
+            vec![second],
+        ),
+        (
+            &["--all-wallets", "--exclude", " second, watch ", "--yes"],
+            vec![first],
+        ),
+        (&["--all-wallets"], vec![second]),
+    ] {
+        let parsed = args(flags)?;
+        let (mut ctx, sink) = context_with_wallet(&parsed, Some("second"))?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let prompts = (!flags.contains(&"--yes")).then(|| interactive(&mut ctx, &["no", "yes"]));
+        let plan = request(&mut ctx, &parsed)?;
+        let result = stake::execute(
+            &mut ctx,
+            &client,
+            &plan,
+            Default::default(),
+            None,
+            &mut PromptHistory::default(),
+        )
+        .await;
+        let text = sink.text(Stream::Stderr)?;
+        assert!(text.contains("WARNING: ALL SUBNETS"), "{text}");
+        let warning = text
+            .lines()
+            .find(|line| line.contains("WARNING: ALL WALLETS"));
+        assert_eq!(
+            warning.is_some(),
+            flags.contains(&"--all-wallets"),
+            "{text}"
+        );
+        if flags.contains(&"--exclude") {
+            let omitted = if expected == [second] {
+                "first"
+            } else {
+                "second"
+            };
+            assert!(warning.is_some_and(|line| line.contains(omitted)), "{text}");
+            assert!(
+                text.contains(&format!("excluded wallet {omitted:?}")),
+                "{text}"
+            );
+        }
+        if let Some(prompts) = prompts {
+            assert_eq!(prompts.lock().map_err(|_| "prompt log")?.len(), 2);
+            assert_eq!(
+                result.err().ok_or("partial exit")?.message,
+                "sweep incomplete for first"
+            );
+            assert!(text.contains("Nothing submitted for \"first\""), "{text}");
+        } else {
+            result?;
+        }
+        assert!(!text.contains("Unstaked \"alias\""), "{text}");
+        for (name, account) in [("first", first), ("second", second)] {
+            assert_eq!(
+                text.contains(&format!("Unstaked {name:?}")),
+                expected.contains(&account),
+                "{text}"
+            );
+        }
+        chain.mutate_state(|state| -> TestResult {
+            let submissions = std::mem::take(&mut state.submissions);
+            assert_eq!(submissions.len(), expected.len(), "{flags:?}");
+            for (bytes, owner) in submissions.iter().zip(&expected) {
+                let signed = state.runtime.decode_extrinsic(bytes, true)?;
+                let address = signed
+                    .field("address")
+                    .and_then(ValueExt::as_str)
+                    .ok_or("signed address")?;
+                assert_eq!(&address.parse::<AccountId>()?, owner, "{flags:?}");
+            }
+            Ok(())
+        })?;
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_a_wallet_named_like_a_saved_multisig_is_refused
+// pyt: unit/test_cli_stake_remove_all.py::test_a_sweep_never_signs_for_a_multisig
+#[tokio::test]
+async fn sweep_refuses_multisig_name_collisions_before_and_after_planning() -> TestResult {
+    let (wallets, _, client, chain) = sweep_fixture().await?;
+    for scope in [&["--all-wallets"][..], &["--all-positions", "-w", "first"]] {
+        let mut argv = vec![
+            "rtao",
+            "stake",
+            "remove",
+            "--yes",
+            "--all",
+            "--no-mev-shield",
+            "--no-slippage-protection",
+        ];
+        argv.extend_from_slice(scope);
+        let parsed = parse(&argv)?;
+        let (mut ctx, sink) = context(&parsed)?;
+        ctx.globals.wallet_path = wallets.path().to_owned();
+        let plan = request(&mut ctx, &parsed)?;
+        ctx.books.multisigs.push(json!({"name":"first"}));
+        let e = request(&mut ctx, &parsed)
+            .err()
+            .ok_or("multisig collision")?;
+        assert_eq!(e.code, 2);
+        assert!(e.message.contains("saved multisig"), "{e}");
+        assert_eq!(
+            e.help.as_deref().is_some_and(|h| h.contains("--exclude")),
+            scope.contains(&"--all-wallets")
+        );
+        if scope.contains(&"--all-wallets") {
+            argv.extend(["--exclude", "first"]);
+            let excluded = parse(&argv)?;
+            request(&mut ctx, &excluded)?;
+        } else {
+            let result = stake::execute(
+                &mut ctx,
+                &client,
+                &plan,
+                Default::default(),
+                None,
+                &mut PromptHistory::default(),
+            )
+            .await;
+            let err = result.err().ok_or("late multisig collision")?;
+            assert!(err.help.is_none());
+            let text = sink.text(Stream::Stderr)?;
+            assert!(
+                text.contains("saved multisig") && text.contains("Nothing submitted"),
+                "{text}"
+            );
+        }
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    }
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli_stake_remove_all.py::test_a_session_that_cannot_confirm_is_refused_up_front
+// pyt: unit/test_cli_stake_remove_all.py::test_a_declined_wallet_is_not_reported_as_possibly_landed
+// pyt: unit/test_cli_stake_remove_all.py::test_a_failed_wallet_does_not_stop_the_others
+// pyt: unit/test_cli_stake_remove_all.py::test_a_watch_only_wallet_is_previewed_but_never_submitted
+// pyt: unit/test_cli_stake_remove_all.py::test_the_signer_must_be_the_planned_coldkey
+#[tokio::test]
+async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -> TestResult {
+    let (wallets, accounts, client, chain) = sweep_fixture().await?;
     let mut argv = vec![
         "rtao",
         "stake",
@@ -1795,6 +2113,7 @@ async fn sweep_keeps_wallet_submissions_independent_and_reports_unknown_fate() -
     let err = request(&mut declined, &live)
         .err()
         .ok_or("noninteractive submission")?;
+    assert_eq!(err.code, 1);
     assert!(err.message.contains("without confirmation"));
     let prompts = interactive(&mut declined, &["no", "no"]);
     let plan = request(&mut declined, &live)?;
