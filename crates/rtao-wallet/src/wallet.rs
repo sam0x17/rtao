@@ -288,6 +288,17 @@ impl Wallet {
         self.hotkey = self.hotkey.with_password_sources(sources);
         self
     }
+    /// Use the wallet password chain when unlocking an encrypted hotkey.
+    ///
+    /// This opts signing and decryption into [`crate::resolve_wallet_password_for_role`].
+    /// Plaintext keys skip resolution. Writes retain the independent hotkey
+    /// policy. Reconfiguring the hotkey starts with an empty signer cache.
+    pub fn with_hotkey_unlock_sources(mut self, sources: PasswordSources) -> Self {
+        self.hotkey = self
+            .hotkey
+            .with_wallet_unlock(self.reference.coldkey_path(), sources);
+        self
+    }
     /// Create a new coldkey and return its recovery phrase without printing it.
     pub async fn create_new_coldkey(
         &self,

@@ -27,7 +27,7 @@ pub use messages::{EncryptedMessage, encrypt_message};
 pub use messages::{SignedMessage, verify_message, verify_message_as};
 pub use password::{
     NativePasswordFuture, NativePasswordProvider, PasswordPrompt, PasswordSource, PasswordSources,
-    PromptPolicy, env_var_name, resolve_wallet_password,
+    PromptPolicy, env_var_name, resolve_wallet_password, resolve_wallet_password_for_role,
 };
 pub use secrecy::{ExposeSecret, SecretString};
 pub use wallet::{GeneratedKey, KeyScheme, RegenerateFrom, Wallet, WalletRef, local_descriptor};

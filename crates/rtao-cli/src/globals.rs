@@ -164,7 +164,7 @@ fn unlock() -> Vec<Arg> {
         option(
             "wallet_password_file",
             "wallet-password-file",
-            "File containing the coldkey password.",
+            "File containing the wallet password for the selected key.",
         ),
         flag(
             "macos_password",

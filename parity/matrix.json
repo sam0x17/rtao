@@ -12509,11 +12509,11 @@
         "python": "sdk/python/bittensor/wallets.py",
         "rtao": "reconciled",
         "rust": [
-          "rtao_wallet::{resolve_wallet_password,PasswordSources,PasswordSource,PromptPolicy,NativePasswordProvider}",
-          "rtao_wallet::{SignedMessage,EncryptedMessage,verify_message,encrypt_message}; rtao_wallet::Wallet::{sign_message,decrypt_message}",
+          "rtao_wallet::{resolve_wallet_password,resolve_wallet_password_for_role,PasswordSources,PasswordSource,PromptPolicy,NativePasswordProvider}",
+          "rtao_wallet::{SignedMessage,EncryptedMessage,verify_message,encrypt_message}; rtao_wallet::Wallet::{with_hotkey_unlock_sources,sign_message,decrypt_message}, rtao_wallet::PublicKeyInfo::is_hashed_account_key",
           "rtao_cli::commands::wallet::{natural_cmp,list_records}; wallet CLI create/regenerate and private crypto helpers"
         ],
-        "synced_blob": "f0abfe2498f2938c5bdeb25a22c4e415847f97bc"
+        "synced_blob": "607ef122b278501959c4acb26d80ac42a7c47df8"
       },
       {
         "kind": "n/a",

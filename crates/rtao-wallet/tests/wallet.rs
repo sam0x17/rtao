@@ -534,3 +534,53 @@ async fn nacl_coldkey_unlock_wrong_password_and_cache_follow_core() {
         })
     ));
 }
+
+#[tokio::test]
+async fn plain_hotkey_skips_wallet_sources_and_standalone_policy_resets_the_cache() {
+    let temp = TempRoot::new();
+    let wallet = Wallet::new("alice", "worker", temp.path())
+        .unwrap()
+        .with_hotkey_unlock_sources(rtao_wallet::PasswordSources {
+            password_file: Some(temp.path().join("absent")),
+            ..Default::default()
+        });
+    wallet
+        .regenerate_hotkey(uri("//Alice"), CryptoType::Sr25519, WriteOptions::hotkey())
+        .await
+        .unwrap();
+    let first = wallet.unlock_hotkey().await.unwrap();
+    assert_eq!(first.account(), alice());
+    assert!(Arc::ptr_eq(
+        &first,
+        &wallet.hotkey_only().unlock().await.unwrap()
+    ));
+    let reset = wallet.with_hotkey_password_sources(Default::default());
+    assert!(!Arc::ptr_eq(&first, &reset.unlock_hotkey().await.unwrap()));
+}
+
+#[cfg(feature = "encrypted")]
+#[tokio::test]
+async fn wallet_hotkey_unlock_sources_do_not_choose_a_write_password() {
+    let temp = TempRoot::new();
+    let wallet = Wallet::new("alice", "worker", temp.path())
+        .unwrap()
+        .with_hotkey_unlock_sources(PasswordSources {
+            password: Some(SecretString::new("unlock-only-test".into())),
+            ..Default::default()
+        });
+    assert!(matches!(
+        wallet
+            .regenerate_hotkey(
+                uri("//Alice"),
+                CryptoType::Sr25519,
+                WriteOptions {
+                    encrypt: true,
+                    ..WriteOptions::hotkey()
+                }
+            )
+            .await,
+        Err(WalletError::PasswordRequired)
+    ));
+    assert!(!wallet.hotkey_file().path().exists());
+    assert!(!wallet.hotkey_file().public_path().exists());
+}

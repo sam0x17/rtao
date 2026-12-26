@@ -22,6 +22,15 @@ providers and prompt callbacks. `KeyPasswordSources` gives generic keyfiles
 their separate explicit/environment/prompt contract. Prompting is disabled
 by default; applications supply any prompt or native password provider.
 
+The CLI uses the wallet password sources for encrypted hotkey signing
+and decryption. Library callers can opt in with
+`Wallet::with_hotkey_unlock_sources`. After the explicit password and
+`BT_WALLET_PASSWORD`, the resolver checks the selected hotkey’s encoded
+variable, then the coldkey’s encoded variable, before trying the password
+file or native providers. A wrong password stops the attempt. Plaintext
+keys skip password lookup. Hotkey writes and standalone hotkey files
+retain their independent password policy.
+
 ## Features
 
 The crate has no default features. `encrypted` enables the pinned core's

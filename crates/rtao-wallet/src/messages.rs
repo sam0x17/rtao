@@ -187,7 +187,7 @@ impl Wallet {
         let signature = match signer.authority() {
             Some(authority) if authority.authority_type().is_post_quantum() => {
                 return Err(crypto(
-                    "post-quantum arbitrary message signing is not supported",
+                    "post-quantum arbitrary message signing is not supported. A coldkey can publish the text publicly on chain with `rtao tx remark`",
                 ));
             }
             Some(authority) => {
@@ -215,7 +215,7 @@ impl Wallet {
     ///
     /// Password selection and KDF/keyfile parsing use the same implementation
     /// as signing. Private keys and plaintext never leave as ordinary owned
-    /// strings. Encrypted-hotkey sources remain the hotkey's own policy.
+    /// strings. Encrypted hotkeys follow the same unlock policy as signing.
     #[cfg(feature = "encrypted")]
     #[doc(alias = "bittensor.wallets.decrypt_message")]
     #[cfg_attr(docsrs, doc(cfg(feature = "encrypted")))]

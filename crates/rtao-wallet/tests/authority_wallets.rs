@@ -46,6 +46,13 @@ async fn hashed_wallets_publish_descriptors_and_unlock_into_authority_signers() 
         .unwrap();
     let info = wallet.public_info(SignerRole::Coldkey).unwrap();
     assert_eq!(info.account, cold.account);
+    assert!(info.is_hashed_account_key());
+    assert!(
+        !wallet
+            .public_info(SignerRole::Hotkey)
+            .unwrap()
+            .is_hashed_account_key()
+    );
     assert_eq!(info.authority, Some(AuthorityType::HashedSr25519));
     let descriptor = public_descriptor(&wallet.reference().coldkeypub_path())
         .unwrap()
@@ -101,6 +108,12 @@ async fn post_quantum_wallets_need_24_words_and_stateless_keys_need_no_registrat
         "post-quantum phrases default to 24 words"
     );
     // A standard post-quantum hotkey signs but needs no registration.
+    assert!(
+        wallet
+            .public_info(SignerRole::Hotkey)
+            .unwrap()
+            .is_hashed_account_key()
+    );
     assert!(wallet.authority_descriptor(SignerRole::Hotkey).is_some());
     assert_eq!(wallet.hotkey_descriptor(), None);
     assert_eq!(wallet.local_descriptor(&created.account), None);

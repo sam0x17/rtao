@@ -2508,7 +2508,6 @@ pub trait ExternalSignerFactory: Send + Sync {
 #[derive(Clone)]
 pub struct CliWalletKeys {
     wallet: Wallet,
-    hotkey: rtao_wallet::HotkeyFile,
     output: Output,
 }
 impl CliWalletKeys {
@@ -2535,16 +2534,9 @@ impl CliWalletKeys {
                 let _ = output.classify_address(&address, kind);
             }
         }
-        let cold_sources = wallet.coldkey_file().password_sources();
-        let sources = PasswordSources {
-            prompt: cold_sources.prompt,
-            prompt_callback: cold_sources.prompt_callback.clone(),
-            ..Default::default()
-        };
-        let hotkey = wallet.hotkey_only().with_password_sources(sources);
+        let sources = wallet.coldkey_file().password_sources().clone();
         Self {
-            wallet,
-            hotkey,
+            wallet: wallet.with_hotkey_unlock_sources(sources),
             output,
         }
     }
@@ -2559,7 +2551,7 @@ impl CliWalletKeys {
         for attempts_left in [2, 1, 0] {
             let result = match role {
                 SignerRole::Coldkey => self.wallet.unlock_coldkey().await,
-                SignerRole::Hotkey => self.hotkey.unlock().await,
+                SignerRole::Hotkey => self.wallet.unlock_hotkey().await,
             };
             match result {
                 Err(rtao_wallet::WalletError::WrongPassword {
@@ -2624,9 +2616,14 @@ pub(crate) fn wallet_key_error(
         PasswordSource::Prompt => {
             format!("re-run and enter the {role} password used when the key was created")
         }
-        PasswordSource::Keychain => "re-save with `rtao wallet keychain save`".into(),
+        PasswordSource::Keychain => {
+            format!("check the {role} password saved with `rtao wallet keychain save`")
+        }
         PasswordSource::WalletEnvironment => {
             "correct or unset BT_WALLET_PASSWORD, then retry".into()
+        }
+        PasswordSource::KeyfileEnvironment if role == SignerRole::Hotkey => {
+            "check the encoded hotkey password variable and its coldkey fallback, then retry".into()
         }
         PasswordSource::KeyfileEnvironment => {
             "correct or remove the encoded password variable for this keyfile, then retry".into()

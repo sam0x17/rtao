@@ -60,8 +60,7 @@ async fn nonpositive_history_limit_returns_exact_empty_json_without_chain_or_htt
 }
 
 #[tokio::test]
-async fn encrypted_hotkey_decrypt_prompts_without_inheriting_coldkey_password_sources() -> TestResult
-{
+async fn encrypted_hotkey_decrypt_uses_prompt_after_other_sources_are_absent() -> TestResult {
     use rtao_wallet::{PasswordPrompt, PromptPolicy, WalletError};
     use std::sync::atomic::AtomicUsize;
     struct Password {
@@ -105,18 +104,70 @@ async fn encrypted_hotkey_decrypt_prompts_without_inheriting_coldkey_password_so
         calls: AtomicUsize::new(0),
     });
     ctx.passwords = PasswordSources {
-        password: Some(SecretString::new(
-            "coldkey-password-must-not-be-used".into(),
-        )),
-        password_file: Some(root.0.join("missing-coldkey-password-file")),
-        keychain: true,
-        macos_prompt: true,
         prompt: PromptPolicy::Always,
         prompt_callback: Some(password.clone()),
         ..Default::default()
     };
     local(&mut ctx, &parsed).await?;
     assert_eq!(password.calls.load(Ordering::Relaxed), 1);
+    assert_eq!(value(&sink)?, json!({"message":"hotkey private message"}));
+    Ok(())
+}
+
+#[tokio::test]
+async fn encrypted_hotkey_sign_and_decrypt_use_the_wallet_password_file() -> TestResult {
+    let root = Root::new()?;
+    let wallet = Wallet::new("alice", "default", &root.0)?;
+    let account = wallet
+        .regenerate_hotkey(
+            RegenerateFrom::Seed(zeroize::Zeroizing::new(vec![44; 32])),
+            CryptoType::Ed25519,
+            WriteOptions {
+                encrypt: true,
+                password: Some(SecretString::new("hotkey-fixture-password".into())),
+                overwrite: rtao_wallet::Overwrite::No,
+            },
+        )
+        .await?;
+    let encrypted =
+        rtao_wallet::encrypt_message("hotkey private message", &account.to_string()).await?;
+    let password_file = root.0.join("unlock");
+    fs::write(&password_file, "hotkey-fixture-password\n")?;
+    let path = password_file.to_str().ok_or("password file path")?;
+    let (parsed, mut ctx, sink) = context(
+        &root,
+        &[
+            "wallet",
+            "sign",
+            "--use-hotkey",
+            "--message",
+            "hello",
+            "--wallet-password-file",
+            path,
+        ],
+    )?;
+    local(&mut ctx, &parsed).await?;
+    let signed = value(&sink)?;
+    assert_eq!(signed["signer_address"], account.to_string());
+    assert!(rtao_wallet::verify_message_as(
+        "hello",
+        signed["signed_message"].as_str().ok_or("signature")?,
+        &account.to_string(),
+        Some(0),
+    )?);
+    let (parsed, mut ctx, sink) = context(
+        &root,
+        &[
+            "wallet",
+            "decrypt",
+            "--ciphertext",
+            &encrypted.ciphertext,
+            "--use-hotkey",
+            "--wallet-password-file",
+            path,
+        ],
+    )?;
+    local(&mut ctx, &parsed).await?;
     assert_eq!(value(&sink)?, json!({"message":"hotkey private message"}));
     Ok(())
 }
@@ -283,7 +334,7 @@ fn context(
         },
         Arc::new(sink.clone()),
     );
-    ctx.passwords = PasswordSources::default();
+    ctx.passwords.prompt = rtao_wallet::PromptPolicy::Never;
     Ok((parsed, ctx, sink))
 }
 fn group(parsed: &clap::ArgMatches) -> Result<&clap::ArgMatches, Box<dyn Error>> {
@@ -1551,6 +1602,7 @@ async fn hashed_wallets_show_and_list_receiving_addresses_and_sign_messages_only
         .err()
         .ok_or("post-quantum signing must refuse")?;
     assert!(error.to_string().contains("post-quantum"), "{error}");
+    assert!(error.to_string().contains("rtao tx remark"));
     Ok(())
 }
 

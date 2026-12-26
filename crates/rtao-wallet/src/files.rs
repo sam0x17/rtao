@@ -44,6 +44,18 @@ pub struct PublicKeyInfo {
     pub authority: Option<rtao_primitives::AuthorityType>,
 }
 
+impl PublicKeyInfo {
+    /// Whether this wallet key has a protected account descriptor.
+    ///
+    /// Includes fixed post-quantum keys. For rotation and registration,
+    /// check [`rtao_primitives::AuthorityType::requires_registration`] instead.
+    /// This uses the stored wallet scheme, never a wire signature variant.
+    #[doc(alias = "bittensor.wallets.is_hashed_account_key")]
+    pub const fn is_hashed_account_key(&self) -> bool {
+        self.authority.is_some()
+    }
+}
+
 /// Whether an existing keyfile may be replaced.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Overwrite {
@@ -104,6 +116,8 @@ pub(crate) struct FileState {
     pub public: PathBuf,
     pub cold_public: Option<PathBuf>,
     pub sources: PasswordSources,
+    // Kept separate so an unlock policy cannot silently select a write password.
+    hotkey_unlock: Option<(PathBuf, PasswordSources)>,
     pub role: SignerRole,
     signer: Arc<Mutex<Option<Arc<dyn Signer>>>>,
 }
@@ -129,6 +143,7 @@ impl FileState {
             cold_public,
             role,
             sources: PasswordSources::default(),
+            hotkey_unlock: None,
             signer: Arc::new(Mutex::new(None)),
         })
     }
@@ -142,9 +157,7 @@ impl FileState {
         // not sign for the account the public companion names.
         let expected = self.expected_identity()?;
         let expected_descriptor = match expected {
-            Some(PublicKeyInfo {
-                authority: Some(_), ..
-            }) => self.public_descriptor()?,
+            Some(info) if info.is_hashed_account_key() => self.public_descriptor()?,
             _ => None,
         };
         let keypair = self.load_keypair().await?;
@@ -193,14 +206,17 @@ impl FileState {
                 return Err(WalletError::FeatureRequired("encrypted"));
                 #[cfg(feature = "encrypted")]
                 {
-                    Some(
-                        resolve_password_for_keyfile(
-                            &self.path,
+                    let (sources, coldkey) = match &self.hotkey_unlock {
+                        Some((coldkey, sources)) => (sources, Some(coldkey.as_path())),
+                        None => (
                             &self.sources,
-                            self.role == SignerRole::Coldkey,
-                        )
-                        .await?
-                        .ok_or(WalletError::PasswordRequired)?,
+                            (self.role == SignerRole::Coldkey).then_some(self.path.as_path()),
+                        ),
+                    };
+                    Some(
+                        resolve_password_for_keyfile(&self.path, sources, coldkey)
+                            .await?
+                            .ok_or(WalletError::PasswordRequired)?,
                     )
                 }
             } else {
@@ -290,7 +306,7 @@ impl FileState {
                     resolve_password_for_keyfile(
                         &self.path,
                         &sources,
-                        self.role == SignerRole::Coldkey,
+                        (self.role == SignerRole::Coldkey).then_some(self.path.as_path()),
                     )
                     .await?
                     .ok_or(WalletError::PasswordRequired)?
@@ -406,9 +422,7 @@ impl FileState {
     /// [`Self::public_descriptor`] when this key is one, without errors.
     pub(crate) fn authority_descriptor(&self) -> Option<Vec<u8>> {
         match self.public_info() {
-            Ok(PublicKeyInfo {
-                authority: Some(_), ..
-            }) => self.public_descriptor().ok().flatten(),
+            Ok(info) if info.is_hashed_account_key() => self.public_descriptor().ok().flatten(),
             _ => None,
         }
     }
@@ -489,18 +503,34 @@ impl HotkeyFile {
     pub fn public_info(&self) -> Result<PublicKeyInfo, WalletError> {
         self.0.public_info()
     }
-    /// Borrow the configured resolution policy; secret Debug output is redacted.
+    /// Borrow the configured unlock policy. Debug output redacts secrets.
     pub fn password_sources(&self) -> &PasswordSources {
-        &self.0.sources
+        self.0
+            .hotkey_unlock
+            .as_ref()
+            .map_or(&self.0.sources, |(_, sources)| sources)
     }
-    /// Supply password sources for an optional encrypted hotkey.
-    pub fn with_password_sources(mut self, sources: PasswordSources) -> Self {
+    pub(crate) fn with_wallet_unlock(self, coldkey: PathBuf, sources: PasswordSources) -> Self {
+        let writes = self.0.sources.clone();
+        self.configured(writes, Some((coldkey, sources)))
+    }
+    /// Supply independent password sources for an optional encrypted hotkey.
+    /// This also clears any wallet-wide unlock policy.
+    pub fn with_password_sources(self, sources: PasswordSources) -> Self {
+        self.configured(sources, None)
+    }
+    fn configured(
+        mut self,
+        sources: PasswordSources,
+        hotkey_unlock: Option<(PathBuf, PasswordSources)>,
+    ) -> Self {
         self.0 = Arc::new(FileState {
             path: self.0.path.clone(),
             public: self.0.public.clone(),
             cold_public: self.0.cold_public.clone(),
             role: self.0.role,
             sources,
+            hotkey_unlock,
             signer: Arc::new(Mutex::new(None)),
         });
         self
@@ -544,6 +574,7 @@ impl ColdkeyFile {
             cold_public: None,
             role: self.0.role,
             sources,
+            hotkey_unlock: None,
             signer: Arc::new(Mutex::new(None)),
         });
         self

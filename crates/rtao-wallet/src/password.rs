@@ -2,6 +2,7 @@
 //! Password precedence, with all interaction supplied by the calling CLI.
 
 use crate::{Wallet, WalletError, io_error};
+use rtao_signer::SignerRole;
 use secrecy::{ExposeSecret, SecretString};
 use std::{
     fmt,
@@ -150,26 +151,42 @@ pub async fn resolve_wallet_password(
     wallet: &Wallet,
     sources: &PasswordSources,
 ) -> Result<Option<SecretString>, WalletError> {
-    Ok(
-        resolve_password_for_keyfile(wallet.coldkey_file().path(), sources, true)
-            .await?
-            .map(|resolved| resolved.secret),
-    )
+    resolve_wallet_password_for_role(wallet, SignerRole::Coldkey, sources).await
 }
+
+/// Resolve the selected role's wallet password without opening a keyfile.
+///
+/// For hotkeys, the hotkey's encoded variable precedes the wallet's coldkey
+/// variable. Explicit and wallet-wide passwords precede both. This function
+/// always resolves the password. For lazy resolution on encrypted files only,
+/// use [`Wallet::with_hotkey_unlock_sources`].
+pub async fn resolve_wallet_password_for_role(
+    wallet: &Wallet,
+    role: SignerRole,
+    sources: &PasswordSources,
+) -> Result<Option<SecretString>, WalletError> {
+    Ok(resolve_password_for_keyfile(
+        &wallet.state(role).path,
+        sources,
+        Some(wallet.coldkey_file().path()),
+    )
+    .await?
+    .map(|resolved| resolved.secret))
+}
+
+// A wallet supplies its own coldkey path. Standalone files and hotkey
+// writes have no wallet fallback, even when their paths look like a wallet.
 pub(crate) async fn resolve_password_for_keyfile(
     path: &Path,
     sources: &PasswordSources,
-    wallet_environment: bool,
+    coldkey: Option<&Path>,
 ) -> Result<Option<ResolvedPassword>, WalletError> {
-    resolve_with(path, sources, wallet_environment, |name| {
-        std::env::var(name).ok()
-    })
-    .await
+    resolve_with(path, sources, coldkey, |name| std::env::var(name).ok()).await
 }
-pub(crate) async fn resolve_with(
+async fn resolve_with(
     path: &Path,
     sources: &PasswordSources,
-    wallet_environment: bool,
+    coldkey: Option<&Path>,
     env: impl Fn(&str) -> Option<String>,
 ) -> Result<Option<ResolvedPassword>, WalletError> {
     let resolved = |secret: String, source| {
@@ -186,20 +203,22 @@ pub(crate) async fn resolve_with(
             source: PasswordSource::Explicit,
         }));
     }
-    if wallet_environment
+    if coldkey.is_some()
         && let Some(secret) = env("BT_WALLET_PASSWORD").filter(|value| !value.is_empty())
     {
         return Ok(resolved(secret, PasswordSource::WalletEnvironment));
     }
-    let name = env_var_name(path);
-    if let Some(value) = env(&name) {
-        let value = Zeroizing::new(value);
-        let secret = rtao_core::keyfile_env::decode_password_from_environment(&name, &value)?;
-        if !secret.is_empty() {
-            return Ok(resolved(secret, PasswordSource::KeyfileEnvironment));
+    for key in std::iter::once(path).chain(coldkey.filter(|&cold| cold != path)) {
+        let name = env_var_name(key);
+        if let Some(value) = env(&name) {
+            let value = Zeroizing::new(value);
+            let secret = rtao_core::keyfile_env::decode_password_from_environment(&name, &value)?;
+            if !secret.is_empty() {
+                return Ok(resolved(secret, PasswordSource::KeyfileEnvironment));
+            }
         }
     }
-    if wallet_environment {
+    if let Some(coldkey) = coldkey {
         let password_file = sources
             .password_file
             .clone()
@@ -237,7 +256,7 @@ pub(crate) async fn resolve_with(
                 .native_provider
                 .as_ref()
                 .ok_or(WalletError::FeatureRequired("native password provider"))?;
-            let wallet_name = path
+            let wallet_name = coldkey
                 .parent()
                 .and_then(Path::file_name)
                 .and_then(|name| name.to_str())
@@ -258,7 +277,8 @@ pub(crate) async fn resolve_with(
                 }
             }
             if sources.macos_prompt {
-                let title = format!("Unlock {wallet_name} coldkey");
+                let role = if path == coldkey { "coldkey" } else { "hotkey" };
+                let title = format!("Unlock {wallet_name} {role}");
                 let message = format!(
                     "Enter the password for wallet {}.",
                     rtao_primitives::pyfmt::string_repr(wallet_name)
@@ -334,7 +354,13 @@ mod tests {
         async fn resolve(
             sources: &PasswordSources,
         ) -> Result<Option<ResolvedPassword>, WalletError> {
-            resolve_with(Path::new("/disposable/coldkey"), sources, true, |_| None).await
+            resolve_with(
+                Path::new("/disposable/coldkey"),
+                sources,
+                Some(Path::new("/disposable/coldkey")),
+                |_| None,
+            )
+            .await
         }
         let error = resolve(&sources).await.err().unwrap();
         assert!(
@@ -384,20 +410,20 @@ mod tests {
             password: Some(SecretString::new("explicit-test".into())),
             ..Default::default()
         };
-        let first = resolve_with(path, &sources, true, |key| env.get(key).cloned())
+        let first = resolve_with(path, &sources, Some(path), |key| env.get(key).cloned())
             .await
             .unwrap()
             .unwrap();
         assert_eq!(first.source, PasswordSource::Explicit);
         assert_eq!(first.secret.expose_secret(), "explicit-test");
         sources.password = Some(SecretString::new(String::new()));
-        let second = resolve_with(path, &sources, true, |key| env.get(key).cloned())
+        let second = resolve_with(path, &sources, Some(path), |key| env.get(key).cloned())
             .await
             .unwrap()
             .unwrap();
         assert_eq!(second.source, PasswordSource::WalletEnvironment);
         env.insert("BT_WALLET_PASSWORD".into(), String::new());
-        let third = resolve_with(path, &sources, true, |key| env.get(key).cloned())
+        let third = resolve_with(path, &sources, Some(path), |key| env.get(key).cloned())
             .await
             .unwrap()
             .unwrap();
@@ -405,7 +431,7 @@ mod tests {
         assert_eq!(third.secret.expose_secret(), "native-test");
         env.insert(name, "invalid-base64!!!".into());
         assert!(
-            resolve_with(path, &sources, true, |key| env.get(key).cloned())
+            resolve_with(path, &sources, Some(path), |key| env.get(key).cloned())
                 .await
                 .is_err()
         );
@@ -428,40 +454,60 @@ mod tests {
                 None
             }
         };
-        let first = resolve_with(Path::new("/disposable/coldkey"), &sources, true, env)
-            .await
-            .unwrap()
-            .unwrap();
+        let first = resolve_with(
+            Path::new("/disposable/coldkey"),
+            &sources,
+            Some(Path::new("/disposable/coldkey")),
+            env,
+        )
+        .await
+        .unwrap()
+        .unwrap();
         assert_eq!(first.secret.expose_secret(), "first\nsecond");
         assert_eq!(first.source, PasswordSource::PasswordFile);
         sources.password_file = None;
         assert_eq!(
-            resolve_with(Path::new("/disposable/coldkey"), &sources, true, env)
-                .await
-                .unwrap()
-                .unwrap()
-                .secret
-                .expose_secret(),
+            resolve_with(
+                Path::new("/disposable/coldkey"),
+                &sources,
+                Some(Path::new("/disposable/coldkey")),
+                env
+            )
+            .await
+            .unwrap()
+            .unwrap()
+            .secret
+            .expose_secret(),
             "fallback"
         );
         std::fs::write(&fallback, "\u{1c}\u{1d}  separator-password \u{1e}\u{1f}").unwrap();
         assert_eq!(
-            resolve_with(Path::new("/disposable/coldkey"), &sources, true, env)
-                .await
-                .unwrap()
-                .unwrap()
-                .secret
-                .expose_secret(),
+            resolve_with(
+                Path::new("/disposable/coldkey"),
+                &sources,
+                Some(Path::new("/disposable/coldkey")),
+                env
+            )
+            .await
+            .unwrap()
+            .unwrap()
+            .secret
+            .expose_secret(),
             "separator-password"
         );
         std::fs::write(&fallback, "").unwrap();
         assert_eq!(
-            resolve_with(Path::new("/disposable/coldkey"), &sources, true, env)
-                .await
-                .unwrap()
-                .unwrap()
-                .secret
-                .expose_secret(),
+            resolve_with(
+                Path::new("/disposable/coldkey"),
+                &sources,
+                Some(Path::new("/disposable/coldkey")),
+                env
+            )
+            .await
+            .unwrap()
+            .unwrap()
+            .secret
+            .expose_secret(),
             ""
         );
     }
@@ -473,33 +519,49 @@ mod tests {
             ..Default::default()
         };
         assert!(
-            resolve_with(Path::new("/disposable/coldkey"), &sources, true, |_| None)
-                .await
-                .unwrap()
-                .is_none()
+            resolve_with(
+                Path::new("/disposable/coldkey"),
+                &sources,
+                Some(Path::new("/disposable/coldkey")),
+                |_| None
+            )
+            .await
+            .unwrap()
+            .is_none()
         );
         assert_eq!(count.load(Ordering::SeqCst), 0);
         sources.prompt = PromptPolicy::Always;
-        let resolved = resolve_with(Path::new("/disposable/coldkey"), &sources, true, |_| None)
-            .await
-            .unwrap()
-            .unwrap();
+        let resolved = resolve_with(
+            Path::new("/disposable/coldkey"),
+            &sources,
+            Some(Path::new("/disposable/coldkey")),
+            |_| None,
+        )
+        .await
+        .unwrap()
+        .unwrap();
         assert_eq!(resolved.source, PasswordSource::Prompt);
         assert_eq!(count.load(Ordering::SeqCst), 1);
         sources.prompt_callback = None;
         assert!(matches!(
-            resolve_with(Path::new("/disposable/coldkey"), &sources, true, |_| None).await,
+            resolve_with(
+                Path::new("/disposable/coldkey"),
+                &sources,
+                Some(Path::new("/disposable/coldkey")),
+                |_| None
+            )
+            .await,
             Err(WalletError::PromptUnavailable)
         ));
     }
     #[tokio::test]
-    async fn hotkeys_do_not_consult_wallet_global_password_or_files() {
+    async fn standalone_hotkeys_do_not_consult_wallet_global_password_or_files() {
         let sources = PasswordSources {
             password_file: Some(PathBuf::from("/does-not-exist")),
             ..Default::default()
         };
         assert!(
-            resolve_with(Path::new("/disposable/hot"), &sources, false, |key| {
+            resolve_with(Path::new("/disposable/hot"), &sources, None, |key| {
                 if key == "BT_WALLET_PASSWORD" {
                     Some("global-test".into())
                 } else {
@@ -561,6 +623,82 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn wallet_hotkey_password_precedence_and_native_role() {
+        let root = support::TempRoot::new();
+        let cold = root.path().join("alice/coldkey");
+        let hot = root.path().join("alice/hotkeys/worker");
+        let file = root.path().join("password");
+        std::fs::write(&file, "  file-only-test\n").unwrap();
+        let native = Arc::new(Native::default());
+        native
+            .keychain
+            .lock()
+            .unwrap()
+            .push_back(Some(SecretString::new("keychain-test".into())));
+        let mut sources = PasswordSources {
+            password: Some(SecretString::new("explicit-test".into())),
+            password_file: Some(file),
+            keychain: true,
+            macos_prompt: true,
+            native_provider: Some(native.clone()),
+            ..Default::default()
+        };
+        let mut env =
+            HashMap::from([("BT_WALLET_PASSWORD".to_string(), "global-test".to_string())]);
+        for (path, value) in [(&hot, "hot-test"), (&cold, "cold-test")] {
+            let name = env_var_name(path);
+            let encoded =
+                rtao_core::keyfile_env::encode_password_for_environment(&name, value).unwrap();
+            env.insert(name, encoded);
+        }
+        for (source, expected) in [
+            (PasswordSource::Explicit, "explicit-test"),
+            (PasswordSource::WalletEnvironment, "global-test"),
+            (PasswordSource::KeyfileEnvironment, "hot-test"),
+            (PasswordSource::KeyfileEnvironment, "cold-test"),
+            (PasswordSource::PasswordFile, "file-only-test"),
+            (PasswordSource::Keychain, "keychain-test"),
+            (PasswordSource::MacosDialog, "dialog-only-test"),
+        ] {
+            let resolved = resolve_with(&hot, &sources, Some(&cold), |name| env.get(name).cloned())
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(resolved.source, source);
+            assert_eq!(resolved.secret.expose_secret(), expected);
+            match source {
+                PasswordSource::Explicit => sources.password = None,
+                PasswordSource::WalletEnvironment => {
+                    env.remove("BT_WALLET_PASSWORD");
+                    let cold_only =
+                        resolve_with(&cold, &sources, Some(&cold), |name| env.get(name).cloned())
+                            .await
+                            .unwrap()
+                            .unwrap();
+                    assert_eq!(cold_only.secret.expose_secret(), "cold-test");
+                }
+                PasswordSource::KeyfileEnvironment => {
+                    env.remove(&env_var_name(if expected == "hot-test" {
+                        &hot
+                    } else {
+                        &cold
+                    }));
+                }
+                PasswordSource::PasswordFile => sources.password_file = None,
+                _ => {}
+            }
+        }
+        assert_eq!(
+            *native.calls.lock().unwrap(),
+            [
+                "keychain:alice",
+                "keychain:alice",
+                "dialog:Unlock alice hotkey:Enter the password for wallet 'alice'.",
+            ]
+        );
+    }
+
+    #[tokio::test]
     async fn native_sources_preserve_provenance_and_missing_keychain_branch() {
         let native = Arc::new(Native::default());
         native.keychain.lock().unwrap().extend([
@@ -574,13 +712,13 @@ mod tests {
             ..Default::default()
         };
         let path = Path::new("/disposable/wallet/coldkey");
-        let resolved = resolve_with(path, &sources, true, |_| None)
+        let resolved = resolve_with(path, &sources, Some(path), |_| None)
             .await
             .unwrap()
             .unwrap();
         assert_eq!(resolved.source, PasswordSource::Keychain);
         assert_eq!(resolved.secret.expose_secret(), "keychain-only-test");
-        let error = resolve_with(path, &sources, true, |_| None)
+        let error = resolve_with(path, &sources, Some(path), |_| None)
             .await
             .err()
             .unwrap();
@@ -590,7 +728,7 @@ mod tests {
             "no Keychain password for wallet 'wallet'; run `rtao wallet keychain save -w wallet`"
         );
         sources.macos_prompt = true;
-        let resolved = resolve_with(path, &sources, true, |_| None)
+        let resolved = resolve_with(path, &sources, Some(path), |_| None)
             .await
             .unwrap()
             .unwrap();
@@ -618,7 +756,7 @@ mod tests {
             ..Default::default()
         };
         assert!(
-            resolve_with(path, &sources, true, |_| None)
+            resolve_with(path, &sources, Some(path), |_| None)
                 .await
                 .unwrap()
                 .is_none()
@@ -627,7 +765,7 @@ mod tests {
         sources.macos_prompt = true;
         sources.password = Some(SecretString::new("explicit-test".into()));
         assert_eq!(
-            resolve_with(path, &sources, true, |_| None)
+            resolve_with(path, &sources, Some(path), |_| None)
                 .await
                 .unwrap()
                 .unwrap()
@@ -636,7 +774,8 @@ mod tests {
         );
         sources.password = None;
         assert_eq!(
-            resolve_with(path, &sources, true, |name| (name == "BT_WALLET_PASSWORD")
+            resolve_with(path, &sources, Some(path), |name| (name
+                == "BT_WALLET_PASSWORD")
                 .then(|| "env-test".into()))
             .await
             .unwrap()
@@ -648,7 +787,7 @@ mod tests {
         let encoded =
             rtao_core::keyfile_env::encode_password_for_environment(&name, "keyfile-test").unwrap();
         assert_eq!(
-            resolve_with(path, &sources, true, |key| (key == name)
+            resolve_with(path, &sources, Some(path), |key| (key == name)
                 .then(|| encoded.clone()))
             .await
             .unwrap()
@@ -660,7 +799,7 @@ mod tests {
         let file = temp.path().join("empty-password");
         std::fs::write(&file, " \n").unwrap();
         sources.password_file = Some(file);
-        let resolved = resolve_with(path, &sources, true, |_| None)
+        let resolved = resolve_with(path, &sources, Some(path), |_| None)
             .await
             .unwrap()
             .unwrap();
@@ -669,7 +808,7 @@ mod tests {
         assert!(native.calls.lock().unwrap().is_empty());
         sources.password_file = None;
         assert!(
-            resolve_with(path, &sources, false, |_| None)
+            resolve_with(path, &sources, None, |_| None)
                 .await
                 .unwrap()
                 .is_none()
@@ -699,7 +838,7 @@ mod tests {
             ..Default::default()
         };
         assert!(matches!(
-            resolve_with(path, &sources, true, |_| None).await,
+            resolve_with(path, &sources, Some(path), |_| None).await,
             Err(WalletError::PromptUnavailable)
         ));
         sources.prompt_callback = Some(Arc::new(TerminalPrompt {
@@ -707,7 +846,7 @@ mod tests {
             calls: calls.clone(),
         }));
         assert!(matches!(
-            resolve_with(path, &sources, true, |_| None).await,
+            resolve_with(path, &sources, Some(path), |_| None).await,
             Err(WalletError::PromptUnavailable)
         ));
         assert_eq!(calls.load(Ordering::SeqCst), 0);
@@ -716,7 +855,7 @@ mod tests {
             calls: calls.clone(),
         }));
         assert_eq!(
-            resolve_with(path, &sources, true, |_| None)
+            resolve_with(path, &sources, Some(path), |_| None)
                 .await
                 .unwrap()
                 .unwrap()
@@ -726,7 +865,7 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         sources.prompt = PromptPolicy::Never;
         assert!(
-            resolve_with(path, &sources, true, |_| None)
+            resolve_with(path, &sources, Some(path), |_| None)
                 .await
                 .unwrap()
                 .is_none()
@@ -747,7 +886,13 @@ mod tests {
             },
         ] {
             assert!(matches!(
-                resolve_with(Path::new("/disposable/w/coldkey"), &sources, true, |_| None).await,
+                resolve_with(
+                    Path::new("/disposable/w/coldkey"),
+                    &sources,
+                    Some(Path::new("/disposable/w/coldkey")),
+                    |_| None
+                )
+                .await,
                 Err(WalletError::FeatureRequired("native password provider"))
             ));
         }

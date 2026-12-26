@@ -301,14 +301,6 @@ tag = "v508"
 symbols = ["bittensor.sp_core.CLASSICAL_HASHED_CRYPTO_TYPES", "bittensor.sp_core.FALCON1024_CRYPTO_TYPES", "bittensor.sp_core.FALCON512_CRYPTO_TYPES", "bittensor.sp_core.FALCON_CRYPTO_TYPES", "bittensor.sp_core.FIXED_PQ_CRYPTO_TYPES", "bittensor.sp_core.HASHED_CRYPTO_TYPES", "bittensor.sp_core.MLDSA_CRYPTO_TYPES", "bittensor.sp_core.POLICY_CATALOG", "bittensor.sp_core.PQ_CRYPTO_TYPES", "bittensor.sp_core.PQ_PROFILES", "bittensor.sp_core.REGISTERED_CRYPTO_TYPES", "bittensor.sp_core._CURVE25519_D", "bittensor.sp_core._CURVE25519_P", "bittensor.sp_core._CURVE25519_SQRT_M1", "bittensor.sp_core._PROFILES", "bittensor.sp_core._curve25519_sqrt_ratio_i", "bittensor.sp_core._decompresses_edwards_y", "bittensor.sp_core._decompresses_ristretto", "bittensor.sp_core._is_pq_migration_keypair", "bittensor.sp_core.account_crypto_type", "bittensor.sp_core.evaluate_policy", "bittensor.sp_core.is_hashed_account_key", "bittensor.sp_core.is_off_curve", "bittensor.sp_core.is_stateless_mldsa", "bittensor.sp_core.is_stateless_mldsa_descriptor", "bittensor.sp_core.is_stateless_pq", "bittensor.sp_core.is_stateless_pq_descriptor", "bittensor.sp_core.pq_lengths", "bittensor.sp_core.rejects_legacy_public_keys", "bittensor.sp_core.requires_registration", "bittensor.sp_core.verify_hashed_authorization"]
 
 [[file]]
-py = "sdk/python/bittensor/wallets.py"
-kind = "ported"
-from = "f0abfe2498f2938c5bdeb25a22c4e415847f97bc"
-to = "607ef122b278501959c4acb26d80ac42a7c47df8"
-tag = "v499"
-symbols = ["bittensor.wallets.is_hashed_account_key", "bittensor.wallets.resolve_wallet_password", "bittensor.wallets.sign_message_key", "bittensor.wallets.signing_keypair", "bittensor.wallets.verify_message"]
-
-[[file]]
 py = "sdk/python/tests/unit/test_cli.py"
 kind = "oracle-only"
 from = "7d24ce73f322515db1bebb0c81ec1f724ba879af"

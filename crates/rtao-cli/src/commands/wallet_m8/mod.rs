@@ -544,13 +544,7 @@ pub(super) async fn run_local_with(
         },
         history,
     )?;
-    let wallet = ctx
-        .wallet()?
-        .with_hotkey_password_sources(rtao_wallet::PasswordSources {
-            prompt: ctx.passwords.prompt,
-            prompt_callback: ctx.passwords.prompt_callback.clone(),
-            ..Default::default()
-        });
+    let wallet = ctx.wallet()?;
     if name == "unlock" {
         let file = wallet.reference().coldkey_path();
         let data = rtao_core::offload(move || rtao_wallet::read_keyfile_data(&file))
@@ -588,7 +582,7 @@ pub(super) async fn run_local_with(
             Some(authority) => {
                 if authority.authority_type().is_post_quantum() {
                     return Err(failure(
-                        "post-quantum arbitrary message signing is not supported",
+                        "post-quantum arbitrary message signing is not supported. A coldkey can publish the text publicly on chain with `rtao tx remark`",
                     ));
                 }
                 let generation = finalized_hashed_generation(
@@ -622,6 +616,7 @@ pub(super) async fn run_local_with(
             .map_err(failure);
     }
     if name == "decrypt" {
+        let wallet = wallet.with_hotkey_unlock_sources(ctx.passwords.clone());
         let ciphertext =
             text(matches, "ciphertext").ok_or_else(|| input("missing --ciphertext"))?;
         // SDK retains secret ownership through decryption and UTF-8 validation.
