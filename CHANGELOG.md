@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.2.17 - 2026-12-26
+
+### Transactions
+
+- Require a price limit and MEV Shield for raw burned registration on
+  Finney 602, including calls inside batches. Refuse submission when
+  Shield is unavailable (D-719).
+- Share one finalized mortal era across offline post-quantum requests
+  with `prepare_pq_call_at`. Verify the birth hash and expiry before
+  submission (D-718).
+
+### Tests
+
+- Check amount flags across all 127 transaction commands (D-717).
+
 ## 0.2.16 - 2026-12-25
 
 ### Transactions
