@@ -10859,7 +10859,7 @@
           "rtao_client::{Client,BlockHeader,BlockInfo,EpochEvent,WaitError}; rtao::blocking::SyncClient",
           "rtao_client::Client::decode_commitment_registration"
         ],
-        "synced_blob": "3924157eb6eee730f6a21fbac4a41d14cfb23706"
+        "synced_blob": "9c56b430b9d59b1e4e9bf11d2087e56a2b81a1f5"
       },
       {
         "kind": "ported",

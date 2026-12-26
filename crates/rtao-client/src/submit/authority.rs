@@ -22,8 +22,8 @@ use rtao_runtime::{CallBytes, RuntimeHandle, storage as st};
 use rtao_signer::{AuthoritySigner, AuthorizationRequest, SignPurpose};
 
 use super::{
-    ExtrinsicReport, NoncePolicy, SubmissionAttempt, SubmissionLimits, SubmitFailure,
-    SubmitOptions, check_live_stamp, submission_attempt_error, unknown_fate,
+    ExtrinsicReport, Mortality, NoncePolicy, Period, SubmissionAttempt, SubmissionLimits,
+    SubmitFailure, SubmitOptions, check_live_stamp, submission_attempt_error, unknown_fate,
 };
 use crate::{BlockRef, Client, ClientError, ViewExt};
 
@@ -865,22 +865,35 @@ fn invalid_request() -> ClientError {
     ClientError::Protocol("invalid versioned post-quantum signing request".into())
 }
 
-fn era_value(era: &serde_json::Value) -> Result<rtao_core::codec::Value, ClientError> {
-    use rtao_core::codec::Value;
+fn parse_era(era: &serde_json::Value) -> Result<(Mortality, u64), ClientError> {
     match era {
-        serde_json::Value::String(text) if text == "00" => Ok(Value::Str("00".into())),
-        serde_json::Value::Object(fields) => {
-            let field = |name: &str| fields.get(name).and_then(serde_json::Value::as_u64);
-            match (field("period"), field("current")) {
-                (Some(period), Some(current)) if fields.len() == 2 => Ok(Value::record(vec![
-                    ("period".into(), Value::Uint(period.into())),
-                    ("current".into(), Value::Uint(current.into())),
-                ])),
-                _ => Err(invalid_request()),
-            }
+        serde_json::Value::String(text) if text == "00" => Ok((Mortality::Immortal, 0)),
+        serde_json::Value::Object(fields) if fields.len() == 2 => {
+            let field = |name: &str| {
+                fields
+                    .get(name)
+                    .and_then(serde_json::Value::as_u64)
+                    .ok_or_else(invalid_request)
+            };
+            let period = field("period")?;
+            period
+                .checked_next_power_of_two()
+                .ok_or_else(invalid_request)?;
+            Ok((Mortality::Mortal(Period::new(period)), field("current")?))
         }
         _ => Err(invalid_request()),
     }
+}
+
+fn era_value(era: &serde_json::Value) -> Result<rtao_core::codec::Value, ClientError> {
+    use rtao_core::codec::Value;
+    Ok(match parse_era(era)? {
+        (Mortality::Immortal, _) => Value::Str("00".into()),
+        (Mortality::Mortal(period), current) => Value::record(vec![
+            ("period".into(), Value::Uint(period.get().into())),
+            ("current".into(), Value::Uint(current.into())),
+        ]),
+    })
 }
 
 fn hex_bytes(value: &serde_json::Value) -> Result<Vec<u8>, ClientError> {
@@ -940,7 +953,7 @@ impl PreparedPqExtrinsic {
         {
             return Err(invalid_request());
         }
-        era_value(&self.era)?;
+        parse_era(&self.era)?;
         Ok(())
     }
     /// Python `to_dict`: the request as JSON (`format`, `unsigned`, `authority`).
@@ -1165,6 +1178,7 @@ impl Client {
     /// transaction. A fixed-key account defaults to the pool's next index
     /// and accepts an explicit nonce at or above the finalized nonce.
     /// Preparation does not reserve the nonce or update the local cache.
+    /// Use [Self::prepare_pq_call_at] to reuse an earlier finalized era.
     #[doc(alias = "bittensor.client.Client.prepare_pq_call")]
     #[doc(alias = "bittensor.client.Client.prepare_mldsa_call")]
     pub async fn prepare_pq_call(
@@ -1173,6 +1187,59 @@ impl Client {
         descriptor: &[u8],
         opts: &SubmitOptions,
     ) -> Result<PreparedPqExtrinsic, ClientError> {
+        self.prepare_pq_request(call, descriptor, opts, None).await
+    }
+
+    /// Prepare an offline post-quantum request with a pinned mortal era.
+    ///
+    /// Pass the same period and finalized `era_start` for a fixed-key carrier
+    /// and inner call at consecutive explicit nonces. The optional hash must
+    /// match the canonical era birth, which can precede `era_start` for
+    /// periods above 4096. Authority, nonce and runtime checks remain live.
+    pub async fn prepare_pq_call_at(
+        &self,
+        call: CallBytes,
+        descriptor: &[u8],
+        opts: &SubmitOptions,
+        era_start: u64,
+        era_start_hash: Option<H256>,
+    ) -> Result<PreparedPqExtrinsic, ClientError> {
+        self.prepare_pq_request(call, descriptor, opts, Some((era_start, era_start_hash)))
+            .await
+    }
+
+    async fn pq_era(
+        &self,
+        mortality: Mortality,
+        current: u64,
+        expected: Option<H256>,
+        finalized: u64,
+    ) -> Result<(H256, Option<u64>), ClientError> {
+        if current > finalized {
+            return Err(refused("post-quantum era start is not finalized"));
+        }
+        let (_, anchor, expiry) = self.era_for(mortality, current).await?;
+        if expiry.is_some_and(|end| finalized >= end) {
+            return Err(refused("post-quantum transaction's mortal era has expired"));
+        }
+        if expected.is_some_and(|hash| hash != anchor) {
+            return Err(refused(
+                "post-quantum era hash does not match finalized history",
+            ));
+        }
+        Ok((anchor, expiry))
+    }
+
+    async fn prepare_pq_request(
+        &self,
+        call: CallBytes,
+        descriptor: &[u8],
+        opts: &SubmitOptions,
+        pin: Option<(u64, Option<H256>)>,
+    ) -> Result<PreparedPqExtrinsic, ClientError> {
+        if pin.is_some() && opts.mortality == Mortality::Immortal {
+            return Err(refused("an era start requires a mortal period"));
+        }
         let kind = AuthorityType::from_descriptor(descriptor)
             .filter(|kind| kind.is_post_quantum())
             .ok_or_else(|| {
@@ -1217,16 +1284,16 @@ impl Client {
         call.ensure_runtime(&runtime).map_err(ClientError::from)?;
         check_live_stamp(&version, &call)?;
         check_scheme(&runtime, kind)?;
-        let height = self.finalized_number().await?;
-        let (era, anchor, _) = self.era_for(opts.mortality, height).await?;
-        let era = match &era {
-            rtao_core::codec::Value::Str(text) => serde_json::Value::String(text.clone()),
-            _ => match opts.mortality {
-                super::Mortality::Mortal(period) => {
-                    serde_json::json!({"period": period.get(), "current": height})
-                }
-                super::Mortality::Immortal => serde_json::Value::String("00".into()),
-            },
+        let finalized = self.finalized_number().await?;
+        let (current, expected) = pin.unwrap_or((finalized, None));
+        let (anchor, _) = self
+            .pq_era(opts.mortality, current, expected, finalized)
+            .await?;
+        let era = match opts.mortality {
+            Mortality::Mortal(period) => {
+                serde_json::json!({"period": period.get(), "current": current})
+            }
+            Mortality::Immortal => serde_json::Value::String("00".into()),
         };
         let mut prepared = PreparedPqExtrinsic {
             call_data: call.as_bytes().to_vec(),
@@ -1326,21 +1393,15 @@ impl Client {
             .map_err(CoreError::from)?;
         let hash = H256(hash);
         let limits = SubmissionLimits::new(opts)?;
+        let head = self.finalized_number().await?;
+        let (mortality, current) = parse_era(&prepared.era)?;
+        let (_, expiry) = self
+            .pq_era(mortality, current, Some(prepared.era_block_hash), head)
+            .await?;
         let attempted_hash = SubmissionAttempt::default();
         let lease = self
             .nonces()
             .lease_explicit(&authority.account, authority.nonce);
-        let expiry = match &prepared.era {
-            serde_json::Value::Object(fields) => {
-                let period = fields.get("period").and_then(serde_json::Value::as_u64);
-                let current = fields.get("current").and_then(serde_json::Value::as_u64);
-                period.zip(current).and_then(|(period, current)| {
-                    rtao_core::extrinsic::era_birth(period, current).checked_add(period)
-                })
-            }
-            _ => None,
-        };
-        let head = self.finalized_number().await?;
         let operation = async {
             match self
                 .send_and_watch(&bytes, hash, opts, limits.admission, &attempted_hash, None)

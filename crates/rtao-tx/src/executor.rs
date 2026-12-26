@@ -1338,6 +1338,8 @@ impl Executor {
     ///
     /// An active policy must explicitly allow raw calls because their spend and
     /// affected subnets have no inspectable intent contract.
+    /// Burned neuron registration requires a shielded `register_limit` call
+    /// with an explicit price limit in RAO.
     pub async fn submit_call<R: Role, K: KeySource<R>>(
         &self,
         call: CallBytes,
@@ -1408,15 +1410,19 @@ impl Executor {
                 Output = Result<Arc<dyn rtao_signer::Signer>, rtao_signer::SignerError>,
             > + Send,
     {
+        let requires_shield = |runtime: &rtao_runtime::RuntimeHandle| {
+            let calls = crate::pinned::PinnedInputs::decode(&call, runtime)?;
+            crate::pinned::raw_registration_requires_shield(&calls, runtime)
+        };
+        let automatic = !opts.shielded && self.auto_shield;
         let auto;
-        let opts = if !opts.shielded && self.auto_shield {
+        let opts = if automatic {
             let snapshot = View::pin(&self.client).await?;
             let runtime = self.client.refresh_runtime().await?;
-            // A raw call has no plan to carry Python's warning; without a
-            // shield key it is submitted unshielded, as Python does.
-            let route = self
-                .auto_shield_route(&snapshot, &runtime, &call, &mut Vec::new())
-                .await?;
+            let route = requires_shield(&runtime)?
+                || self
+                    .auto_shield_route(&snapshot, &runtime, &call, &mut Vec::new())
+                    .await?;
             auto = ExecuteOptions {
                 shielded: route,
                 ..opts.clone()
@@ -1484,8 +1490,17 @@ impl Executor {
             .run(
                 &self.client,
                 admission.run(&self.client, async {
-                    call.ensure_runtime(&self.client.refresh_runtime().await?)
+                    let runtime = self.client.refresh_runtime().await?;
+                    call.ensure_runtime(&runtime)
                         .map_err(rtao_client::ClientError::from)?;
+                    // Explicit routes can reconcile a journaled attempt before
+                    // applying current registration rules to a fresh signature.
+                    if !automatic && requires_shield(&runtime)? && !opts.shielded {
+                        return Err(IntentError::validation(
+                            "burned registration must be submitted MEV-shielded",
+                        )
+                        .into());
+                    }
                     opts.check_expected_call(&call)?;
                     Ok(())
                 }),

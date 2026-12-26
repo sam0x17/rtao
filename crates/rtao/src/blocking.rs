@@ -1023,6 +1023,22 @@ impl SyncClient {
         })
     }
 
+    /// Pin a finalized mortal era for offline signing. See [Client::prepare_pq_call_at].
+    pub fn prepare_pq_call_at(
+        &self,
+        call: rtao_client::CallBytes,
+        descriptor: Vec<u8>,
+        options: rtao_client::SubmitOptions,
+        era_start: u64,
+        era_start_hash: Option<rtao_primitives::H256>,
+    ) -> Result<rtao_client::PreparedPqExtrinsic, Error> {
+        self.view.with_view(move |view| async move {
+            view.client()
+                .prepare_pq_call_at(call, &descriptor, &options, era_start, era_start_hash)
+                .await
+        })
+    }
+
     /// Quote an Sr25519 Shield carrier at a 4- or 8-block era.
     pub fn estimate_shielded_carrier_fee(
         &self,
@@ -1976,6 +1992,39 @@ mod tests {
             kind: rtao_primitives::AuthorityType::MlDsa65Fixed,
             descriptor,
         }
+    }
+
+    #[test]
+    fn blocking_offline_request_keeps_the_requested_era() {
+        let (client, chain, _) = setup();
+        chain
+            .mutate_state(|s| {
+                s.seed_python("AdminUtils", "HashedAccountsEnabled", &[], json!(true))
+            })
+            .unwrap();
+        let call = client
+            .compose(rtao_runtime::calls::system::remark(vec![42]))
+            .unwrap();
+        let descriptor =
+            rtao_core::keys::Keypair::from_seed(&[7; 32], rtao_core::keys::CRYPTO_MLDSA65_FIXED)
+                .unwrap()
+                .authorization_descriptor()
+                .unwrap();
+        let opts = rtao_client::SubmitOptions {
+            nonce: rtao_client::NoncePolicy::Explicit(2),
+            ..Default::default()
+        };
+        let request = client
+            .prepare_pq_call(call.clone(), descriptor.clone(), opts.clone())
+            .unwrap();
+        let start = request.era["current"].as_u64().unwrap();
+        chain.advance(1).unwrap();
+        let pinned = client
+            .prepare_pq_call_at(call, descriptor, opts, start, Some(request.era_block_hash))
+            .unwrap();
+        assert_eq!(pinned.era, request.era);
+        assert_eq!(pinned.payload(), request.payload());
+        assert!(chain.mutate_state(|s| s.submissions.is_empty()));
     }
 
     #[test]

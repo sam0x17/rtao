@@ -1285,3 +1285,82 @@ async fn client_regular_commitment_refuses_raw_policy_then_submits_hotkey_and_re
         ex.client().close().await;
     }).await.unwrap();
 }
+
+#[tokio::test]
+async fn raw_burned_registration_never_uses_a_public_route() {
+    let (ex, fake, keys) = fixture().await;
+    let runtime = ex.client().refresh_runtime().await.unwrap();
+    let capped =
+        rtao_runtime::calls::subtensor_module::register_limit(NetUid(3), keys.signer.account(), 42)
+            .compose(&runtime)
+            .unwrap();
+    let batch = rtao_runtime::calls::utility::batch_all(vec![capped.clone()])
+        .compose(&runtime)
+        .unwrap();
+    let error = ex
+        .clone()
+        .with_auto_shield(false)
+        .submit_call_dyn(capped, &keys, SignerRole::Coldkey, &pool())
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("must be submitted MEV-shielded"));
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+    ex.submit_call::<Coldkey, _>(batch.clone(), &keys, &pool())
+        .await
+        .unwrap();
+    let signed = keys.signer.requests.lock().unwrap();
+    assert_eq!(signed.len(), 2);
+    assert_eq!(signed[0].0, SignPurpose::ShieldInner);
+    assert_eq!(signed[0].1, batch.as_bytes());
+    assert_eq!(signed[1].0, SignPurpose::ShieldCarrier);
+    assert_eq!(fake.mutate_state(|s| s.submissions.len()), 1);
+}
+
+#[tokio::test]
+async fn raw_uncapped_registration_is_rejected_even_inside_a_shielded_batch() {
+    let (ex, fake, keys) = fixture().await;
+    let runtime = ex.client().refresh_runtime().await.unwrap();
+    let uncapped =
+        rtao_runtime::calls::subtensor_module::burned_register(NetUid(3), keys.signer.account())
+            .compose(&runtime)
+            .unwrap();
+    let batch = rtao_runtime::calls::utility::batch_all(vec![uncapped])
+        .compose(&runtime)
+        .unwrap();
+    for shielded in [true, false] {
+        let opts = ExecuteOptions { shielded, ..pool() };
+        let error = ex
+            .submit_call::<Coldkey, _>(batch.clone(), &keys, &opts)
+            .await
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("use SubtensorModule.register_limit")
+        );
+    }
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+}
+
+#[tokio::test]
+async fn raw_capped_registration_has_no_fallback_when_shield_is_unavailable() {
+    let (ex, fake, keys) = fixture().await;
+    fake.mutate_state(|s| s.seed_typed("MevShield", "NextKey", (), Vec::<u8>::new()))
+        .unwrap();
+    let runtime = ex.client().refresh_runtime().await.unwrap();
+    let call =
+        rtao_runtime::calls::subtensor_module::register_limit(NetUid(3), keys.signer.account(), 42)
+            .compose(&runtime)
+            .unwrap();
+    let error = ex
+        .submit_call::<Coldkey, _>(call, &keys, &pool())
+        .await
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("NextKey not available"),
+        "{error}"
+    );
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+}

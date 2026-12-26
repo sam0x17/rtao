@@ -3,8 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use rtao_client::{
-    BlockRef, Client, ClientConfig, ClientError, Inclusion, Network, NoncePolicy, SubmitFailure,
-    SubmitOptions,
+    BlockRef, Client, ClientConfig, ClientError, Inclusion, Mortality, Network, NoncePolicy,
+    Period, SubmitFailure, SubmitOptions,
 };
 use rtao_core::keys::{CRYPTO_HASHED, CRYPTO_HASHED_ED25519, CRYPTO_MLDSA65_FIXED, Keypair};
 use rtao_primitives::{AuthorityType, MLDSA_PROOF_LENGTH, receiving::descriptor_value};
@@ -719,6 +719,134 @@ async fn offline_fixed_key_uses_the_requested_nonce_without_reserving_it() {
         .unwrap_err();
     assert!(refusal(stale).contains("already been consumed"));
     assert_eq!(client.nonces().cached(&account).await, None);
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+}
+
+#[tokio::test]
+async fn offline_pair_reuses_one_era_across_finalized_heads() {
+    let signer = signer(CRYPTO_MLDSA65_FIXED);
+    let (client, fake) = connect(state(&signer, 0, 6)).await;
+    let call = remark(&client).await;
+    let mut options = explicit_nonce(6);
+    options.mortality = Mortality::Mortal(Period::new(4));
+    let first = client
+        .prepare_pq_call(call.clone(), signer.descriptor(), &options)
+        .await
+        .unwrap();
+    let start = first.era["current"].as_u64().unwrap();
+    fake.advance(3).unwrap();
+    options.nonce = NoncePolicy::Explicit(7);
+    let second = client
+        .prepare_pq_call_at(
+            call.clone(),
+            signer.descriptor(),
+            &options,
+            start,
+            Some(first.era_block_hash),
+        )
+        .await
+        .unwrap();
+    assert_eq!(second.authority.nonce, 7);
+    assert_ne!(second.authority.block_hash, first.authority.block_hash);
+    assert_eq!(second.era, first.era);
+    assert_eq!(second.era_block_hash, first.era_block_hash);
+    assert_eq!(
+        second.included_in_signed_data,
+        first.included_in_signed_data
+    );
+    let unpinned = client
+        .prepare_pq_call(call.clone(), signer.descriptor(), &options)
+        .await
+        .unwrap();
+    assert_eq!(unpinned.era["current"], start + 3);
+    let parsed = rtao_client::PreparedPqExtrinsic::from_json(&second.to_json().unwrap()).unwrap();
+    let runtime = client.refresh_runtime().await.unwrap();
+    let proof = rtao_client::sign_prepared_pq(&parsed, &signer, &runtime, first.genesis_hash)
+        .await
+        .unwrap();
+    fake.advance(1).unwrap();
+    let expired = client
+        .prepare_pq_call_at(call, signer.descriptor(), &options, start, None)
+        .await
+        .unwrap_err();
+    assert!(refusal(expired).contains("expired"));
+    let submission = client
+        .submit_pq_proof(&parsed, &proof.bytes, &SubmitOptions::default())
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(submission, SubmitFailure::Client(ClientError::SigningDisabled {reason}) if reason.contains("expired"))
+    );
+    // Moving the displayed start forward by a full period preserves
+    // the encoded phase, but the signed birth hash still binds the old era.
+    let mut shifted = parsed;
+    shifted.era["current"] = json!(start + 4);
+    let error = client
+        .submit_pq_proof(&shifted, &proof.bytes, &options)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, SubmitFailure::Client(ClientError::SigningDisabled {reason}) if reason.contains("does not match"))
+    );
+    shifted.era["period"] = json!(u64::MAX);
+    assert!(shifted.validate().is_err());
+    assert_eq!(
+        client.nonces().cached(&signer.account().to_string()).await,
+        None
+    );
+    assert!(fake.mutate_state(|s| s.submissions.is_empty()));
+}
+
+#[tokio::test]
+async fn offline_pin_checks_the_quantized_birth_and_finality() {
+    let signer = signer(CRYPTO_MLDSA65_FIXED);
+    let (client, fake) = connect(state(&signer, 0, 6)).await;
+    let call = remark(&client).await;
+    let mut options = explicit_nonce(6);
+    options.mortality = Mortality::Mortal(Period::new(8192));
+    // An odd height is rounded down to the preceding even birth.
+    fake.advance(1).unwrap();
+    let start = fake.mutate_state(|s| s.finalized);
+    assert_eq!(start % 2, 1);
+    let request = client
+        .prepare_pq_call_at(call.clone(), signer.descriptor(), &options, start, None)
+        .await
+        .unwrap();
+    assert_eq!(request.era, json!({"period":8192,"current":start}));
+    assert_eq!(
+        format!("0x{}", hex::encode(request.era_block_hash.0)),
+        fake.mutate_state(|s| s.block_hash(start - 1)).unwrap()
+    );
+    let wrong = client
+        .prepare_pq_call_at(
+            call.clone(),
+            signer.descriptor(),
+            &options,
+            start,
+            Some(request.authority.block_hash),
+        )
+        .await
+        .unwrap_err();
+    assert!(refusal(wrong).contains("does not match"));
+    // Even if the birth is finalized, an unfinalized start must be rejected.
+    fake.mutate_state(|s| s.set_finalized(start - 1)).unwrap();
+    let future = client
+        .prepare_pq_call_at(call.clone(), signer.descriptor(), &options, start, None)
+        .await
+        .unwrap_err();
+    assert!(refusal(future).contains("not finalized"));
+    options.mortality = Mortality::Immortal;
+    let immortal = client
+        .prepare_pq_call_at(call.clone(), signer.descriptor(), &options, start - 1, None)
+        .await
+        .unwrap_err();
+    assert!(refusal(immortal).contains("requires a mortal period"));
+    let automatic = client
+        .prepare_pq_call(call, signer.descriptor(), &options)
+        .await
+        .unwrap();
+    assert_eq!(automatic.era, "00");
+    assert_eq!(automatic.era_block_hash, automatic.genesis_hash);
     assert!(fake.mutate_state(|s| s.submissions.is_empty()));
 }
 
