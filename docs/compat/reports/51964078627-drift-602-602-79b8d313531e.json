@@ -9,16 +9,16 @@
     "network": "finney",
     "spec_version": 602
   },
-  "inputs_sha256": "9b69900cc01953bfbc9c4b962dcb12433ebdbe139985395ca1d58a49ff6e9f86",
+  "inputs_sha256": "f79e957e2360ccd493d4e6b88ee5bf6f179a97129d1f4375b723b9d0f4a5da06",
   "kind": "drift",
   "observed": {
     "code_hash": "0x2100c33536a3970b725ffea30b93234c13348884b5276fba01dd61fb1942ec67",
     "endpoint": "https://entrypoint-finney.opentensor.ai:443",
-    "finalized_head": "0x7572e9974a79663863b882354fe784d7b40db2cdfb398e9a239e3927bc8d0303"
+    "finalized_head": "0x0f976623108ea44cba753d216dedecddec8bdc5fcebbd454fa098c7c966da653"
   },
   "run": {
-    "head_commit": "42043d576d7fcd6b53d693936af1f78e8bb04e2f",
-    "url": "https://github.com/sam0x17/rtao/actions/runs/51933504477"
+    "head_commit": "04a8f2f671c431e7fea22763cb69dae314d90f63",
+    "url": "https://github.com/sam0x17/rtao/actions/runs/51964078627"
   },
   "schema": 1,
   "status": "passed",
