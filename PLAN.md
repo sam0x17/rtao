@@ -1363,6 +1363,7 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-720 | Share Shield carrier composition | Compose the direct encrypted call or wrap just that carrier in a single proxy call. Use the same helper for quotes and direct submission. The helper grants no authority over the inner call. |
 | D-721 | Recheck the Shield key window after signing | When the runtime advertises expiry, read the block number and announcement together before inner approval and sealing. Require a landing block inside the inner era. Before broadcast, require the same key and expiry in the next slot or, one block later, the pending slot. Preserve reconciliation of unresolved submissions. |
 | D-722 | Bound stack use in Shield submission | Pin the signing and recovery future on the heap before passing it to the deadline wrapper. The caller still polls and cancels it directly. Preserve the default thread stack and the queued owner row restart and rebuild test. |
+| D-726 | Check fee eligibility before dropping the default MEV shield | With a known carrier shortfall, allow unshielded fee fallback only for an eligible operation and an eligible outer SubtensorModule call under the same runtime. A proxy, a batch or a claim that wraps a stake exit needs free TAO. Refuse before confirmation or private key acquisition. Check local and external signers separately and preserve explicit Shield choices. |
 
 ## 9. Testing strategy
 

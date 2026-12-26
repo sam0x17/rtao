@@ -35,6 +35,48 @@ pub struct ShieldChoice {
     pub forced: bool,
 }
 
+// py: sdk/python/bittensor/cli/context.py::_can_pay_fee_in_alpha
+// Check the outer call too. A proxy, registration or root claim can wrap
+// an eligible intent in a dispatch that requires TAO.
+const ALPHA_FEE_OPS: &[&str] = &[
+    "remove_stake",
+    "remove_stake_limit",
+    "remove_stake_full_limit",
+    "unstake_all",
+    "unstake_all_alpha",
+    "move_stake",
+    "move_stake_limit",
+    "transfer_stake",
+    "transfer_stake_and_hotkey",
+    "swap_stake",
+    "swap_stake_limit",
+    "swap_hotkey",
+    "swap_hotkey_v2",
+    "recycle_alpha",
+    "burn_alpha",
+];
+
+async fn can_pay_fee_in_alpha(client: &Client, op: &str, call: Option<&CallBytes>) -> bool {
+    let Some(call) = call else { return false };
+    if !ALPHA_FEE_OPS.contains(&op) {
+        return false;
+    }
+    let Ok(runtime) = rtao_client::View::runtime(client).await else {
+        return false;
+    };
+    let [pallet, function, ..] = call.as_bytes() else {
+        return false;
+    };
+    call.ensure_runtime(&runtime).is_ok()
+        && runtime.pallet_index("SubtensorModule") == Some(*pallet)
+        && ALPHA_FEE_OPS
+            .iter()
+            .any(|name| runtime.call_index("SubtensorModule", name) == Some(*function))
+}
+
+const FUND_TAO: &str =
+    "fund the signing account with free TAO (this call cannot pay transaction fees in alpha)";
+
 /// Application-owned context shared by all command handlers.
 #[derive(Clone)]
 pub struct AppContext {
@@ -598,8 +640,23 @@ impl AppContext {
                 .await
                 .is_some()
         {
-            if choice.forced || required {
-                return Err(CliError::input("MEV-shielded submission needs free TAO for the outer carrier fee").with_help(if required {format!("{op} cannot submit unshielded")} else {"pass --no-mev-shield to submit unshielded (alpha fees work on the bare call), or fund the signing account with free TAO".into()}));
+            let alpha = can_pay_fee_in_alpha(client, op, call).await;
+            if self.globals.dry_run && !alpha && !choice.forced && !required {
+                // Keep the requested route visible with a funding warning.
+                return Ok(choice);
+            }
+            if choice.forced || required || !alpha {
+                let help = if required {
+                    format!("{op} cannot submit unshielded")
+                } else if !alpha {
+                    FUND_TAO.into()
+                } else {
+                    "pass --no-mev-shield to submit unshielded (alpha fees work on the bare call), or fund the signing account with free TAO".into()
+                };
+                return Err(CliError::input(
+                    "MEV-shielded submission needs free TAO for the outer carrier fee",
+                )
+                .with_help(help));
             }
             choice.enabled = false;
             self.output.message("free TAO cannot cover the outer carrier fee (alpha fees only work on the unshielded call)").map_err(|e|CliError::failure(e.to_string()))?;
@@ -1126,7 +1183,15 @@ impl AppContext {
                     .shield_fee_shortfall(client, plan.signer_address, Some(plan.call()))
                     .await
                 {
-                    plan.warnings.push(warning);
+                    plan.warnings.push(
+                        if can_pay_fee_in_alpha(client, plan.op, Some(plan.call())).await {
+                            warning
+                        } else {
+                            format!(
+                                "free TAO cannot cover the MEV-shield outer carrier fee. {FUND_TAO}"
+                            )
+                        },
+                    );
                 }
             }
             self.output
@@ -1171,12 +1236,15 @@ impl AppContext {
                 .await
                 .is_some()
         {
-            if choice.forced || required_shield {
+            let alpha = can_pay_fee_in_alpha(client, plan.op, Some(plan.call())).await;
+            if choice.forced || required_shield || !alpha {
                 return Err(CliError::failure(
                     "MEV-shielded submission needs free TAO for the outer carrier fee",
                 )
                 .with_help(if required_shield {
                     format!("{} cannot submit unshielded", spec.name)
+                } else if !alpha {
+                    FUND_TAO.into()
                 } else {
                     "pass --no-mev-shield to submit unshielded (alpha fees work on the bare call)"
                         .into()
