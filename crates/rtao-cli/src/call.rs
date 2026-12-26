@@ -2753,13 +2753,16 @@ async fn raw_scan_pending<V: View>(
     Ok(None)
 }
 
-fn raw_soft_resolve_coldkey(
+pub(crate) fn raw_soft_resolve_coldkey(
     ctx: &AppContext,
     lookup: &FsAccountLookup,
     reference: &str,
 ) -> Option<AccountId> {
-    // Python v488 `_soft_resolve_coldkey`: members are identities, so a
-    // receiving address (raw or booked) names its account.
+    // A raw EVM member needs an online pin. Never interpret it as a
+    // wallet or contact name during offline matching.
+    if rtao_primitives::evm::is_h160(reference) {
+        return None;
+    }
     if rtao_primitives::receiving::is_receiving_address(reference)
         || is_bittensor_address(reference)
     {

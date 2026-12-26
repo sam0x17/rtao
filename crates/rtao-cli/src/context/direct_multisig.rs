@@ -3,7 +3,7 @@
 
 use super::AppContext;
 use crate::{
-    books::{AccountLookup, FsAccountLookup},
+    books::FsAccountLookup,
     call::{FsRawCallCache, MultisigFollowup, RawMultisig},
     error::CliError,
 };
@@ -24,8 +24,9 @@ fn failure(error: impl std::fmt::Display) -> CliError {
     CliError::failure(error.to_string())
 }
 
-// Python's soft book matching ignores unresolved references and preserves the
-// first matching entry and its portable refs. It never opens a private key.
+// A partially resolved book entry can appear to match a smaller group.
+// Only suggest a preset when every public reference resolves and the
+// replay command would select the same members, mode and threshold.
 fn saved_group(
     ctx: &AppContext,
     signatories: &[AccountId],
@@ -34,7 +35,15 @@ fn saved_group(
 ) -> Result<(Option<String>, Vec<String>), CliError> {
     let lookup = FsAccountLookup::new(ctx.globals.wallet_path.clone()).map_err(failure)?;
     let wanted: BTreeSet<_> = signatories.iter().copied().collect();
+    let mut names = BTreeSet::new();
     for entry in &ctx.books.multisigs {
+        let Some(name) = entry.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        // Replay looks up the first row by name, even if it cannot resolve.
+        if name.trim().is_empty() || !names.insert(name) {
+            continue;
+        }
         if entry.get("threshold").and_then(Value::as_u64) != Some(u64::from(threshold)) {
             continue;
         }
@@ -47,36 +56,26 @@ fn saved_group(
         if saved != Some(mode) {
             continue;
         }
-        let Some(name) = entry.get("name").and_then(Value::as_str) else {
-            continue;
-        };
         let Some(refs) = entry.get("signatories").and_then(Value::as_array) else {
             continue;
         };
-        let Some(refs) = refs.iter().map(Value::as_str).collect::<Option<Vec<_>>>() else {
-            continue;
-        };
-        let resolved: BTreeSet<AccountId> = refs
+        let resolved = refs
             .iter()
-            .filter_map(|reference| {
-                reference.parse().ok().or_else(|| {
-                    ctx.books
-                        .addresses
-                        .iter()
-                        .find(|entry| entry.get("name").and_then(Value::as_str) == Some(reference))
-                        .and_then(|entry| entry.get("address"))
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                        .or_else(|| lookup.coldkey(reference).ok())
-                        .and_then(|address| address.parse().ok())
-                })
+            .map(|reference| {
+                crate::call::raw_soft_resolve_coldkey(ctx, &lookup, reference.as_str()?)
             })
-            .collect();
-        if resolved == wanted {
-            return Ok((
-                Some(name.to_owned()),
-                refs.into_iter().map(str::to_owned).collect(),
-            ));
+            .collect::<Option<BTreeSet<_>>>();
+        if resolved.as_ref() != Some(&wanted) {
+            continue;
+        }
+        // Check the actual replay resolver too. A proxy or nested preset
+        // can shadow a wallet that the advisory lookup found.
+        if let Ok(group) = crate::call::resolve_preset(ctx, name)
+            && group.threshold == threshold
+            && group.account_mode == mode
+            && group.signatories.into_iter().collect::<BTreeSet<_>>() == wanted
+        {
+            return Ok((group.preset, group.refs));
         }
     }
     Ok((None, signatories.iter().map(ToString::to_string).collect()))
