@@ -4437,7 +4437,7 @@ kind = "ported"
 synced_blob = "e6a6eb6c8cf2394defa0ad61efc2ae4ac94e007c"
 synced_tag = "v602"
 milestone = "M8"
-notes = "D-723 uses pinned balances, limits, collateral, unlock holds and subtoken availability. Canonical exclusions apply to every alias. Each wallet signs directly under its own reviewed identity. The shared executor confirms one atomic transaction per wallet and records any unresolved outcome. Unsupported proxied carriers are refused during argument parsing."
+notes = "Added by the v498 runtime adoption (D-128). D-723 uses pinned balances, limits, collateral, unlock holds and subtoken availability. Canonical exclusions apply to every alias. Each wallet signs directly under its own reviewed identity. The shared executor confirms one atomic transaction per wallet and records any unresolved outcome. Unsupported proxied carriers are refused during argument parsing."
 
 [[file]]
 py = "sdk/python/bittensor/evm/abi/gamma.json"
@@ -4486,7 +4486,7 @@ kind = "ported"
 synced_blob = "188dac4e7304702eaadef4b6fc8c95cad7be0d93"
 synced_tag = "v602"
 milestone = "M8"
-notes = "D-729 covers the v602 bulk exit cases with signed fake-chain calls, including the per-wallet batch, refusal and recovery paths, root claim proxy and signer handling, and Shield carrier preflight."
+notes = "Added by the v498 runtime adoption (D-128). D-729 covers the v602 bulk exit cases with signed fake-chain calls, including the per-wallet batch, refusal and recovery paths, root claim proxy and signer handling, and Shield carrier preflight."
 
 [[file]]
 py = "sdk/python/tests/unit/test_services.py"
