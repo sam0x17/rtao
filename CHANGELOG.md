@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.2.21 - 2026-12-27
+
+### Multisig and delayed proxy calls
+
+- Check pending approvals against the call hash, opening and full
+  member list. Apply spend and subnet limits to hash-only approvals
+  and keep mandatory shielding for full calls (D-731, D-733, D-734,
+  D-736, D-741).
+- Verify saved announcements before replay, pay for delayed execution
+  with one member and review ready calls in order (D-732, D-735, D-737).
+- Estimate controller funding and show pending transfers separately
+  from available funds (D-739, D-740).
+- Keep subnet currency symbols beside their amounts in terminal
+  tables (D-738).
+
 ## 0.2.20 - 2026-12-26
 
 ### Stake and wallet commands
