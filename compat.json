@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1798406703,
+        "measured_unix_seconds": 1798410005,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -1539,11 +1539,11 @@
           },
           "dependency_inputs_sha256": "6051737ae793cb12e2d7da2c8de867b3fdf960aff82a8735425cbfdb533bdc80",
           "dirty": true,
-          "head_commit": "13685cc61ad9f910ffdf1d2cbe857a345e89f6ea"
+          "head_commit": "0c61c4d7597623c109514caec767bd2b52d79b34"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "8cba3d795ba1ffab245fd3dbbe5286f0ace5ba7b4ac7daa873fc8b43865bd122"
+      "sha256": "bfdf6f693c421724761533c96bf0549568ec0995f4a1a4ab1e073731fbd52560"
     }
   ],
   "core": {

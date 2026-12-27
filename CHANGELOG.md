@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 603 recorded automatically
+
+- Testnet finalized spec 603 (`:code` `0x7cedc4921cd7e2e6c88de0fb8a9d0ea43236f0a6b6cb8d5969c8724e273d698d`) at block 8755452; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `additive`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/52179592721)). The parity pin is unchanged.
+
 ### Finney runtime 603 adopted automatically
 
 - The parity pin moves from spec 602 to v603 (`8f13c4442fd62a29c7f850e1244cc9053104ebb1`, pinned as `v603`), the runtime Finney finalized at block 9816801 with `:code` `0x7cedc4921cd7e2e6c88de0fb8a9d0ea43236f0a6b6cb8d5969c8724e273d698d`.
