@@ -79,6 +79,7 @@ version = "0.490.5"
 repo = "https://github.com/sam0x17/subtensor.git"
 rev = "cc0433f1f4247192484821aec21479880543c528"
 path = "sdk/bittensor-core"
+checksum = "5125effae5b1803eb6548fa335d92d49ce723e4ae61247e9563fe41f42322b02"
 decoder_rev = "2b776f21d01eab2c6bab28d8157d764448fa9040"
 
 [parity]
