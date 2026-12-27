@@ -718,6 +718,8 @@ async fn list_keeps_all_json_positions_and_globally_sorts_the_filtered_human_row
             &[json!(1)],
             json!("PendingDissolution"),
         )?;
+        state.seed_python("SubtensorModule", "TokenSymbol", &[json!(2)], json!("ש"))?;
+        state.seed_python("SubtensorModule", "TokenSymbol", &[json!(3)], json!("0"))?;
         let mut positions = json!([
             {"hotkey":HOT,"coldkey":OWNER,"netuid":1,"stake":100_000_000_000u64,"is_registered":true},
             {"hotkey":OTHER,"coldkey":OWNER,"netuid":1,"stake":1_000_000_000u64,"is_registered":true},
@@ -813,6 +815,8 @@ async fn list_keeps_all_json_positions_and_globally_sorts_the_filtered_human_row
                 let records: Value = serde_json::from_str(&output)?;
                 let records = records.as_array().ok_or("records")?;
                 assert_eq!(records.len(), 5 + usize::from(principal_rao > 0));
+                assert_eq!(records[2]["stake"], "50.000000000ש");
+                assert_eq!(records[4]["stake"], "0.0000000010");
                 assert_eq!(records[3]["hotkey"], json!(TINY));
                 assert_eq!(records[4]["registered"], false);
                 assert_eq!(records[0]["locked_amount"], json!(locked_rao as f64 / 1e9));
@@ -863,43 +867,46 @@ async fn list_keeps_all_json_positions_and_globally_sorts_the_filtered_human_row
                 assert_eq!(output.contains("DustSubnet"), dust);
                 let header = output
                     .lines()
-                    .find(|line| line.contains("netuid") && line.contains("spot value"))
+                    .find(|line| line.contains("stake (α)"))
                     .ok_or("stake header")?;
                 assert_eq!(header.contains("wallet"), all_wallets);
-                assert_eq!(header.contains("locked"), locked_rao > 0);
-                if locked_rao > 0 {
-                    let index = if all_wallets { 3 } else { 2 };
-                    let columns = if all_wallets { 7 } else { 6 };
-                    let cells = output
+                assert_eq!(header.contains("locked (α)"), locked_rao > 0);
+                assert!(header.contains("value (τ)"));
+                let visible = 3 + usize::from(principal_rao > 0) + 2 * usize::from(dust);
+                assert_eq!(output.matches('\u{2068}').count(), visible);
+                assert_eq!(output.matches('\u{2069}').count(), visible);
+                let owner = output
+                    .lines()
+                    .find(|line| line.contains("Owner"))
+                    .ok_or("owner row")?;
+                assert!(owner.ends_with("\u{2068}ש\u{2069}"));
+                assert_eq!(owner.matches('ש').count(), 1);
+                assert_eq!(owner.matches("50.000000000").count(), 2);
+                if dust {
+                    let tiny = output
                         .lines()
-                        .filter_map(|line| {
-                            // UTF8_FULL uses outer │ borders and internal ┆
-                            // cell separators. Divider lines are not data rows.
-                            let row = line.trim().strip_prefix('│')?.strip_suffix('│')?;
-                            let cells = row.split('┆').map(str::trim).collect::<Vec<_>>();
-                            (cells.len() == columns && !cells.contains(&"netuid")).then_some(cells)
-                        })
-                        .map(|cells| cells[index])
-                        .collect::<Vec<_>>();
-                    assert_eq!(
-                        cells.len(),
-                        3 + usize::from(principal_rao > 0) + 2 * usize::from(dust),
-                        "visible stake rows: {output}"
-                    );
-                    let amount = DynBalance::from_rao(locked_rao, NetUid(1)).to_python_string();
-                    assert_eq!(
-                        cells
-                            .iter()
-                            .filter(|cell| !cell.is_empty())
-                            .copied()
-                            .collect::<Vec<_>>(),
-                        vec![amount.as_str()]
-                    );
+                        .find(|line| line.contains("DustSubnet"))
+                        .ok_or("dust row")?;
+                    assert!(tiny.ends_with("\u{2068}0\u{2069}"));
+                    assert_eq!(tiny.matches("0.000000001").count(), 2);
+                }
+                if principal_rao > 0 {
+                    let root = output
+                        .lines()
+                        .find(|line| line.contains("0 (root)"))
+                        .ok_or("root row")?;
+                    assert!(root.ends_with("\u{2068}τ\u{2069}"));
+                    assert_eq!(root.matches('τ').count(), 1);
+                }
+                if locked_rao > 0 {
                     let largest = output
                         .lines()
                         .find(|line| line.contains("Straße"))
                         .ok_or("largest row")?;
-                    assert!(largest.contains(&amount));
+                    assert_eq!(output.matches("0.900000000").count(), 1);
+                    assert!(largest.contains("0.900000000"));
+                    assert!(largest.ends_with("\u{2068}α₁\u{2069}"));
+                    assert_eq!(largest.matches("α₁").count(), 1);
                     assert!(largest.contains("lock on LockTarget"));
                 }
                 let has_yield = principal_rao > 0 || accrued_rao > 0;

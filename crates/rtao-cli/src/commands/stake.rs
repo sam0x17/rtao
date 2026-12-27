@@ -13,7 +13,7 @@ use crate::{
 };
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use rtao_client::Client;
-use rtao_primitives::{AccountId, DynBalance, NetUid};
+use rtao_primitives::{AccountId, DynBalance, NetUid, pyfmt};
 use rtao_reads::reads::{m6_delegation, m6_locks, m6_staking, owner};
 use rtao_tx::ExtrinsicResult;
 use serde_json::{Map, Value, json};
@@ -800,41 +800,22 @@ async fn list(
                 .ok_or_else(|| CliError::input("root principal exceeds native u64 rao"))?;
         }
         fill_names(client, locks.iter().map(|lock| lock.hotkey), &mut names).await?;
-        let mut groups = BTreeMap::<NetUid, Vec<(u64, &Value)>>::new();
-        for (position, record) in valuation.positions.iter().zip(&wallet_records) {
-            groups
-                .entry(position.netuid)
-                .or_default()
-                .push((position.stake.rao, record));
+        let mut groups = BTreeMap::<NetUid, Vec<_>>::new();
+        for position in &valuation.positions {
+            groups.entry(position.netuid).or_default().push(position);
         }
-        let ordered = groups
-            .into_iter()
-            .map(|(netuid, mut records)| {
-                records.sort_by_key(|row| std::cmp::Reverse(row.0));
-                let rao = valuation
-                    .positions
-                    .iter()
-                    .filter(|position| position.netuid == netuid)
-                    .try_fold(0u64, |sum, position| {
-                        sum.checked_add(position.stake.rao).ok_or_else(|| {
-                            CliError::input("subnet stake total exceeds native u64 rao")
-                        })
-                    })?;
-                let value = picker::spot_value(valuation, &DynBalance::from_rao(rao, netuid))?.rao;
-                Ok::<_, CliError>((netuid, value, records))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        for (netuid, value, group) in ordered {
+        for (netuid, mut group) in groups {
+            let rao = group.iter().try_fold(0u64, |sum, position| {
+                sum.checked_add(position.stake.rao)
+                    .ok_or_else(|| CliError::input("subnet stake total exceeds native u64 rao"))
+            })?;
+            let value = picker::spot_value(valuation, &DynBalance::from_rao(rao, netuid))?.rao;
             if !dust && value < 1_000_000 {
                 dust_groups += 1;
                 dust_value_tao += rtao_primitives::pyfmt::rao_to_f64(value);
                 continue;
             }
-            let state = valuation
-                .positions
-                .iter()
-                .find(|position| position.netuid == netuid)
-                .and_then(|position| position.subnet_state);
+            let state = group.first().and_then(|position| position.subnet_state);
             if let Some(note) = automatic_payout_note(state) {
                 let wallet = if all_wallets {
                     format!("{} · ", name.as_deref().unwrap_or("wallet"))
@@ -847,36 +828,29 @@ async fn list(
             }
             let locked = availability
                 .iter()
-                .any(|entry| entry.netuid == netuid && entry.locked.rao > 0);
-            has_locked |= locked;
-            let group = group.into_iter().filter(|(_, record)| {
-                let value = record["value_tao"].as_f64().unwrap_or_default();
-                if !dust && value < 0.001 {
+                .find(|entry| entry.netuid == netuid && entry.locked.rao > 0)
+                .map(|entry| &entry.locked);
+            let lock = locked.and_then(|_| locks.iter().find(|lock| lock.netuid == netuid));
+            // Report locked mass once, on the largest visible position in this subnet.
+            group.sort_by_key(|position| std::cmp::Reverse(position.stake.rao));
+            let mut show_locked = locked;
+            for position in group {
+                let value = picker::spot_value(valuation, &position.stake)?;
+                if !dust && value.rao < 1_000_000 {
                     dust_positions += 1;
-                    dust_value_tao += value;
-                    false
-                } else {
-                    true
+                    dust_value_tao += value.amount();
+                    continue;
                 }
-            });
-            for (index, (_, record)) in group.enumerate() {
-                let hotkey: AccountId = record["hotkey"]
-                    .as_str()
-                    .ok_or_else(|| failure("invalid hotkey record"))?
-                    .parse()
-                    .map_err(failure)?;
+                has_locked |= locked.is_some();
+                let hotkey = position.hotkey;
                 let mut row = Vec::new();
                 if all_wallets {
                     row.push(json!(name));
                 }
-                let lock = locks
-                    .iter()
-                    .find(|lock| lock.netuid == netuid)
-                    .filter(|_| locked);
                 let label = names
                     .get(&hotkey)
                     .cloned()
-                    .unwrap_or_else(|| hotkey.to_string());
+                    .unwrap_or_else(|| "—".to_owned());
                 let label = if let Some(lock) = lock.filter(|lock| lock.hotkey != hotkey) {
                     format!(
                         "{label}; lock on {}",
@@ -888,19 +862,26 @@ async fn list(
                 } else {
                     label
                 };
+                // A unit can be a digit or right-to-left text. Format the amounts
+                // directly and let the renderer isolate the trailing currency.
                 row.extend([
-                    record["netuid"].clone(),
-                    record["stake"].clone(),
-                    if index == 0 && locked {
-                        record.get("locked").cloned().unwrap_or(Value::Null)
-                    } else {
-                        json!("")
-                    },
-                    record["value"].clone(),
+                    json!(ctx.output.subnet_text(netuid, false)),
+                    json!(pyfmt::fmt_comma_9f(position.stake.amount())),
+                    json!(
+                        show_locked
+                            .take()
+                            .map(|amount| pyfmt::fmt_comma_9f(amount.amount()))
+                            .unwrap_or_default()
+                    ),
+                    json!(pyfmt::fmt_comma_9f(value.amount())),
                     json!(label),
-                    json!(hotkey),
+                    json!(format!(
+                        "{}…",
+                        hotkey.to_string().chars().take(8).collect::<String>()
+                    )),
+                    json!(position.stake.unit()),
                 ]);
-                rows.push((record["value_tao"].as_f64().unwrap_or_default(), row));
+                rows.push((value.amount(), row));
             }
         }
         records.extend(wallet_records);
@@ -908,11 +889,12 @@ async fn list(
     rows.sort_by(|left, right| right.0.total_cmp(&left.0));
     let mut columns = vec![
         "netuid",
-        "stake",
-        "locked",
-        "spot value",
+        "stake (α)",
+        "locked (α)",
+        "value (τ)",
         "validator",
         "hotkey",
+        "unit",
     ];
     if all_wallets {
         columns.insert(0, "wallet");
@@ -929,6 +911,9 @@ async fn list(
         columns.into_iter().map(str::to_owned).collect(),
         rows.into_iter().map(|(_, row)| row).collect(),
     );
+    let first = if all_wallets { 2 } else { 1 };
+    spec.right_align
+        .extend(first..first + 2 + usize::from(has_locked));
     spec.records = Some(Value::Array(records));
     let total = DynBalance::from_rao(total, NetUid::ROOT);
     let mut footer = format!("Total: {total} (spot, excl. slippage/fees)");
@@ -951,7 +936,9 @@ async fn list(
         footer.push_str(&note);
     }
     spec.footer = Some(footer);
-    ctx.output.table(&spec).map_err(failure)?;
+    ctx.output
+        .columns_with_isolated_unit(&spec)
+        .map_err(failure)?;
     if spec.rows.is_empty()
         && !ctx.globals.json
         && let Some(footer) = &spec.footer
