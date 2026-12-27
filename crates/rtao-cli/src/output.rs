@@ -36,6 +36,12 @@ fn terminal_control(character: char) -> bool {
         || matches!(character, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+// The number comes first even when the unit is the first strong RTL
+// character. Escape untrusted controls before inserting our LRI and PDI.
+fn isolated_ltr(text: &str) -> String {
+    format!("\u{2066}{}\u{2069}", TerminalText(text))
+}
+
 struct TerminalText<'a>(&'a str);
 
 impl fmt::Display for TerminalText<'_> {
@@ -842,6 +848,18 @@ impl Output {
         fields: &[(String, Value)],
         json_fields: Option<&Value>,
     ) -> Result<(), OutputError> {
+        self.detail_with_balances(title, fields, json_fields, &[])
+    }
+
+    /// Keep the amount and unit together, with any explanatory text outside
+    /// the directional isolate. Only the renderer may insert these controls.
+    pub(crate) fn detail_with_balances(
+        &self,
+        title: Option<&str>,
+        fields: &[(String, Value)],
+        json_fields: Option<&Value>,
+        balance_notes: &[(&str, &str)],
+    ) -> Result<(), OutputError> {
         if self.options.json_mode {
             let payload = json_fields
                 .cloned()
@@ -854,7 +872,7 @@ impl Output {
         if fields.is_empty() {
             return self.line(Stream::Stdout, "  none");
         }
-        self.fields(fields, 2)
+        self.fields(fields, 2, balance_notes)
     }
 
     // py: sdk/python/bittensor/cli/output.py:796-833
@@ -974,15 +992,29 @@ impl Output {
 
     /// Human table or complete machine records.
     pub fn table(&self, spec: &TableSpec) -> Result<(), OutputError> {
-        self.render_table(spec, false)
+        self.render_table(spec, false, &[])
     }
 
     /// Isolate the trailing currency cell from the amounts that precede it.
     pub(crate) fn table_with_isolated_unit(&self, spec: &TableSpec) -> Result<(), OutputError> {
-        self.render_table(spec, true)
+        self.render_table(spec, true, &[])
     }
 
-    fn render_table(&self, spec: &TableSpec, isolate_unit: bool) -> Result<(), OutputError> {
+    /// Keep the named, number-first columns independent of neighboring cells.
+    pub(crate) fn table_with_ltr_columns(
+        &self,
+        spec: &TableSpec,
+        columns: &[&str],
+    ) -> Result<(), OutputError> {
+        self.render_table(spec, false, columns)
+    }
+
+    fn render_table(
+        &self,
+        spec: &TableSpec,
+        isolate_unit: bool,
+        ltr_columns: &[&str],
+    ) -> Result<(), OutputError> {
         if self.options.json_mode {
             return self.json(Stream::Stdout, &spec.json_payload());
         }
@@ -1000,11 +1032,12 @@ impl Output {
         for row in &spec.rows {
             table.add_row(row.iter().enumerate().map(|(index, value)| {
                 let text = self.cell(&spec.columns[index], value);
-                let escaped = terminal_text(&text);
                 let cell = if isolate_unit && index + 1 == spec.columns.len() {
-                    Cell::new(format!("\u{2068}{escaped}\u{2069}"))
+                    Cell::new(format!("\u{2068}{}\u{2069}", TerminalText(&text)))
+                } else if ltr_columns.contains(&spec.columns[index].as_str()) {
+                    Cell::new(isolated_ltr(&text))
                 } else {
-                    Cell::new(escaped)
+                    Cell::new(terminal_text(&text))
                 };
                 if spec.right_align.contains(&index) {
                     cell.set_alignment(CellAlignment::Right)
@@ -1016,7 +1049,7 @@ impl Output {
         // Only the table renderer supplies structural newlines. Untrusted
         // header and cell text has already been escaped before table parsing.
         for row in table.to_string().lines() {
-            if isolate_unit {
+            if isolate_unit || !ltr_columns.is_empty() {
                 // Preserve only the isolate markers placed after cell escaping.
                 self.sink
                     .write(Stream::Stdout, format!("{row}\n").as_bytes())?;
@@ -1460,7 +1493,7 @@ impl Output {
                 }));
             }
         }
-        self.fields(&rows, 2)?;
+        self.fields(&rows, 2, &[])?;
         if plan.get("ok").and_then(Value::as_bool) == Some(false) {
             self.line(Stream::Stdout, "  blocked by policy")?;
         }
@@ -2202,7 +2235,12 @@ impl Output {
         }
     }
 
-    fn fields(&self, fields: &[(String, Value)], indent: usize) -> Result<(), OutputError> {
+    fn fields(
+        &self,
+        fields: &[(String, Value)],
+        indent: usize,
+        balance_notes: &[(&str, &str)],
+    ) -> Result<(), OutputError> {
         let width = fields
             .iter()
             .map(|(key, _)| terminal_text(key).chars().count())
@@ -2224,6 +2262,7 @@ impl Output {
                             .map(|(k, v)| (k.clone(), v.clone()))
                             .collect::<Vec<_>>(),
                         indent.saturating_add(2),
+                        &[],
                     )?;
                 }
                 Value::Array(values)
@@ -2263,10 +2302,18 @@ impl Output {
                         }
                     ),
                 )?,
-                _ => self.line(
-                    Stream::Stdout,
-                    &format!("{prefix}  {}", self.cell(key, value)),
-                )?,
+                _ => {
+                    let cell = self.cell(key, value);
+                    if let Some((_, note)) = balance_notes.iter().find(|(name, _)| *name == key) {
+                        let amount = isolated_ltr(&cell);
+                        self.sink.write(
+                            Stream::Stdout,
+                            format!("{prefix}  {amount}{}\n", TerminalText(note)).as_bytes(),
+                        )?;
+                    } else {
+                        self.line(Stream::Stdout, &format!("{prefix}  {cell}"))?;
+                    }
+                }
             }
         }
         Ok(())

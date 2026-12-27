@@ -756,7 +756,9 @@ async fn execute_inspect(
                 infos.len(),
                 infos.iter().map(|i| u64::from(i.neuron_count)).sum::<u64>()
             ));
-            output.table(&table).map_err(failure)
+            output
+                .table_with_ltr_columns(&table, &["netuid"])
+                .map_err(failure)
         }
         "conviction" => {
             let netuid = netuid()?;
@@ -765,13 +767,14 @@ async fn execute_inspect(
                     .await
                     .map_err(CliError::from)?;
                 return output
-                    .detail(
+                    .detail_with_balances(
                         Some(&format!("conviction netuid {netuid}")),
                         &[(
                             "conviction_alpha".into(),
                             json!(data.conviction_alpha.to_python_string()),
                         )],
                         Some(&serde_json::to_value(data).map_err(failure)?),
+                        &[("conviction_alpha", "")],
                     )
                     .map_err(failure);
             }
@@ -890,22 +893,16 @@ fn render_convictions_named(
         .filter(|e| all || e.locked_alpha.rao >= cutoff || e.conviction_alpha.rao >= cutoff)
         .collect::<Vec<_>>();
     output
-        .detail(
+        .detail_with_balances(
             Some(&format!("conviction netuid {}", data.netuid)),
             &[
                 (
                     "alpha out".into(),
-                    json!(format!(
-                        "{} — alpha in circulation on this subnet (grows with emissions)",
-                        data.alpha_out.to_python_string()
-                    )),
+                    json!(data.alpha_out.to_python_string()),
                 ),
                 (
                     "takeover threshold".into(),
-                    json!(format!(
-                        "{} — one hotkey must exceed 18% of eligible alpha",
-                        data.threshold_alpha.to_python_string()
-                    )),
+                    json!(data.threshold_alpha.to_python_string()),
                 ),
                 (
                     "unlock rate".into(),
@@ -966,13 +963,16 @@ fn render_convictions_named(
                 ),
                 (
                     "total conviction".into(),
-                    json!(format!(
-                        "{} — context only; the gate is per-hotkey",
-                        data.total_conviction_alpha.to_python_string()
-                    )),
+                    json!(data.total_conviction_alpha.to_python_string()),
                 ),
             ],
             None,
+            &[
+                ("alpha out", " — alpha in circulation on this subnet (grows with emissions)"),
+                ("takeover threshold", " — one hotkey must exceed 18% of eligible alpha"),
+                ("total locked", ""),
+                ("total conviction", " — context only; the gate is per-hotkey"),
+            ],
         )
         .map_err(failure)?;
     let rows = shown
@@ -1010,7 +1010,9 @@ fn render_convictions_named(
         .collect(),
         rows,
     );
-    output.table(&table).map_err(failure)?;
+    output
+        .table_with_ltr_columns(&table, &["locked", "conviction"])
+        .map_err(failure)?;
     output
         .detail(
             Some("how conviction works"),
@@ -1218,6 +1220,7 @@ pub fn render_metagraph(
             json!(format!("{:.6}", bits as f64 / 4_294_967_296.0)),
         ));
     }
+    let mut balance_notes = vec![("tao_in", ""), ("alpha_in", ""), ("alpha_out", "")];
     pool.push(money("tao_in", NetUid::ROOT)?);
     pool.push(money("alpha_in", netuid)?);
     pool.push(money("alpha_out", netuid)?);
@@ -1237,18 +1240,18 @@ pub fn render_metagraph(
         )),
     ));
     for (key, subnet, note) in [
-        ("subnet_emission", NetUid::ROOT, "per block"),
-        ("tao_in_emission", NetUid::ROOT, "per block"),
-        ("alpha_in_emission", netuid, "per block"),
-        ("alpha_out_emission", netuid, "per block"),
-        ("pending_alpha_emission", netuid, "undistributed"),
-        ("pending_root_emission", NetUid::ROOT, "undistributed"),
+        ("subnet_emission", NetUid::ROOT, "  per block"),
+        ("tao_in_emission", NetUid::ROOT, "  per block"),
+        ("alpha_in_emission", netuid, "  per block"),
+        ("alpha_out_emission", netuid, "  per block"),
+        ("pending_alpha_emission", netuid, "  undistributed"),
+        ("pending_root_emission", NetUid::ROOT, "  undistributed"),
     ] {
-        let (key, value) = money(key, subnet)?;
-        pool.push((key, json!(format!("{}  {note}", raw_text(&value)))));
+        balance_notes.push((key, note));
+        pool.push(money(key, subnet)?);
     }
     output
-        .detail(Some("pool & emission"), &pool, None)
+        .detail_with_balances(Some("pool & emission"), &pool, None, &balance_notes)
         .map_err(failure)?;
     for (title, keys) in [
         (
@@ -1395,7 +1398,9 @@ pub fn render_metagraph(
     table.footer = Some(format!(
         "{num_uids} uids · {validators} validator permits · {active_count} active. --json carries every per-uid field (trust, consensus, rank, axons); `rtao subnets hyperparameters {netuid}` explains each parameter."
     ));
-    output.table(&table).map_err(failure)?;
+    output
+        .table_with_ltr_columns(&table, &["stake", "emission"])
+        .map_err(failure)?;
     // The shared table omits its footer when empty. The metagraph still
     // reports its uid summary and help for an unpopulated subnet.
     if table.rows.is_empty()

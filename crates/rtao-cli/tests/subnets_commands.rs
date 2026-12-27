@@ -993,14 +993,13 @@ async fn inspection_cost_and_price_use_real_reads_without_author_calls() -> Test
     Ok(())
 }
 
-#[test]
-fn conviction_json_keeps_dust_and_uses_per_hotkey_gate_records() -> TestResult {
+fn convictions() -> rtao_reads::reads::m6_locks::SubnetConvictions {
     use rtao_primitives::DynBalance;
     use rtao_reads::reads::m6_locks::{ConvictionEntry, SubnetConvictions};
     let netuid = NetUid(7);
     let balance = |rao| DynBalance::from_rao(rao, netuid);
     let key = AccountId([21; 32]);
-    let mut data = SubnetConvictions {
+    SubnetConvictions {
         netuid,
         block: 100,
         alpha_out: balance(10_000_000_000),
@@ -1025,7 +1024,64 @@ fn conviction_json_keeps_dust_and_uses_per_hotkey_gate_records() -> TestResult {
             pct_of_threshold: Some(1.0 / 1_800_000_000.0),
             blocks_to_threshold: None,
         }],
-    };
+    }
+}
+
+#[test]
+fn conviction_balances_isolate_units_from_thresholds_and_notes() -> TestResult {
+    let mut data = convictions();
+    for balance in [
+        &mut data.alpha_out,
+        &mut data.threshold_alpha,
+        &mut data.total_locked_alpha,
+        &mut data.total_conviction_alpha,
+    ] {
+        balance.symbol = Some("ש".into());
+    }
+    let entry = &mut data.hotkeys[0];
+    entry.locked_alpha.symbol = Some("ש".into());
+    entry.conviction_alpha.symbol = Some("ى\u{2069}\n".into());
+    let human = MemorySink::default();
+    let output = Output::new(
+        OutputOptions {
+            json_mode: false,
+            quiet: false,
+            network: None,
+        },
+        Arc::new(human.clone()),
+    );
+    subnets::render_convictions(&output, &data, true)?;
+    let text = human.text(Stream::Stdout)?;
+    assert!(text.contains("\u{2066}1.800000000ש\u{2069} — one hotkey"));
+    assert!(text.contains("\u{2066}0.000000001ש\u{2069} — context only"));
+    let row = text
+        .lines()
+        .find(|s| s.contains("% of threshold"))
+        .ok_or("lock row")?;
+    assert!(row.contains("\u{2066}0.000000001ש\u{2069}"));
+    assert!(row.contains("\u{2066}0.000000001ى\\u{2069}\\n\u{2069}"));
+    assert_eq!(text.matches('\u{2066}').count(), 6);
+    assert_eq!(text.matches('\u{2069}').count(), 6);
+    let machine = MemorySink::default();
+    let output = Output::new(
+        OutputOptions {
+            json_mode: true,
+            quiet: false,
+            network: None,
+        },
+        Arc::new(machine.clone()),
+    );
+    subnets::render_convictions(&output, &data, true)?;
+    let raw: Value = serde_json::from_str(&machine.text(Stream::Stdout)?)?;
+    assert_eq!(raw["hotkeys"][0]["locked"], "0.000000001ש");
+    assert_eq!(raw["hotkeys"][0]["conviction"], "0.000000001ى\u{2069}\n");
+    Ok(())
+}
+
+#[test]
+fn conviction_json_keeps_dust_and_uses_per_hotkey_gate_records() -> TestResult {
+    let mut data = convictions();
+    let key = data.hotkeys[0].hotkey;
     let sink = MemorySink::default();
     let output = Output::new(
         OutputOptions {
@@ -1151,6 +1207,8 @@ async fn subnet_list_orders_emissions_then_native_netuid_and_root_has_no_pool() 
     let client = Client::from_rpc(RpcClient::new(chain.clone()), config).await?;
     let parsed = parse(&["rtao", "subnets", "list", "--json"])?;
     let (mut ctx, sink) = context(&parsed)?;
+    ctx.output
+        .update_token_symbols([(1, "ז\u{2069}\n".into())])?;
     let request = Request::from_matches(
         &mut ctx,
         parsed.subcommand().ok_or("group")?.1,
@@ -1180,6 +1238,7 @@ async fn subnet_list_orders_emissions_then_native_netuid_and_root_has_no_pool() 
     assert_eq!(records[1]["price_tao_per_alpha"], json!(0.5));
     assert_eq!(records[1]["emission_tao_per_day"], json!(14.4));
     assert_eq!(records[1]["url"], Value::Null);
+    assert_eq!(records[1]["symbol"], "ז\u{2069}\n");
     let machine = sink.text(Stream::Stdout)?;
     assert!(sink.text(Stream::Stderr)?.is_empty());
     let mut ordinary = None;
@@ -1194,6 +1253,8 @@ async fn subnet_list_orders_emissions_then_native_netuid_and_root_has_no_pool() 
             }
             let parsed = parse(&args)?;
             let (mut ctx, sink) = context(&parsed)?;
+            ctx.output
+                .update_token_symbols([(1, "ז\u{2069}\n".into())])?;
             let request = Request::from_matches(
                 &mut ctx,
                 parsed.subcommand().ok_or("group")?.1,
@@ -1220,7 +1281,12 @@ async fn subnet_list_orders_emissions_then_native_netuid_and_root_has_no_pool() 
                 }
                 assert!(text.contains("3 subnets · 6 neurons · sorted by emission"));
                 assert!(text.contains("0.500000"));
-                assert!(text.contains(records[1]["symbol"].as_str().ok_or("symbol")?));
+                let row = text
+                    .lines()
+                    .find(|line| line.contains("0.500000"))
+                    .ok_or("subnet row")?;
+                assert!(row.contains("\u{2066}1 ז\\u{2069}\\n\u{2069}"), "{row:?}");
+                assert_eq!(row.matches('\u{2069}').count(), 1);
                 assert!(
                     text.contains("spot price of one alpha token in TAO (root has no alpha pool)")
                 );
@@ -1282,6 +1348,47 @@ fn metagraph_balances_use_the_queried_symbol_instead_of_cached_symbols() -> Test
         for rao in [2_000_000_000, 3_000_000_000, 4_000_000_000] {
             balance.rao = rao;
             assert!(text.contains(&balance.to_python_string()), "{text}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn metagraph_balances_isolate_units_from_neighboring_amounts() -> TestResult {
+    let mut graph = graph();
+    graph["symbol"] = json!("ى\u{2069}\n");
+    graph["total_stake"] = json!([3_000_000_000u64, 1]);
+    graph["emission"] = json!([4_000_000_000u64, 2]);
+    graph["alpha_in_emission"] = json!(5_000_000_000u64);
+    for json_mode in [false, true] {
+        let sink = MemorySink::default();
+        let output = Output::new(
+            OutputOptions {
+                json_mode,
+                quiet: false,
+                network: None,
+            },
+            Arc::new(sink.clone()),
+        );
+        subnets::render_metagraph(&output, NetUid(1), &graph, &BTreeMap::new())?;
+        let text = sink.text(Stream::Stdout)?;
+        if json_mode {
+            assert_eq!(serde_json::from_str::<Value>(&text)?, graph);
+        } else {
+            let row = text
+                .lines()
+                .find(|line| line.contains("3.000000000"))
+                .ok_or("stake row")?;
+            for amount in [3, 4] {
+                assert!(row.contains(&format!(
+                    "\u{2066}{amount}.000000000ى\\u{{2069}}\\n\u{2069}"
+                )));
+            }
+            assert!(text.contains("\u{2066}5.000000000ى\\u{2069}\\n\u{2069}  per block"));
+            assert_eq!(
+                text.matches('\u{2066}').count(),
+                text.matches('\u{2069}').count()
+            );
         }
     }
     Ok(())
