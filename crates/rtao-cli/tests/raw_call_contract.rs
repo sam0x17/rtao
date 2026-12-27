@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/call.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/multisig_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Raw-call composition and signing discipline through real production paths.
@@ -94,6 +95,13 @@ impl Terminal for ReviewRefusal {
 }
 
 fn context(flags: &[&str]) -> Result<(AppContext, MemorySink), Box<dyn std::error::Error>> {
+    let (ctx, sink, _) = parsed_context(flags)?;
+    Ok((ctx, sink))
+}
+
+fn parsed_context(
+    flags: &[&str],
+) -> Result<(AppContext, MemorySink, clap::ArgMatches), Box<dyn std::error::Error>> {
     let argv = std::iter::once("rtao")
         .chain(std::iter::once("call"))
         .chain(std::iter::once("System.remark"))
@@ -122,7 +130,7 @@ fn context(flags: &[&str]) -> Result<(AppContext, MemorySink), Box<dyn std::erro
         },
         Arc::new(sink.clone()),
     );
-    Ok((ctx, sink))
+    Ok((ctx, sink, parsed))
 }
 
 fn request() -> RawCallRequest {
@@ -1298,6 +1306,187 @@ fn raw_review_flags_validate_hash_timepoint_and_spec_fields() -> TestResult {
     Ok(())
 }
 
+// pyt: unit/test_cli.py::TestTransactions::test_raw_call_refuses_mismatched_reviewed_hash
+#[tokio::test]
+async fn reviewed_hash_mismatch_refuses_preview_and_submission_before_signing() -> TestResult {
+    let keys = [Keys::new(7)?];
+    let (client, chain) = fixture(&keys).await?;
+    let factory = Factory::new([("member".into(), keys[0].clone())]);
+    for mode in ["--dry-run", "--yes"] {
+        let (ctx, _, parsed) = parsed_context(&[
+            "--json",
+            mode,
+            "-w",
+            "member",
+            "--args",
+            r#"{"remark":"0x0102"}"#,
+            "--expected-call-hash",
+            &format!("0x{}", "ff".repeat(32)),
+        ])?;
+        let raw = RawCallRequest::from_matches(&ctx, parsed.subcommand().ok_or("call")?.1)?;
+        let error = call::execute_rounds_with(
+            &ctx,
+            &client,
+            &raw,
+            "rtao call",
+            &factory,
+            &Cache::default(),
+        )
+        .await
+        .err()
+        .ok_or("unexpected hash accepted")?;
+        assert!(error.message.contains("--expected-call-hash"), "{error}");
+    }
+    assert_eq!(factory.acquired.load(Ordering::SeqCst), 0);
+    assert_eq!(keys[0].unlocks.load(Ordering::SeqCst), 0);
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}
+
+fn treasury(
+    temp: &Temp,
+    member: AccountId,
+    other: AccountId,
+    flags: &[&str],
+) -> Result<(AppContext, clap::ArgMatches), Box<dyn std::error::Error>> {
+    let (mut ctx, _, parsed) = parsed_context(
+        &[
+            &[
+                "--json",
+                "--yes",
+                "--no-mev-shield",
+                "-w",
+                "treasury",
+                "--args",
+                r#"{"remark":"0x0102"}"#,
+            ][..],
+            flags,
+        ]
+        .concat(),
+    )?;
+    ctx.globals.wallet_path = temp.0.join("wallets");
+    let directory = ctx.globals.wallet_path.join("member");
+    std::fs::create_dir_all(&directory)?;
+    std::fs::write(
+        directory.join("coldkeypub.txt"),
+        serde_json::to_vec(&json!({"ss58Address":member,"cryptoType":1}))?,
+    )?;
+    ctx.books = Books::from_values(
+        json!([]),
+        json!([]),
+        json!([{
+            "name":"treasury","account_mode":"legacy","threshold":2,"signatories":[member,other]
+        }]),
+    );
+    Ok((ctx, parsed))
+}
+
+// pyt: unit/test_cli.py::TestTransactions::test_pinned_raw_call_never_falls_back_to_another_wallet
+#[test]
+fn reviewed_preset_never_infers_the_only_local_member() -> TestResult {
+    let temp = Temp::new()?;
+    for (extra, diagnostic) in [
+        (&[][..], "selected wallet must be a member"),
+        (&["--signatory", "not-a-member"][..], "is not a member"),
+    ] {
+        let flags = [&["--multisig-operation", "open"][..], extra].concat();
+        let (ctx, parsed) = treasury(&temp, AccountId([7; 32]), AccountId([8; 32]), &flags)?;
+        let error = RawCallRequest::from_matches(&ctx, parsed.subcommand().ok_or("call")?.1)
+            .err()
+            .ok_or("reviewed member must be explicit")?;
+        assert!(error.message.contains(diagnostic), "{error}");
+    }
+    Ok(())
+}
+
+// pyt: unit/test_cli.py::TestTransactions::test_pinned_raw_call_resolves_explicit_preset_signer
+// pyt: unit/test_cli.py::test_raw_pinned_approval_checks_spec_even_if_hash_matches
+#[tokio::test]
+async fn reviewed_preset_signs_once_with_the_named_member_and_requested_timepoint() -> TestResult {
+    let temp = Temp::new()?;
+    for (operation, expected) in [
+        ("open", Value::Null),
+        ("88:3", json!({"height":88,"index":3})),
+    ] {
+        let keys = [Keys::new(7)?, Keys::new(8)?];
+        let member = keys[0].key.account();
+        let other = keys[1].key.account();
+        let (client, chain) = fixture(&keys).await?;
+        let runtime = View::runtime(&client).await?;
+        let inner = call::compose(&runtime, &request())?;
+        let group = Multisig::new(&runtime, &[member, other], 2)?;
+        let hash = format!("0x{}", hex::encode(inner.hash()));
+        let (ctx, parsed) = treasury(
+            &temp,
+            member,
+            other,
+            &[
+                "--signatory",
+                "member",
+                "--expected-call-hash",
+                &hash,
+                "--multisig-operation",
+                operation,
+                "--expected-spec-version",
+                &inner.spec_version().to_string(),
+            ],
+        )?;
+        let raw = RawCallRequest::from_matches(&ctx, parsed.subcommand().ok_or("call")?.1)?;
+        assert_eq!(raw.expected_spec_version, Some(inner.spec_version()));
+        assert_eq!(raw.rounds.len(), 1);
+        assert_eq!(raw.rounds[0].wallet, "member");
+        assert_eq!(raw.rounds[0].address, Some(member));
+        chain.mutate_state(|state| -> TestResult {
+            let events = if expected.is_null() {
+                approval_events(member, &group, inner.hash(), None)
+            } else {
+                state.seed_python(
+                    "Multisig",
+                    "Multisigs",
+                    &[json!(group.address), json!(hash)],
+                    json!({"when":expected,"deposit":0,"depositor":other,"approvals":[other]}),
+                )?;
+                let mut events = success_and_executed(member, &group, inner.hash());
+                events[1]["attributes"]["timepoint"] = expected.clone();
+                events
+            };
+            state.queue_submit(SubmitScript::InBlockThenFinalized { events });
+            Ok(())
+        })?;
+        let factory = Factory::new([("member".into(), keys[0].clone())]);
+        let receipt = call::execute_rounds_with(
+            &ctx,
+            &client,
+            &raw,
+            "rtao call",
+            &factory,
+            &Cache::default(),
+        )
+        .await?
+        .ok_or("approval receipt")?;
+        assert!(receipt.success);
+        assert_eq!(factory.acquired.load(Ordering::SeqCst), 1);
+        assert_eq!(keys[0].unlocks.load(Ordering::SeqCst), 1);
+        let submissions = chain.mutate_state(|state| state.submissions.clone());
+        assert_eq!(submissions.len(), 1);
+        let decoded =
+            rtao_core::DynValue::new(runtime.core().decode_extrinsic(&submissions[0], true)?)
+                .to_json();
+        assert_eq!(decoded["address"], member.to_string());
+        let timepoint = decoded["call"]["call_args"]
+            .as_array()
+            .ok_or("as_multi args")?
+            .iter()
+            .find(|arg| arg["name"] == "maybe_timepoint")
+            .ok_or("timepoint")?;
+        assert_eq!(timepoint["value"], expected);
+        client.close().await;
+    }
+    Ok(())
+}
+
+// pyt: unit/test_cli.py::test_raw_pinned_approval_checks_spec_even_if_hash_matches
 #[tokio::test]
 async fn reviewed_raw_approval_checks_hash_and_runtime_before_acquiring_the_signer() -> TestResult {
     use rtao_tx::multisig::ReviewedOperation;

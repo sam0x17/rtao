@@ -12811,9 +12811,13 @@
           "crates/rtao-cli/tests/query_contract.rs",
           "crates/rtao-cli/tests/m8_stake_commands.rs",
           "crates/rtao-cli/tests/subnets_commands.rs",
-          "crates/rtao-cli/tests/hparams_commands.rs"
+          "crates/rtao-cli/tests/hparams_commands.rs",
+          "crates/rtao-cli/tests/raw_call_contract.rs",
+          "crates/rtao-cli/tests/root_commands.rs",
+          "crates/rtao-cli/src/commands/upgrade/tests.rs",
+          "crates/rtao-intents/tests/recipient_registration.rs"
         ],
-        "synced_blob": "7d24ce73f322515db1bebb0c81ec1f724ba879af"
+        "synced_blob": "5a210c86996566f67d3f1b9ef27a7a0055af9f01"
       },
       {
         "kind": "ported",

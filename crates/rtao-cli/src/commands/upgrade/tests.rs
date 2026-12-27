@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Metadata-backed verification, approval selection and pre-key refusal fixtures.
 
 use super::*;
@@ -502,6 +503,7 @@ async fn confirmation_refusal_precedes_source_and_unlock() -> TestResult {
     Ok(())
 }
 
+// pyt: unit/test_cli.py::test_upgrade_sign_checks_membership_of_the_external_signer
 #[tokio::test]
 async fn upgrade_discovery_refuses_unpinned_previews_and_unreviewed_signers() -> TestResult {
     let mut factory = Factory::new()?;
@@ -565,6 +567,7 @@ async fn upgrade_discovery_refuses_unpinned_previews_and_unreviewed_signers() ->
     Ok(())
 }
 
+// pyt: unit/test_cli.py::test_upgrade_sign_checks_membership_of_the_external_signer
 #[tokio::test]
 async fn first_interior_and_final_submissions_use_correct_hash_or_full_call_and_padded_weight()
 -> TestResult {

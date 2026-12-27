@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/hashed.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/registration_sponsorship.py @ b6a81d144078eac18bd25c3af7cb31579bb670f3 (Apache-2.0); modified by rtao.
 //! Hashed recipients in writes: registration guards and sponsorship consent (D-148).
@@ -79,7 +80,11 @@ impl DynKeySource for PublicKeys {
 }
 
 fn hashed() -> (Vec<u8>, String, AccountId) {
-    let key = Keypair::from_seed(&[9; 32], CRYPTO_HASHED).unwrap();
+    hashed_with(CRYPTO_HASHED)
+}
+
+fn hashed_with(scheme: u8) -> (Vec<u8>, String, AccountId) {
+    let key = Keypair::from_seed(&[9; 32], scheme).unwrap();
     let descriptor = key.hashed_descriptor().unwrap();
     let address = encode_hashed_receiving_address(&descriptor).unwrap();
     let account = descriptor_account(&descriptor).unwrap();
@@ -527,13 +532,21 @@ async fn multisig_previews_name_the_receiving_address_of_a_guarded_payment() -> 
     Ok(())
 }
 
-// Python v488 `test_child_set_submits_guarded_hashed_receiving_address`
+// pyt: unit/test_cli.py::test_child_set_submits_guarded_hashed_receiving_address
 // (D-160): a registered hashed child named by its receiving address is
 // checked in the same batch, and set_children takes its account.
 #[cfg(feature = "children")]
 #[tokio::test]
 async fn set_children_checks_a_receiving_child_and_assigns_its_account() -> Result<()> {
-    let (descriptor, address, account) = hashed();
+    for scheme in [CRYPTO_HASHED, rtao_core::keys::CRYPTO_HASHED_ED25519] {
+        check_child_assignment(scheme).await?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "children")]
+async fn check_child_assignment(scheme: u8) -> Result<()> {
+    let (descriptor, address, account) = hashed_with(scheme);
     let (executor, _chain, keys) = fixture(Some((&descriptor, account)), true).await?;
     let runtime = executor.client().refresh_runtime().await?;
     let intent = AnyIntent::from_tool(
@@ -553,6 +566,10 @@ async fn set_children_checks_a_receiving_child_and_assigns_its_account() -> Resu
     let calls = decoded["call_args"][0]["value"].as_array().unwrap();
     assert_eq!(calls.len(), 2, "{decoded}");
     assert_eq!(calls[0]["call_function"], "check_registered");
+    assert_eq!(
+        calls[0]["call_args"][0]["value"],
+        registration_descriptor_value(&descriptor)?
+    );
     assert_eq!(calls[1]["call_function"], "set_children");
     let children = calls[1]["call_args"]
         .as_array()

@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/subnets.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/metagraph_view.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Registration routing and metagraph output preserve real SDK semantics.
@@ -126,6 +127,49 @@ fn registration_selects_root_or_burn_and_creation_keeps_the_real_registered_outp
     Ok(())
 }
 
+// pyt: unit/test_cli.py::TestResolveHotkeySs58::test_subnets_register_resolves_local_hotkey_name
+#[test]
+fn burned_registration_resolves_a_local_hotkey_without_losing_the_cap() -> TestResult {
+    let root = TempRoot::new();
+    let hotkey = AccountId([21; 32]);
+    let directory = root.path().join("alice").join("hotkeys");
+    fs::create_dir_all(&directory)?;
+    fs::write(
+        directory.join("hotkey1"),
+        serde_json::to_vec(&json!({"ss58Address":hotkey,"cryptoType":1}))?,
+    )?;
+    let parsed = parse(&[
+        "rtao",
+        "subnets",
+        "register",
+        "-w",
+        "alice",
+        "--netuid",
+        "18",
+        "--hotkey",
+        "hotkey1",
+        "--max-burn",
+        "2.5",
+        "--yes",
+    ])?;
+    let (mut ctx, _) = context(&parsed)?;
+    ctx.globals.wallet_path = root.path().to_owned();
+    let Request::Transaction(request) = Request::from_matches(
+        &mut ctx,
+        parsed.subcommand().ok_or("group")?.1,
+        &mut PromptHistory::default(),
+    )?
+    else {
+        return Err("expected burned registration".into());
+    };
+    assert_eq!(request.op, "burned_register");
+    let intent = request.intent()?.to_json();
+    assert_eq!(intent["hotkey_ss58"], hotkey.to_string());
+    assert_eq!(intent["max_burn_tao"], "2.5");
+    Ok(())
+}
+
+// pyt: unit/test_cli.py::TestPowRegistration::test_max_burn_requires_a_burned_registration
 #[test]
 fn registration_cost_limit_is_exact_and_exclusive_to_burned_registration() -> TestResult {
     let hotkey = AccountId([23; 32]).to_string();
