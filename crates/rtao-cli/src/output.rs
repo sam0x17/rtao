@@ -742,35 +742,37 @@ impl Output {
         self.balance(0, netuid).0.unit().into_owned()
     }
 
-    /// Canonical human subnet identity with its cached name and optional symbol.
+    /// Single-line subnet identity with its cached name and optional symbol.
     pub fn subnet_text(&self, netuid: NetUid, symbol: bool) -> String {
         let name = self
             .subnet_names
             .read()
             .get(&netuid.get())
-            .map(|name| format!(" ({name})"))
+            .filter(|name| !name.is_empty())
+            .map(|name| format!(" ({})", TerminalText(name)))
             .unwrap_or_default();
         let symbol = if symbol {
-            format!(" {}", self.unit(netuid))
+            format!(" {}", TerminalText(&self.unit(netuid)))
         } else {
             String::new()
         };
         format!("{netuid}{name}{symbol}")
     }
 
-    /// Compact account identity with a supplied or remembered local name.
+    /// Compact, single-line account identity with a supplied or remembered name.
     pub fn account_text(&self, address: &str, name: Option<&str>) -> String {
         let label = if address.chars().count() <= 12 {
-            address.into()
+            terminal_text(address).into_owned()
         } else {
-            format!("{}…", address.chars().take(8).collect::<String>())
+            let prefix: String = address.chars().take(8).collect();
+            format!("{}…", TerminalText(&prefix))
         };
         match name
             .filter(|name| !name.is_empty())
             .map(str::to_owned)
             .or_else(|| self.address_names.read().get(address).cloned())
         {
-            Some(name) => format!("{label} ({name})"),
+            Some(name) => format!("{label} ({})", TerminalText(&name)),
             None => label,
         }
     }

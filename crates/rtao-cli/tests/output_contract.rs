@@ -1821,3 +1821,54 @@ fn receipt_labels_align_wide_and_combining_text() -> TestResult {
     assert!(rendered.lines().any(|line| line == "  e\u{301}   8"));
     Ok(())
 }
+
+#[test]
+fn display_subnet_labels_escape_names_and_symbols_without_mutating_caches() -> TestResult {
+    let (output, _) = capture(false, false);
+    output.update_subnet_names([(4, hostile("name"))])?;
+    output.update_token_symbols([(4, Symbol::new(hostile("unit")))])?;
+
+    let label = output.subnet_text(NetUid(4), true);
+    assert_safe_human_text(&label, &["name", "unit"]);
+    assert_eq!(
+        label,
+        format!("4 (name{VISIBLE_HOSTILE_TEXT}) unit{VISIBLE_HOSTILE_TEXT}")
+    );
+    assert_eq!(
+        output.subnet_text(NetUid(4), false),
+        format!("4 (name{VISIBLE_HOSTILE_TEXT})")
+    );
+    assert_eq!(output.subnet_names()?[&4], hostile("name"));
+    assert_eq!(output.token_symbols()?[&4].as_str(), hostile("unit"));
+    Ok(())
+}
+
+#[test]
+fn display_subnet_labels_omit_empty_names_and_preserve_unicode() -> TestResult {
+    let (output, _) = capture(false, false);
+    output.update_subnet_names([(4, String::new()), (90, "東京".into())])?;
+    output.update_token_symbols([(90, Symbol::new("\u{1680}"))])?;
+    assert_eq!(output.subnet_text(NetUid(4), false), "4");
+    assert_eq!(output.subnet_text(NetUid(90), true), "90 (東京) \u{1680}");
+    assert_eq!(output.subnet_text(NetUid(0), false), "0 (root)");
+    Ok(())
+}
+
+#[test]
+fn display_account_labels_escape_after_truncation_and_name_selection() -> TestResult {
+    let (output, _) = capture(false, false);
+    output.name_address("5raw", &hostile("cached"))?;
+    let label = output.account_text("5raw", None);
+    assert_safe_human_text(&label, &["cached"]);
+    assert_eq!(label, format!("5raw (cached{VISIBLE_HOSTILE_TEXT})"));
+    assert_eq!(
+        output.account_text("5raw", Some(&hostile("supplied"))),
+        format!("5raw (supplied{VISIBLE_HOSTILE_TEXT})")
+    );
+    assert_eq!(
+        output.account_text("5\t123456789012", Some("Éva")),
+        r"5\t123456… (Éva)"
+    );
+    assert_eq!(output.address_names()?["5raw"], hostile("cached"));
+    Ok(())
+}
