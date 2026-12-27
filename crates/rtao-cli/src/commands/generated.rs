@@ -3,6 +3,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/stake_picker.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/intent_prompts.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/wallet.py @ e51a5410a594c9e9db91ea3cac66c093e0c832ce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/context.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Real schema-built command dispatch over implemented SDK intents and reads.
 
 use super::{
@@ -750,6 +751,36 @@ impl TxRequest {
     pub fn intent(&self) -> Result<AnyIntent, CliError> {
         AnyIntent::from_tool(self.op, Value::Object(self.args.clone())).map_err(input)
     }
+
+    async fn execution_intent(
+        &self,
+        ctx: &AppContext,
+        client: &Client,
+    ) -> Result<AnyIntent, CliError> {
+        let mut intent = self.intent()?;
+        if let AnyIntent::BurnedRegister(registration) = &mut intent
+            && registration.max_burn_tao.is_none()
+        {
+            if ctx.books.multisig(&ctx.globals.wallet_name).is_some() {
+                return Err(CliError::input(
+                    "this burned registration requires an explicit maximum cost",
+                )
+                .with_help(
+                    "pass --max-burn with subnets register or --max-burn-tao with tx burned-register. All co-signers must use the same amount.",
+                ));
+            }
+            // Resolve the default once. Both planning and signing must see
+            // the same cap even if the price changes during confirmation.
+            let (burn, lock) =
+                rtao_intents::registration::neuron_registration_split(client, registration.netuid)
+                    .await
+                    .map_err(|error| CliError::transaction(error.into()))?;
+            *registration = registration
+                .pin_limit(burn.checked_add(lock).map_err(input)?)
+                .map_err(input)?;
+        }
+        Ok(intent)
+    }
 }
 
 struct PreparedTx {
@@ -888,7 +919,7 @@ pub async fn execute_tx(
     external: Option<&dyn ExternalSignerFactory>,
     history: &mut PromptHistory,
 ) -> Result<Option<ExtrinsicResult>, CliError> {
-    let intent = request.intent()?;
+    let intent = request.execution_intent(ctx, client).await?;
     let execution = super::pow::Execution::new(&intent, &ctx.output);
     let options = SubmissionOptions {
         period: request.period.or(options.period),
@@ -909,7 +940,7 @@ pub async fn execute_tx_with_keys(
     keys: &dyn DynKeySource,
     options: SubmissionOptions<'_>,
 ) -> Result<Option<ExtrinsicResult>, CliError> {
-    let intent = request.intent()?;
+    let intent = request.execution_intent(ctx, client).await?;
     let execution = super::pow::Execution::new(&intent, &ctx.output);
     ctx.submit_with_keys_options(
         client,

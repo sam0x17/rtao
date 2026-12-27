@@ -1743,6 +1743,233 @@ async fn generated_transfer_dry_run_uses_sdk_plan_and_never_unlocks_or_runs_hook
     Ok(())
 }
 
+// pyt: unit/test_cli.py::test_saved_multisig_burned_registration_requires_an_explicit_cap
+#[tokio::test]
+async fn saved_registration_needs_a_shared_limit_before_any_quote_or_key_lookup() -> TestResult {
+    use rtao_cli::commands::subnets;
+    let hotkey = HOT.to_string();
+    let parsed = commands::command_tree()?.try_get_matches_from([
+        "rtao", "subnets", "register", "--netuid", "3", "--hotkey", &hotkey, "-w", "group", "--yes",
+    ])?;
+    let group = parsed.subcommand().ok_or("subnets")?.1;
+    let (mut ctx, _) = context(&parsed, &subnets::reserved(group)?)?;
+    ctx.books
+        .multisigs
+        .push(json!({"name":"group","threshold":2,"signatories":[HOT,COLD]}));
+    let mut history = PromptHistory::default();
+    let subnets::Request::Transaction(request) =
+        subnets::Request::from_matches(&mut ctx, group, &mut history)?
+    else {
+        return Err("expected registration".into());
+    };
+    let (client, chain) = client(FakeState::try_default()?).await?;
+    let start = chain.requests().len();
+    let error = generated::execute_tx(
+        &mut ctx,
+        &client,
+        &request,
+        SubmissionOptions::default(),
+        None,
+        &mut history,
+    )
+    .await
+    .err()
+    .ok_or("expected a missing limit error")?;
+    assert_eq!(error.code, 2);
+    assert!(error.message.contains("explicit maximum cost"));
+    assert_eq!(chain.requests().len(), start);
+    client.close().await;
+    Ok(())
+}
+
+// pyt: unit/test_cli.py::test_burned_registration_uses_the_displayed_cap_after_confirmation
+#[tokio::test]
+async fn registration_signs_the_reviewed_maximum_even_if_the_price_moves() -> TestResult {
+    use rtao_signer::{MultiSignature, SignPurpose, SigningRequest};
+
+    #[derive(Clone)]
+    struct RegistrationKeys {
+        keys: Keys,
+        signed: Arc<Mutex<Vec<Vec<u8>>>>,
+    }
+    impl Signer for RegistrationKeys {
+        fn account(&self) -> AccountId {
+            self.keys.key.account()
+        }
+        fn crypto_type(&self) -> CryptoType {
+            self.keys.key.crypto_type()
+        }
+        fn sign<'a>(
+            &'a self,
+            request: &'a SigningRequest<'a>,
+        ) -> BoxFuture<'a, Result<MultiSignature, SignerError>> {
+            Box::pin(async move {
+                // Sign the actual inner call and stop before the carrier can be sent.
+                if request.purpose == SignPurpose::ShieldCarrier {
+                    return Err(SignerError::KeyView("fixture refused carrier".into()));
+                }
+                let signature = self.keys.key.sign(request).await?;
+                if request.purpose == SignPurpose::ShieldInner {
+                    self.signed
+                        .lock()
+                        .map_err(|_| SignerError::KeyView("signing trace".into()))?
+                        .push(request.call.to_vec());
+                }
+                Ok(signature)
+            })
+        }
+    }
+    struct PriceChange(FakeChain, AtomicUsize);
+    impl SubmissionHooks for PriceChange {
+        fn before_submit(&self) -> BoxFuture<'_, Result<(), rtao_cli::error::CliError>> {
+            Box::pin(async {
+                self.1.fetch_add(1, Ordering::SeqCst);
+                self.0
+                    .mutate_state(|s| {
+                        s.seed_python(
+                            "SubtensorModule",
+                            "Burn",
+                            &[json!(3)],
+                            json!(2_520_000_000u64),
+                        )
+                    })
+                    .map_err(|e| rtao_cli::error::CliError::failure(e.to_string()))?;
+                Ok(())
+            })
+        }
+        fn on_result<'a>(
+            &'a self,
+            _: &'a ExtrinsicResult,
+        ) -> BoxFuture<'a, Result<(), rtao_cli::error::CliError>> {
+            Box::pin(async { Ok(()) })
+        }
+    }
+    for (cap, limit, display) in [
+        (None, 2_100_000_000, "2.100000000 TAO"),
+        (Some("2.05"), 2_050_000_000, "2.050000000 TAO"),
+    ] {
+        let keys = RegistrationKeys {
+            keys: Keys::new()?,
+            signed: Arc::default(),
+        };
+        let mut state = funded(&keys.keys)?;
+        state.seed_python(
+            "SubtensorModule",
+            "Burn",
+            &[json!(3)],
+            json!(2_000_000_000u64),
+        )?;
+        state.seed_python(
+            "SubtensorModule",
+            "CollateralLockShare",
+            &[json!(3)],
+            json!(1234u16),
+        )?;
+        state.seed_shield_key(vec![171u8; 1184])?;
+        let (client, chain) = client(state).await?;
+        let expected =
+            rtao_runtime::calls::subtensor_module::register_limit(NetUid(3), keys.account(), limit)
+                .compose(&client.refresh_runtime().await?)?;
+        let hotkey = keys.account().to_string();
+        let mut argv = vec![
+            "rtao",
+            "--yes",
+            "tx",
+            "burned-register",
+            "--netuid",
+            "3",
+            "--hotkey",
+            &hotkey,
+        ];
+        if let Some(cap) = cap {
+            argv.extend(["--max-burn-tao", cap]);
+        }
+        let parsed = tree()?.try_get_matches_from(argv)?;
+        let (mut ctx, sink) = context(&parsed, &generated::intent_reserved("burned_register")?)?;
+        let request = TxRequest::from_matches(
+            &mut ctx,
+            "burned_register",
+            leaf(&parsed)?,
+            &mut PromptHistory::default(),
+        )?;
+        let hook = PriceChange(chain.clone(), AtomicUsize::new(0));
+        let err = generated::execute_tx_with_keys(
+            &ctx,
+            &client,
+            &request,
+            &keys,
+            SubmissionOptions {
+                hooks: Some(&hook),
+                ..Default::default()
+            },
+        )
+        .await
+        .err()
+        .ok_or("carrier should be refused")?;
+        assert!(
+            err.message.contains("fixture refused carrier"),
+            "{}",
+            err.message
+        );
+        assert_eq!(
+            *keys.signed.lock().map_err(|_| "trace")?,
+            [expected.as_bytes().to_vec()]
+        );
+        assert_eq!(
+            chain.state().lock().map_err(|_| "state")?.submissions.len(),
+            0
+        );
+        assert_eq!(hook.1.load(Ordering::SeqCst), 1);
+        let card = sink.text(Stream::Stdout)?;
+        assert!(card.contains("maximum registration cost"));
+        assert!(card.contains(display));
+
+        if cap.is_none() {
+            // Lower-level callers can pass a dynamic intent directly. Without
+            // the CLI's pinned amount a changed rebuild must fail before signing.
+            chain.mutate_state(|s| {
+                s.seed_python(
+                    "SubtensorModule",
+                    "Burn",
+                    &[json!(3)],
+                    json!(2_000_000_000u64),
+                )
+            })?;
+            let intent = request.intent()?;
+            let err = ctx
+                .submit_with_keys_options(
+                    &client,
+                    intent.as_dyn(),
+                    &keys,
+                    SubmissionOptions {
+                        hooks: Some(&hook),
+                        ..Default::default()
+                    },
+                )
+                .await
+                .err()
+                .ok_or("unbounded rebuild should be refused")?;
+            assert!(
+                err.message.contains("rebuilt call differs"),
+                "{}",
+                err.message
+            );
+            assert_eq!(hook.1.load(Ordering::SeqCst), 2);
+            assert_eq!(keys.signed.lock().map_err(|_| "trace")?.len(), 1);
+            assert!(
+                chain
+                    .state()
+                    .lock()
+                    .map_err(|_| "state")?
+                    .submissions
+                    .is_empty()
+            );
+        }
+        client.close().await;
+    }
+    Ok(())
+}
+
 #[tokio::test]
 async fn generated_transfer_submits_real_semantic_bytes_hooks_and_requested_period() -> TestResult {
     let keys = Keys::new()?;

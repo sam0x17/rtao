@@ -1241,6 +1241,16 @@ impl AppContext {
         let runtime = rtao_client::View::runtime(client).await?;
         let calls = rtao_tx::pinned::PinnedInputs::decode(plan.call(), &runtime)
             .map_err(|error| CliError::input(error.to_string()))?;
+        let registration_limits = calls
+            .matching("SubtensorModule", "register_limit")
+            .map(|args| {
+                args.get("limit_price")
+                    .and_then(Value::as_u64)
+                    .ok_or_else(|| {
+                        CliError::input("missing registration price limit in reviewed call")
+                    })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let confirmed_swap = self.confirm_coldkey_swaps(&calls)?;
         for warning in &plan.warnings {
             self.output
@@ -1454,6 +1464,16 @@ impl AppContext {
         if let Some(registration) = &registration {
             transaction.push(("cost".into(), serde_json::json!(registration.cost)));
         }
+        for &limit in &registration_limits {
+            transaction.push((
+                "maximum registration cost".into(),
+                Value::String(format!(
+                    "{} TAO",
+                    rtao_primitives::DynBalance::from_rao(limit, rtao_primitives::NetUid::ROOT)
+                        .to_decimal_string()
+                )),
+            ));
+        }
         if let Some(period) = control.period {
             transaction.push(("period (blocks)".into(), serde_json::json!(period)));
         }
@@ -1609,8 +1629,10 @@ impl AppContext {
                     !rtao_primitives::receiving::is_stateless_pq_descriptor(&descriptor)
                 });
         let opts = ExecuteOptions {
-            expected_call: (control.bind_reviewed_call || confirmed_swap)
-                .then(|| plan.call().clone()),
+            expected_call: (control.bind_reviewed_call
+                || confirmed_swap
+                || !registration_limits.is_empty())
+            .then(|| plan.call().clone()),
             period: control.period.or(ExecuteOptions::default().period),
             proxy_for,
             force_proxy_type,
