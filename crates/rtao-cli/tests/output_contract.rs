@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/output.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/output.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/query.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/context.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
@@ -1477,6 +1478,55 @@ fn lending_diagnostics_use_decoded_pallet_and_keep_existing_receipt_fields() -> 
     Ok(())
 }
 
+// py: sdk/python/bittensor/cli/output.py (Output.chain_error)
+#[test]
+fn shield_expiry_reports_the_deadline_without_claiming_chain_rejection() -> TestResult {
+    for name in [
+        "ShieldKeyExpired",
+        "ShieldInnerExpiredBeforeBroadcast",
+        "ShieldInnerExpired",
+    ] {
+        let error = ChainError::with_code(
+            "the deadline elapsed",
+            Some(name.into()),
+            rtao_catalog::ErrorCode::Expired,
+        );
+        for quiet in [false, true] {
+            let (output, sink) = capture(false, quiet);
+            output.chain_error(&error, Some("https://example.invalid/carrier"))?;
+            let text = sink.text(Stream::Stderr)?;
+            assert!(text.contains("the deadline elapsed"));
+            assert!(!text.contains("the chain rejected the call"), "{text}");
+            assert!(text.contains(&format!("error `{name}`")));
+            assert!(!text.contains("rtao explain"), "{text}");
+            assert!(text.contains("submit again"));
+            assert!(text.contains("https://example.invalid/carrier"));
+            assert!(sink.bytes(Stream::Stdout)?.is_empty());
+
+            let (output, sink) = capture(false, quiet);
+            let mut result = outcome(false);
+            result.error = Some(error.clone());
+            result.message = error.message.clone();
+            result
+                .data
+                .insert("submission_outcome_unknown".into(), json!(true));
+            assert!(!output.result_with_shield_context(&result, "unused", true, true)?);
+            let text = sink.text(Stream::Stderr)?;
+            assert!(text.contains("the transaction outcome is unknown"));
+            assert!(!text.contains("submit again"));
+            assert!(!text.contains("the chain rejected the call"));
+
+            let (output, sink) = capture(true, quiet);
+            output.chain_error(&error, None)?;
+            assert_eq!(
+                serde_json::from_str::<Value>(&sink.text(Stream::Stderr)?)?,
+                error.to_json()
+            );
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn chain_error_explain_tip_prefers_catalog_membership_then_non_unknown_code() -> TestResult {
     use rtao_catalog::ErrorCode;
@@ -1492,6 +1542,7 @@ fn chain_error_explain_tip_prefers_catalog_membership_then_non_unknown_code() ->
             ErrorCode::RateLimited,
             Some("rate_limited"),
         ),
+        (Some("OtherDeadline"), ErrorCode::Expired, Some("expired")),
         (None, ErrorCode::InvalidArgument, Some("invalid_argument")),
         (Some("Unrecognized"), ErrorCode::Unknown, None),
         (None, ErrorCode::Unknown, None),
@@ -1507,8 +1558,14 @@ fn chain_error_explain_tip_prefers_catalog_membership_then_non_unknown_code() ->
             } else {
                 assert!(!text.contains("rtao explain"));
             }
-            if name == Some("FreshRateLimit") {
-                assert!(!text.contains("rtao explain FreshRateLimit"));
+            if let Some(name) = name {
+                if target == Some(name) {
+                    assert!(text.contains(&format!("the chain rejected the call with `{name}`")));
+                } else {
+                    assert!(!text.contains("the chain rejected the call"), "{text}");
+                    assert!(text.contains(&format!("error `{name}`")));
+                    assert!(!text.contains(&format!("rtao explain {name}")));
+                }
             }
             assert!(sink.bytes(Stream::Stdout)?.is_empty());
             let (output, sink) = capture(true, quiet);

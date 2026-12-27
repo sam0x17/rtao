@@ -1989,12 +1989,16 @@ impl Output {
                 }))
             ),
         )?;
-        if let Some(name) = error.name.as_deref().filter(|name| !name.is_empty()) {
+        let name = error.name.as_deref().filter(|name| !name.is_empty());
+        let known = name.filter(|name| rtao_catalog::errors::chain_error_code(name).is_some());
+        if let Some(name) = known {
             self.sub_diag(
                 Stream::Stderr,
                 "note",
                 &format!("the chain rejected the call with `{name}`"),
             )?;
+        } else if let Some(name) = name {
+            self.sub_diag(Stream::Stderr, "note", &format!("error `{name}`"))?;
         }
         if let Some(description) = error
             .description()
@@ -2008,19 +2012,17 @@ impl Output {
             "help",
             help.unwrap_or_else(|| error.remediation()),
         )?;
-        if let Some(url) = error.docs_url() {
-            self.sub_diag(Stream::Stderr, "see", &url)?;
+        let docs_url = error.docs_url();
+        if let Some(url) = docs_url.as_deref() {
+            self.sub_diag(Stream::Stderr, "see", url)?;
         }
         if let Some(url) = explorer_url.filter(|url| !url.is_empty()) {
             self.sub_diag(Stream::Stderr, "see", url)?;
         }
-        let explain_target = error
-            .name
-            .as_deref()
-            .filter(|name| rtao_catalog::errors::chain_error_code(name).is_some())
-            .or_else(|| {
-                (error.code != rtao_catalog::ErrorCode::Unknown).then_some(error.code.as_str())
-            });
+        // Named dispatch errors have their own explanation. Follow the domain
+        // documentation rule for the fallback: Shield deadlines have a
+        // specific remedy and no applicable generic expiry guidance.
+        let explain_target = known.or_else(|| docs_url.map(|_| error.code.as_str()));
         if let Some(target) = explain_target {
             self.line(
                 Stream::Stderr,
