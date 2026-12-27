@@ -5859,6 +5859,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "unicode-general-category",
+ "unicode-width",
  "url",
  "which",
  "zeroize",

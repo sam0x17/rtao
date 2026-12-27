@@ -1734,3 +1734,90 @@ fn review_card_values_and_cross_stage_alignment_preserve_semantic_payloads() -> 
     assert_eq!(sections[3].rows[5].1, long);
     Ok(())
 }
+
+#[test]
+fn columns_align_wide_and_combining_text_without_changing_json() -> TestResult {
+    let mut spec = TableSpec::new(
+        "Stake",
+        vec!["名".into(), "TAO".into(), "Unit".into()],
+        vec![
+            vec![json!("東京"), json!(7), json!("α")],
+            vec![json!("e\u{301}"), json!(128), json!("β")],
+            vec![json!("x"), json!("一"), json!("γ")],
+        ],
+    );
+    spec.right_align.insert(1);
+    let (out, sink) = capture(false, false);
+    out.columns(&spec)?;
+    assert_eq!(
+        sink.text(Stream::Stdout)?,
+        concat!(
+            "Stake\n",
+            "  名    TAO  Unit\n",
+            "  東京    7  α   \n",
+            "  e\u{301}     128  β   \n",
+            "  x      一  γ   \n",
+        )
+    );
+    let (machine, sink) = capture(true, false);
+    machine.columns(&spec)?;
+    assert_eq!(
+        serde_json::from_str::<Value>(&sink.text(Stream::Stdout)?)?,
+        json!([
+            {"名": "東京", "TAO": 7, "Unit": "α"},
+            {"名": "e\u{301}", "TAO": 128, "Unit": "β"},
+            {"名": "x", "TAO": "一", "Unit": "γ"},
+        ])
+    );
+    Ok(())
+}
+
+#[test]
+fn review_and_detail_keys_use_visible_width_after_escaping() -> TestResult {
+    let rows = vec![
+        ("額".to_owned(), json!(7)),
+        ("e\u{301}".to_owned(), json!(8)),
+        ("\t".to_owned(), json!(9)),
+    ];
+    let (out, sink) = capture(false, false);
+    out.transaction_card(&[ReviewSection {
+        title: "Review".into(),
+        rows: rows.clone(),
+    }])?;
+    assert!(
+        sink.text(Stream::Stdout)?
+            .contains("  額  7\n  e\u{301}   8\n  \\t  9\n")
+    );
+    let (out, sink) = capture(false, false);
+    out.detail(None, &rows, None)?;
+    let aligned = "  額  7\n   e\u{301}  8\n  \\t  9\n";
+    assert!(sink.text(Stream::Stdout)?.contains(aligned));
+    let (out, sink) = capture(false, false);
+    let section = rtao_cli::output::KvSection {
+        header: None,
+        rows: rows
+            .into_iter()
+            .map(|(k, v)| (k, v.to_string(), None))
+            .collect(),
+    };
+    out.kv_sections(None, &[section], &Value::Null, None)?;
+    assert!(sink.text(Stream::Stdout)?.contains(aligned));
+    Ok(())
+}
+
+#[test]
+fn receipt_labels_align_wide_and_combining_text() -> TestResult {
+    let mut result = outcome(true);
+    result.fee = None;
+    result.extrinsic_id = None;
+    result.data.clear();
+    result
+        .data
+        .extend([("額".into(), json!(7)), ("e\u{301}".into(), json!(8))]);
+    let (out, sink) = capture(false, false);
+    assert!(out.result(&result, "done")?);
+    let rendered = sink.text(Stream::Stdout)?;
+    assert!(rendered.lines().any(|line| line == "  額  7"));
+    assert!(rendered.lines().any(|line| line == "  e\u{301}   8"));
+    Ok(())
+}

@@ -24,6 +24,7 @@ use rtao_primitives::{DynBalance, NetUid, Symbol};
 use rtao_tx::{ChainError, ExtrinsicResult, Plan};
 use serde::{Serialize, Serializer, ser::SerializeMap};
 use serde_json::{Map, Value, json};
+use unicode_width::UnicodeWidthStr;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::books::AccountKind;
@@ -899,13 +900,14 @@ impl Output {
             let width = section
                 .rows
                 .iter()
-                .map(|(key, _, _)| key.chars().count())
+                .map(|(key, _, _)| terminal_text(key).width())
                 .max()
                 .unwrap_or(0);
             for (key, value, note) in &section.rows {
+                let key = terminal_text(key);
                 let mut line = format!(
                     "  {}{key}  {}",
-                    " ".repeat(width.saturating_sub(key.chars().count())),
+                    " ".repeat(width.saturating_sub(key.width())),
                     self.prose(value)
                 );
                 if let Some(note) = note.as_deref().filter(|note| !note.is_empty()) {
@@ -1105,8 +1107,8 @@ impl Output {
             .map(|(i, name)| {
                 cells
                     .iter()
-                    .map(|row| row[i].chars().count())
-                    .chain([name.chars().count()])
+                    .map(|row| row[i].width())
+                    .chain([name.width()])
                     .max()
                     .unwrap_or(0)
             })
@@ -1120,7 +1122,7 @@ impl Output {
                         // Do not trim the symbol. U+1680 is a valid unit.
                         return format!("\u{2068}{cell}\u{2069}");
                     }
-                    let padding = " ".repeat(widths[i].saturating_sub(cell.chars().count()));
+                    let padding = " ".repeat(widths[i].saturating_sub(cell.width()));
                     if spec.right_align.contains(&i) {
                         format!("{padding}{cell}")
                     } else {
@@ -1318,14 +1320,14 @@ impl Output {
             .iter()
             .filter(|section| !section.rows.is_empty())
             .flat_map(|section| &section.rows)
-            .map(|(key, _)| terminal_text(key).chars().count())
+            .map(|(key, _)| terminal_text(key).width())
             .max()
             .unwrap_or(0);
         for section in sections.iter().filter(|section| !section.rows.is_empty()) {
             self.line(Stream::Stdout, &section.title)?;
             for (key, value) in &section.rows {
                 let key = terminal_text(key);
-                let padding = " ".repeat(width.saturating_sub(key.chars().count()));
+                let padding = " ".repeat(width.saturating_sub(key.width()));
                 self.line(
                     Stream::Stdout,
                     &format!(
@@ -1725,13 +1727,13 @@ impl Output {
             .collect::<Vec<_>>();
         let width = fields
             .iter()
-            .map(|(key, _)| terminal_text(key).chars().count())
+            .map(|(key, _)| terminal_text(key).width())
             .max()
             .unwrap_or(0);
         self.line(Stream::Stdout, "Result")?;
         for (key, value) in &fields {
             let key = terminal_text(key);
-            let padding = " ".repeat(width.saturating_sub(key.chars().count()));
+            let padding = " ".repeat(width.saturating_sub(key.width()));
             let value = match value {
                 Value::Array(_) | Value::Object(_) | Value::Number(_) => result_json(value)?,
                 _ => python_value(value),
@@ -2243,7 +2245,7 @@ impl Output {
     ) -> Result<(), OutputError> {
         let width = fields
             .iter()
-            .map(|(key, _)| terminal_text(key).chars().count())
+            .map(|(key, _)| terminal_text(key).width())
             .max()
             .unwrap_or(0);
         for (key, value) in fields {
@@ -2251,7 +2253,7 @@ impl Output {
             let prefix = format!(
                 "{}{}{display_key}",
                 " ".repeat(indent),
-                " ".repeat(width.saturating_sub(display_key.chars().count()))
+                " ".repeat(width.saturating_sub(display_key.width()))
             );
             match value {
                 Value::Object(values) if !values.is_empty() => {

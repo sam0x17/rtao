@@ -53,6 +53,7 @@ zeroize.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["registry", "fmt"] }
 comfy-table = "7"
+unicode-width = "0.2"
 url.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
