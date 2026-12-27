@@ -1,12 +1,12 @@
 {
   "image_digests": [
-    "sha256:ef33f82761d8f3a52ad9fdb1fb8ecb48b6626d9c65bbd7229853127489d60ee2"
+    "sha256:0d7c5cb84ae9b6acf2f3cad9cf1e1fde06a320fcceda51f2521388494de178ea"
   ],
-  "inputs_sha256": "1486ff917144422a07cecf627d3a2b91cb2517404c0bf3c4bc51a90640c60693",
-  "kind": "e2e",
+  "inputs_sha256": "61d3dd90e8d5a7e8c090757f3d92b6b9662df1169ab311d0cdf4ac30e449b85d",
+  "kind": "interop",
   "run": {
-    "head_commit": "be7a4d36f9e2af719949b7e8d4ad8425fdc653e2",
-    "url": "https://github.com/sam0x17/rtao/actions/runs/52012916053"
+    "head_commit": "dec6912bd0af1219dfb376e02476205dc6d01d0a",
+    "url": "https://github.com/sam0x17/rtao/actions/runs/52062325605"
   },
   "runtimes": [
     {
