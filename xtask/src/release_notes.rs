@@ -76,6 +76,16 @@ pub(crate) fn render(root: &Path, tag: &str) -> Result<String> {
                 field("version")?
             ));
         }
+        if let Some(rev) = entry
+            .get("validation_rev")
+            .and_then(toml_edit::Item::as_str)
+        {
+            output.push_str(&format!(
+                "| `{}` encoder, era and reveal delay checks | {} | https://github.com/RaoFoundation/subtensor.git `{rev}` |\n",
+                field("package")?,
+                field("version")?
+            ));
+        }
     }
     output.push_str("\nCLI archives, when attached, come from the operator-run macOS lane (Apple ARM; Intel cross-built and checked through Rosetta) and its unsigned local build record (D-121). Linux archives and GitHub build attestations wait for the deferred release workflow; build Linux binaries from crates.io.\n");
     let curated_path = root.join("docs/releases").join(format!("{tag}.md"));

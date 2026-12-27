@@ -4,12 +4,15 @@
 //! packages it takes from Git (`subtensor-hashed`, `subtensor-macros`, the
 //! monorepo's vendored `fips204` and `w3f-bls` forks, and `tle`) are
 //! republished as `rtao-upstream-*` packages. Each package under `upstream/`
-//! copies each file byte for byte from its reviewed revision except for
+//! copies sources from reviewed revisions. D-752 records a two-line era
+//! backport. The generated files are
 //! `Cargo.toml`, `NOTICE` and `MODIFICATIONS`. The v490 decoder backport has
 //! its own source pin (D-751). The manifest derives from the original.
 //! `upstream.toml` `[publish]`
 //! records each package's version, source and, once published, the SHA256 of
 //! its `.crate`.
+
+mod validation;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -460,8 +463,8 @@ pub(crate) struct Package {
     pub(crate) source: Source,
     /// Package-relative path to content.
     pub(crate) files: BTreeMap<String, Vec<u8>>,
-    /// Package-relative path to its repository path. The decoder can have
-    /// a separately pinned revision at the same path.
+    /// Package-relative path to its repository path. The v490 codec and
+    /// delay fixes use separate pins at the same paths.
     pub(crate) copied: BTreeMap<String, String>,
     /// The original manifest, for the Ed25519 erasure check of the core.
     pub(crate) original_manifest: String,
@@ -558,6 +561,9 @@ pub(crate) fn generate(root: &Path, pins: &DocumentMut) -> Result<Vec<Package>> 
         }
         if check_decoder_pin(pins, &fork)? {
             backport_decoder(&store, &mut files)?;
+        }
+        if validation::check_pin(pins, &fork)? {
+            validation::backport(&store, &mut files)?;
         }
         let (manifest, notes) =
             context.manifest(&original, &original_text, files.contains_key("README.md"))?;
@@ -1295,7 +1301,21 @@ impl Context_<'_> {
                 "The package declares the {declared} licence; LICENSE is the source repository's root LICENSE, included as it is published."
             )
         };
-        let sources = if check_decoder_pin(self.pins, fork)? {
+        let sources = if validation::check_pin(self.pins, fork)? {
+            format!(
+                "From {UPSTREAM} under the same paths:\n\
+                 {DECODER} at {DECODER_REV}\n\
+                 {} and {} at {}\n\
+                 src/codec/extrinsic.rs uses the base with the two-line diff\n\
+                 from {} to {}.\n\
+                 All remaining sources come from the base revision above.",
+                validation::ENCODE,
+                validation::DELAY,
+                validation::REV,
+                validation::PARENT,
+                validation::REV
+            )
+        } else if check_decoder_pin(self.pins, fork)? {
             format!(
                 "{DECODER} is copied byte for byte from {UPSTREAM}\n\
                  at {DECODER_REV}, under the same path.\n\
@@ -1387,6 +1407,19 @@ impl Context_<'_> {
                  from {UPSTREAM} at {DECODER_REV} (v602).\n\
                  This preserves literal hex-prefixed text on re-encoding and uses\n\
                  ASCII case folding when normalizing SCALE type names.\n"
+            ));
+        }
+        if validation::check_pin(self.pins, self.fork)? {
+            text.push_str(&format!(
+                "\nThe package takes {} and {} from\n\
+                 {UPSTREAM} at {}.\n\
+                 It applies the complete src/codec/extrinsic.rs diff from parent\n\
+                 {} to that revision for the shared era period\n\
+                 calculation. The base key and signing interfaces remain unchanged.\n",
+                validation::ENCODE,
+                validation::DELAY,
+                validation::REV,
+                validation::PARENT
             ));
         }
         text.push_str(if licence_added {
@@ -1894,9 +1927,13 @@ fn verify_archive(
         } else {
             &package.source.rev
         };
+        let mut source = show(&store, revision, upstream)?;
+        if validation::applies(relative) && validation::enabled(&package.fork, version)? {
+            source = validation::reviewed(&store, relative, &source)?;
+        }
         ensure!(
-            published.get(relative) == Some(&show(&store, revision, upstream)?),
-            "{name}: {relative} differs from {upstream} at {revision}"
+            published.get(relative) == Some(&source),
+            "{name}: {relative} differs from the reviewed source at {upstream}"
         );
     }
     if package.fork.key == "core" {

@@ -75,10 +75,11 @@ checksum = "713928c9027359ec6fe523596ca77ac66132f39fac95de2d99c2dff4a1679226"
 
 [publish.core]
 package = "rtao-upstream-core"
-version = "0.490.5"
+version = "0.490.6"
 repo = "https://github.com/sam0x17/subtensor.git"
 rev = "cc0433f1f4247192484821aec21479880543c528"
 path = "sdk/bittensor-core"
+validation_rev = "60c51c2f12dac8b2590bd954bf8c3e4ea73d1068"
 decoder_rev = "2b776f21d01eab2c6bab28d8157d764448fa9040"
 
 [parity]

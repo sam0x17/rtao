@@ -9,8 +9,10 @@ Source: https://github.com/sam0x17/subtensor.git
 Revision: cc0433f1f4247192484821aec21479880543c528
 Path: sdk/bittensor-core
 
-src/codec/decode.rs is copied byte for byte from https://github.com/RaoFoundation/subtensor.git
-at 2b776f21d01eab2c6bab28d8157d764448fa9040, under the same path.
-Every other file except Cargo.toml, NOTICE and MODIFICATIONS is
-copied byte for byte from the base revision above. LICENSE is the source repository's root LICENSE, which covers the package.
+From https://github.com/RaoFoundation/subtensor.git under the same paths:
+src/codec/decode.rs at 2b776f21d01eab2c6bab28d8157d764448fa9040
+src/codec/encode.rs and src/timelock/mod.rs at 60c51c2f12dac8b2590bd954bf8c3e4ea73d1068
+src/codec/extrinsic.rs uses the base with the two-line diff
+from 2e0fddf5fbf470f6bcfe067973fc49ae7d2a6af4 to 60c51c2f12dac8b2590bd954bf8c3e4ea73d1068.
+All remaining sources come from the base revision above. LICENSE is the source repository's root LICENSE, which covers the package.
 MODIFICATIONS lists how Cargo.toml differs from the original manifest.

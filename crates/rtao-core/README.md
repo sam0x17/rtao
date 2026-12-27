@@ -27,8 +27,8 @@ higher-level `rtao-signer` and `rtao-wallet` APIs redact those diagnostics at
 their boundaries. Direct calls through `keys::Keypair` retain upstream behavior.
 
 The core is `rtao-upstream-core`, rtao's republish of the reviewed
-`bittensor-core` sources. Its `MODIFICATIONS` lists the core patch and the
-separately pinned v602 SCALE decoder. The workspace also republishes
+`bittensor-core` sources. Its `MODIFICATIONS` lists the core patch,
+the separately pinned SCALE codec, the era fix and the reveal delay checks. The workspace also republishes
 the BLS fork and `tle` it builds against
 ([workspace README](https://github.com/sam0x17/rtao#the-republished-core)).
 `UPSTREAM_CORE_VERSION` and `UPSTREAM_BLS_VERSION` name the versions this
