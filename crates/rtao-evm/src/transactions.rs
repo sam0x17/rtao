@@ -1,3 +1,5 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/commands/evm/pq.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/transactions.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 //! Legacy EIP-155 transactions and EIP-191 hotkey association proofs.
@@ -11,6 +13,27 @@ use alloy_primitives::{Address, B256, TxKind, U256, eip191_hash_message, keccak2
 use rtao_primitives::{AccountId, DynBalance};
 use serde_json::{Value, json};
 use std::time::Duration;
+
+/// Resolve the target and calldata for a TAO transfer before transaction review.
+///
+/// A twenty-byte hex address (bare, `0x` or `0X`) receives the value directly.
+/// An SS58 account receives it through the balance-transfer precompile.
+/// A prefixed string of any other width is rejected, including a raw public key.
+/// Resolve wallet names and verify receiving-address registration separately.
+pub fn transfer_call(destination: &str) -> Result<(Address, Vec<u8>)> {
+    let dest = crate::precompiles::python_strip(destination);
+    if dest.starts_with("0x")
+        || dest.starts_with("0X")
+        || (dest.len() == 40 && dest.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Ok((crate::addresses::parse_h160(dest)?, Vec::new()));
+    }
+
+    let precompile = crate::get_precompile("balance-transfer")?;
+    let data = precompile.encode_call_bytes("transfer", &[json!(dest)])?;
+    let target = Address::from_word(U256::from(precompile.index).into());
+    Ok((target, data))
+}
 
 /// Resolved transaction fields shown before signing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -323,6 +346,72 @@ mod tests {
             nonce: 9,
             chain_id: 1,
         }
+    }
+
+    #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_pq_evm_transfer_routes_bare_40_hex_as_h160
+    fn transfer_routes_h160_and_ss58_before_review() -> Result<()> {
+        let bare = "ab".repeat(20);
+        for prefix in ["", "0x", "0X"] {
+            let text = format!("{prefix}{}", "Ab".repeat(20));
+            if !prefix.is_empty() {
+                assert!(crate::is_h160(&text));
+                assert_eq!(crate::normalize_h160(&text)?, format!("0x{bare}"));
+            }
+            for dest in [text.clone(), format!("\u{1c}{text} \n")] {
+                assert_eq!(transfer_call(&dest)?, (Address::from([0xab; 20]), vec![]));
+            }
+        }
+        let alice = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
+        let (to, data) = transfer_call(alice)?;
+        assert_eq!(
+            format!("{to:#x}"),
+            "0x0000000000000000000000000000000000000800"
+        );
+        assert_eq!(data.len(), 36);
+        assert_eq!(&data[..4], &keccak256(b"transfer(bytes32)")[..4]);
+        assert_eq!(
+            hex::encode(&data[4..]),
+            "d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d"
+        );
+        for prefix in ["0x", "0X"] {
+            for size in [19, 21, 32] {
+                assert!(transfer_call(&format!("{prefix}{}", "ab".repeat(size))).is_err());
+            }
+        }
+        for invalid in [
+            "",
+            "0xzz",
+            "bad account",
+            &format!("0x11  {}", "11".repeat(18)),
+            &"ab".repeat(32),
+        ] {
+            assert!(transfer_call(invalid).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    // pyt: tests/unit/test_evm.py::TestAssociationProof::test_fixed_ms_proof_binds_the_full_native_identity_to_a_separate_evm_key
+    fn association_binds_the_last_byte_of_the_native_account() -> Result<()> {
+        let account =
+            EvmAccount::from_slice(&[73; 32]).map_err(|_| EvmError::invalid("fixture key"))?;
+        let hotkey = AccountId([72; 32]);
+        let (signature, block) = association_proof(&account, &hotkey.to_string(), 7200)?;
+        assert_eq!(block, 7200);
+        let bytes =
+            hex::decode(&signature[2..]).map_err(|_| EvmError::invalid("fixture signature"))?;
+        assert_eq!(
+            recover_association_owner(hotkey, block, &bytes)?,
+            account.address()
+        );
+        let mut other = hotkey;
+        other.0[31] ^= 1;
+        assert_ne!(
+            recover_association_owner(other, block, &bytes)?,
+            account.address()
+        );
+        Ok(())
     }
 
     #[test]

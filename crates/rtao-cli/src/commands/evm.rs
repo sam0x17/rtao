@@ -521,31 +521,6 @@ fn unresolved(hash: evm::B256, error: evm::EvmError) -> CliError {
         .with_help(format!("transaction fate is unknown; inspect receipt for {hash:#x} before any new submission; do not resend automatically"))
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn submit_evm_tx(
-    ctx: &AppContext,
-    key: Option<&str>,
-    to: Option<&str>,
-    value_wei: U256,
-    data: Vec<u8>,
-    summary: String,
-    endpoint: Option<&str>,
-    preview_fields: Map<String, Value>,
-) -> Result<Option<Value>, CliError> {
-    submit_evm_tx_with_backend(
-        ctx,
-        key,
-        to,
-        value_wei,
-        data,
-        summary,
-        endpoint,
-        preview_fields,
-        &NativeEvmTx,
-    )
-    .await
-}
-
 /// Prepare and review exactly one EVM transaction, then authorize its injected secret boundary.
 #[allow(clippy::too_many_arguments)]
 pub async fn submit_evm_tx_with_backend(
@@ -735,7 +710,7 @@ pub async fn run(
         }
         "stake" => stake(ctx, leaf).await,
         "mirror" | "pubkey" | "deposit-address" | "balance" => address(ctx, name, leaf).await,
-        "send" | "send-to-ss58" => send(ctx, name, leaf).await,
+        "send" | "send-to-ss58" => send(ctx, name, leaf, &NativeEvmTx).await,
         _ => Err(CliError::input(format!("unknown evm command {name:?}"))),
     }
 }
@@ -971,32 +946,30 @@ async fn deposit_route(
     })
 }
 
-async fn send(ctx: &AppContext, name: &str, leaf: &ArgMatches) -> Result<(), CliError> {
+async fn send(
+    ctx: &AppContext,
+    name: &str,
+    leaf: &ArgMatches,
+    backend: &dyn EvmTxBackend,
+) -> Result<(), CliError> {
     let amount = required(leaf, "amount_tao")?;
     let value = tao_to_wei(amount)?;
     let balance = DynBalance::from_tao(amount).map_err(failure)?;
-    let (to, data, summary) = if name == "send" {
+    let (recipient, summary) = if name == "send" {
         let dest = address_of(ctx, Some(required(leaf, "to")?)).await?;
-        (dest.clone(), vec![], format!("send {balance} to {dest}"))
+        let summary = format!("send {balance} to {dest}");
+        (dest, summary)
     } else {
         let dest = resolve_text(ctx, "coldkey_ss58", optional(leaf, "to")).await?;
         let account = native_account(ctx, &dest, optional(leaf, "rpc_url"), true).await?;
-        let precompile = evm::get_precompile("balance-transfer").map_err(failure)?;
-        let data = precompile
-            .encode_call(
-                "transfer",
-                &[json!(
-                    evm::ss58_to_pubkey(&account.to_string()).map_err(failure)?
-                )],
-            )
-            .map_err(failure)?;
         (
-            precompile.address(),
-            bytes(&data)?,
+            account.to_string(),
             format!("send {balance} from the EVM key to {dest}"),
         )
     };
-    submit_evm_tx(
+    let (target, data) = evm::transfer_call(&recipient).map_err(failure)?;
+    let to = format!("{target:#x}");
+    submit_evm_tx_with_backend(
         ctx,
         optional(leaf, "evm_key"),
         Some(&to),
@@ -1005,6 +978,7 @@ async fn send(ctx: &AppContext, name: &str, leaf: &ArgMatches) -> Result<(), Cli
         summary,
         optional(leaf, "rpc_url"),
         Map::new(),
+        backend,
     )
     .await?;
     Ok(())
@@ -1459,6 +1433,83 @@ mod input_regression_tests {
                 Err(failure("fixture must never unlock, sign or submit"))
             })
         }
+    }
+
+    #[tokio::test]
+    async fn send_previews_the_resolved_destination_and_exact_payment() -> TestResult {
+        let ss58 = rtao_primitives::AccountId([9; 32]).to_string();
+        let bare = "Ab".repeat(20);
+        for (command, dest) in [
+            ("send", bare.clone()),
+            ("send", format!("0X{bare}")),
+            ("send-to-ss58", ss58),
+        ] {
+            let fixture = Fixture::new(&[
+                "rtao",
+                "evm",
+                command,
+                "--to",
+                &dest,
+                "--amount-tao",
+                "1.000000001",
+                "--dry-run",
+                "--json",
+            ])?;
+            let fake = FakeTx::default();
+            send(&fixture.ctx, command, fixture.leaf()?, &fake).await?;
+            assert_eq!(
+                *fake.calls.lock().map_err(|_| "poisoned")?,
+                ["public-key", "prepare"]
+            );
+            let previews = fake.previews.lock().map_err(|_| "poisoned")?;
+            assert_eq!(previews.len(), 1);
+            let preview = &previews[0];
+            assert_eq!(preview.value_wei, U256::from(1_000_000_001_000_000_000_u64));
+            if command == "send" {
+                assert_eq!(preview.to, Some(Address::from([0xab; 20])));
+                assert!(preview.data.is_empty());
+            } else {
+                assert_eq!(
+                    preview.to.map(|a| format!("{a:#x}")).as_deref(),
+                    Some("0x0000000000000000000000000000000000000800")
+                );
+                assert_eq!(preview.data.len(), 36);
+                assert_eq!(&preview.data[4..], &[9; 32]);
+            }
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn invalid_send_targets_fail_before_preparation() -> TestResult {
+        let key = rtao_core::keys::Keypair::from_seed(&[21; 32], rtao_core::keys::CRYPTO_HASHED)?;
+        let receiving =
+            rtao_core::keys::encode_hashed_receiving_address(&key.hashed_descriptor()?)?;
+        for (command, dest) in [
+            ("send", format!("0X{}", "ab".repeat(32))),
+            ("send-to-ss58", receiving),
+        ] {
+            let fixture = Fixture::new(&[
+                "rtao",
+                "evm",
+                command,
+                "--to",
+                &dest,
+                "--amount-tao",
+                "1",
+                "--rpc-url",
+                "http://127.0.0.1:1",
+                "--dry-run",
+            ])?;
+            let fake = FakeTx::default();
+            let error = send(&fixture.ctx, command, fixture.leaf()?, &fake)
+                .await
+                .err()
+                .ok_or("accepted invalid destination")?;
+            assert_eq!(error.code, 2);
+            assert!(fake.calls.lock().map_err(|_| "poisoned")?.is_empty());
+        }
+        Ok(())
     }
 
     #[tokio::test]

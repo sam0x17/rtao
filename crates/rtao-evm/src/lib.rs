@@ -43,7 +43,9 @@ pub use precompiles::{
     encode_call, function_deprecation, get_precompile,
 };
 pub use rpc::{EvmRpc, RpcOptions, WEI_PER_TAO, balance_to_wei, wei_to_balance};
-pub use transactions::{EvmTxPreview, association_proof, prepare_transaction, send_transaction};
+pub use transactions::{
+    EvmTxPreview, association_proof, prepare_transaction, send_transaction, transfer_call,
+};
 
 /// Result of an EVM helper operation.
 pub type Result<T> = std::result::Result<T, EvmError>;

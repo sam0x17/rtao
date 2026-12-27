@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/precompiles.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/evm/precompiles.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
@@ -83,6 +84,10 @@ impl Precompile {
     /// This check does not narrow unrelated ABI `uint256` values such as
     /// hashes, timestamps or general contract integers.
     pub fn encode_call(&self, name: &str, args: &[Value]) -> Result<String> {
+        self.encode_call_bytes(name, args).map(hex_call)
+    }
+
+    pub(crate) fn encode_call_bytes(&self, name: &str, args: &[Value]) -> Result<Vec<u8>> {
         let function = self.function(name)?;
         let values = coerce_inputs(&function.inputs, args)?;
         check_native_amounts(&function.inputs, &values)?;
@@ -157,14 +162,18 @@ pub fn coerce_argument(abi_type: &str, raw: &Value) -> Result<DynSolValue> {
 /// Solidity integer widths are preserved. Use [`Precompile::encode_call`] for
 /// native precompile calls so native rao amounts also receive a `u64` check.
 pub fn encode_call(function: &Function, args: &[Value]) -> Result<String> {
-    encode_values(function, &coerce_inputs(&function.inputs, args)?)
+    encode_values(function, &coerce_inputs(&function.inputs, args)?).map(hex_call)
 }
 
-fn encode_values(function: &Function, values: &[DynSolValue]) -> Result<String> {
+fn hex_call(bytes: Vec<u8>) -> String {
+    format!("0x{}", hex::encode(bytes))
+}
+
+fn encode_values(function: &Function, values: &[DynSolValue]) -> Result<Vec<u8>> {
     check_byte_length(add(4, encoded_arguments_size(values)?)?)?;
     let bytes = function.abi_encode_input(values).map_err(abi_error)?;
     check_byte_length(bytes.len())?;
-    Ok(format!("0x{}", hex::encode(bytes)))
+    Ok(bytes)
 }
 
 /// Decode an `eth_call` 0x-hex result into JSON-compatible values.
@@ -1078,9 +1087,17 @@ mod tests {
 
     // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_evm.py @ 5749dbfbe4a78ccd3938d46ffae45e059488feb7 (Apache-2.0); modified by rtao.
     #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_liquid_alpha_consensus_mode_calls_encode
     fn subnet_liquid_alpha_consensus_mode_abi_matches_public_types() {
         let subnet = get_precompile("subnet").unwrap();
         let get = subnet.function("getLiquidAlphaConsensusMode").unwrap();
+        assert_eq!(
+            subnet
+                .encode_call("getLiquidAlphaConsensusMode", &[json!(1)])
+                .unwrap()
+                .len(),
+            2 + 8 + 64
+        );
         assert_eq!(get.inputs[0].ty, "uint16");
         assert_eq!(get.outputs[0].ty, "uint8");
         assert_eq!(get.state_mutability, alloy_json_abi::StateMutability::View);
@@ -2021,6 +2038,43 @@ mod tests {
         assert_eq!(
             preview["amount"],
             "18,446,744,073,709,551,616 (= 18,446,744,073.709551616 gamma)"
+        );
+    }
+
+    #[test]
+    // pyt: tests/unit/test_evm.py::TestPrecompileEncoding::test_coerce_argument_rejects_bare_and_wrong_length_bytes
+    fn byte_arguments_require_exact_prefixed_bytes() {
+        let bare = "11".repeat(20);
+        for raw in [
+            bare.clone(),
+            format!("0x{bare}"),
+            format!("0x{}", "11".repeat(31)),
+            format!("0x{}", "11".repeat(33)),
+            "0xzz".into(),
+        ] {
+            assert!(coerce_argument("bytes32", &json!(raw)).is_err());
+        }
+        for (ty, raw) in [("bytes20", "0x1234"), ("bytes", &bare)] {
+            assert!(
+                coerce_argument(ty, &json!(raw))
+                    .unwrap_err()
+                    .to_string()
+                    .contains(ty)
+            );
+        }
+        assert_eq!(
+            coerce_argument("bytes32", &json!(format!("0x{}", "ab".repeat(32)))).unwrap(),
+            DynSolValue::FixedBytes(B256::from([0xab; 32]), 32)
+        );
+        let mut padded = [0; 32];
+        padded[..20].fill(0x11);
+        assert_eq!(
+            coerce_argument("bytes20", &json!(format!("0x{bare}"))).unwrap(),
+            DynSolValue::FixedBytes(B256::from(padded), 20)
+        );
+        assert_eq!(
+            coerce_argument("bytes", &json!("0xdeadbeef")).unwrap(),
+            DynSolValue::Bytes(vec![0xde, 0xad, 0xbe, 0xef])
         );
     }
 

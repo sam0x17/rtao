@@ -291,11 +291,3 @@ from = "7d24ce73f322515db1bebb0c81ec1f724ba879af"
 to = "5a210c86996566f67d3f1b9ef27a7a0055af9f01"
 tag = "v497"
 symbols = ["tests.unit.test_cli.ComposedCall", "tests.unit.test_cli.FakeSubstrate", "tests.unit.test_cli.TestPowRegistration", "tests.unit.test_cli.TestPowRegistration.test_max_burn_requires_a_burned_registration", "tests.unit.test_cli.TestResolveHotkeySs58", "tests.unit.test_cli.TestResolveHotkeySs58.test_subnets_register_resolves_local_hotkey_name", "tests.unit.test_cli.TestTransactions", "tests.unit.test_cli.TestTransactions.test_pinned_raw_call_never_falls_back_to_another_wallet", "tests.unit.test_cli.TestTransactions.test_pinned_raw_call_resolves_explicit_preset_signer", "tests.unit.test_cli.TestTransactions.test_raw_call_refuses_mismatched_reviewed_hash", "tests.unit.test_cli.Text", "tests.unit.test_cli.test_burned_registration_uses_the_displayed_cap_after_confirmation", "tests.unit.test_cli.test_child_set_submits_guarded_hashed_receiving_address", "tests.unit.test_cli.test_prompted_boolean_flag_selects_its_flag", "tests.unit.test_cli.test_prompted_tx_boolean_replays_as_its_flag", "tests.unit.test_cli.test_raw_pinned_approval_checks_spec_even_if_hash_matches", "tests.unit.test_cli.test_root_swap_aborts_on_a_zero_quote", "tests.unit.test_cli.test_root_trade_aborts_when_its_quote_is_interrupted", "tests.unit.test_cli.test_saved_multisig_burned_registration_requires_an_explicit_cap", "tests.unit.test_cli.test_upgrade_sign_checks_membership_of_the_external_signer"]
-
-[[file]]
-py = "sdk/python/tests/unit/test_evm.py"
-kind = "ported"
-from = "3848184283872d1ae1e446588d7ab8e9cf89f19d"
-to = "e86fbb2af4715234bfb54eb22f8ec47760dba8cf"
-tag = "v602"
-symbols = ["tests.unit.test_evm.TestPrecompileEncoding", "tests.unit.test_evm.TestPrecompileEncoding.test_coerce_argument_rejects_bare_and_wrong_length_bytes", "tests.unit.test_evm.TestPrecompileEncoding.test_pq_evm_transfer_routes_bare_40_hex_as_h160"]

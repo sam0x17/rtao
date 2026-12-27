@@ -12904,7 +12904,7 @@
           "crates/rtao-evm/src/keys/tests.rs",
           "xtask/src/extract_precompiles.rs"
         ],
-        "synced_blob": "3848184283872d1ae1e446588d7ab8e9cf89f19d"
+        "synced_blob": "e86fbb2af4715234bfb54eb22f8ec47760dba8cf"
       },
       {
         "kind": "oracle-only",

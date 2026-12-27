@@ -3046,10 +3046,10 @@ notes = "Source reconciliation 2026-10-18: complete authenticated 926-line modul
 py = "sdk/python/tests/unit/test_evm.py"
 rs = ["crates/rtao-evm/src/addresses.rs", "crates/rtao-evm/src/money.rs", "crates/rtao-evm/src/transactions.rs", "crates/rtao-evm/src/precompiles.rs", "crates/rtao-evm/src/keys/tests.rs", "xtask/src/extract_precompiles.rs"]
 kind = "ported"
-synced_blob = "3848184283872d1ae1e446588d7ab8e9cf89f19d"
-synced_tag = "v601"
+synced_blob = "e86fbb2af4715234bfb54eb22f8ec47760dba8cf"
+synced_tag = "v602"
 milestone = "the milestone of the code each tests"
-notes = "v484 source reconciliation: New subnet ABI entries covered by native function resolution, encoding and uint8 boundary test; existing full ABI catalog tests retained. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488: the fixed-ML-DSA association proof binding the full 32-byte identity is the core's association_proof over the native account (rtao_evm); no separate Rust case."
+notes = "v484 source reconciliation: New subnet ABI entries covered by native function resolution, encoding and uint8 boundary test; existing full ABI catalog tests retained. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v602: Test direct and precompile transfer targets before review, exact ABI byte widths and the full native account in an association proof. The association fixture uses a synthetic 32-byte account. The routing test covers target and calldata only. It makes no claim about PQ wallet setup, signing or submission."
 
 [[file]]
 py = "sdk/python/tests/unit/test_extension_bridge.py"

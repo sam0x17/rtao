@@ -9,7 +9,7 @@ fn address_error(error: rtao_primitives::evm::AddressError) -> EvmError {
     EvmError::invalid(error.to_string())
 }
 
-/// Whether the input has Python's prefixed, forty-character hex-address shape.
+/// Whether the input has Python's forty-digit hex-address shape with a `0x` or `0X` prefix.
 ///
 /// Python's historical helper accepts ASCII whitespace between complete byte
 /// pairs. [`parse_h160`] additionally requires twenty decoded address bytes
