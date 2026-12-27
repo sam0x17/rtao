@@ -10,7 +10,7 @@
         "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
         "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
         "host": "x86_64-unknown-linux-gnu",
-        "measured_unix_seconds": 1798391174,
+        "measured_unix_seconds": 1798395384,
         "method": {
           "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
           "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -20,7 +20,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "386220b90ee90981f959f5d72e7187b5c10316dd1ac2cdfd308bc47ba838a35b",
+            "feature_graph_sha256": "0ef50bd121d6b782d60d157b89f93a4f9630aefd6d8841a40e1d5f99f56a21de",
             "features": [],
             "normal_build_packages": 238,
             "package": "rtao-core",
@@ -188,7 +188,7 @@
               "rfc6979 v0.6.0",
               "rtao-core v0.2.23 ($WORKSPACE/crates/rtao-core)",
               "rtao-core-ext v0.2.23 ($WORKSPACE/crates/rtao-core-ext)",
-              "rtao-upstream-core v0.490.5 ($WORKSPACE/upstream/core)",
+              "rtao-upstream-core v0.490.6 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
               "rtao-upstream-macros v0.490.1 (proc-macro) ($WORKSPACE/upstream/macros)",
@@ -269,7 +269,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "a9988da20ae1484aa9621d07f1a01d0b248af511610f6c268e68fb9f599c4ced",
+            "feature_graph_sha256": "f7ab31884dbfa7a760598eb615e439f2bc0a00d0475fa72e6fc138a289293867",
             "features": [
               "validator"
             ],
@@ -518,7 +518,7 @@
               "rtao-runtime v0.2.23 ($WORKSPACE/crates/rtao-runtime)",
               "rtao-signer v0.2.23 ($WORKSPACE/crates/rtao-signer)",
               "rtao-tx v0.2.23 ($WORKSPACE/crates/rtao-tx)",
-              "rtao-upstream-core v0.490.5 ($WORKSPACE/upstream/core)",
+              "rtao-upstream-core v0.490.6 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
               "rtao-upstream-macros v0.490.1 (proc-macro) ($WORKSPACE/upstream/macros)",
@@ -655,7 +655,7 @@
           {
             "core_host_enabled": false,
             "default_features": false,
-            "feature_graph_sha256": "9cb987d904d7c9d249f1045d0478c65d55b7187a4183367a43908c363c5c714c",
+            "feature_graph_sha256": "e0a283300925affbb54db5ea37a3f4ddf673c0cef5e1d8d616b45e271e5f5c23",
             "features": [
               "miner"
             ],
@@ -907,7 +907,7 @@
               "rtao-runtime v0.2.23 ($WORKSPACE/crates/rtao-runtime)",
               "rtao-signer v0.2.23 ($WORKSPACE/crates/rtao-signer)",
               "rtao-tx v0.2.23 ($WORKSPACE/crates/rtao-tx)",
-              "rtao-upstream-core v0.490.5 ($WORKSPACE/upstream/core)",
+              "rtao-upstream-core v0.490.6 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
               "rtao-upstream-macros v0.490.1 (proc-macro) ($WORKSPACE/upstream/macros)",
@@ -1045,7 +1045,7 @@
           {
             "core_host_enabled": true,
             "default_features": false,
-            "feature_graph_sha256": "5b56460a17370dde08ab3edb6d3b24355db92fa1515487ee1303cf23d1bcd8af",
+            "feature_graph_sha256": "447027b8b3047d7e700a47ae896820cbff546c4bebc0890ed2e4093e47ef8a09",
             "features": [
               "owner"
             ],
@@ -1350,7 +1350,7 @@
               "rtao-runtime v0.2.23 ($WORKSPACE/crates/rtao-runtime)",
               "rtao-signer v0.2.23 ($WORKSPACE/crates/rtao-signer)",
               "rtao-tx v0.2.23 ($WORKSPACE/crates/rtao-tx)",
-              "rtao-upstream-core v0.490.5 ($WORKSPACE/upstream/core)",
+              "rtao-upstream-core v0.490.6 ($WORKSPACE/upstream/core)",
               "rtao-upstream-fips204 v0.490.0 ($WORKSPACE/upstream/fips204)",
               "rtao-upstream-hashed v0.490.1 ($WORKSPACE/upstream/hashed)",
               "rtao-upstream-macros v0.490.1 (proc-macro) ($WORKSPACE/upstream/macros)",
@@ -1508,8 +1508,8 @@
         "schema": 1,
         "source": {
           "dependency_inputs": {
-            "Cargo.lock": "086fb4f4f2fbed4e4dba16505cbb42ab68a012f89d53854cb738b9f6b0008f6c",
-            "Cargo.toml": "8d9a06152f36f4c682a0827f47f9f6f8a7e778b027eaf1024ca50af8cc35c400",
+            "Cargo.lock": "96daf3a34f6dd4f4123c7eb98c24459a3e91b75288f500574c54d8e874895b3e",
+            "Cargo.toml": "500f329431aa79d849c0c2f8804482b155b35ccb946788f7b6c1035f91f5b841",
             "crates/rtao-arena/Cargo.toml": "b65a3acbbcd90d186c46e3db776336665a38fea5b2cbac7a6cccf8f2ae1833ea",
             "crates/rtao-btauth/Cargo.toml": "650c1ccaa7c178499fb6c63aa3da6a21c03fbeec578c244ba176dc8b7c5a4a5f",
             "crates/rtao-catalog/Cargo.toml": "82ea6c2ca4ac486e020b9c51b07334c7e8f744d8bdfaf118653e187d22928510",
@@ -1534,16 +1534,16 @@
             "crates/rtao-tx/Cargo.toml": "7a68f95cdf2a4d086e2a345d715e7dcb36d13928018a0d2318f29328af2d5c20",
             "crates/rtao-wallet/Cargo.toml": "776cb4e3136f13758185e38af4746181e385e1283a6b5233bd45752fbbf69dbe",
             "crates/rtao/Cargo.toml": "1718e111f0bbef655f5c2ec8ecbadf658aba15a2c590e0bc331ceaa3a2143b9b",
-            "upstream.toml": "2e762233fddd3598292c338f2f74038e1787770e37169841f64a9648e021e1ca",
+            "upstream.toml": "d4f9a0c9d69adb94dafb118af8ff8ecd3f8baa1241e57f1a110150cdf5535f9b",
             "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
           },
-          "dependency_inputs_sha256": "8d6a69d04370739ea9c580f2adb779f18068aef8a6b9fa109fda382b8d1ed3e4",
+          "dependency_inputs_sha256": "4350d3fe86326b7be6fb679c61d2fb28dc963cc3e1224d4d23e479003f33129f",
           "dirty": false,
-          "head_commit": "91c0f6b06f8f666ecb21fd3b2f9c5d84b0fabaf1"
+          "head_commit": "95c158250ddc66dfc95f3a80f1c94c7b6eb5ca4e"
         },
         "target": "aarch64-apple-darwin"
       },
-      "sha256": "4bf8c947fa6ca022528c075b7a51fe300f10bd58b75b8915cdc23cb8103f1fd8"
+      "sha256": "750620dda69d9c9c6190eead7b58828c4b65bdd5abd85fd57cc6c2629fba0890"
     }
   ],
   "core": {

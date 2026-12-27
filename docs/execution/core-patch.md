@@ -222,8 +222,8 @@ no Git dependency, so the patched core is now republished instead: `cargo
 xtask forks` generates `upstream/core` (`rtao-upstream-core`) from
 `[core.patch].rev`, and the five packages it takes from Git (`subtensor-hashed`,
 `subtensor-macros`, the vendored `fips204` and `w3f-bls`, and `tle`) from the
-core tag and the timelock revision the monorepo pins. Each source file matches
-its recorded revision byte for byte. `upstream.toml` `[publish]` records each
+core tag and the timelock revision the monorepo pins. The verifier compares each source file
+with its recorded revision and reproduces the era backport described below. `upstream.toml` `[publish]` records each
 package's source, version (`0.<core tag>.<revision>`) and, once published,
 its `.crate` SHA256.
 
@@ -231,9 +231,19 @@ For core 0.490.5 and later patches of v490, `[publish.core].decoder_rev`
 pins the complete `sdk/bittensor-core/src/codec/decode.rs` from upstream
 v602 (D-751). The generator checks both the original decoder digest and
 the replacement digest. The package verifier compares the archived
-decoder directly with its Git source. Other files keep their original
-revisions. The reviewed security patch and its path restrictions stay
-unchanged. Earlier core packages retain their original decoder and notices.
+decoder directly with its Git source. Earlier packages retain their
+original decoder and notices.
+
+For core 0.490.6 and later patches of v490, `[publish.core].validation_rev`
+pins upstream commit `60c51c2f12dac8b2590bd954bf8c3e4ea73d1068` (D-752).
+The encoder and timelock module match the corresponding v602 files in full.
+The v602 extrinsic module depends on newer key interfaces. For that file,
+the generator uses only the complete two-line change between upstream
+parent `2e0fddf5fbf470f6bcfe067973fc49ae7d2a6af4` and the pinned fix.
+It checks the parent relationship, both source digests, the original v490
+file, unique target lines and the resulting digest. The archive check reads
+the sources from Git again and reconstructs the change. The reviewed
+security patch and its path restrictions stay unchanged.
 
 The following checks apply to the republished packages.
 

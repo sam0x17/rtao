@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Keep the low-level SCALE era bytes and birth block consistent for periods
+  above 2^63. Reject unexpected call parameters and struct fields during
+  dynamic encoding. The client keeps its existing period limits (D-752).
+- Reject invalid block times and overflowing reveal delays in the
+  republished core (D-752).
+
 - Preserve literal UTF-8 beginning with `0x` when round-tripping SCALE byte
   vectors. Dynamic values represent these bytes in hex. Channel reveal
   history and service URLs keep the original text (D-751).
