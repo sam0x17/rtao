@@ -948,7 +948,7 @@ fn required_boolean_switch(path: &[String]) -> Option<(&'static str, &'static st
 }
 
 // Clap exposes unconditional requirements on Arg. Proxy execution adds its
-// conditional fields only when the caller has omitted the saved index.
+// conditional fields when the caller supplies a low-level argument.
 fn required_for_prompt(path: &[String], arg: &Arg, matches: &clap::ArgMatches) -> bool {
     arg.is_required_set()
         || (is_proxy_execute(path)

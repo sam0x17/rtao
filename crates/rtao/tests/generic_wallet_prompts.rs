@@ -1206,8 +1206,30 @@ fn required_tx_context_confirms_all_coldkey_routes_and_preserves_inner_proxy_res
 #[test]
 fn generic_address_machine_abort_and_excluded_routes_keep_existing_boundaries() -> TestResult {
     for (words, tty, err_tty) in [
-        (vec!["rtao", "proxy", "execute", "--json"], true, true),
-        (vec!["rtao", "--json", "proxy", "execute"], true, true),
+        (
+            vec![
+                "rtao",
+                "proxy",
+                "execute",
+                "--inner-op",
+                "transfer",
+                "--json",
+            ],
+            true,
+            true,
+        ),
+        (
+            vec![
+                "rtao",
+                "--json",
+                "proxy",
+                "execute",
+                "--inner-op",
+                "transfer",
+            ],
+            true,
+            true,
+        ),
         (vec!["rtao", "wallet", "swap-hotkey", "--quiet"], true, true),
         (vec!["rtao", "wallet", "swap-hotkey"], false, true),
         (vec!["rtao", "wallet", "swap-hotkey"], true, false),
@@ -1236,7 +1258,7 @@ fn generic_address_machine_abort_and_excluded_routes_keep_existing_boundaries() 
         assert_eq!(error.code, 2);
         assert!(error.message.contains("missing required"));
         if words.contains(&"execute") {
-            for field in ["--delegate", "--real", "--inner-op"] {
+            for field in ["--delegate", "--real"] {
                 assert!(error.message.contains(field));
             }
         }
@@ -1319,13 +1341,44 @@ fn saved_proxy_execution_keeps_index_and_explicit_arguments_separate() -> TestRe
         Some("payer")
     );
 
+    // Saved queue mode must never prompt for the low-level call fields.
+    for words in [
+        vec![
+            "rtao",
+            "proxy",
+            "execute",
+            "--wallet",
+            "owner",
+            "--fee-payer",
+            "payer",
+        ],
+        vec!["rtao", "proxy", "execute", "--wallet", "owner", "--json"],
+        vec!["rtao", "--json", "proxy", "execute", "--wallet", "owner"],
+    ] {
+        let argv = original(&words);
+        assert!(application::pending_prompt_matches(&command, &argv, &context, &input)?.is_none());
+        let invocation =
+            application::parse_with_prompts(command.clone(), argv, &context, &mut input)?;
+        let leaf = invocation_leaf(&invocation.matches);
+        assert!(leaf.get_one::<u64>("execute_index").is_none());
+        for name in ["delegate_ss58", "real_ss58", "inner_op"] {
+            assert!(leaf.value_source(name).is_none());
+        }
+        assert_eq!(
+            leaf.get_one::<String>("fee_payer").map(String::as_str),
+            words.contains(&"--fee-payer").then_some("payer")
+        );
+    }
     let address = AccountId([41; 32]).to_string();
     for (args, diagnostic) in [
         (
             &["--index", "3", "--inner-op", "transfer"][..],
             "cannot be used with",
         ),
-        (&["--fee-payer", "payer"][..], "--index"),
+        (
+            &["--fee-payer", "payer", "--real", &address][..],
+            "cannot be used with",
+        ),
         (
             &[
                 "--delegate",

@@ -58,13 +58,19 @@ fn proxy_choices(command: Command, field: &str) -> Command {
 
 pub(crate) const EXPLICIT_EXECUTE_FIELDS: [&str; 3] = ["delegate_ss58", "real_ss58", "inner_op"];
 
+const EXPLICIT_EXECUTE_OPTIONS: [&str; 6] = [
+    "inner_args",
+    "force_proxy_type",
+    "announced_call_data",
+    "expected_call_hash",
+    "announced_spec_version",
+    "announced_call_semantics",
+];
+
 pub(crate) fn is_explicit_execution(matches: &ArgMatches) -> bool {
-    matches
-        .try_get_one::<u64>("execute_index")
-        .is_ok_and(|index| index.is_none())
-        && matches
-            .try_get_one::<String>("fee_payer")
-            .is_ok_and(|payer| payer.is_none())
+    EXPLICIT_EXECUTE_FIELDS
+        .iter()
+        .any(|field| matches.value_source(field) == Some(clap::parser::ValueSource::CommandLine))
 }
 
 /// Build proxy lifecycle, execution and local inspection commands.
@@ -110,6 +116,7 @@ pub fn command() -> Result<Command, CliError> {
         "force_proxy_type",
     )
     .name("execute")
+    .after_help("With --wallet, execute all ready saved ordinary announcements, or select one with --index. To supply an explicit call, pass --delegate, --real and --inner-op together.")
     .mut_arg("inner_args", |arg| arg.default_value("{}"))
     .arg(
         Arg::new("execute_index")
@@ -117,25 +124,26 @@ pub fn command() -> Result<Command, CliError> {
             .value_name("NUMBER")
             .value_parser(clap::value_parser!(u64).range(1..))
             .conflicts_with_all(EXPLICIT_EXECUTE_FIELDS)
-            .conflicts_with_all([
-                "inner_args",
-                "force_proxy_type",
-                "announced_call_data",
-                "expected_call_hash",
-                "announced_spec_version",
-                "announced_call_semantics",
-            ])
+            .conflicts_with_all(EXPLICIT_EXECUTE_OPTIONS)
             .help("Execute one saved protected-account announcement."),
     )
     .arg(
         Arg::new("fee_payer")
             .long("fee-payer")
-            .requires("execute_index")
             .conflicts_with_all(EXPLICIT_EXECUTE_FIELDS)
             .help("Local single-key wallet that signs and pays for execution."),
     );
     for field in EXPLICIT_EXECUTE_FIELDS {
-        execute = execute.mut_arg(field, |arg| arg.required_unless_present("execute_index"));
+        execute = execute.mut_arg(field, |arg| {
+            arg.required(false).requires_all(
+                EXPLICIT_EXECUTE_FIELDS
+                    .into_iter()
+                    .filter(|other| *other != field),
+            )
+        });
+    }
+    for field in EXPLICIT_EXECUTE_OPTIONS {
+        execute = execute.mut_arg(field, |arg| arg.requires_all(EXPLICIT_EXECUTE_FIELDS));
     }
     let journal = with_globals(
         Command::new("journal")
@@ -247,7 +255,7 @@ enum RequestKind {
     Journal(Option<u64>),
     ShowProtected(Option<u64>),
     ExecuteSaved {
-        index: u64,
+        index: Option<u64>,
         fee_payer: Option<String>,
         period: Option<u32>,
     },
@@ -290,12 +298,17 @@ impl Request {
                 },
             });
         }
-        if name == "execute"
-            && let Some(index) = leaf.get_one::<u64>("execute_index")
-        {
+        if name == "execute" && !is_explicit_execution(leaf) {
+            let index = leaf.get_one::<u64>("execute_index").copied();
+            if index.is_none() && (!ctx.globals.wallet_given || ctx.globals.wallet_name.is_empty())
+            {
+                return Err(CliError::input(
+                    "select a wallet with --wallet to execute ready announcements",
+                ));
+            }
             return Ok(Self {
                 kind: RequestKind::ExecuteSaved {
-                    index: *index,
+                    index,
                     fee_payer: text(leaf, "fee_payer").map(str::to_owned),
                     period: period(leaf),
                 },
@@ -639,12 +652,12 @@ pub async fn execute(
             period,
         } => {
             let paths = context_paths(ctx)?;
-            let saved =
-                protected::prepare_saved_execution(ctx, client, &paths, *index, *period).await?;
-            protected::execute_saved(
+            let ready =
+                protected::prepare_saved_executions(ctx, client, &paths, *index, *period).await?;
+            protected::execute_ready(
                 ctx,
                 client,
-                &saved,
+                &ready,
                 fee_payer.as_deref(),
                 options,
                 external,
@@ -2115,6 +2128,272 @@ mod tests {
                 .message
                 .contains("single-key")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn bulk_execution_requires_wallet_and_keeps_low_level_fields_together() -> TestResult {
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "execute",
+            "--fee-payer",
+            "payer",
+            "--wallet",
+            "owner",
+        ])?;
+        let (mut ctx, _, _) = context(&parsed, Books::default(), false, &[])?;
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut PromptHistory::default(),
+        )?;
+        assert!(
+            matches!(request.kind, RequestKind::ExecuteSaved { index: None, fee_payer: Some(ref payer), .. } if payer == "payer")
+        );
+        let empty = parse(&["rtao", "proxy", "execute", "--yes"])?;
+        let (mut ctx, _, _) = context(&empty, Books::default(), false, &[])?;
+        assert!(
+            Request::from_matches(
+                &mut ctx,
+                empty.subcommand().ok_or("proxy")?.1,
+                &mut PromptHistory::default()
+            )
+            .is_err()
+        );
+        for (arg, val) in [
+            ("--inner-args", "{}"),
+            ("--force-proxy-type", "Any"),
+            ("--delegate", &SPAWNER.to_string()),
+            ("--real", &PURE.to_string()),
+            ("--inner-op", "remark"),
+            ("--announced-call-data", "0x00"),
+        ] {
+            assert!(
+                parse(&["rtao", "proxy", "execute", "--wallet", "owner", arg, val]).is_err(),
+                "{arg}"
+            );
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn bulk_execution_checks_every_ready_commitment_before_unlock() -> TestResult {
+        let files = Files::new()?;
+        let keys = Keys {
+            key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
+            unlocks: Arc::new(AtomicUsize::new(0)),
+        };
+        let delegate = keys.key.account();
+        let mut state = FakeState::try_default()?;
+        state.seed_python(
+            "System",
+            "Account",
+            &[json!(delegate)],
+            json!({"data":{"free":10_000_000_000u64}}),
+        )?;
+        state.seed_python(
+            "Proxy",
+            "Proxies",
+            &[json!(PURE)],
+            json!([[{"delegate":delegate,"proxy_type":"Any","delay":5}],0]),
+        )?;
+        let announced_at = state.block - 5;
+        let chain = FakeChain::from_state(state);
+        let client = client(chain.clone()).await?;
+        let snapshot = client.at(rtao_client::BlockRef::Finalized).await?;
+        let genesis = format!("0x{}", hex::encode(client.genesis().0));
+        let binding = files.paths.protected_accounts();
+        std::fs::create_dir_all(binding.parent().ok_or("binding directory")?)?;
+        std::fs::write(
+            binding,
+            serde_json::to_vec(&json!([
+                {"controller_wallet":"owner","genesis_hash":genesis,"protected_ss58":PURE,
+                 "controller_ss58":delegate}
+            ]))?,
+        )?;
+        let journal = files.paths.proxy_announcements();
+        std::fs::create_dir_all(journal.parent().ok_or("journal directory")?)?;
+        let mut rows = Vec::new();
+        let mut queue = Vec::new();
+        for index in [8u8, 7, 9, 10, 11, 12] {
+            let announced_at = if index == 9 {
+                announced_at + 5
+            } else {
+                announced_at
+            };
+            let call = rtao_runtime::calls::system::remark_with_event(vec![index])
+                .compose(&snapshot.block().runtime)?;
+            let hash = format!("0x{}", hex::encode(call.hash()));
+            queue.push(json!({"real":PURE,"call_hash":hash,"height":announced_at}));
+            rows.push(json!({
+                "index":index,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
+                "real_ss58":PURE,"delegate_ss58":delegate,"call_hash":hash,
+                "announced_at_block":announced_at,"announcement_ordinal":null, "delay_blocks":1,
+                "force_proxy_type":"Any","inner_op":"remark","inner_args":{"remark":"different"},
+                "runtime_spec_version":snapshot.block().runtime.spec_version(),
+                "call_data":format!("0x{}",hex::encode(call.as_bytes()))
+            }));
+        }
+        let foreign =
+            json!({"real":SPAWNER,"call_hash":queue[0]["call_hash"],"height":announced_at});
+        queue.push(foreign.clone());
+        let write_rows = |rows: &[Value]| -> TestResult {
+            std::fs::write(
+                journal,
+                serde_json::to_vec(&json!({"version":1,"announcements":rows}))?,
+            )?;
+            Ok(())
+        };
+        let seed_queue = |queue: &[Value]| {
+            chain.mutate_state(|state| {
+                state.seed_python(
+                    "Proxy",
+                    "Announcements",
+                    &[json!(delegate)],
+                    json!([queue, 420]),
+                )
+            })
+        };
+        // Include a duplicate of a previously executed payload at a new height.
+        let mut prior = rows[3].clone();
+        prior["index"] = json!(2);
+        prior["status"] = json!("executed");
+        prior["announced_at_block"] = json!(announced_at - 1);
+        rows.push(prior);
+        rows[4]["call_data"] = Value::Null;
+        rows[4]["plaintext_missing"] = json!(true);
+        rows[5]["status"] = json!("awaiting_approval");
+        queue.remove(5);
+        seed_queue(&queue)?;
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "execute",
+            "--wallet",
+            "owner",
+            "--signer",
+            "vault",
+            "--yes",
+            "--no-mev-shield",
+        ])?;
+        let (mut ctx, sink, reads) = context(&parsed, Books::default(), false, &[])?;
+        ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
+        let mut history = PromptHistory::default();
+        let request = Request::from_matches(
+            &mut ctx,
+            parsed.subcommand().ok_or("proxy")?.1,
+            &mut history,
+        )?;
+        let factory = Factory(keys.clone());
+        let mut broken = rows.clone();
+        broken[0]["call_data"] = json!("0x00");
+        write_rows(&broken)?;
+        let err = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("must preflight all calls")?;
+        assert!(err.message.contains("matching its hash"), "{}", err.message);
+        write_rows(&rows)?;
+        let mut ambiguous = queue.clone();
+        ambiguous.push(queue[0].clone());
+        seed_queue(&ambiguous)?;
+        let err = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("duplicate commitment")?;
+        assert!(err.message.contains("ambiguous"));
+        seed_queue(&queue)?;
+        let ready =
+            protected::prepare_saved_executions(&ctx, &client, &files.paths, None, None).await?;
+        let mut changed = rows.clone();
+        changed[1]["status"] = json!("gone");
+        write_rows(&changed)?;
+        let err = protected::execute_ready(
+            &ctx,
+            &client,
+            &ready,
+            None,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("changed journal must stop before signing")?;
+        assert!(err.message.contains("journal changed"), "{}", err.message);
+        write_rows(&rows)?;
+        ctx.globals.dry_run = true;
+        execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await?;
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|s| s.submissions.is_empty()));
+        let messages = sink.text(Stream::Stderr)?;
+        for reason in [
+            "#9",
+            "ready at finalized block",
+            "#10",
+            "--index 10",
+            "#11",
+            "plaintext",
+            "#12",
+            "approval",
+        ] {
+            assert!(messages.contains(reason), "{reason} missing in {messages}");
+        }
+        ctx.globals.dry_run = false;
+        chain.mutate_state(|state| {
+            state.queue_submit(SubmitScript::InBlockThenFinalized { events: json!([
+                {"phase":"ApplyExtrinsic","extrinsic_idx":0,"module_id":"System","event_id":"ExtrinsicSuccess","attributes":{"dispatch_info":{"weight":{"ref_time":1000,"proof_size":0},"class":"Normal","pays_fee":"Yes"}},"topics":[]},
+                {"phase":"ApplyExtrinsic","extrinsic_idx":0,"module_id":"Proxy","event_id":"ProxyExecuted","attributes":{"result":{"Ok":[]}},"topics":[]}
+            ]) });
+            state.queue_submit(SubmitScript::InBlockThenFinalized { events: json!([
+                {"phase":"ApplyExtrinsic","extrinsic_idx":0,"module_id":"System","event_id":"ExtrinsicSuccess","attributes":{"dispatch_info":{"weight":{"ref_time":1000,"proof_size":0},"class":"Normal","pays_fee":"Yes"}},"topics":[]}
+            ]) });
+        });
+        let err = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("missing ProxyExecuted must stop execution")?;
+        assert!(
+            err.message.contains("stopped at #8 after 1 of 2"),
+            "{}",
+            err.message
+        );
+        assert_eq!(chain.mutate_state(|s| s.submissions.len()), 2);
+        let saved = journal::scoped_rows(journal, "owner", &genesis).await?;
+        assert_eq!(saved[1]["status"], "executed");
+        assert_eq!(saved[0]["status"], "pending");
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        client.close().await;
         Ok(())
     }
 

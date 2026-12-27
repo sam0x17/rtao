@@ -14,7 +14,7 @@ use rtao_client::{
     config::{Paths, read_bounded_json_file},
 };
 use rtao_primitives::{AccountId, json as exact_json};
-use rtao_reads::reads::owner::{ProxyAnnouncement, proxies, proxy_announcements};
+use rtao_reads::reads::owner::{ProxyAnnouncement, ProxyDelegations, proxies, proxy_announcements};
 use rtao_runtime::models::ProxyType;
 use rtao_signer::BoxFuture;
 use rtao_tx::{ExtrinsicResult, Plan};
@@ -321,21 +321,134 @@ pub(super) struct SavedExecution {
     announcement: journal::AnnouncementId,
     journal: PathBuf,
     force_proxy_type: ProxyType,
+    bulk_row: Option<Value>,
 }
 
-pub(super) async fn prepare_saved_execution(
+pub(super) enum Ready {
+    One(Box<SavedExecution>),
+    Bulk(Vec<SavedExecution>),
+}
+
+pub(super) async fn prepare_saved_executions(
     ctx: &AppContext,
     client: &Client,
     paths: &Paths,
-    index: u64,
+    index: Option<u64>,
     period: Option<u32>,
-) -> Result<SavedExecution, CliError> {
-    let (row, announcement) = saved_announcement(ctx, client, paths, index).await?;
-    let saved = saved_execution(&row, announcement, period, paths.proxy_announcements())?;
-    saved
-        .check_ready(&client.at(BlockRef::Finalized).await?)
-        .await?;
-    Ok(saved)
+) -> Result<Ready, CliError> {
+    if let Some(index) = index {
+        let (row, announcement) = saved_announcement(ctx, client, paths, index).await?;
+        let saved = saved_execution(&row, announcement, period, paths.proxy_announcements())?;
+        saved
+            .check_ready(&client.at(BlockRef::Finalized).await?)
+            .await?;
+        return Ok(Ready::One(Box::new(saved)));
+    }
+    let wallet = &ctx.globals.wallet_name;
+    let genesis = format!("0x{}", hex::encode(client.genesis().0));
+    let binding = saved_binding(paths, wallet, &genesis).await?;
+    let protected = binding_account(&binding, "protected_ss58")?;
+    let controller = binding_account(&binding, "controller_ss58")?;
+    let rows = journal::scoped_rows(paths.proxy_announcements(), wallet, &genesis).await?;
+    let state = client.at(BlockRef::Finalized).await?;
+    let (grants, queue) = futures::try_join!(
+        proxies(&state, protected),
+        proxy_announcements(&state, controller),
+    )?;
+    let mut ready = Vec::new();
+    let message = |text: &str| ctx.output.message(text).map_err(failure);
+    let in_scope = |row: &Value| {
+        account(row, "real_ss58") == Some(protected)
+            && account(row, "delegate_ss58") == Some(controller)
+    };
+    let scoped: Vec<_> = rows.iter().filter(|row| in_scope(row)).collect();
+    for row in &scoped {
+        if row["status"] == "awaiting_approval"
+            && let Some(index) = journal::row_index(row)
+        {
+            message(&format!("skipping #{index}: awaiting multisig approval"))?;
+        }
+    }
+    for entry in announcements_for(&queue.announcements, protected) {
+        let mut matches = scoped.iter().copied().filter(|row| entry.matches(row));
+        let Some(row) = matches.next() else {
+            message(&format!(
+                "skipping unsaved announcement at block {}: no local plaintext",
+                entry.chain.height
+            ))?;
+            continue;
+        };
+        let index = journal::row_index(row)
+            .ok_or_else(|| CliError::input("a live announcement has no valid saved index"))?;
+        if matches.next().is_some()
+            || rows
+                .iter()
+                .filter(|item| journal::row_index(item) == Some(index))
+                .count()
+                != 1
+        {
+            return Err(CliError::input(format!(
+                "multiple saved announcements match commitment or index #{index}"
+            )));
+        }
+        if row["status"] == "awaiting_approval" {
+            continue;
+        }
+        if row["status"] != "pending" || row["on_chain"] == false {
+            message(&format!("skipping #{index}: no confirmed pending status"))?;
+            continue;
+        }
+        if row["plaintext_missing"] == true || row["call_data"].is_null() {
+            message(&format!("skipping #{index}: missing local plaintext"))?;
+            continue;
+        }
+        let announcement = pending_announcement(row, index)?;
+        check_live_commitment(&queue.announcements, &announcement)?;
+        if possible_repeat(&rows, &announcement) {
+            message(&format!(
+                "skipping #{index}: possible repeat execution, review before using --index {index}"
+            ))?;
+            continue;
+        }
+        let mut saved = saved_execution(row, announcement, period, paths.proxy_announcements())?;
+        let at = saved.executable_at(&grants)?;
+        if state.block().number < at {
+            message(&format!(
+                "skipping #{index}: ready at finalized block {at} ({} blocks left)",
+                at - state.block().number
+            ))?;
+            continue;
+        }
+        check_ordinary_call(&state, &row["call_data"])?;
+        saved.bulk_row = Some(row.clone());
+        ready.push(saved);
+    }
+    ready.sort_by_key(|saved| saved.announcement.index);
+    Ok(Ready::Bulk(ready))
+}
+
+// The caller has already limited these rows to the wallet and genesis.
+fn possible_repeat(rows: &[Value], announcement: &journal::AnnouncementId) -> bool {
+    rows.iter().any(|row| {
+        repeat_requires_review(row)
+            && row["call_hash"]
+                .as_str()
+                .is_some_and(|hash| hash.eq_ignore_ascii_case(&announcement.hash))
+            && account(row, "real_ss58") == Some(announcement.real)
+            && account(row, "delegate_ss58") == Some(announcement.delegate)
+    })
+}
+
+// Earlier journals could retire an announcement without ruling out an
+// execution by another payer. An identical payload needs explicit selection.
+fn repeat_requires_review(row: &Value) -> bool {
+    row["status"] == "executed"
+        || row["execution_uncertain"] == true
+        || (row["execution_uncertain"] != false
+            && (matches!(
+                row["status"].as_str(),
+                Some("gone" | "cancelled" | "execution_failed")
+            ) || (row["status"] == "failed" && !row["action_receipt"].is_null())))
 }
 
 async fn saved_announcement(
@@ -469,17 +582,42 @@ fn saved_execution(
         announcement,
         journal: journal.to_owned(),
         force_proxy_type,
+        bulk_row: None,
     })
 }
 
 impl SavedExecution {
-    async fn check_ready(&self, state: &Snapshot) -> Result<(), CliError> {
-        check_ordinary_call(state, &self.request.args["announced_call_data"])?;
-        let (grants, queue) = futures::try_join!(
-            proxies(state, self.announcement.real),
-            proxy_announcements(state, self.announcement.delegate),
-        )?;
-        check_live_commitment(&queue.announcements, &self.announcement)?;
+    // Another process can reconcile the journal while the user reviews an
+    // earlier item. Never replace a reviewed row or expand the original batch.
+    async fn check_bulk_row(&self) -> Result<(), CliError> {
+        let Some(row) = &self.bulk_row else {
+            return Ok(());
+        };
+        let rows = journal::scoped_rows(
+            &self.journal,
+            row["controller_wallet"]
+                .as_str()
+                .ok_or_else(|| CliError::input("missing controller wallet"))?,
+            row["genesis_hash"]
+                .as_str()
+                .ok_or_else(|| CliError::input("missing genesis hash"))?,
+        )
+        .await?;
+        let mut matches = rows
+            .iter()
+            .filter(|item| journal::row_index(item) == Some(self.announcement.index));
+        if matches.next() != Some(row)
+            || matches.next().is_some()
+            || possible_repeat(&rows, &self.announcement)
+        {
+            return Err(CliError::input(
+                "announcement journal changed during bulk execution. Review before executing again",
+            ));
+        }
+        Ok(())
+    }
+
+    fn executable_at(&self, grants: &ProxyDelegations) -> Result<u64, CliError> {
         let live_delay = grants
             .proxies
             .iter()
@@ -490,11 +628,20 @@ impl SavedExecution {
             .map(|grant| u64::from(grant.delay))
             .min()
             .ok_or_else(|| CliError::input("the delegate no longer has the saved proxy grant"))?;
-        let executable_at = self
-            .announcement
+        self.announcement
             .announced_at
             .checked_add(live_delay)
-            .ok_or_else(|| CliError::input("announcement delay exceeds the block number range"))?;
+            .ok_or_else(|| CliError::input("announcement delay exceeds the block number range"))
+    }
+
+    async fn check_ready(&self, state: &Snapshot) -> Result<(), CliError> {
+        check_ordinary_call(state, &self.request.args["announced_call_data"])?;
+        let (grants, queue) = futures::try_join!(
+            proxies(state, self.announcement.real),
+            proxy_announcements(state, self.announcement.delegate),
+        )?;
+        check_live_commitment(&queue.announcements, &self.announcement)?;
+        let executable_at = self.executable_at(&grants)?;
         if state.block().number < executable_at {
             return Err(CliError::input(format!(
                 "announcement #{} is ready at finalized block {executable_at}",
@@ -604,7 +751,62 @@ pub(super) fn execution_context(
     Ok(payer)
 }
 
-pub(super) async fn execute_saved(
+pub(super) async fn execute_ready(
+    ctx: &AppContext,
+    client: &Client,
+    ready: &Ready,
+    fee_payer: Option<&str>,
+    options: SubmissionOptions<'_>,
+    external: Option<&dyn ExternalSignerFactory>,
+    history: &mut PromptHistory,
+) -> Result<Option<ExtrinsicResult>, CliError> {
+    let saved = match ready {
+        Ready::One(item) => {
+            return execute_saved(ctx, client, item, fee_payer, options, external, history).await;
+        }
+        Ready::Bulk(items) => items,
+    };
+    if saved.is_empty() {
+        if ctx.globals.json {
+            ctx.output.value(&json!([])).map_err(failure)?;
+        } else {
+            ctx.output
+                .message("no ready announcements")
+                .map_err(failure)?;
+        }
+        return Ok(None);
+    }
+    for (completed, item) in saved.iter().enumerate() {
+        let mut error =
+            match execute_saved(ctx, client, item, fee_payer, options, external, history).await {
+                Ok(_) if ctx.globals.dry_run => continue,
+                Ok(Some(result))
+                    if result.success
+                        && result.inclusion == Inclusion::Finalized
+                        && result
+                            .events
+                            .iter()
+                            .any(|event| event.matches("Proxy", "ProxyExecuted")) =>
+                {
+                    continue;
+                }
+                Ok(_) => {
+                    CliError::failure("execution has no verified successful finalized proxy result")
+                }
+                Err(error) => error,
+            };
+        error.message = format!(
+            "bulk execution stopped at #{} after {completed} of {}. {}",
+            item.announcement.index,
+            saved.len(),
+            error.message
+        );
+        return Err(error);
+    }
+    Ok(None)
+}
+
+async fn execute_saved(
     ctx: &AppContext,
     client: &Client,
     saved: &SavedExecution,
@@ -613,6 +815,7 @@ pub(super) async fn execute_saved(
     external: Option<&dyn ExternalSignerFactory>,
     history: &mut PromptHistory,
 ) -> Result<Option<ExtrinsicResult>, CliError> {
+    saved.check_bulk_row().await?;
     let mut payer = execution_context(ctx, fee_payer)?;
     let hook = AnnouncementGuard {
         action: Action::Execute(saved),
@@ -971,7 +1174,10 @@ impl SubmissionHooks for AnnouncementGuard<'_> {
         Box::pin(async move {
             let finalized = self.client.at(BlockRef::Finalized).await?;
             match self.action {
-                Action::Execute(saved) => saved.check_ready(&finalized).await?,
+                Action::Execute(saved) => {
+                    saved.check_bulk_row().await?;
+                    saved.check_ready(&finalized).await?;
+                }
                 Action::Cancel {
                     announcement,
                     call_data,
@@ -1093,6 +1299,34 @@ fn announcements_for(rows: &[ProxyAnnouncement], protected: AccountId) -> Vec<An
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bulk_execution_skips_uncertain_and_legacy_repeats() {
+        for status in [
+            "gone",
+            "cancelled",
+            "failed",
+            "execution_failed",
+            "pending",
+            "executed",
+        ] {
+            for receipt in [Value::Null, json!({"id":"previous"})] {
+                for uncertain in [Value::Null, json!(false), json!(true)] {
+                    let row = json!({"status":status,"action_receipt":receipt,"execution_uncertain":uncertain});
+                    let legacy = match status {
+                        "gone" | "cancelled" | "execution_failed" => true,
+                        "failed" => !receipt.is_null(),
+                        _ => false,
+                    };
+                    assert_eq!(
+                        repeat_requires_review(&row),
+                        status == "executed" || uncertain.as_bool().unwrap_or(legacy),
+                        "{row}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn cancellation_distinguishes_approval_only_from_execution() {
