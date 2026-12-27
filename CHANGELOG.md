@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fetch locked workspace dependencies before runtime adoption checks
+  their provenance offline on fresh runners (D-753).
+
 - Keep the low-level SCALE era bytes and birth block consistent for periods
   above 2^63. Reject unexpected call parameters and struct fields during
   dynamic encoding. The client keeps its existing period limits (D-752).

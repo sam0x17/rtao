@@ -570,6 +570,13 @@ stage_done() { echo "::endgroup::"; }
 
 xtask() { cargo run --locked -q -p xtask -- "$@"; }
 
+# Pin verification inspects the all-target workspace tree offline. Building
+# xtask alone can leave dependencies for other targets or features uncached.
+check_candidate_pin() {
+  cargo fetch --locked || return 1
+  xtask pin --check "$@"
+}
+
 # ── live evidence ─────────────────────────────────────────────────────
 
 # Hex (with or without 0x) on stdin to bytes on stdout; coreutils only.
@@ -863,7 +870,7 @@ adopt() {
       xtask probe pins
       stage_done
       stage checks
-      xtask pin --check --source-only
+      check_candidate_pin --source-only
       xtask import-upstream --verify-only
       xtask extract --check
       xtask regen --check
@@ -967,7 +974,7 @@ adopt() {
       # Full pin verification on the hosted runner: the patched and
       # unpatched core API build probes, the patch's review identity and its
       # Ed25519 erasure check, the manifests and the lock.
-      xtask pin --check --prepare-cache
+      check_candidate_pin --prepare-cache
       xtask import-upstream --verify-only
       xtask core-surface --check
       xtask extract --check

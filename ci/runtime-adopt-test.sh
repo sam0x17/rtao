@@ -42,6 +42,25 @@ observation() {
 }
 
 failures=0
+
+# Exercise the candidate cache boundary without consulting a real registry.
+(
+  sed -n '/^check_candidate_pin() {/,/^}/p' "$script" >"$work/check-pin.sh"
+  # shellcheck disable=SC1091
+  source "$work/check-pin.sh"
+  cargo() { echo "cargo $*" >>"$work/pin-steps"; return "$fetch_status"; }
+  xtask() { echo "xtask $*" >>"$work/pin-steps"; }
+  for mode in --source-only --prepare-cache; do
+    fetch_status=0
+    : >"$work/pin-steps"
+    check_candidate_pin "$mode"
+    printf 'cargo fetch --locked\nxtask pin --check %s\n' "$mode" | cmp - "$work/pin-steps"
+    fetch_status=1
+    : >"$work/pin-steps"
+    if check_candidate_pin "$mode"; then exit 1; fi
+    printf 'cargo fetch --locked\n' | cmp - "$work/pin-steps"
+  done
+)
 # expect <name> <observation json> <jq predicate on the decision>
 expect() {
   local name=$1 observed=$work/$1.observed.json decision=$work/$1.decision.json
