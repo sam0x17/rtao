@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli_stake_remove_all.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/bittensor-core/tests/e2e.rs @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
@@ -921,7 +922,17 @@ async fn missing_inner_retains_shield_metadata_and_reviewed_extras() {
         .await
         .unwrap();
     assert!(!result.success);
-    assert!(result.error.is_some());
+    let error = result.error.as_ref().unwrap();
+    assert_eq!(error.name.as_deref(), Some("ShieldInnerExpired"));
+    assert_eq!(error.code, rtao_catalog::ErrorCode::Expired);
+    let receipt = result.to_json();
+    assert_eq!(receipt["error"]["code"], "expired");
+    assert_eq!(receipt["error"]["name"], "ShieldInnerExpired");
+    assert_eq!(
+        receipt["error"]["remediation"],
+        "the carrier paid its fee; submit again to retry the inner transaction"
+    );
+    assert!(receipt["error"].get("docs_url").is_none());
     assert_eq!(result.fate_unknown, None);
     assert!(
         result

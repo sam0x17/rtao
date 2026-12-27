@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_fee_filters.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/executor.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/registry.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
@@ -1888,10 +1889,17 @@ impl Executor {
                     }
                 }
                 if !result.success && result.error.is_none() {
-                    result.error = Some(ChainError::new(
-                        result.message.clone(),
-                        inner_expired.then(|| "ShieldInnerExpired".to_owned()),
-                    ));
+                    // The executor established expiry from the finalized scan.
+                    // This name is local, so dispatch lookup cannot classify it.
+                    result.error = Some(if inner_expired {
+                        ChainError::with_code(
+                            result.message.clone(),
+                            Some("ShieldInnerExpired".to_owned()),
+                            rtao_catalog::ErrorCode::Expired,
+                        )
+                    } else {
+                        ChainError::new(result.message.clone(), None)
+                    });
                 }
                 Ok(result)
             }
