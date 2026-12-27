@@ -2,6 +2,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/root_helpers.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
 // Additional sources at the same commit/license: sdk/python/bittensor/cli/commands/root_move.py, sdk/python/bittensor/cli/commands/root_swap.py, sdk/python/bittensor/cli/root_helpers.py.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_redeem_basket.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Root commands prepare real intents over metadata-backed fake transports.
 
 use rtao_cli::{
@@ -1826,6 +1827,65 @@ async fn swap_confirms_signing_wallet_before_binding_local_hotkey_names() -> Tes
     Ok(())
 }
 
+// pyt: unit/test_cli.py::test_root_trade_aborts_when_its_quote_is_interrupted
+#[tokio::test]
+async fn interrupted_quote_cannot_produce_a_reviewable_root_trade() -> TestResult {
+    use rtao_cli::prompt::TerminalCancel;
+    for (operation, method) in [
+        (
+            "allocate",
+            "BetaBasketRuntimeApi_get_validator_basket_summary",
+        ),
+        ("swap", "SwapRuntimeApi_sim_swap_alpha_for_tao"),
+        ("swap", "SwapRuntimeApi_sim_swap_tao_for_alpha"),
+    ] {
+        let (client, chain) = client(seed()?).await?;
+        let hotkey = HOT.to_string();
+        let mut argv = vec![
+            "rtao", "--yes", "root", operation, "--hotkey", &hotkey, "--amount", "1",
+        ];
+        if operation == "swap" {
+            argv.extend(["--from", "1", "--to", "2"]);
+        }
+        let parsed = parse(&argv)?;
+        let (mut ctx, _) = context(&parsed)?;
+        let request = parse_request(&mut ctx, &parsed)?;
+        let cancel = TerminalCancel::default();
+        let mut ctx = ctx.with_interruption(cancel.clone());
+        let signal = cancel.clone();
+        chain
+            .state()
+            .lock()
+            .map_err(|_| "state")?
+            .set_handler("state_call", move |state, rpc| {
+                // The RPC can complete successfully just as the user interrupts.
+                let response = state.dispatch(rpc);
+                if rpc.params[0] == method {
+                    signal.cancel();
+                }
+                response
+            });
+        let result =
+            root::prepare_submission(&mut ctx, &client, &request, &mut PromptHistory::default())
+                .await;
+        assert!(cancel.is_cancelled(), "missing quote {method}");
+        let err = result.err().ok_or("interrupted quote returned a trade")?;
+        assert_eq!(err.code, 130, "{method}: {}", err.message);
+        let calls = chain.requests();
+        assert!(!calls.iter().any(|r| r.method.starts_with("author_")));
+        if method == "SwapRuntimeApi_sim_swap_alpha_for_tao" {
+            assert!(
+                !calls
+                    .iter()
+                    .any(|r| r.params[0] == "SwapRuntimeApi_sim_swap_tao_for_alpha")
+            );
+        }
+        client.close().await;
+    }
+    Ok(())
+}
+
+// pyt: unit/test_cli.py::test_root_swap_aborts_on_a_zero_quote
 #[tokio::test]
 async fn swap_quotes_both_legs_sets_destination_floor_and_keeps_all_sentinel() -> TestResult {
     let (client, chain) = client(seed()?).await?;

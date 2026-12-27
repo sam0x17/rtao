@@ -1491,10 +1491,13 @@ pub async fn prepare_submission(
     request: &Request,
     history: &mut PromptHistory,
 ) -> Result<Option<PreparedSubmission>, CliError> {
+    ctx.ensure_not_interrupted()?;
     let mut pending = None;
-    let Some(request) =
-        prepare_transaction_inner(ctx, client, request, history, &mut pending).await?
-    else {
+    let result = prepare_transaction_inner(ctx, client, request, history, &mut pending).await;
+    // A successful quote can race with Ctrl-C. Finish the read, but never
+    // turn an interrupted preparation into a trade for review.
+    ctx.ensure_not_interrupted()?;
+    let Some(request) = result? else {
         return Ok(None);
     };
     bind_review(request, pending)
@@ -1640,6 +1643,7 @@ async fn prepare_transaction_inner(
                 let summary = owner::validator_basket_summary(client, hotkey)
                     .await
                     .map_err(CliError::from)?;
+                ctx.ensure_not_interrupted()?;
                 let name = names(ctx, client, &[hotkey]).await?.remove(&hotkey);
                 (name, summary.beta_price_tao)
             };
@@ -1806,6 +1810,7 @@ async fn prepare_transaction_inner(
             let holdings = m6_root::validator_basket(client, *hotkey)
                 .await
                 .map_err(failure)?;
+            ctx.ensure_not_interrupted()?;
             let status = m6_root::basket_trading_status(client, *hotkey)
                 .await
                 .map_err(failure)?;
@@ -1825,6 +1830,7 @@ async fn prepare_transaction_inner(
             let no_quote =
                 || failure("no quote for this swap: nothing to sell, or the pools cannot fill it");
             let sell = sell.filter(|amount| amount.rao > 0).ok_or_else(no_quote)?;
+            ctx.ensure_not_interrupted()?;
             let tao = if *origin == NetUid::ROOT {
                 sell
             } else {
@@ -1833,6 +1839,7 @@ async fn prepare_transaction_inner(
                     .map_err(failure)?
                     .tao
             };
+            ctx.ensure_not_interrupted()?;
             let expected = if *dest == NetUid::ROOT {
                 tao
             } else {
@@ -1841,6 +1848,7 @@ async fn prepare_transaction_inner(
                     .map_err(failure)?
                     .alpha
             };
+            ctx.ensure_not_interrupted()?;
             if expected.rao == 0 {
                 return Err(no_quote());
             }

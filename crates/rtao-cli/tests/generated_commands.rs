@@ -5,6 +5,7 @@
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli_commands.py @ 8b407e40988ea7a251abb6dbc07a9ab7d602b740 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_emission_weights.py @ d967d13588834f4f5aaa8ef4c8fc1a865d581462 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_lending_errors.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_cli.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Generated parser and SDK dispatch exercised with authenticated FakeChain state.
 
 use rtao_cli::{
@@ -2352,6 +2353,72 @@ impl Terminal for PromptTerminal {
             .push(message.into());
         Ok(())
     }
+}
+
+// pyt: unit/test_cli.py::test_prompted_boolean_flag_selects_its_flag
+// pyt: unit/test_cli.py::test_prompted_tx_boolean_replays_as_its_flag
+#[test]
+fn prompted_lock_mode_replays_the_same_transaction_without_another_prompt() -> TestResult {
+    use rtao_cli::{commands::conviction, prompt::PromptContext};
+    let command = commands::command_tree()?;
+    for (family, operation, yes, no) in [
+        ("lock", "mode", "--perpetual", "--decaying"),
+        ("tx", "set-perpetual-lock", "--enabled", "--no-enabled"),
+    ] {
+        let argv = ["rtao", "--yes", family, operation, "--netuid", "1"].map(str::to_owned);
+        for (answer, flag, enabled) in [("y", yes, true), ("n", no, false)] {
+            let mut terminal = PromptTerminal {
+                answers: VecDeque::from(["invalid".into(), answer.into()]),
+                messages: Arc::default(),
+            };
+            let invocation = application::parse_with_prompts(
+                command.clone(),
+                argv.iter().map(Into::into).collect(),
+                &PromptContext {
+                    assume_yes: true,
+                    ..Default::default()
+                },
+                &mut terminal,
+            )?;
+            let request = |parsed: &clap::ArgMatches,
+                           history: &mut PromptHistory,
+                           input: Option<PromptTerminal>|
+             -> TestResult<TxRequest> {
+                let (name, group) = parsed.subcommand().ok_or("missing family")?;
+                if name == "conviction" {
+                    let (mut ctx, _) = context(parsed, &conviction::reserved(group)?)?;
+                    let mut requests = conviction::tx_requests(&mut ctx, group, history)?;
+                    assert_eq!(requests.len(), 1);
+                    return Ok(requests.remove(0));
+                }
+                let op = "set_perpetual_lock";
+                let (mut ctx, _) = context(parsed, &generated::intent_reserved(op)?)?;
+                if let Some(input) = input {
+                    ctx.terminal = Arc::new(Mutex::new(Box::new(input)));
+                }
+                Ok(TxRequest::from_matches(
+                    &mut ctx,
+                    op,
+                    leaf(parsed)?,
+                    history,
+                )?)
+            };
+            let mut history = invocation.history;
+            let first = request(&invocation.matches, &mut history, Some(terminal))?;
+            assert_eq!(first.op, "set_perpetual_lock");
+            assert_eq!(first.args["enabled"], enabled);
+            assert_eq!(first.args["netuid"], 1);
+            let replay = history.replay_command(&argv);
+            assert_eq!(replay, format!("{} {flag}", argv.join(" ")));
+            let parsed = command
+                .clone()
+                .try_get_matches_from(replay.split_whitespace())?;
+            let again = request(&parsed, &mut PromptHistory::default(), None)?;
+            assert_eq!(again.op, first.op);
+            assert_eq!(again.args, first.args);
+        }
+    }
+    Ok(())
 }
 
 #[tokio::test]
