@@ -86,6 +86,28 @@ Address-book names, local wallet/hotkey names and explicit addresses resolve
 through the shared account lookup. External-signer contact import requires an
 explicit source selection.
 
+## Funding a protected account's controller
+
+After coldkey migration, the controller needs TAO for fees and announcement
+deposits. Start with the saved controller wallet on the intended network.
+Use a separate single-key wallet to pay for the transfer.
+
+```sh
+rtao proxy show --wallet owner --json
+rtao proxy fund --wallet owner --from-wallet payer --dry-run
+```
+
+Check the controller address, paying account, transfer amount and fee.
+The amount covers the estimated shortfall at a finalized block. It excludes
+frozen funds from the spendable balance. Check pending transfers separately
+to avoid paying twice. If the controller already has enough TAO, the
+command skips the transfer.
+
+To proceed, omit `--dry-run` and review the current amount again.
+A pending coldkey swap, recovery lock or missing live `Any` grant prevents
+funding. If the wallet binding or shortfall changes during confirmation,
+the command stops before signing. Inspect the new state before retrying.
+
 ## Wallets and stake
 
 `rtao wallet --help` includes key creation and recovery, public overview,

@@ -111,22 +111,36 @@ struct Budget {
 }
 
 impl Budget {
-    fn report(&self, controller: AccountId, signature: &str, json_mode: bool) -> Value {
+    fn reserve(&self, extra: u32) -> u128 {
         // The count is u32 and chain amounts are u64. Widen before multiplying
         // so even an estimate larger than the entire supply stays exact.
-        let reserve = |extra: u32| {
-            (u128::from(self.base)
-                + u128::from(self.factor) * (u128::from(self.count) + u128::from(extra)))
-            .saturating_sub(u128::from(self.deposit))
-        };
+
+        (u128::from(self.base)
+            + u128::from(self.factor) * (u128::from(self.count) + u128::from(extra)))
+        .saturating_sub(u128::from(self.deposit))
+    }
+    fn recommended(&self, transfers: u32, stakes: u32) -> u128 {
+        let transfer = u128::from(self.announce) + u128::from(self.transfer);
+        let staking = u128::from(self.announce) + u128::from(self.staking);
+        u128::from(self.existential)
+            + (self.reserve(transfers) + u128::from(transfers) * transfer)
+                .max(self.reserve(stakes) + u128::from(stakes) * staking)
+    }
+    fn available(&self) -> u128 {
+        u128::from(self.free.saturating_sub(self.frozen))
+    }
+    fn top_up(&self) -> u128 {
+        self.recommended(20, 10).saturating_sub(self.available())
+    }
+    fn report(&self, controller: AccountId, signature: &str, json_mode: bool) -> Value {
         let transfer = u128::from(self.announce) + u128::from(self.transfer);
         let staking = u128::from(self.announce) + u128::from(self.staking);
         let ed = u128::from(self.existential);
-        let target = ed + (reserve(20) + 20 * transfer).max(reserve(10) + 10 * staking);
-        let warning = ed + (reserve(5) + 5 * transfer).max(reserve(2) + 2 * staking);
-        let available = u128::from(self.free.saturating_sub(self.frozen));
+        let target = self.recommended(20, 10);
+        let warning = self.recommended(5, 2);
+        let available = self.available();
         let low = available < warning;
-        let can_announce = available >= reserve(1) + transfer + ed;
+        let can_announce = available >= self.reserve(1) + transfer + ed;
         if !json_mode {
             let tao = |rao: u128| format!("{}.{:09} TAO", rao / 1_000_000_000, rao % 1_000_000_000);
             let warning = if low { "Low controller funds. " } else { "" };
@@ -135,7 +149,7 @@ impl Budget {
                 tao(available),
                 tao(self.reserved.into()),
                 tao(target),
-                tao(reserve(1)),
+                tao(self.reserve(1)),
                 if can_announce { "yes" } else { "no" }
             ));
         }
@@ -145,10 +159,10 @@ impl Budget {
             "fee_scope":"controller; multisig signatories also need their own fees",
             "free_rao":self.free, "reserved_rao":self.reserved, "frozen_rao":self.frozen,
             "available_rao":available, "announcement_deposit_rao":self.deposit,
-            "next_announcement_deposit_rao":reserve(1), "existential_deposit_rao":ed,
+            "next_announcement_deposit_rao":self.reserve(1), "existential_deposit_rao":ed,
             "transfer_fee_rao":transfer, "staking_fee_rao":staking,
             "target_rao":target, "warning_rao":warning, "low":low,
-            "top_up_rao":target.saturating_sub(available),
+            "top_up_rao":self.top_up(),
             "can_announce":can_announce,
         })
     }
@@ -187,6 +201,26 @@ pub(super) async fn estimate(
     queue: &ProxyAnnouncements,
     json_mode: bool,
 ) -> Result<Value, &'static str> {
+    let (budget, signature) = quote(state, controller, pure, queue).await?;
+    Ok(budget.report(controller, &signature, json_mode))
+}
+
+pub(super) async fn top_up(
+    state: &Snapshot,
+    controller: AccountId,
+    pure: AccountId,
+    queue: &ProxyAnnouncements,
+) -> Result<u64, &'static str> {
+    let (budget, _) = quote(state, controller, pure, queue).await?;
+    u64::try_from(budget.top_up()).map_err(|_| "controller top-up exceeds the chain balance range")
+}
+
+async fn quote(
+    state: &Snapshot,
+    controller: AccountId,
+    pure: AccountId,
+    queue: &ProxyAnnouncements,
+) -> Result<(Budget, String), &'static str> {
     let runtime = state
         .state_runtime()
         .await
@@ -270,7 +304,7 @@ pub(super) async fn estimate(
         transfer: transfer.partial_fee,
         staking: staking.partial_fee,
     };
-    Ok(budget.report(controller, &signature, json_mode))
+    Ok((budget, signature))
 }
 
 #[cfg(test)]

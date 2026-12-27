@@ -515,7 +515,11 @@ async fn saved_announcement(
     Ok((row, announcement))
 }
 
-async fn saved_binding(paths: &Paths, wallet: &str, genesis: &str) -> Result<Value, CliError> {
+pub(super) async fn saved_binding(
+    paths: &Paths,
+    wallet: &str,
+    genesis: &str,
+) -> Result<Value, CliError> {
     let path = paths.protected_accounts().to_owned();
     let bindings = rtao_core::offload(move || load_bindings(&path))
         .await
@@ -575,7 +579,11 @@ fn saved_proxy_type(row: &Value) -> Result<ProxyType, CliError> {
     }
 }
 
-fn grant_delay(grants: &ProxyDelegations, delegate: AccountId, kind: ProxyType) -> Option<u32> {
+pub(super) fn grant_delay(
+    grants: &ProxyDelegations,
+    delegate: AccountId,
+    kind: ProxyType,
+) -> Option<u32> {
     grants
         .proxies
         .iter()
@@ -770,6 +778,14 @@ pub(super) fn execution_context(
     ctx: &AppContext,
     fee_payer: Option<&str>,
 ) -> Result<AppContext, CliError> {
+    payer_context(ctx, fee_payer, "--fee-payer")
+}
+
+pub(super) fn payer_context(
+    ctx: &AppContext,
+    fee_payer: Option<&str>,
+    flag: &str,
+) -> Result<AppContext, CliError> {
     let mut payer = ctx.clone();
     payer.globals.proxy_for = Some("self".into());
     payer.globals.force_proxy_type = None;
@@ -782,9 +798,9 @@ pub(super) fn execution_context(
         payer.globals.signer_address = None;
         payer.globals.signatories.clear();
         if payer.books.multisig(name).is_some() {
-            return Err(CliError::input(
-                "choose a single-key execution wallet with --fee-payer",
-            ));
+            return Err(CliError::input(format!(
+                "choose a single-key execution wallet with {flag}"
+            )));
         }
     }
     Ok(payer)
@@ -1021,7 +1037,7 @@ async fn prepare_bulk_cancellation(
     Ok(saved)
 }
 
-fn multisig_controller(ctx: &AppContext) -> Result<Option<(AccountId, u16)>, CliError> {
+pub(super) fn multisig_controller(ctx: &AppContext) -> Result<Option<(AccountId, u16)>, CliError> {
     if ctx.books.multisig(&ctx.globals.wallet_name).is_none() {
         return Ok(None);
     }
@@ -1277,7 +1293,7 @@ fn account(row: &Value, field: &str) -> Option<AccountId> {
     account_of(row[field].as_str()?).ok()
 }
 
-fn binding_account(row: &Value, field: &str) -> Result<AccountId, CliError> {
+pub(super) fn binding_account(row: &Value, field: &str) -> Result<AccountId, CliError> {
     account(row, field).ok_or_else(|| {
         CliError::failure(format!("the saved protected account has invalid {field}"))
     })

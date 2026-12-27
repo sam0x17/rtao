@@ -24,6 +24,7 @@ use rtao_tx::ExtrinsicResult;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
+mod fund;
 mod funding;
 mod journal;
 pub(crate) use journal::load as load_announcement_rows;
@@ -170,6 +171,15 @@ pub fn command() -> Result<Command, CliError> {
             list,
             execute,
             with_globals(
+                Command::new("fund")
+                    .about("Top up a protected account's controller from a separate local wallet after migration.")
+                    .after_help("Select the controller with --wallet. The transfer covers only the shortfall shown by proxy show. Use --dry-run to review the amount and payer.")
+                    .arg(Arg::new("from_wallet").long("from-wallet").required(true)
+                        .value_name("NAME").help("Single-key wallet paying the top-up and transfer fee."))
+                    .arg(Arg::new("__period").long("period").value_parser(clap::value_parser!(u32))),
+                Tier::Tx,
+            ),
+            with_globals(
                 Command::new("cancel")
                     .about("Cancel saved ordinary protected-account announcements as their controller.")
                     .arg(
@@ -232,6 +242,7 @@ pub fn reserved(matches: &ArgMatches) -> Result<Vec<&'static str>, CliError> {
             names.extend(["execute_index", "fee_payer"]);
             Ok(names)
         }
+        "fund" => Ok(vec!["from_wallet"]),
         "journal" => Ok(vec!["journal_index"]),
         "cancel" => Ok(vec!["cancel_index"]),
         "show" => Ok(vec!["show_index"]),
@@ -256,6 +267,10 @@ enum RequestKind {
     List(AccountId),
     Journal(Option<u64>),
     ShowProtected(Option<u64>),
+    Fund {
+        from_wallet: String,
+        period: Option<u32>,
+    },
     ExecuteSaved {
         index: Option<u64>,
         fee_payer: Option<String>,
@@ -285,6 +300,22 @@ impl Request {
         if name == "journal" {
             return Ok(Self {
                 kind: RequestKind::Journal(leaf.get_one::<u64>("journal_index").copied()),
+            });
+        }
+        if name == "fund" {
+            if !ctx.globals.wallet_given || ctx.globals.wallet_name.is_empty() {
+                return Err(CliError::input("select the controller with --wallet"));
+            }
+            let from_wallet = text(leaf, "from_wallet")
+                .filter(|name| !name.trim().is_empty() && *name != ctx.globals.wallet_name)
+                .ok_or_else(|| {
+                    CliError::input("choose a separate funding wallet with --from-wallet")
+                })?;
+            return Ok(Self {
+                kind: RequestKind::Fund {
+                    from_wallet: from_wallet.to_owned(),
+                    period: period(leaf),
+                },
             });
         }
         if name == "show" {
@@ -639,6 +670,23 @@ pub async fn execute(
             let paths = context_paths(ctx)?;
             journal::show(ctx, paths.proxy_announcements(), client.genesis(), *index).await?;
             Ok(None)
+        }
+        RequestKind::Fund {
+            from_wallet,
+            period,
+        } => {
+            fund::execute(
+                ctx,
+                client,
+                from_wallet,
+                SubmissionOptions {
+                    period: period.or(options.period),
+                    ..options
+                },
+                external,
+                history,
+            )
+            .await
         }
         RequestKind::ShowProtected(index) => {
             protected::show(ctx, client, context_paths(ctx)?, *index).await?;
@@ -3235,6 +3283,8 @@ mod tests {
         }
         Ok(())
     }
+
+    mod fund_command;
 
     #[tokio::test]
     async fn protected_show_reconciles_exact_rows_at_one_finalized_block() -> TestResult {
