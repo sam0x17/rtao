@@ -2,7 +2,7 @@
   "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
   "host": "x86_64-unknown-linux-gnu",
-  "measured_unix_seconds": 1798363235,
+  "measured_unix_seconds": 1798375105,
   "method": {
     "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
     "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -12,7 +12,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "053931ce8f2fe1eea886d386ab867890d7926565dbe9c6cbe61afcd0d3c1fe27",
+      "feature_graph_sha256": "d9432949627aee3a9174e42bafe6cfc3e56991160e264a2bde5b2cebbf5ccf2d",
       "features": [],
       "normal_build_packages": 238,
       "package": "rtao-core",
@@ -261,7 +261,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "358a175562cf876c6f30f4c4f5c3a18dd1e181c3370d73656ff78a587f13a0f9",
+      "feature_graph_sha256": "50900e9ff204038f65cdc66cc096d7c0e4b9738eb43f11ac65026fd03a145d13",
       "features": [
         "validator"
       ],
@@ -647,7 +647,7 @@
     {
       "core_host_enabled": false,
       "default_features": false,
-      "feature_graph_sha256": "bac54352282fa03255c053fca3684b967b6de5736db601e75ce6956a246e96cc",
+      "feature_graph_sha256": "c77186a8f8519e179588fff6562386f02119a2340b0facadfec2165a555522d1",
       "features": [
         "miner"
       ],
@@ -1037,7 +1037,7 @@
     {
       "core_host_enabled": true,
       "default_features": false,
-      "feature_graph_sha256": "5b9c1c2a53f5255d351d3564262ff2058bf19534785263464ce543aa70865a86",
+      "feature_graph_sha256": "22a1184ae29a883fa8ff7c67490dd899850932ed51d8a64d329a0663d68ee47e",
       "features": [
         "owner"
       ],
@@ -1500,12 +1500,12 @@
   "schema": 1,
   "source": {
     "dependency_inputs": {
-      "Cargo.lock": "25c347f31159a61297313b65c31acd5099f1fb9747bf55fe1ec3c54d35a00ed5",
+      "Cargo.lock": "6811e968288a08d5318a54e03d69aef298ec014239c3a2cbf597e680ca3b192d",
       "Cargo.toml": "869b83e23bbbae75d13f2e40a92aaa02a6263b999f9201d47d4b752d71ae2a35",
       "crates/rtao-arena/Cargo.toml": "b65a3acbbcd90d186c46e3db776336665a38fea5b2cbac7a6cccf8f2ae1833ea",
       "crates/rtao-btauth/Cargo.toml": "650c1ccaa7c178499fb6c63aa3da6a21c03fbeec578c244ba176dc8b7c5a4a5f",
       "crates/rtao-catalog/Cargo.toml": "82ea6c2ca4ac486e020b9c51b07334c7e8f744d8bdfaf118653e187d22928510",
-      "crates/rtao-cli/Cargo.toml": "85fc5800df571f8f69feeb8abafa717e2f69d419e89f285b2a932405b63efe31",
+      "crates/rtao-cli/Cargo.toml": "052db43c0bf997de88290bc659d14a7c403b6de48c804d39f365360865795af4",
       "crates/rtao-client/Cargo.toml": "4b2aef53f46d8b24054faca88400e8324ab2f76265169ff8713d87b5143832e9",
       "crates/rtao-compat-epistula/Cargo.toml": "e2060e1333193d4c2756363dd3584c3f3146306e3e748b87c21edd4e440acb25",
       "crates/rtao-compat-synapse/Cargo.toml": "94a46a27bddb99f46caed5171966485e4e35bdd39143ccd96227de1e162519bf",
@@ -1529,9 +1529,9 @@
       "upstream.toml": "f5fe0f9f2301222d2086c0c1f5f122a6f4ed68d9ad639a2f4a3ca9f7afeed2a9",
       "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
     },
-    "dependency_inputs_sha256": "15cdaa66b0e219e31c85942bdad9cf59d9341a8735a55c947f1c3a97a111c3b1",
+    "dependency_inputs_sha256": "410b4d48fcc06c734af80d4f0d8104d13cf1990fa6139043b5f19f2db2e94061",
     "dirty": false,
-    "head_commit": "92a89302a9f736818e737f1daaf861d2616360b4"
+    "head_commit": "fe9d5be0eee60fb26d5fcc500cbb05e1aa21319b"
   },
   "target": "aarch64-apple-darwin"
 }
