@@ -1,3 +1,4 @@
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_order_subnet_policy.py @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
 //! Exercise recursive policy and mandatory shielding through real tool dispatch.
 //! FakeChain verifies review, policy and signing; it does not execute the
@@ -692,6 +693,143 @@ async fn stored_lookup_and_legacy_preimages_authenticate_length_hash_and_policy(
         }
         executor.client().close().await;
     }
+    Ok(())
+}
+
+// pyt: unit/test_intents_table.py::test_inner_call_missing_arguments_is_a_value_error
+#[test]
+fn nested_transfer_missing_fields_are_reported_at_construction() {
+    let child = json!({"op":"transfer"});
+    for args in [create_with(child.clone()), threshold_one(child)] {
+        let op = args["op"].as_str().expect("operation");
+        let error = rtao_intents::AnyIntent::from_tool(op, args.clone())
+            .expect_err("missing transfer fields");
+        assert!(
+            error
+                .to_string()
+                .contains("Missing arguments for transfer: ['dest_ss58', 'amount_tao']"),
+            "{op}: {error}"
+        );
+    }
+}
+
+// pyt: unit/test_intents_table.py::test_policy_bounds_calls_dispatched_through_wrappers
+#[test]
+fn nested_calls_report_both_spend_and_subnet_violations() -> Result<()> {
+    let stake = json!({"op":"add_stake","hotkey_ss58":DEST,"netuid":7,"amount_tao":5.0});
+    let mut saved = proxy(stake.clone());
+    saved["announced_call_data"] = json!("0x00");
+    let policy = Policy {
+        max_spend: Some(Balance::from_rao(1_000_000_000)),
+        allowed_netuids: Some(BTreeSet::from([NetUid(1)])),
+        ..Default::default()
+    };
+    for args in wrappers(stake.clone()).into_iter().chain([
+        saved,
+        json!({"op":"multisig_approve","threshold":2,"other_signatories":[OTHER],
+               "call":stake,"timepoint":{"height":1,"index":0}}),
+        create_with(stake),
+        json!({"op":"swap_coldkey_announced","new_coldkey_ss58":DEST}),
+        json!({"op":"root_register","hotkey_ss58":DEST}),
+    ]) {
+        let op = args["op"].as_str().expect("operation");
+        let intent = rtao_intents::AnyIntent::from_tool(op, args.clone())?;
+        let violations = policy.check(&intent.as_dyn().safety_dyn()?, None);
+        for field in ["max_spend_tao", "allowed_netuids"] {
+            assert!(
+                violations.iter().any(|v| v.contains(field)),
+                "{op}: {violations:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
+// pyt: unit/test_intents_table.py::test_multisig_keeps_the_inner_call_shield_requirement
+#[tokio::test]
+async fn nested_hash_approval_uses_only_the_hash_and_retains_subnet_policy() -> Result<()> {
+    let (executor, chain, keys) = fixture().await?;
+    let runtime = executor.client().refresh_runtime().await?;
+    let child =
+        json!({"op":"add_collateral","netuid":3,"hotkey_ss58":DEST,"amount_alpha":"0.000000001"});
+    let inner = child_bytes(&executor, &keys, child.clone()).await?;
+    let group = rtao_tx::Multisig::new(&runtime, &[keys.signer.account(), OTHER], 2)?;
+    let when = json!({"height":1,"index":0});
+    let hash = format!("0x{}", hex::encode(inner.hash()));
+    chain.mutate_state(|state| {
+        state.seed_python(
+            "Multisig",
+            "Multisigs",
+            &[json!(group.address), json!(hash)],
+            json!({"when":when,"deposit":120,"depositor":OTHER,"approvals":[OTHER]}),
+        )
+    })?;
+    let args = json!({"threshold":2,"other_signatories":[OTHER],"call":child,"timepoint":when});
+    let op = "multisig_approve";
+    let intent = rtao_intents::AnyIntent::from_tool(op, args.clone())?;
+    let safety = intent.as_dyn().safety_dyn()?;
+    assert!(!safety.mev_shield_required);
+    assert!(safety.netuids.contains(&NetUid(3)));
+    for (name, point) in [(op, Value::Null), ("multisig_execute", when.clone())] {
+        let mut full = args.clone();
+        full["timepoint"] = point;
+        let intent = rtao_intents::AnyIntent::from_tool(name, full)?;
+        assert!(intent.as_dyn().safety_dyn()?.mev_shield_required);
+    }
+    let denied = executor
+        .plan_dyn(
+            intent.as_dyn(),
+            &keys,
+            &PlanOptions {
+                policy: Some(Policy {
+                    allowed_netuids: Some(BTreeSet::from([NetUid(1)])),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        )
+        .await?;
+    assert!(
+        denied
+            .violations
+            .iter()
+            .any(|v| v.contains("allowed_netuids"))
+    );
+    // A malformed or stale reference must never turn a full call into an
+    // unshielded submission. Both paths fail before signer acquisition.
+    for (point, expected) in [
+        (json!({"height":1}), "timepoint needs 'index'"),
+        (json!({"height":1,"index":1}), "hash and timepoint"),
+    ] {
+        let mut invalid = args.clone();
+        invalid["timepoint"] = point;
+        let error = executor
+            .execute_tool(op, invalid, &keys, &pool())
+            .await
+            .expect_err("invalid opening");
+        assert!(error.to_string().contains(expected), "{error}");
+        no_private_or_submit(&chain, &keys);
+    }
+    let result = executor.execute_tool(op, args, &keys, &pool()).await?;
+    assert!(result.success);
+    {
+        let signed = keys.signer.signed.lock().expect("signed calls");
+        assert_eq!(signed.len(), 1);
+        assert_eq!(signed[0].0, SignPurpose::Extrinsic);
+        let decoded =
+            runtime
+                .core()
+                .decode_spec(&rtao_core::runtime::TypeSpec::Call, &signed[0].1, true)?;
+        let call = rtao_core::codec::value::to_corpus_json(&decoded);
+        assert_eq!(call["call_function"], "approve_as_multi");
+        let args = call["call_args"].as_array().expect("call arguments");
+        assert!(
+            args.iter()
+                .any(|a| a["name"] == "call_hash" && a["value"] == hash)
+        );
+        assert!(args.iter().all(|a| a["name"] != "call"));
+    }
+    executor.client().close().await;
     Ok(())
 }
 

@@ -15,6 +15,16 @@ fn quoted_names(names: Vec<&str>) -> String {
         .join(", ")
 }
 
+/// Check a named child against the catalog without cloning or recursively
+/// parsing the call tree. The wrapper checks its JSON budget first.
+#[cfg(any(feature = "multisig", feature = "crowdloan"))]
+pub(crate) fn check_child_arguments(call: &serde_json::Value) -> Result<(), rtao_tx::IntentError> {
+    if let Some(spec) = call["op"].as_str().and_then(rtao_catalog::specs::intent) {
+        check_arguments(spec, call)?;
+    }
+    Ok(())
+}
+
 // Match Intent.from_args before per-intent normalization or typed decoding.
 #[allow(
     dead_code,
@@ -31,6 +41,8 @@ pub(crate) fn check_arguments(
     let mut unknown = fields
         .keys()
         .map(String::as_str)
+        // Nested calls still carry the operation name removed by from_tool.
+        .filter(|name| *name != "op")
         .filter(|name| !spec.fields.iter().any(|field| field.name == *name))
         .collect::<Vec<_>>();
     if !unknown.is_empty() {

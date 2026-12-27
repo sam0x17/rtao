@@ -12996,9 +12996,10 @@
           "crates/rtao-tx/tests/executor.rs",
           "crates/rtao-intents/tests/multisig_adapter.rs",
           "crates/rtao-intents/src/staking_claims.rs",
-          "crates/rtao-intents/src/children.rs"
+          "crates/rtao-intents/src/children.rs",
+          "crates/rtao-intents/tests/nested_policy.rs"
         ],
-        "synced_blob": "404691c5884514f8497c0d89cddadb6bd6d0299f"
+        "synced_blob": "14f33ba937ee523e9f00d0060ce401968984903c"
       },
       {
         "kind": "oracle-only",

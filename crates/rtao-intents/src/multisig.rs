@@ -623,7 +623,19 @@ impl Intent for MultisigExecute {
 
     fn validate(&self) -> Result<(), IntentError> {
         account_mode(&self.account_mode)?;
-        check_inputs(&self.other_signatories, &self.call, self.timepoint.as_ref())
+        check_inputs(&self.other_signatories, &self.call, self.timepoint.as_ref())?;
+        crate::registry::check_child_arguments(&self.call)
+    }
+}
+
+impl MultisigApprove {
+    fn approval_safety(&self, mut safety: IntentSafety) -> Result<IntentSafety, IntentError> {
+        // A later approve_as_multi carries only the hash. Keep all policy
+        // bounds on what it authorizes. Openings send the full inner call.
+        if timepoint(self.timepoint.as_ref())?.is_some() {
+            safety.mev_shield_required = Self::SPEC.mev_shield_required;
+        }
+        Ok(safety)
     }
 }
 
@@ -640,14 +652,17 @@ impl Intent for MultisigApprove {
             &self.other_signatories,
             &self.account_mode,
         )?;
-        inner_safety_at(cx, account, &self.call, Self::SPEC.mev_shield_required).await
+        let safety =
+            inner_safety_at(cx, account, &self.call, Self::SPEC.mev_shield_required).await?;
+        self.approval_safety(safety)
     }
 
     // Approval authorizes the same child even when this particular extrinsic
     // only stores its hash. Policy caps apply to that authorization as well.
     fn safety(&self) -> Result<IntentSafety, IntentError> {
         self.validate()?;
-        inner_safety(Self::SPEC.name, &self.call, Self::SPEC.mev_shield_required)
+        let safety = inner_safety(Self::SPEC.name, &self.call, Self::SPEC.mev_shield_required)?;
+        self.approval_safety(safety)
     }
 
     fn spend(&self) -> Spend {
@@ -759,7 +774,8 @@ impl Intent for MultisigApprove {
 
     fn validate(&self) -> Result<(), IntentError> {
         account_mode(&self.account_mode)?;
-        check_inputs(&self.other_signatories, &self.call, self.timepoint.as_ref())
+        check_inputs(&self.other_signatories, &self.call, self.timepoint.as_ref())?;
+        crate::registry::check_child_arguments(&self.call)
     }
 }
 
@@ -839,7 +855,8 @@ impl Intent for MultisigThreshold1 {
 
     fn validate(&self) -> Result<(), IntentError> {
         account_mode(&self.account_mode)?;
-        check_inputs(&self.other_signatories, &self.call, None)
+        check_inputs(&self.other_signatories, &self.call, None)?;
+        crate::registry::check_child_arguments(&self.call)
     }
 }
 

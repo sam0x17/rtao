@@ -3119,12 +3119,13 @@ rs = [
   "crates/rtao-intents/tests/multisig_adapter.rs",
   "crates/rtao-intents/src/staking_claims.rs",
   "crates/rtao-intents/src/children.rs",
+  "crates/rtao-intents/tests/nested_policy.rs",
 ]
 kind = "ported"
-synced_blob = "404691c5884514f8497c0d89cddadb6bd6d0299f"
-synced_tag = "v499"
+synced_blob = "14f33ba937ee523e9f00d0060ce401968984903c"
+synced_tag = "v602"
 milestone = "the milestone of the code each tests"
-notes = "v484 source reconciliation: Expected single-hotkey admission error changes to 130 units. Native embedded-claim and pre-signing refusal fixtures use the new bound; recovery/journal paths remain unchanged. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488 (D-134): required Shield routes plan both transactions' fees and gamma intents plan with seeded deposits (rtao-intents intent_plans::all_86_catalog_operations_plan_with_fake_chain)."
+notes = "v484 source reconciliation: Expected single-hotkey admission error changes to 130 units. Native embedded-claim and pre-signing refusal fixtures use the new bound; recovery/journal paths remain unchanged. Exact identities and limitations: parity/v484-sources.json and docs/compat/v484-upgrade.md. v486: exact upstream blob unchanged; prior source scope carried forward, with normal producer checks. See parity/v486-sources.json; no oracle/runtime claim. v488 (D-134): required Shield routes plan both transactions' fees and gamma intents plan with seeded deposits (rtao-intents intent_plans::all_86_catalog_operations_plan_with_fake_chain). v602 (D-741) Check both limits on nested calls, including saved announcements and follow-up approvals. Only a full multisig call inherits mandatory shielding. Reject incomplete child arguments during construction. Exercise whole-balance spend, fractional child shares, funded lending and multisig planning, separate inner finality and bounded retries on FakeChain."
 
 [[file]]
 py = "sdk/python/tests/unit/test_keyfiles_golden.py"

@@ -1,5 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/tests/harness/samples.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
-// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Ordinary M5 planning coverage from the authenticated upstream sample table.
 //! Every operation uses the real executor and encoded FakeChain state.
 #![cfg(all(feature = "all", feature = "pow"))]
@@ -629,7 +629,10 @@ async fn all_86_sample_plans_enforce_declared_spend_caps_without_private_access(
         "positive sample spending declarations disappeared"
     );
     ensure!(
-        unbounded.contains("transfer_all") && unbounded.contains("register_subnet"),
+        // pyt: unit/test_intents_table.py::test_spend_of_whole_balance_moves_is_unbounded
+        ["transfer_all", "swap_coldkey", "register_subnet"]
+            .iter()
+            .all(|op| unbounded.contains(op)),
         "unbounded sample spending declarations disappeared"
     );
     ensure!(

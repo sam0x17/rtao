@@ -864,6 +864,7 @@ impl Intent for CreateCrowdloan {
         }
         if let Some(call) = &self.call {
             check_call_budget(call)?;
+            crate::registry::check_child_arguments(call)?;
             if crate::registration_policy::has_burned_registration(call, false) {
                 return Err(IntentError::validation(
                     "Crowdloan finalization cannot include burned registration",

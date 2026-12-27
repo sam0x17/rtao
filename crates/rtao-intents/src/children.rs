@@ -1,5 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/children.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
-// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 850f2755bb05a3851f948489f0ab27b0645cebce (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_intents_table.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Child hotkey shares and delegate takes with Python proportion conversion.
 
 use rtao_client::{View, ViewExt};
@@ -551,6 +551,32 @@ mod tests {
             json!([[u64::MAX / 2, "invalid child"]])
         );
         assert!(children(&deferred.children).is_err());
+        Ok(())
+    }
+
+    // pyt: unit/test_intents_table.py::TestProportionInputs::test_children_shares_summing_to_one_fit
+    #[test]
+    fn child_shares_summing_to_one_fit_after_flooring() -> anyhow::Result<()> {
+        for shares in [
+            json!([0.5, 0.5]),
+            json!([0.9, 0.1]),
+            json!([0.1, 0.1, 0.1, 0.1, 0.1, 0.5]),
+            json!(["0.45", "0.55"]),
+        ] {
+            let inputs = serde_json::from_value::<Vec<Value>>(shares)?
+                .into_iter()
+                .enumerate()
+                .map(|(n, share)| json!([share, format!("child{n}")]))
+                .collect::<Vec<_>>();
+            let intent =
+                crate::AnyIntent::from_tool("set_children", json!({"netuid":1,"children":inputs}))?;
+            let values: Vec<(u64, String)> =
+                serde_json::from_value(intent.to_json()["children"].take())?;
+            assert_eq!(values.len(), inputs.len());
+            let total: u128 = values.iter().map(|(value, _)| u128::from(*value)).sum();
+            let max = u128::from(u64::MAX);
+            assert!(total <= max && max - total < values.len() as u128);
+        }
         Ok(())
     }
 
