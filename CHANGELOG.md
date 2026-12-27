@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.2.23 - 2026-12-27
+
+### Shield submission and CLI output
+
+- Keep the original submission and admission deadlines across Shield
+  retries to avoid a second carrier fee after admission closes (D-748).
+- Report proven inner expiry consistently in receipts and CLI
+  diagnostics (D-749).
+- Separate stake units from amounts and align terminal output by
+  display width (D-750).
+
 ## 0.2.22 - 2026-12-27
 
 ### Transaction review and protected accounts
