@@ -21,14 +21,6 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/src/codec/decode.rs"
-kind = "n/a"
-from = "e89ea79697385628778536420468deaba5b69aa5"
-to = "3ee84cc460ea86d15c77c49d614dd6006eda7de3"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/src/codec/encode.rs"
 kind = "n/a"
 from = "3383f2dff19936574626067b59402402da92ada9"
