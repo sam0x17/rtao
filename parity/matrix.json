@@ -9885,7 +9885,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "b00b84aec49dee758190e9ed94d76c852a1f8b75"
+        "synced_blob": "9bcd5816339edfdfe2b1ffa79ac570b809816ef5"
       },
       {
         "kind": "generated",
@@ -9929,7 +9929,7 @@
         "rust": [
           "`rtao_runtime::generated::storage`"
         ],
-        "synced_blob": "54273ef894ead989715df2bd4476f07ada1b93ca"
+        "synced_blob": "7c4f48df17cf84692cdef112a66663d47bd223d0"
       },
       {
         "kind": "n/a",
@@ -12549,7 +12549,7 @@
           "rtao_catalog::py::PYTHON_TABLES",
           "xtask/src/parity_catalog.rs"
         ],
-        "synced_blob": "273668bcb3f0456ef2bea7aaf770279dcc1f97d1"
+        "synced_blob": "36323f13508ecec0b301e7d0181af28ab78a25ec"
       },
       {
         "kind": "n/a",
@@ -12626,7 +12626,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "c0b5bf7535970eaaf33fb006482c63c061d60e56"
+        "synced_blob": "3b99a44a5092cf7c2952fd371560eb412468ce41"
       },
       {
         "kind": "oracle-only",
@@ -13252,7 +13252,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "82edc8223810f32cf98863f8e73ee6b5099b30cb"
+        "synced_blob": "5ff5d85ceeffe68e17e614e51e5f37073552bea6"
       },
       {
         "kind": "vendored",
@@ -13264,7 +13264,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "aa6d068a62ccdd9ebe430d6b3a3796892d61f5d9"
+        "synced_blob": "95efbf4d0fe871aa1c2c625bc87a2d9211b3895b"
       },
       {
         "kind": "vendored",
@@ -13276,7 +13276,7 @@
           "vendor/upstream/catalog/reads.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "7b6cf454792325da30cac9824b8eb17c418e8b7a"
+        "synced_blob": "adea5d16b1f7252242561268e6873637bfdb82a2"
       },
       {
         "kind": "extracted",
@@ -17591,8 +17591,8 @@
     ]
   },
   "pin": {
-    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
-    "tag": "v602"
+    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+    "tag": "v603"
   },
   "schema": 1,
   "status_semantics": {

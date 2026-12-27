@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
     "path": "website/apps/bittensor-website/public/catalog/errors.json",
-    "sha256": "605a5d11dec9de6ee603d02612374864497e5fa98178bebd3a9d70ede691362d",
-    "tag": "v602"
+    "sha256": "dd16c2b5a869280ab193d5b7f490d753d2260f22127eca3fe65574edd15b1af5",
+    "tag": "v603"
   },
   "classification_rules": {
     "end_line": 592,
@@ -36,24 +36,24 @@
   "classification_sources": [
     {
       "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
-      "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v602"
+      "tag": "v603"
     },
     {
       "blob": "3d37ae310a756151cc0f067fe4f86db68a95bab6",
-      "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
       "path": "sdk/python/bittensor/result.py",
-      "tag": "v602"
+      "tag": "v603"
     }
   ],
   "enum": {
     "format": 1,
     "provenance": {
       "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
-      "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v602"
+      "tag": "v603"
     },
     "values": {
       "ALREADY_EXISTS": {

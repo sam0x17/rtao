@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
+    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "d7a9f057681c808e89d02d65fb8686ec52e860589bbfbdf62935deee355cffe0",
-    "tag": "v602"
+    "sha256": "bbbfa8c636dcdb4442c1d250933f6575ce2a8423bec1eaab4e5be754375c3af0",
+    "tag": "v603"
   },
   "format": 1,
   "intents": [
@@ -13918,7 +13918,7 @@
     }
   ],
   "parity": {
-    "commit": "2b776f21d01eab2c6bab28d8157d764448fa9040",
-    "tag": "v602"
+    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+    "tag": "v603"
   }
 }
