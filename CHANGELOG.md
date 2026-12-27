@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.22 - 2026-12-27
+
+### Transaction review and protected accounts
+
+- Keep the reviewed maximum registration cost fixed through signing.
+  Require an explicit maximum for saved multisig registrations (D-747).
+- Stop root trade preparation if interrupted during a quote (D-746).
+- Resolve direct EVM and native balance transfers offline with the same
+  helper used by the CLI (D-745).
+- Show the selected proxy grant's delay, flag duplicate commitments and
+  allow funding from another wallet (D-742, D-743, D-744).
+
 ## 0.2.21 - 2026-12-27
 
 ### Multisig and delayed proxy calls
