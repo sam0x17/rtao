@@ -24,6 +24,7 @@ use rtao_tx::ExtrinsicResult;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
+mod funding;
 mod journal;
 pub(crate) use journal::load as load_announcement_rows;
 mod protected;
@@ -3051,6 +3052,189 @@ mod tests {
         Ok(())
     }
 
+    async fn assert_controller_probes(
+        client: &Client,
+        chain: &FakeChain,
+        before: usize,
+        output: &Value,
+    ) -> TestResult {
+        let quote = &output["controller_funding"];
+        let requests = chain.requests();
+        let reads = &requests[before..];
+        assert!(!reads.iter().any(|r| matches!(
+            r.method.as_str(),
+            "system_accountNextIndex" | "account_nextIndex"
+        ) || r.method.starts_with("author_")));
+        let fees = reads
+            .iter()
+            .filter(|r| {
+                r.method == "state_call" && r.params[0] == "TransactionPaymentApi_query_info"
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(fees.len(), 3);
+        assert!(fees.iter().all(|r| r.params[2] == output["block_hash"]));
+        use rtao_client::ViewExt;
+        use rtao_core::value_ext::ValueExt;
+        use rtao_runtime::constants::proxy::{
+            ANNOUNCEMENT_DEPOSIT_BASE, ANNOUNCEMENT_DEPOSIT_FACTOR,
+        };
+        let view = client.at(rtao_client::BlockRef::Finalized).await?;
+        let base = view.constant(&ANNOUNCEMENT_DEPOSIT_BASE).await?.0;
+        let factor = view.constant(&ANNOUNCEMENT_DEPOSIT_FACTOR).await?.0;
+        // All four outstanding announcements count, including the one for another account.
+        assert_eq!(quote["next_announcement_deposit_rao"], base + 5 * factor);
+        let mut calls = Vec::new();
+        for request in fees {
+            let bytes = hex::decode(
+                request.params[1]
+                    .as_str()
+                    .and_then(|v| v.strip_prefix("0x"))
+                    .ok_or("probe")?,
+            )?;
+            let (tx, len) = bytes.split_at(bytes.len().checked_sub(4).ok_or("length")?);
+            assert_eq!(
+                u32::from_le_bytes(len.try_into()?),
+                u32::try_from(tx.len())?
+            );
+            let decoded = view.block().runtime.core().decode_extrinsic(tx, true)?;
+            assert_eq!(decoded.field("nonce").and_then(ValueExt::as_u128), Some(42));
+            assert_eq!(
+                decoded
+                    .field("address")
+                    .and_then(ValueExt::as_str)
+                    .ok_or("address")?
+                    .parse::<AccountId>()?,
+                SPAWNER
+            );
+            assert_eq!(
+                decoded
+                    .field("signature")
+                    .and_then(|sig| sig.variant("Sr25519"))
+                    .and_then(ValueExt::value_bytes),
+                Some(vec![0; 64])
+            );
+            calls.push(
+                rtao_core::DynValue::new(decoded.field("call").ok_or("call")?.clone()).to_json(),
+            );
+        }
+        // The three reads may finish in any order.
+        calls.sort_by_key(|call| {
+            let args = &call["call_args"];
+            (
+                call["call_function"] != "announce",
+                args[3]["value"]["call_args"][0]["value"][1]["call_function"] == "add_stake",
+            )
+        });
+        assert_eq!(calls[0]["call_function"], "announce");
+        assert_eq!(calls[0]["call_args"][0]["value"], json!(PURE));
+        for (call, op) in calls[1..].iter().zip(["transfer_keep_alive", "add_stake"]) {
+            assert_eq!(call["call_function"], "proxy_announced");
+            let args = &call["call_args"];
+            assert_eq!(args[0]["value"], json!(SPAWNER));
+            assert_eq!(args[1]["value"], json!(PURE));
+            assert_eq!(args[2]["value"], "Any");
+            assert_eq!(args[3]["value"]["call_function"], "batch_all");
+            let batch = &args[3]["value"]["call_args"][0]["value"];
+            assert_eq!(batch[0]["call_function"], "transfer_keep_alive");
+            assert_eq!(batch[0]["call_args"][0]["value"], json!(SPAWNER));
+            assert_eq!(batch[0]["call_args"][1]["value"], 1_000_000_000);
+            assert_eq!(batch[1]["call_function"], op);
+            assert_eq!(batch[1]["call_args"][0]["value"], json!(SPAWNER));
+            if op == "add_stake" {
+                assert_eq!(batch[1]["call_args"][1]["value"], 0);
+                assert_eq!(batch[1]["call_args"][2]["value"], 1_000_000_000);
+            } else {
+                assert_eq!(batch[0], batch[1]);
+            }
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn controller_quotes_use_the_registered_scheme_and_reject_other_accounts() -> TestResult {
+        use rtao_primitives::receiving::{descriptor_account, descriptor_value};
+        use rtao_reads::reads::owner::proxy_announcements;
+        for (version, algorithm, len) in [(1, 1, 32), (2, 4, 64)] {
+            let mut descriptor = vec![version, algorithm];
+            descriptor.resize(len + 2, 8);
+            let controller = descriptor_account(&descriptor)?;
+            let kind =
+                rtao_primitives::AuthorityType::from_descriptor(&descriptor).ok_or("scheme")?;
+            let mut state = FakeState::try_default()?;
+            for account in [controller, SPAWNER] {
+                state.seed_python("HashedAccounts",kind.records_storage(),&[json!(account)],
+                    json!({"descriptor":descriptor_value(&descriptor)?,"generation":1,"commitment":format!("0x{}","09".repeat(len))}))?;
+            }
+            let chain = FakeChain::from_state(state);
+            let client = client(chain.clone()).await?;
+            let view = client.at(rtao_client::BlockRef::Finalized).await?;
+            let queue = proxy_announcements(&view, controller).await?;
+            let quote = funding::estimate(&view, controller, PURE, &queue, true).await?;
+            assert_eq!(
+                quote["signature_estimate"],
+                format!("registered controller signature type {}", kind.code())
+            );
+            let fees = chain
+                .requests()
+                .into_iter()
+                .filter(|r| {
+                    r.method == "state_call" && r.params[0] == "TransactionPaymentApi_query_info"
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(fees.len(), 3);
+            use rtao_core::value_ext::ValueExt;
+            // Hashed sr25519 splits the proof across the raw address and signature.
+            // ML-DSA carries the entire proof in the address with a fixed marker.
+            let (expected_address, scheme, signature) = if version == 1 {
+                let mut raw = controller.as_bytes().to_vec();
+                raw.extend_from_slice(&[version, algorithm]);
+                raw.resize(106, 0);
+                (raw, "Sr25519", vec![0; 64])
+            } else {
+                (
+                    kind.placeholder_proof(controller, &descriptor, 0),
+                    "Ed25519",
+                    vec![0x4d; 64],
+                )
+            };
+            for fee in fees {
+                let bytes = hex::decode(
+                    fee.params[1]
+                        .as_str()
+                        .and_then(|s| s.strip_prefix("0x"))
+                        .ok_or("probe")?,
+                )?;
+                let (tx, len) = bytes.split_at(bytes.len().checked_sub(4).ok_or("length")?);
+                assert_eq!(
+                    u32::from_le_bytes(len.try_into()?),
+                    u32::try_from(tx.len())?
+                );
+                let decoded = view.block().runtime.core().decode_extrinsic(tx, true)?;
+                let address = decoded
+                    .field("address")
+                    .and_then(|a| a.variant("Raw"))
+                    .and_then(ValueExt::value_bytes)
+                    .ok_or("raw address")?;
+                assert_eq!(address, expected_address);
+                assert_eq!(
+                    decoded
+                        .field("signature")
+                        .and_then(|sig| sig.variant(scheme))
+                        .and_then(ValueExt::value_bytes)
+                        .as_ref(),
+                    Some(&signature)
+                );
+            }
+            assert_eq!(
+                funding::estimate(&view, SPAWNER, PURE, &queue, true).await,
+                Err("invalid controller registration")
+            );
+            assert!(chain.mutate_state(|s| s.submissions.is_empty()));
+            client.close().await;
+        }
+        Ok(())
+    }
+
     #[tokio::test]
     async fn protected_show_reconciles_exact_rows_at_one_finalized_block() -> TestResult {
         let mut state = FakeState::try_default()?;
@@ -3077,9 +3261,20 @@ mod tests {
                  {"real":PURE,"call_hash":unknown_hash,"height":2}], 0
             ]),
         )?;
+        state.fee = 1234;
+        state.seed_python(
+            "System", "Account", &[json!(SPAWNER)],
+            json!({"nonce":42,"data":{"free":500_000_000,"reserved":93_000_000,"frozen":450_000_000}}),
+        )?;
         let current = state.block;
         state.advance(2);
         state.set_finalized(current)?;
+        state.seed_python(
+            "System",
+            "Account",
+            &[json!(SPAWNER)],
+            json!({"data":{"free":9}}),
+        )?;
         state.seed_python("Proxy", "Proxies", &[json!(PURE)], json!([[], 0]))?;
         let chain = FakeChain::from_state(state);
         let client = client(chain.clone()).await?;
@@ -3136,6 +3331,15 @@ mod tests {
                 parsed.subcommand().ok_or("proxy")?.1,
                 &mut history,
             )?;
+            let before = chain.requests().len();
+            if index == Some("9") {
+                chain.mutate_state(|state| {
+                    state.queue_reply(
+                        "state_call",
+                        Reply::error(-32602, "private quote details", None),
+                    )
+                });
+            }
             let result = execute(
                 &mut ctx,
                 &client,
@@ -3161,6 +3365,20 @@ mod tests {
             assert_eq!(output["protected"]["protected_ss58"], json!(PURE));
             assert_eq!(output["protected"]["saved_delay_blocks"], 99);
             assert_eq!(output["protected"]["live_any_delay_blocks"], 4);
+            let quote = &output["controller_funding"];
+            assert_eq!(quote["controller"], json!(SPAWNER));
+            if index == Some("9") {
+                assert_eq!(quote["available"], false);
+                assert!(quote["top_up_rao"].is_null());
+                assert!(!output.to_string().contains("private quote details"));
+            } else {
+                assert_eq!(quote["estimate"], true);
+                assert_eq!(quote["available_rao"], 50_000_000);
+                assert_eq!(quote["reserved_rao"], 93_000_000);
+                assert_eq!(quote["transfer_fee_rao"], 2468);
+                assert_eq!(quote["staking_fee_rao"], 2468);
+                assert_controller_probes(&client, &chain, before, &output).await?;
+            }
             match index {
                 None => {
                     let rows = output["pending"].as_array().ok_or("announcements")?;

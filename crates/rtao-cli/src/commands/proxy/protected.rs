@@ -72,7 +72,7 @@ pub(super) async fn show(
         .map(|grant| grant.delay)
         .min();
     let live = announcements_for(&announcements.announcements, protected);
-    let protected = json!({
+    let summary = json!({
         "controller_wallet": wallet,
         "controller_ss58": controller,
         "protected_ss58": protected,
@@ -85,7 +85,7 @@ pub(super) async fn show(
     });
 
     let block_hash = format!("0x{}", hex::encode(state.block().hash.0));
-    let payload = if let Some(index) = index {
+    let mut payload = if let Some(index) = index {
         let mut matches = saved
             .iter()
             .filter(|row| journal::row_index(row) == Some(index));
@@ -101,7 +101,7 @@ pub(super) async fn show(
         }
         let evidence = live.iter().find(|item| item.matches(row));
         json!({
-            "protected": protected,
+            "protected": summary,
             "current_block": height,
             "block_hash": block_hash,
             "saved": row,
@@ -137,7 +137,7 @@ pub(super) async fn show(
             })
             .collect::<Vec<_>>();
         json!({
-            "protected": protected,
+            "protected": summary,
             "current_block": height,
             "block_hash": block_hash,
             "proxy_grants": grants.proxies,
@@ -145,6 +145,16 @@ pub(super) async fn show(
             "saved_only": saved_only,
         })
     };
+    // A missing quote must never hide a saved announcement or its live status.
+    payload["controller_funding"] = super::funding::estimate(
+        &state,
+        controller,
+        protected,
+        &announcements,
+        ctx.globals.json,
+    )
+    .await
+    .unwrap_or_else(|error| json!({"controller":controller,"available":false,"error":error}));
     show_detail(ctx, &format!("protected account for {wallet}"), payload)
 }
 
