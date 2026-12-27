@@ -2729,6 +2729,62 @@ fn multisig_picker_counts_distinct_members_and_explicit_aliases_keep_their_sourc
 }
 
 #[test]
+fn unpinned_member_cannot_shadow_a_raw_call_preset_or_inline_member() -> TestResult {
+    let temp = Temp::new()?;
+    let alice = AccountId([7; 32]);
+    let bob = AccountId([8; 32]);
+    for kind in ["contact", "wallet", "proxy", "multisig"] {
+        let evm = format!("0x{}", "Ab".repeat(20));
+        let refs = format!("{evm},{bob}");
+        let flags = [
+            "--multisig-threshold",
+            "2",
+            "--signatories",
+            refs.as_str(),
+            "--signatory",
+            "bob=ledger",
+        ];
+        let (mut ctx, _) = context(&flags)?;
+        ctx.globals.wallet_path = temp.0.join(kind);
+        ctx.books = Books::from_values(
+            json!([{"name":"bob","address":bob}]),
+            json!([]),
+            json!([{"name":"group","threshold":2,"signatories":[evm,bob]}]),
+        );
+        let row = json!({"name":evm,"address":alice});
+        match kind {
+            "contact" => ctx.books.addresses.push(row),
+            "proxy" => ctx.books.proxies.push(row),
+            "multisig" => ctx
+                .books
+                .multisigs
+                .push(json!({"name":evm,"threshold":1,"signatories":[alice,bob]})),
+            _ => {
+                let dir = ctx.globals.wallet_path.join(&evm);
+                std::fs::create_dir_all(&dir)?;
+                std::fs::write(
+                    dir.join("coldkeypub.txt"),
+                    serde_json::to_vec(&json!({"ss58Address":alice,"cryptoType":1}))?,
+                )?;
+            }
+        }
+        let parsed = command_tree([call::command()])
+            .try_get_matches_from(["rtao", "call", "System.remark"].into_iter().chain(flags))?;
+        let inline = RawCallRequest::from_matches(&ctx, parsed.subcommand().ok_or("call")?.1);
+        let saved = call::resolve_preset(&ctx, "group");
+        for error in [inline.err(), saved.err()] {
+            let error = error.ok_or("unpinned member accepted")?;
+            assert_eq!(error.code, 2);
+            assert!(
+                error.message.contains("must be pinned"),
+                "{kind}: {}",
+                error.message
+            );
+        }
+    }
+    Ok(())
+}
+#[test]
 fn chained_multisig_rejects_unpinned_evm_members_even_with_a_local_alias() -> TestResult {
     let temp = Temp::new()?;
     let alice = AccountId([7; 32]);

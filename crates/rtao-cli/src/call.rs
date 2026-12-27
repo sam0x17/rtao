@@ -1695,15 +1695,7 @@ fn public_signer(keys: &dyn DynKeySource, role: SignerRole) -> Result<AccountId,
 fn resolve_members(names: &NameResolver<'_>, refs: &[String]) -> Result<Vec<AccountId>, CliError> {
     let mut members = Vec::new();
     for reference in refs {
-        // Members are identities: a receiving address names its account.
-        let member = rtao_primitives::receiving::parse_recipient(
-            &names
-                .resolve_address_ref("coldkey_ss58", reference)
-                .map_err(public_input)?
-                .address,
-        )
-        .map_err(public_input)?
-        .account;
+        let member = names.resolve_signatory(reference).map_err(public_input)?;
         if !members.contains(&member) {
             members.push(member);
         }
@@ -1997,10 +1989,7 @@ fn signing_rounds(
             Some(wallet.account)
         } else if native {
             crate::books::account_of(reference).ok()
-        } else if rtao_primitives::evm::is_h160(&reference.to_ascii_lowercase())
-            || contact
-                .is_some_and(|value| rtao_primitives::evm::is_h160(&value.to_ascii_lowercase()))
-        {
+        } else if ctx.books.evm_signatory(reference).is_some() {
             None
         } else {
             named
@@ -2739,7 +2728,7 @@ pub(crate) fn raw_soft_resolve_coldkey(
 ) -> Option<AccountId> {
     // A raw EVM member needs an online pin. Never interpret it as a
     // wallet or contact name during offline matching.
-    if rtao_primitives::evm::is_h160(reference) {
+    if ctx.books.evm_signatory(reference).is_some() {
         return None;
     }
     if rtao_primitives::receiving::is_receiving_address(reference)
@@ -3176,8 +3165,8 @@ impl PendingCall<'_> {
                 "pass `--call-data 0x..` once, or re-open the op with a current SDK build",
             )
         };
-        let mut record = json!({
-            "status":"pending", "target":target, "sudo":request.sudo,
+        Ok(json!({
+            "status":"pending", "protected_inner":protected, "target":target, "sudo":request.sudo,
             "proxy_for":request.proxy_for.map(|account|account.to_string()),
             "force_proxy_type":proxy_type_name(request.force_proxy_type)?, "params":request.params,
             "approvals":approvals.len(), "threshold":raw.threshold,
@@ -3192,11 +3181,7 @@ impl PendingCall<'_> {
             "remaining_labels":remaining.iter().copied().map(label).collect::<Vec<_>>(),
             "co_signer_commands":commands, "commands_available":commands_available,
             "decode_note":decode_note, "decode_hint":decode_hint,
-        });
-        if let Some(protected) = protected {
-            record["protected_inner"] = protected;
-        }
-        Ok(record)
+        }))
     }
 }
 

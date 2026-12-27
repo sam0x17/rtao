@@ -220,24 +220,11 @@ enum AddMember {
 }
 
 fn resolve_add_member(ctx: &AppContext, reference: &str) -> Result<AddMember, CliError> {
-    fn evm_address(text: &str) -> Option<[u8; 20]> {
-        let text = text.to_ascii_lowercase();
-        if !evm::is_h160(&text) {
-            return None;
-        }
-        evm::decode_h160(&text).ok()?.try_into().ok()
-    }
-
-    let address = evm_address(reference).or_else(|| {
-        if crate::books::is_bittensor_address(reference)
-            || rtao_primitives::receiving::is_receiving_address(reference)
-        {
-            return None;
-        }
-        let contact = ctx.books.address_entry(reference)?;
-        evm_address(contact.get("address")?.as_str()?)
-    });
-    if let Some(address) = address {
+    if let Some(text) = ctx.books.evm_signatory(reference) {
+        let address = evm::decode_h160(text)
+            .map_err(input)?
+            .try_into()
+            .map_err(|_| input("EVM signatory must decode to 20 bytes"))?;
         return Ok(AddMember::Evm(address));
     }
     ctx.resolve_address("coldkey_ss58", Some(reference))?
@@ -1728,6 +1715,24 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn evm_signatory_never_accepts_a_short_decoded_address_as_a_wallet() -> TestResult {
+        let text = format!("0X{}  {}", "Ab".repeat(10), "Cd".repeat(9));
+        let books = Books::from_values(
+            json!([{"name":text,"address":accounts()[0]},{"name":"short","address":text}]),
+            json!([]),
+            json!([]),
+        );
+        let (ctx, _, _) = context(&["list"], books)?;
+        for reference in [text.as_str(), "short"] {
+            let err = resolve_add_member(&ctx, reference)
+                .err()
+                .ok_or("invalid EVM member")?;
+            assert!(err.message.contains("20 bytes"));
+        }
+        Ok(())
+    }
+
     #[tokio::test]
     async fn evm_multisig_add_saves_finalized_native_identities() -> TestResult {
         let files = Files::new()?;
@@ -2406,7 +2411,7 @@ mod tests {
                 );
             } else {
                 assert!(record["target"].is_null());
-                assert!(record["protected_inner"].is_null());
+                assert_eq!(record.get("protected_inner"), Some(&Value::Null));
                 assert_eq!(record["co_signer_commands"], json!([]));
                 assert!(
                     record["decode_note"]

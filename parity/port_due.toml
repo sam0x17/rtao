@@ -237,14 +237,6 @@ tag = "v491"
 symbols = ["bittensor.cli.main.GUIDES_BY_CODE", "bittensor.cli.main._chain_error_matches", "bittensor.cli.main._output", "bittensor.cli.main.addresses", "bittensor.cli.main.app", "bittensor.cli.main.axon", "bittensor.cli.main.cli_logging", "bittensor.cli.main.collateral", "bittensor.cli.main.commitments", "bittensor.cli.main.config", "bittensor.cli.main.crowd", "bittensor.cli.main.evm", "bittensor.cli.main.explain", "bittensor.cli.main.extension", "bittensor.cli.main.gamma", "bittensor.cli.main.lending", "bittensor.cli.main.lending_guide", "bittensor.cli.main.lock", "bittensor.cli.main.main_callback", "bittensor.cli.main.misc", "bittensor.cli.main.multisig", "bittensor.cli.main.proxy", "bittensor.cli.main.root", "bittensor.cli.main.services", "bittensor.cli.main.setup_logging", "bittensor.cli.main.stake", "bittensor.cli.main.subnets", "bittensor.cli.main.sudo", "bittensor.cli.main.timelock", "bittensor.cli.main.upgrade", "bittensor.cli.main.wallet", "bittensor.cli.main.weights"]
 
 [[file]]
-py = "sdk/python/bittensor/cli/multisig_helpers.py"
-kind = "ported"
-from = "181554458baf46525826a6e1b83d43594de87c1d"
-to = "b98f41771438c5801223086ef3d9662e630c3bb0"
-tag = "v491"
-symbols = ["bittensor.cli.multisig_helpers._PROXY_ANNOUNCEMENT_FEE_PAYER_OPS", "bittensor.cli.multisig_helpers._is_pq_local_wallet", "bittensor.cli.multisig_helpers._local_wallet_priority", "bittensor.cli.multisig_helpers._match_multisig_book", "bittensor.cli.multisig_helpers._preferred_local_by_ss58", "bittensor.cli.multisig_helpers._resolve_stored_signatories", "bittensor.cli.multisig_helpers._soft_resolve_coldkey", "bittensor.cli.multisig_helpers._wallet_name_for_ss58", "bittensor.cli.multisig_helpers.announcement_cancel_completed", "bittensor.cli.multisig_helpers.build_pending_followup", "bittensor.cli.multisig_helpers.compose_decoded", "bittensor.cli.multisig_helpers.derive_saved_multisig_address", "bittensor.cli.multisig_helpers.fetch_call_from_timepoint", "bittensor.cli.multisig_helpers.h160_signatory", "bittensor.cli.multisig_helpers.multisig_approval_only", "bittensor.cli.multisig_helpers.pick_local_signatory", "bittensor.cli.multisig_helpers.pin_h160_signatories", "bittensor.cli.multisig_helpers.plan_default_rounds", "bittensor.cli.multisig_helpers.plan_signatory_rounds", "bittensor.cli.multisig_helpers.require_native_signatory", "bittensor.cli.multisig_helpers.resolve_member_ref", "bittensor.cli.multisig_helpers.resolve_multisig", "bittensor.cli.multisig_helpers.resolve_native_signatories", "bittensor.cli.multisig_helpers.wrap_intent_for_multisig_wallet"]
-
-[[file]]
 py = "sdk/python/bittensor/cli/output.py"
 kind = "ported"
 from = "f8c0057428bf03fcc7f66ca288eb7a926ef02050"

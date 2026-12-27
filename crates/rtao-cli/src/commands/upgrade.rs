@@ -628,6 +628,9 @@ fn resolve_group(
             .collect::<Vec<_>>();
         let mut signatories = Vec::new();
         for reference in &refs {
+            ctx.books
+                .require_native_signatory(reference)
+                .map_err(|error| CliError::input(error.to_string()))?;
             let account = ctx
                 .resolve_address("coldkey_ss58", Some(reference))?
                 .ok_or_else(|| CliError::input("cannot resolve signatory"))?;

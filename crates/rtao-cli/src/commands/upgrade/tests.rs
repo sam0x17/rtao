@@ -749,6 +749,30 @@ async fn post_review_sudo_change_and_reopened_operation_refuse_before_source() -
 }
 
 #[test]
+fn unpinned_member_cannot_alias_an_upgrade_signatory() -> TestResult {
+    let evm = format!("0x{}", "ab".repeat(20));
+    let refs = format!("{evm},{OTHER}");
+    let parsed = parse(&[
+        "sign",
+        "--hex-file",
+        "proposal.hex",
+        "--wasm",
+        "runtime.wasm",
+        "--multisig-threshold",
+        "2",
+        "--signatories",
+        &refs,
+        "--yes",
+    ])?;
+    let (mut ctx, family, _) = context(&parsed, THIRD)?;
+    ctx.books = Books::from_values(json!([{"name":evm,"address":THIRD}]), json!([]), json!([]));
+    let err = resolve_group(&ctx, family.subcommand().ok_or("sign")?.1, None)
+        .err()
+        .ok_or("unpinned member accepted")?;
+    assert!(err.message.contains("must be pinned"), "{}", err.message);
+    Ok(())
+}
+#[test]
 fn mixed_signer_sources_refuse_and_threshold_one_review_is_executing() -> TestResult {
     let factory = Factory::new()?;
     for args in [

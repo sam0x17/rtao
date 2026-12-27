@@ -52,8 +52,10 @@ async fn actual_wallet_list_keeps_multisig_members_and_later_optional_fields_in_
     let bob = AccountId([8; 32]).to_string();
     let proxy = AccountId([9; 32]).to_string();
     let hostile_note = "later note\nforged\x1b[2J";
+    let evm = format!("0x{}", "AB".repeat(20));
     let books = Books::from_values(
         json!([
+            {"name":evm,"address":alice},
             {"name":"member-a","address":alice},
             {"name":"member-b","address":bob,"signer":"ledger","note":hostile_note,"unrendered-extra":"unrecognized-private-sentinel"},
         ]),
@@ -62,6 +64,7 @@ async fn actual_wallet_list_keeps_multisig_members_and_later_optional_fields_in_
             {"name":"second-proxy","address":bob,"proxy_type":"Governance","delay":99,"spawner":alice,"note":"second-proxy-note"},
         ]),
         json!([
+            {"name":"unsafe-alias","threshold":2,"signatories":[evm,"member-b"]},
             {"name":"safe","threshold":2,"signatories":["member-a","member-b"],"note":"safe member set"},
             {"name":"safe-partial","threshold":"2","signatories":["member-a","member-b","missing"],"note":"partial member set"},
         ]),
@@ -111,6 +114,10 @@ async fn actual_wallet_list_keeps_multisig_members_and_later_optional_fields_in_
                     .as_array()
                     .ok_or("expected members")?
             );
+            let shadow = &payload["multisigs"][2];
+            assert_eq!(shadow["name"], "unsafe-alias");
+            assert_eq!(shadow["signatories"][0], json!({"name":evm,"ss58":null}));
+            assert!(shadow["ss58"].is_null());
             assert_eq!(payload["multisigs"][0]["ss58"], expected_address);
             assert_eq!(
                 payload["multisigs"][1],
@@ -163,7 +170,7 @@ async fn actual_wallet_list_keeps_multisig_members_and_later_optional_fields_in_
             assert!(!text.contains("unrecognized-private-sentinel"));
             assert!(!text.contains('\x1b'));
             assert!(text.contains(
-                "0 coldkeys  ·  0 hotkeys  ·  2 multisigs  ·  2 addresses  ·  2 proxies"
+                "0 coldkeys  ·  0 hotkeys  ·  3 multisigs  ·  3 addresses  ·  2 proxies"
             ));
         }
         assert!(sink.bytes(Stream::Stderr)?.is_empty());

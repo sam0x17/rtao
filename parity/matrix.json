@@ -10723,9 +10723,11 @@
           "crates/rtao-cli/src/context/direct_multisig.rs",
           "crates/rtao-cli/src/commands/multisig.rs",
           "crates/rtao-cli/src/books.rs",
-          "crates/rtao-cli/src/commands/wallet.rs"
+          "crates/rtao-cli/src/commands/wallet.rs",
+          "crates/rtao-cli/src/context.rs",
+          "crates/rtao-cli/src/commands/proxy/protected.rs"
         ],
-        "synced_blob": "181554458baf46525826a6e1b83d43594de87c1d"
+        "synced_blob": "b98f41771438c5801223086ef3d9662e630c3bb0"
       },
       {
         "kind": "ported",

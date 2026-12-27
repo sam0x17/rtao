@@ -537,6 +537,31 @@ impl Books {
         named(&self.multisigs, name)
     }
 
+    // Native identities take precedence over contact names. An H160
+    // literal must never fall through to a same-named local account.
+    pub(crate) fn evm_signatory<'a>(&'a self, reference: &'a str) -> Option<&'a str> {
+        if rtao_primitives::evm::is_h160(reference) {
+            return Some(reference);
+        }
+        if is_bittensor_address(reference)
+            || rtao_primitives::receiving::is_receiving_address(reference)
+        {
+            return None;
+        }
+        self.address(reference)
+            .filter(|address| rtao_primitives::evm::is_h160(address))
+    }
+
+    pub(crate) fn require_native_signatory(&self, reference: &str) -> Result<(), ResolveError> {
+        if self.evm_signatory(reference).is_some() {
+            return Err(ResolveError::new(format!(
+                "EVM signatory {} must be pinned first. Use its native SS58 address or save the group with `rtao multisig add`",
+                pyfmt::string_repr(reference)
+            )));
+        }
+        Ok(())
+    }
+
     fn address(&self, name: &str) -> Option<&str> {
         named(&self.addresses, name)?
             .get("address")?
@@ -1257,6 +1282,11 @@ impl<'a> NameResolver<'a> {
         self.saved_multisig(name, &mut ResolutionState::default())
     }
 
+    pub(crate) fn resolve_signatory(&self, reference: &str) -> Result<AccountId, ResolveError> {
+        self.books.require_native_signatory(reference)?;
+        account_of(&self.resolve_address_ref("coldkey_ss58", reference)?.address)
+    }
+
     /// Resolve comma/whitespace-separated coldkey references and deduplicate
     /// addresses while retaining their first occurrence.
     pub fn resolve_signatory_list(&self, raw: &str) -> Result<Vec<String>, ResolveError> {
@@ -1266,8 +1296,7 @@ impl<'a> NameResolver<'a> {
         }
         let mut resolved = Vec::new();
         for value in refs {
-            let address =
-                account_of(&self.resolve_address_ref("coldkey_ss58", value)?.address)?.to_string();
+            let address = self.resolve_signatory(value)?.to_string();
             if !resolved.contains(&address) {
                 resolved.push(address);
             }
@@ -1475,6 +1504,7 @@ impl<'a> NameResolver<'a> {
                         "saved multisig signatory must be an account reference string",
                     )
                 })?;
+                self.books.require_native_signatory(reference)?;
                 let address = self
                     .resolve_ref("coldkey_ss58", reference, resolving)?
                     .address;
@@ -1807,6 +1837,34 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn unpinned_member_cannot_derive_a_group_through_a_contact_or_nested_group()
+    -> Result<(), Box<dyn Error>> {
+        let evm = format!("0X{}", "Ab".repeat(20));
+        let books = Books::from_values(
+            json!([{"name":evm,"address":ALICE},{"name":"alias","address":evm},{"name":ALICE,"address":evm}]),
+            json!([]),
+            json!([{"name":"child","threshold":2,"signatories":[evm,BOB]},
+                   {"name":"parent","threshold":2,"signatories":["child",CHARLIE]},
+                   {"name":"valid","threshold":2,"signatories":[ALICE,BOB]}]),
+        );
+        let lookup = Lookup::default();
+        let names = NameResolver::new(&books, &lookup, "parent", "worker");
+        // The ordinary book entry stays accessible outside multisig member resolution.
+        assert_eq!(
+            names.resolve_address_ref("coldkey_ss58", &evm)?.address,
+            ALICE
+        );
+        for name in ["child", "parent"] {
+            assert!(names.saved_multisig_address(name).is_err(), "{name}");
+        }
+        for reference in [evm.as_str(), "alias"] {
+            assert!(names.resolve_signatory_list(reference).is_err());
+        }
+        assert_eq!(names.resolve_signatory_list(ALICE)?, [ALICE]);
+        assert!(names.saved_multisig_address("valid")?.is_some());
+        Ok(())
+    }
     #[test]
     fn saved_multisig_aliases_deduplicate_before_core_derivation_matching_recorded_golden()
     -> Result<(), Box<dyn Error>> {

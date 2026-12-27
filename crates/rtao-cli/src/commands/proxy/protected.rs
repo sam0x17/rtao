@@ -1,4 +1,5 @@
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/{protected_account.py,cli/protected.py} @ 2ef149c0960e9e5495af2833b35574cb4e69ee8a (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/cli/multisig_helpers.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Inspect a saved controller binding and its finalized on-chain evidence.
 
 use super::{TxRequest, failure, generated, journal, show_detail};
@@ -855,8 +856,31 @@ async fn submit_cancellation(
 fn finalized_cancellation(result: &ExtrinsicResult, threshold: Option<u16>) -> bool {
     result.success
         && result.inclusion == Inclusion::Finalized
-        && (threshold.is_none_or(|threshold| threshold <= 1)
-            || crate::call::multisig_executed(result))
+        && cancellation_dispatched(
+            threshold,
+            result
+                .events
+                .iter()
+                .map(|event| (event.module_id.as_str(), event.event_id.as_str())),
+        )
+}
+
+// Threshold one dispatches immediately without MultisigExecuted. An
+// approval alone never establishes cancellation, even if the queue later
+// changes independently or the local controller settings have changed.
+fn cancellation_dispatched<'a>(
+    threshold: Option<u16>,
+    events: impl Iterator<Item = (&'a str, &'a str)>,
+) -> bool {
+    let mut approval = false;
+    for event in events {
+        match event {
+            ("Multisig", "MultisigExecuted") => return true,
+            ("Multisig", "NewMultisig" | "MultisigApproval") => approval = true,
+            _ => {}
+        }
+    }
+    !approval && threshold.is_none_or(|threshold| threshold <= 1)
 }
 
 fn ensure_cancel_account(actual: AccountId, delegate: AccountId) -> Result<(), CliError> {
@@ -1069,6 +1093,27 @@ fn announcements_for(rows: &[ProxyAnnouncement], protected: AccountId) -> Vec<An
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancellation_distinguishes_approval_only_from_execution() {
+        let executed = ("Multisig", "MultisigExecuted");
+        for threshold in [None, Some(1), Some(2)] {
+            for name in ["NewMultisig", "MultisigApproval"] {
+                let approved = ("Multisig", name);
+                assert!(!cancellation_dispatched(
+                    threshold,
+                    [approved, ("Other", "MultisigExecuted")].into_iter()
+                ));
+                for events in [[approved, executed], [executed, approved]] {
+                    assert!(cancellation_dispatched(threshold, events.into_iter()));
+                }
+            }
+            assert_eq!(
+                cancellation_dispatched(threshold, std::iter::empty()),
+                threshold != Some(2)
+            );
+        }
+    }
 
     #[test]
     fn saved_execution_detects_proxy_management_inside_committed_wrappers() {

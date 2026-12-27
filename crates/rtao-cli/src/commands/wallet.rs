@@ -2089,8 +2089,7 @@ async fn list(ctx: &AppContext, offline: bool) -> Result<(), CliError> {
             .map(|reference| {
                 reference
                     .as_str()
-                    .and_then(|name| resolver.resolve_address_ref("coldkey_ss58", name).ok())
-                    .and_then(|entry| crate::books::account_of(&entry.address).ok())
+                    .and_then(|name| resolver.resolve_signatory(name).ok())
             })
             .collect::<Vec<_>>();
         let signatories = refs
