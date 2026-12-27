@@ -3238,7 +3238,28 @@ mod tests {
     #[tokio::test]
     async fn protected_show_reconciles_exact_rows_at_one_finalized_block() -> TestResult {
         let mut state = FakeState::try_default()?;
-        let hash = "0x01cf79da4945c370c68b265ef70641aaa65eaa8f5953e3900d97724c2c5aa095";
+        use rtao_core::DynValue;
+        use rtao_primitives::{IntoCoreValue, TaoBalance};
+        use rtao_runtime::calls::{balances, utility};
+
+        let golden = rtao_testkit::fixtures::Golden::from_slice(include_bytes!(
+            "../../../../vendor/upstream/golden.json"
+        ))?;
+        let runtime = rtao_runtime::RuntimeHandle::new(golden.runtime()?)?;
+        let address = |id: AccountId| DynValue::new(id.into_core_value());
+        let call = utility::batch_all(vec![
+            balances::transfer_keep_alive(address(SPAWNER), TaoBalance(120)).compose(&runtime)?,
+            utility::force_batch(vec![
+                balances::transfer_all(address(PURE), false).compose(&runtime)?,
+                balances::transfer_allow_death(address(PURE), TaoBalance(444)).compose(&runtime)?,
+                balances::transfer_allow_death(address(SPAWNER), TaoBalance(30))
+                    .compose(&runtime)?,
+            ])
+            .compose(&runtime)?,
+        ])
+        .compose(&runtime)?;
+        let hash = format!("0x{}", hex::encode(call.hash()));
+        let call_data = format!("0x{}", hex::encode(call.as_bytes()));
         let unknown_hash = format!("0x{}", "ab".repeat(32));
         state.seed_python(
             "Proxy",
@@ -3305,7 +3326,8 @@ mod tests {
             saved.push(json!({
                 "index":index, "controller_wallet":"owner", "genesis_hash":genesis,
                 "status":status, "delegate_ss58":SPAWNER, "real_ss58":real, "call_hash":hash,
-                "announcement_ordinal":ordinal, "announced_at_block":height, "call_data":"0x0001",
+                "announcement_ordinal":ordinal, "announced_at_block":height, "call_data":call_data,
+                "inner_op":"transfer", "inner_args":{"dest_ss58":SPAWNER,"amount_tao":"999"},
             }));
         }
         let announcements_data = serde_json::to_vec(&json!({"version":1,"announcements":saved}))?;
@@ -3365,6 +3387,13 @@ mod tests {
             assert_eq!(output["protected"]["protected_ss58"], json!(PURE));
             assert_eq!(output["protected"]["saved_delay_blocks"], 99);
             assert_eq!(output["protected"]["live_any_delay_blocks"], 4);
+            // Count each finalized occurrence exactly once. Neither the saved-only
+            // approval nor the other real account contributes. The third live
+            // announcement has no saved bytes, so this is a partial total.
+            assert_eq!(
+                output["pending_controller_refills"],
+                json!({"rao":300, "unbounded":false, "unknown":true})
+            );
             let quote = &output["controller_funding"];
             assert_eq!(quote["controller"], json!(SPAWNER));
             if index == Some("9") {

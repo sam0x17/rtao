@@ -16,6 +16,86 @@ use rtao_runtime::{
 };
 use serde_json::{Value, json};
 
+/// Gross transfers in the current queue, never a credit against the funding
+/// target. Missing bytes and transfers of an entire balance are independent.
+#[derive(Default)]
+pub(super) struct PendingRefills {
+    rao: u128,
+    unbounded: bool,
+    unknown: bool,
+}
+
+impl PendingRefills {
+    pub(super) fn observe(&mut self, call: Option<&Value>, controller: AccountId) {
+        let Some(call) = call else {
+            self.unknown = true;
+            return;
+        };
+        let mut stack = vec![call];
+        while let Some(call) = stack.pop() {
+            let arg = |name: &str| {
+                call["call_args"]
+                    .as_array()?
+                    .iter()
+                    .find(|arg| arg["name"] == name)?
+                    .get("value")
+            };
+            match (call["call_module"].as_str(), call["call_function"].as_str()) {
+                (Some("Utility"), Some("batch" | "batch_all" | "force_batch")) => {
+                    if let Some(calls) = arg("calls").and_then(Value::as_array) {
+                        stack.extend(calls);
+                    } else {
+                        self.unknown = true;
+                    }
+                }
+                (
+                    Some("Balances"),
+                    Some(op @ ("transfer_allow_death" | "transfer_keep_alive" | "transfer_all")),
+                ) => {
+                    let Some(dest) = arg("dest")
+                        .and_then(Value::as_str)
+                        .and_then(|dest| dest.parse::<AccountId>().ok())
+                    else {
+                        self.unknown = true;
+                        continue;
+                    };
+                    if dest != controller {
+                        continue;
+                    }
+                    if op == "transfer_all" {
+                        self.unbounded = true;
+                    } else if let Some(amount) = arg("value").and_then(Value::as_u64) {
+                        // Each value is u64 and the queue and encoded batches are bounded.
+                        self.rao += u128::from(amount);
+                    } else {
+                        self.unknown = true;
+                    }
+                }
+                // These wrappers may change the origin or defer execution.
+                // Treating their inner transfers as a direct refill is unsafe.
+                (Some("Proxy" | "Utility" | "Multisig" | "Scheduler"), _)
+                | (None, _)
+                | (_, None) => self.unknown = true,
+                _ => {}
+            }
+        }
+    }
+
+    pub(super) fn report(&self, json_mode: bool) -> Value {
+        if json_mode {
+            return json!({"rao":self.rao,"unbounded":self.unbounded,"unknown":self.unknown});
+        }
+        let mut text = format!("{} rao in fixed transfers", self.rao);
+        if self.unbounded {
+            text.push_str(", plus a transfer of the remaining balance");
+        }
+        if self.unknown {
+            text.push_str(". Some announcements could not be verified");
+        }
+        json!(text)
+    }
+}
+
 struct Budget {
     free: u64,
     frozen: u64,
@@ -196,6 +276,46 @@ pub(super) async fn estimate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pending_refills_keep_fixed_whole_balance_and_unknown_separate() {
+        let controller = AccountId([1; 32]);
+        let transfer = json!({"call_module":"Balances","call_function":"transfer_keep_alive",
+            "call_args":[{"name":"dest","value":controller},{"name":"value","value":u64::MAX}]});
+        let all = json!({"call_module":"Balances","call_function":"transfer_all",
+            "call_args":[{"name":"dest","value":controller}]});
+        let batch = json!({"call_module":"Utility","call_function":"batch",
+            "call_args":[{"name":"calls","value":[transfer,all,transfer]}]});
+        let mut total = PendingRefills::default();
+        total.observe(Some(&batch), controller);
+        let amount = 2 * u128::from(u64::MAX);
+        assert_eq!(
+            total.report(true),
+            json!({"rao":amount,"unbounded":true,"unknown":false})
+        );
+        for opaque in [
+            None,
+            Some(
+                json!({"call_module":"Proxy","call_function":"proxy","call_args":[{"name":"call","value":transfer}]}),
+            ),
+            Some(
+                json!({"call_module":"Balances","call_function":"transfer_keep_alive","call_args":[]}),
+            ),
+        ] {
+            let mut partial = PendingRefills::default();
+            partial.observe(opaque.as_ref(), controller);
+            assert_eq!(
+                partial.report(true),
+                json!({"rao":0,"unbounded":false,"unknown":true})
+            );
+        }
+        total.observe(None, controller);
+        let human = total.report(false);
+        let text = human.as_str().unwrap_or_default();
+        assert!(text.contains(&amount.to_string()));
+        assert!(text.contains("remaining balance"));
+        assert!(text.contains("could not be verified"));
+    }
 
     fn budget() -> Budget {
         Budget {

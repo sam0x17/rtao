@@ -112,9 +112,7 @@ pub(super) async fn show(
         let pending = live
             .iter()
             .map(|item| {
-                let mut matches = saved.iter().filter(|row| item.matches(row));
-                let index = matches.next().and_then(journal::row_index);
-                let index = index.filter(|_| matches.next().is_none());
+                let index = item.unique_row(&saved).and_then(journal::row_index);
                 let mut evidence = item.details(height, delay);
                 evidence["index"] = json!(index);
                 evidence
@@ -145,6 +143,10 @@ pub(super) async fn show(
             "saved_only": saved_only,
         })
     };
+    // A queued transfer is not spendable until execution. Report it separately
+    // from the finalized balance even if the fee quote is unavailable.
+    payload["pending_controller_refills"] =
+        pending_refills(&state, &live, &saved, controller, ctx.globals.json);
     // A missing quote must never hide a saved announcement or its live status.
     payload["controller_funding"] = super::funding::estimate(
         &state,
@@ -662,8 +664,7 @@ impl SavedExecution {
     }
 }
 
-fn check_ordinary_call(state: &Snapshot, call_data: &Value) -> Result<(), CliError> {
-    // Account management needs the lifecycle command's queue and record updates.
+fn decode_saved_call(state: &Snapshot, call_data: &Value) -> Result<Value, CliError> {
     let data = call_data
         .as_str()
         .and_then(|data| data.strip_prefix("0x"))
@@ -675,7 +676,12 @@ fn check_ordinary_call(state: &Snapshot, call_data: &Value) -> Result<(), CliErr
         .core()
         .decode_spec(&rtao_core::runtime::TypeSpec::Call, &bytes, true)
         .map_err(failure)?;
-    if changes_proxy_grants(&rtao_core::codec::value::to_corpus_json(&decoded)) {
+    Ok(rtao_core::codec::value::to_corpus_json(&decoded))
+}
+
+fn check_ordinary_call(state: &Snapshot, call_data: &Value) -> Result<(), CliError> {
+    // Account management needs the lifecycle command's queue and record updates.
+    if changes_proxy_grants(&decode_saved_call(state, call_data)?) {
         return Err(CliError::input(
             "a proxy grant change requires the protected account's lifecycle command",
         ));
@@ -1271,6 +1277,20 @@ impl Announcement<'_> {
             }
     }
 
+    fn unique_row<'a>(&self, saved: &'a [Value]) -> Option<&'a Value> {
+        let mut matches = saved.iter().filter(|row| self.matches(row));
+        let row = matches.next()?;
+        matches.next().is_none().then_some(row)
+    }
+
+    fn verified_data<'a>(&self, saved: &'a [Value]) -> Option<&'a Value> {
+        let row = self.unique_row(saved)?;
+        if row["plaintext_missing"] == true || journal::hash_matches(row).ok()? != Some(true) {
+            return None;
+        }
+        row.get("call_data")
+    }
+
     fn details(&self, height: u64, delay: Option<u32>) -> Value {
         let executable_at = delay.map(|delay| u64::from(self.chain.height) + u64::from(delay));
         json!({
@@ -1281,6 +1301,25 @@ impl Announcement<'_> {
             "delay_elapsed": executable_at.map(|at| height >= at),
         })
     }
+}
+
+/// Only count the exact live commitment. Local intent descriptions can be
+/// stale or edited independently of the committed SCALE bytes.
+fn pending_refills(
+    state: &Snapshot,
+    live: &[Announcement<'_>],
+    saved: &[Value],
+    controller: AccountId,
+    json_mode: bool,
+) -> Value {
+    let mut total = super::funding::PendingRefills::default();
+    for item in live {
+        let call = item
+            .verified_data(saved)
+            .and_then(|data| decode_saved_call(state, data).ok());
+        total.observe(call.as_ref(), controller);
+    }
+    total.report(json_mode)
 }
 
 fn announcements_for(rows: &[ProxyAnnouncement], protected: AccountId) -> Vec<Announcement<'_>> {
@@ -1309,6 +1348,37 @@ fn announcements_for(rows: &[ProxyAnnouncement], protected: AccountId) -> Vec<An
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pending_refill_requires_one_matching_preimage() {
+        let chain = ProxyAnnouncement {
+            real: AccountId([1; 32]),
+            height: 7,
+            call_hash: "0x01cf79da4945c370c68b265ef70641aaa65eaa8f5953e3900d97724c2c5aa095".into(),
+        };
+        let item = Announcement {
+            chain: &chain,
+            ordinal: 0,
+        };
+        let row = json!({"call_hash":chain.call_hash,"announced_at_block":7,"call_data":"0x0001"});
+        assert_eq!(
+            item.verified_data(std::slice::from_ref(&row)),
+            Some(&row["call_data"])
+        );
+        assert!(item.verified_data(&[row.clone(), row.clone()]).is_none());
+        for (key, value) in [
+            ("call_data", Value::Null),
+            ("call_data", json!("0x0002")),
+            ("call_data", json!("0xzz")),
+            ("plaintext_missing", json!(true)),
+            ("announcement_ordinal", json!(1)),
+            ("announced_at_block", json!(8)),
+        ] {
+            let mut altered = row.clone();
+            altered[key] = value;
+            assert!(item.verified_data(&[altered]).is_none());
+        }
+    }
 
     #[test]
     fn bulk_execution_skips_uncertain_and_legacy_repeats() {
