@@ -1059,6 +1059,40 @@ async fn invalid_carrier_found_in_finalized_history_resolves_its_inner_without_r
     assert_eq!(fake.state().lock().unwrap().submissions.len(), 1);
 }
 
+#[tokio::test(start_paused = true)]
+async fn stale_carrier_backoff_cannot_outlast_admission() {
+    let (client, fake, signer) = fixture().await;
+    fake.mutate_state(|state| {
+        state.set_handler("author_submitAndWatchExtrinsic", |_, _| {
+            Reply::error(
+                1010,
+                "Invalid Transaction",
+                Some(json!("Transaction is outdated")),
+            )
+        });
+    });
+    let opts = ShieldOptions {
+        nonce_conflict_retries: 3,
+        submit: SubmitOptions {
+            submit_deadline: Some(Duration::from_millis(5)),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let call = call(&client, 1).await;
+    let started = tokio::time::Instant::now();
+    let result = client.submit_shielded(call, &signer, &opts).await;
+    assert!(matches!(
+        result,
+        Err(SubmitFailure::Client(ClientError::Rpc(
+            rtao_jsonrpc::RpcError::Timeout { .. }
+        )))
+    ));
+    // The 1 ms and 2 ms waits fit. The 4 ms wait must stop at the limit.
+    assert_eq!(started.elapsed(), Duration::from_millis(5));
+    assert_eq!(signer.signed.lock().unwrap().len(), 6);
+}
+
 #[tokio::test]
 async fn stale_carrier_refusals_reseal_at_most_the_conflict_retry_limit() {
     for retries in [0, rtao_client::SHIELD_NONCE_CONFLICT_RETRIES] {
@@ -1354,6 +1388,90 @@ async fn incomplete_finalized_inner_body_never_authorizes_resealing() {
         assert_eq!(fake.state().lock().unwrap().submissions.len(), 1);
         client.close().await;
     }
+}
+
+// A second pair would need another four seconds of signer approval. Neither
+// deadline may restart when the first inner is proven absent.
+#[tokio::test(start_paused = true)]
+async fn dropped_inner_reseal_keeps_the_original_deadlines() {
+    for admission_only in [false, true] {
+        let (client, fake, mut signer) = fixture().await;
+        advance_history(&fake, Arc::new(std::sync::atomic::AtomicBool::new(false)));
+        signer.delay = Duration::from_secs(2);
+        let budget = Duration::from_secs(5);
+        let opts = ShieldOptions {
+            dropped_inner_retries: 1,
+            submit: SubmitOptions {
+                deadline: (!admission_only).then_some(budget),
+                submit_deadline: admission_only.then_some(budget),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let call = call(&client, 1).await;
+        let started = tokio::time::Instant::now();
+        let result = client.submit_shielded(call, &signer, &opts).await;
+        assert_eq!(fake.state().lock().unwrap().submissions.len(), 1);
+        assert!(matches!(
+            result,
+            Err(SubmitFailure::Client(ClientError::Rpc(
+                rtao_jsonrpc::RpcError::Timeout { .. }
+            )))
+        ));
+        assert_eq!(signer.signed.lock().unwrap().len(), 3);
+        assert!(started.elapsed() < Duration::from_secs(6));
+        assert_eq!(
+            client.nonces().cached(&signer.account().to_string()).await,
+            None
+        );
+    }
+}
+
+// Watching an acknowledged carrier may outlast admission. Keep its proven
+// receipt instead of requesting a second pair of approvals after that limit.
+#[tokio::test(start_paused = true)]
+async fn dropped_inner_after_admission_returns_the_paid_carrier() {
+    let (client, fake, signer) = fixture().await;
+    let call = call(&client, 1).await;
+    let started = tokio::time::Instant::now();
+    fake.mutate_state(|state| {
+        state.set_handler("chain_getBlockHash", move |state, request| {
+            if !state.submissions.is_empty()
+                && let Some(height) = request.params[0].as_u64()
+                && height > state.block
+            {
+                // The fixture has one-millisecond slots.
+                if started.elapsed() < Duration::from_millis(10) {
+                    return Reply::result(serde_json::Value::Null);
+                }
+                state.advance(height - state.block);
+            }
+            state.dispatch(request)
+        });
+    });
+    let opts = ShieldOptions {
+        dropped_inner_retries: 1,
+        submit: SubmitOptions {
+            submit_deadline: Some(Duration::from_millis(5)),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let report = client.submit_shielded(call, &signer, &opts).await.unwrap();
+    assert!(started.elapsed() >= Duration::from_millis(10));
+    assert_eq!(fake.state().lock().unwrap().submissions.len(), 1);
+    assert_eq!(signer.signed.lock().unwrap().len(), 2);
+    assert!(!report.success);
+    assert!(
+        report
+            .message
+            .contains("not included before its era expired")
+    );
+    let shield = report.shield.unwrap();
+    assert_eq!(report.hash, shield.carrier_hash);
+    let fees = shield.fees.unwrap();
+    assert_eq!(fees.carrier, report.fee);
+    assert_eq!(fees.inner.unwrap().0, 0);
 }
 
 #[tokio::test]

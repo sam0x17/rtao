@@ -214,7 +214,9 @@ pub struct ShieldOptions {
     /// Re-seals after a carrier whose decrypted inner was proven never included.
     ///
     /// The inner is proven absent through its finalized era expiry, so it never
-    /// executed; each retry costs one more carrier fee.
+    /// executed. Each retry costs one more carrier fee and must fit the
+    /// original deadlines. If admission has already closed when absence is
+    /// proven, the paid carrier's receipt is returned without another attempt.
     pub dropped_inner_retries: u32,
     /// Re-seals after a carrier lost its nonce to another transaction.
     ///
@@ -477,8 +479,8 @@ impl Client {
         signer: &dyn Signer,
         opts: &ShieldOptions,
     ) -> Result<ExtrinsicReport, SubmitFailure> {
+        let limits = SubmissionLimits::new(&opts.submit)?;
         if opts.submit.journal.is_some() {
-            let limits = SubmissionLimits::new(&opts.submit)?;
             match self
                 .prepare_journal_shield_with_limits(opts, limits)
                 .await?
@@ -516,7 +518,6 @@ impl Client {
         let mut retries = opts.dropped_inner_retries;
         let mut conflicts = 0;
         loop {
-            let limits = SubmissionLimits::new(&opts.submit)?;
             let report = loop {
                 let proven = AtomicBool::new(false);
                 let watch = (conflicts < opts.nonce_conflict_retries).then_some(&proven);
@@ -533,8 +534,8 @@ impl Client {
                 {
                     Ok(report) => break report,
                     Err(error) if proven.load(Ordering::Acquire) => {
-                        let delay =
-                            crate::nonce::block_backoff(self.block_time().await?, conflicts);
+                        let block = limits.admission.run(self, self.block_time()).await?;
+                        let delay = crate::nonce::block_backoff(block, conflicts);
                         conflicts += 1;
                         tracing::warn!(
                             %error,
@@ -544,7 +545,7 @@ impl Client {
                              proven never included; re-sealing with a fresh nonce pair"
                         );
                         limits
-                            .full
+                            .admission
                             .run(self, async {
                                 tokio::time::sleep(delay).await;
                                 Ok::<(), ClientError>(())
@@ -554,7 +555,12 @@ impl Client {
                     Err(error) => return Err(error),
                 }
             };
-            if retries == 0 || !inner_proven_dropped(&report) {
+            // Acknowledgment released admission for the receipt scan, but
+            // a fresh carrier would require admission again.
+            if retries == 0
+                || !inner_proven_dropped(&report)
+                || limits.admission.check(self).is_err()
+            {
                 return Ok(report);
             }
             retries -= 1;
