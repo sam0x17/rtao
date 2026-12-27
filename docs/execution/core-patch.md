@@ -222,12 +222,20 @@ no Git dependency, so the patched core is now republished instead: `cargo
 xtask forks` generates `upstream/core` (`rtao-upstream-core`) from
 `[core.patch].rev`, and the five packages it takes from Git (`subtensor-hashed`,
 `subtensor-macros`, the vendored `fips204` and `w3f-bls`, and `tle`) from the
-core tag and the timelock revision the monorepo pins. Every file except
-`Cargo.toml`, `NOTICE` and `MODIFICATIONS` is the revision's file byte for byte;
-`upstream.toml` `[publish]` records each package's source, version
-(`0.<core tag>.<revision>`) and, once published, its `.crate` SHA256.
+core tag and the timelock revision the monorepo pins. Each source file matches
+its recorded revision byte for byte. `upstream.toml` `[publish]` records each
+package's source, version (`0.<core tag>.<revision>`) and, once published,
+its `.crate` SHA256.
 
-The checks above are unchanged and extended:
+For core 0.490.5 and later patches of v490, `[publish.core].decoder_rev`
+pins the complete `sdk/bittensor-core/src/codec/decode.rs` from upstream
+v602 (D-751). The generator checks both the original decoder digest and
+the replacement digest. The package verifier compares the archived
+decoder directly with its Git source. Other files keep their original
+revisions. The reviewed security patch and its path restrictions stay
+unchanged. Earlier core packages retain their original decoder and notices.
+
+The following checks apply to the republished packages.
 
 - `pin --check` (through `core_patch::verify_source`) regenerates every
   package from the upstream cache and requires `upstream/` to equal it, and runs

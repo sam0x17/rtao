@@ -560,7 +560,7 @@ fn decode_revealed_with(
     Ok((native_integer(&pair[1], "reveal_block")?, value))
 }
 
-fn utf8_or_hex(raw: Vec<u8>) -> String {
+pub(crate) fn utf8_or_hex(raw: Vec<u8>) -> String {
     String::from_utf8(raw).unwrap_or_else(|error| format!("0x{}", hex::encode(error.into_bytes())))
 }
 

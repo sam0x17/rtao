@@ -4,9 +4,10 @@
 //! packages it takes from Git (`subtensor-hashed`, `subtensor-macros`, the
 //! monorepo's vendored `fips204` and `w3f-bls` forks, and `tle`) are
 //! republished as `rtao-upstream-*` packages. Each package under `upstream/`
-//! is generated from one reviewed revision: every file except `Cargo.toml`,
-//! `NOTICE` and `MODIFICATIONS` is that revision's file byte for byte, and the
-//! manifest is derived from the original one. `upstream.toml` `[publish]`
+//! copies each file byte for byte from its reviewed revision except for
+//! `Cargo.toml`, `NOTICE` and `MODIFICATIONS`. The v490 decoder backport has
+//! its own source pin (D-751). The manifest derives from the original.
+//! `upstream.toml` `[publish]`
 //! records each package's version, source and, once published, the SHA256 of
 //! its `.crate`.
 
@@ -368,6 +369,56 @@ fn show(store: &Path, rev: &str, path: &str) -> Result<Vec<u8>> {
     git(store, &["show", &format!("{rev}:{path}")])
 }
 
+// D-751. Use the complete upstream decoder. Never patch the maintained
+// security branch or apply a text substitution to a future decoder.
+const DECODER: &str = "src/codec/decode.rs";
+const DECODER_REV: &str = "2b776f21d01eab2c6bab28d8157d764448fa9040";
+const DECODER_BASE_SHA256: &str =
+    "dce4f0510b5714cd8be5d4e281489d2aa816bc35c82d91d0621a32cbe7ea64c1";
+const DECODER_SHA256: &str = "e7a42332b7f03c98684c91968b627d2377e3ecc064888dbdbce64151f984986b";
+
+fn backports_decoder(fork: &Fork, version: &str) -> Result<bool> {
+    let v = semver::Version::parse(version)?;
+    Ok(fork.origin == Origin::Core && v.major == 0 && v.minor == 490 && v.patch >= 5)
+}
+
+fn check_decoder_pin(pins: &DocumentMut, fork: &Fork) -> Result<bool> {
+    let enabled = backports_decoder(fork, version(pins, fork)?)?;
+    let pin = entry(pins, fork)?.get("decoder_rev");
+    ensure!(
+        if enabled {
+            pin.and_then(Item::as_str) == Some(DECODER_REV)
+        } else {
+            pin.is_none()
+        },
+        "unexpected or missing decoder revision for {}",
+        fork.package()
+    );
+    Ok(enabled)
+}
+
+fn backport_decoder(store: &Path, files: &mut BTreeMap<String, Vec<u8>>) -> Result<()> {
+    let current = files.get_mut(DECODER).context("missing core decoder")?;
+    ensure!(
+        hex::encode(Sha256::digest(&*current)) == DECODER_BASE_SHA256,
+        "the original v490 decoder changed"
+    );
+    ensure_commit(
+        store,
+        &Source {
+            repo: UPSTREAM.into(),
+            rev: DECODER_REV.into(),
+        },
+    )?;
+    let reviewed = show(store, DECODER_REV, &format!("sdk/bittensor-core/{DECODER}"))?;
+    ensure!(
+        hex::encode(Sha256::digest(&reviewed)) == DECODER_SHA256,
+        "upstream decoder differs from the reviewed v602 source"
+    );
+    *current = reviewed;
+    Ok(())
+}
+
 fn manifest_at(store: &Path, rev: &str, path: &str) -> Result<DocumentMut> {
     String::from_utf8(show(store, rev, path)?)
         .with_context(|| format!("{path} at {rev} is not UTF-8"))?
@@ -409,8 +460,8 @@ pub(crate) struct Package {
     pub(crate) source: Source,
     /// Package-relative path to content.
     pub(crate) files: BTreeMap<String, Vec<u8>>,
-    /// Package-relative path to the repository path it copies at `source.rev`
-    /// (all files except the generated ones).
+    /// Package-relative path to its repository path. The decoder can have
+    /// a separately pinned revision at the same path.
     pub(crate) copied: BTreeMap<String, String>,
     /// The original manifest, for the Ed25519 erasure check of the core.
     pub(crate) original_manifest: String,
@@ -504,6 +555,9 @@ pub(crate) fn generate(root: &Path, pins: &DocumentMut) -> Result<Vec<Package>> 
                     patched.push(relative.clone());
                 }
             }
+        }
+        if check_decoder_pin(pins, &fork)? {
+            backport_decoder(&store, &mut files)?;
         }
         let (manifest, notes) =
             context.manifest(&original, &original_text, files.contains_key("README.md"))?;
@@ -1241,6 +1295,18 @@ impl Context_<'_> {
                 "The package declares the {declared} licence; LICENSE is the source repository's root LICENSE, included as it is published."
             )
         };
+        let sources = if check_decoder_pin(self.pins, fork)? {
+            format!(
+                "{DECODER} is copied byte for byte from {UPSTREAM}\n\
+                 at {DECODER_REV}, under the same path.\n\
+                 Every other file except Cargo.toml, NOTICE and MODIFICATIONS is\n\
+                 copied byte for byte from the base revision above."
+            )
+        } else {
+            "Every file except Cargo.toml, NOTICE and MODIFICATIONS is the file at\n\
+             that path and revision, byte for byte."
+                .to_owned()
+        };
         Ok(format!(
             "{package}\n\n\
              This package republishes {original} from {project} so that rtao\n\
@@ -1250,8 +1316,7 @@ impl Context_<'_> {
              Source: {repo}\n\
              Revision: {rev}\n\
              Path: {path}\n\n\
-             Every file except Cargo.toml, NOTICE and MODIFICATIONS is the file at\n\
-             that path and revision, byte for byte. {licence}\n\
+             {sources} {licence}\n\
              MODIFICATIONS lists how Cargo.toml differs from the original manifest.\n",
             package = fork.package(),
             original = fork.original,
@@ -1315,6 +1380,14 @@ impl Context_<'_> {
                 text.push_str(file);
                 text.push('\n');
             }
+        }
+        if check_decoder_pin(self.pins, self.fork)? {
+            text.push_str(&format!(
+                "\nThe package replaces {DECODER} with the complete upstream file\n\
+                 from {UPSTREAM} at {DECODER_REV} (v602).\n\
+                 This preserves literal hex-prefixed text on re-encoding and uses\n\
+                 ASCII case folding when normalizing SCALE type names.\n"
+            ));
         }
         text.push_str(if licence_added {
             "\nNo other file is modified. LICENSE (the source repository's root LICENSE),\nNOTICE and this file are added by rtao.\n"
@@ -1816,10 +1889,14 @@ fn verify_archive(
     // generator's file map.
     let store = store(root, &package.source.repo)?;
     for (relative, upstream) in &package.copied {
+        let revision = if relative == DECODER && backports_decoder(&package.fork, version)? {
+            DECODER_REV
+        } else {
+            &package.source.rev
+        };
         ensure!(
-            published.get(relative) == Some(&show(&store, &package.source.rev, upstream)?),
-            "{name}: {relative} differs from {upstream} at {}",
-            package.source.rev
+            published.get(relative) == Some(&show(&store, revision, upstream)?),
+            "{name}: {relative} differs from {upstream} at {revision}"
         );
     }
     if package.fork.key == "core" {
@@ -2148,6 +2225,27 @@ mod tests {
             }
             seen.insert(fork.package());
         }
+        Ok(())
+    }
+
+    #[test]
+    fn decoder_is_pinned_only_for_the_reviewed_core_line() -> Result<()> {
+        let core = fork("core")?;
+        let mut pins: DocumentMut =
+            "[core]\ntag='v490'\n[publish.core]\nversion='0.490.4'".parse()?;
+        assert!(!check_decoder_pin(&pins, core)?);
+        pins["publish"]["core"]["decoder_rev"] = value(DECODER_REV);
+        assert!(check_decoder_pin(&pins, core).is_err());
+        pins["publish"]["core"]["version"] = value("0.490.5");
+        assert!(check_decoder_pin(&pins, core)?);
+        assert!(!backports_decoder(fork("hashed")?, "0.490.5")?);
+        assert!(!backports_decoder(core, "0.602.0")?);
+        pins["publish"]["core"]["decoder_rev"] = value("0".repeat(40));
+        assert!(check_decoder_pin(&pins, core).is_err());
+        pins["publish"]["core"]["decoder_rev"] = Item::None;
+        assert!(check_decoder_pin(&pins, core).is_err());
+        let mut changed = BTreeMap::from([(DECODER.into(), b"drift".to_vec())]);
+        assert!(backport_decoder(Path::new("."), &mut changed).is_err());
         Ok(())
     }
 

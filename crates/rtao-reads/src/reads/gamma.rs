@@ -481,7 +481,16 @@ pub async fn services<V: View + ?Sized>(
         };
         let info = info.as_core();
         let url = match field(info, "url") {
-            Some(Value::Str(url)) => url_text(url),
+            Some(Value::Str(url)) => {
+                // Byte vectors that contain literal hex-prefixed text are escaped
+                // once by the core. Leave non-UTF-8 and unsafe terminal text in hex.
+                let literal = url
+                    .strip_prefix("0x")
+                    .and_then(|encoded| hex::decode(encoded).ok())
+                    .and_then(|bytes| String::from_utf8(bytes).ok())
+                    .filter(|text| text.starts_with("0x"));
+                url_text(literal.as_deref().unwrap_or(url))
+            }
             Some(Value::Bytes(bytes)) => format!("0x{}", hex::encode(bytes)),
             _ => return Err(surface(SERVICES_STORAGE, "url is not text")),
         };

@@ -17,7 +17,7 @@ use rtao_primitives::{
 };
 use rtao_runtime::{
     constants,
-    models::{CommitmentRegistration, Data, MultisigTimepoint, ToDynamic, bytes_dynamic},
+    models::{CommitmentRegistration, Data, MultisigTimepoint, ToDynamic},
     runtime_apis, storage as st,
 };
 use serde::Serialize;
@@ -269,8 +269,7 @@ fn commitment_record(record: CommitmentRegistration) -> Commitment {
     Commitment {
         block: u64::from(record.block),
         deposit: DynBalance::from_rao(record.deposit.0, NetUid::ROOT),
-        data: String::from_utf8(raw)
-            .unwrap_or_else(|error| format!("0x{}", hex::encode(error.into_bytes()))),
+        data: commitments::utf8_or_hex(raw),
         fields: fields
             .iter()
             .map(|field| to_corpus_json(&field.to_dynamic()))
@@ -343,12 +342,8 @@ pub async fn channel_commitment<V: View + ?Sized>(
     }
     let mut revealed = Vec::with_capacity(history.len());
     for (bytes, block) in history {
-        let JsonValue::String(data) = to_corpus_json(&bytes_dynamic(&bytes)) else {
-            return Err(surface(
-                "Commitments.ChannelRevealedCommitments",
-                "reveal text is not a string",
-            ));
-        };
+        // History is already typed. Keep literal hex-prefixed plaintext as text.
+        let data = commitments::utf8_or_hex(bytes);
         revealed.push(ChannelCommitmentReveal { data, block });
     }
     let active = active.map_or_else(

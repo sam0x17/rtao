@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve literal UTF-8 beginning with `0x` when round-tripping SCALE byte
+  vectors. Dynamic values represent these bytes in hex. Channel reveal
+  history and service URLs keep the original text (D-751).
+
 ## 0.2.23 - 2026-12-27
 
 ### Shield submission and CLI output

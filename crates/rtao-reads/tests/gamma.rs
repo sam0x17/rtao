@@ -329,6 +329,10 @@ fn services_state(owner_of_owner_hotkey: u8) -> FakeState {
         (12, "https://\u{202e}example", 3),
         // The literal text "0x41", seeded as its bytes (a 0x string seeds hex).
         (13, "0x30783431", 3),
+        (14, "0x3078333037383431", 3),
+        (15, "0x30781b5b324b", 3),
+        (16, "0xff", 3),
+        (17, "0x3078", 3),
     ] {
         let mut service = json!({"url": url});
         if state.runtime.spec_version < 493 {
@@ -395,6 +399,10 @@ async fn services_read_unprintable_urls_as_hex_and_mark_the_owned_owner_hotkey()
     assert!(!services[&account(11)].owner);
     assert!(services[&account(12)].url.starts_with("0x"));
     assert_eq!(services[&account(13)].url, "0x41");
+    assert_eq!(services[&account(14)].url, "0x307841");
+    assert_eq!(services[&account(15)].url, "0x30781b5b324b");
+    assert_eq!(services[&account(16)].url, "0xff");
+    assert_eq!(services[&account(17)].url, "0x");
     owned.close().await;
 
     let (transferred, _) = client(services_state(3)).await;

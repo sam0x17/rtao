@@ -6607,7 +6607,7 @@ dependencies = [
 
 [[package]]
 name = "rtao-upstream-core"
-version = "0.490.4"
+version = "0.490.5"
 dependencies = [
  "ansible-vault",
  "ark-serialize 0.4.2",

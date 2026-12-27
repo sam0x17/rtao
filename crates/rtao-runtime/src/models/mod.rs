@@ -82,7 +82,10 @@ impl<A: ToDynamic, B: ToDynamic> ToDynamic for (A, B) {
     }
 }
 
-/// Core convention for a byte vector: UTF-8 text, or `0x` hex when invalid.
+/// Render UTF-8 byte vectors as text unless the encoder would parse them as hex.
 pub fn bytes_dynamic(bytes: &[u8]) -> Value {
-    std::str::from_utf8(bytes).map_or_else(|_| Value::hex(bytes), |text| Value::Str(text.into()))
+    match std::str::from_utf8(bytes) {
+        Ok(text) if !text.starts_with("0x") => Value::Str(text.into()),
+        _ => Value::hex(bytes),
+    }
 }

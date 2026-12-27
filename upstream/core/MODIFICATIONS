@@ -4,7 +4,7 @@ As required by section 4(b) of the Apache License 2.0: Cargo.toml is a
 modified version of sdk/bittensor-core/Cargo.toml at https://github.com/sam0x17/subtensor.git cc0433f1f4247192484821aec21479880543c528,
 changed by rtao (cargo xtask forks) as follows.
 
-- [package]: renamed from bittensor-core to rtao-upstream-core, version 0.490.4, with a new description, repository, homepage and documentation; `publish = false` removed
+- [package]: renamed from bittensor-core to rtao-upstream-core, version 0.490.5, with a new description, repository, homepage and documentation; `publish = false` removed
 - [lib]: library name kept as upstream's; library tests, benchmarks and doctests disabled, since upstream's test fixtures and dev-dependencies are not republished
 - [[test]]: integration tests removed
 - [dependencies]: subtensor-hashed is rtao-upstream-hashed (the republished subtensor-hashed), by exact version; the dependency name is unchanged
@@ -33,6 +33,11 @@ It modifies these files of sdk/bittensor-core at that commit:
 - src/signers/hid.rs
 - src/signers/ledger.rs
 - src/signers/mod.rs
+
+The package replaces src/codec/decode.rs with the complete upstream file
+from https://github.com/RaoFoundation/subtensor.git at 2b776f21d01eab2c6bab28d8157d764448fa9040 (v602).
+This preserves literal hex-prefixed text on re-encoding and uses
+ASCII case folding when normalizing SCALE type names.
 
 No other file is modified. LICENSE (the source repository's root LICENSE),
 NOTICE and this file are added by rtao.
