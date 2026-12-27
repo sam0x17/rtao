@@ -1146,9 +1146,37 @@ impl AppContext {
                     .map_err(CliError::transaction)?;
             }
         }
+        let approval = control
+            .factory
+            .as_ref()
+            .and_then(|binding| binding.approval);
+        if let Some(binding) = &control.factory
+            && approval.is_none()
+        {
+            // Only the actual top-level Proxy.proxy_announced can use a
+            // member as a fee payer. Never trust an operation label alone.
+            let runtime = rtao_client::View::runtime(client).await?;
+            plan.call()
+                .ensure_runtime(&runtime)
+                .map_err(|err| CliError::input(err.to_string()))?;
+            let indices = runtime
+                .pallet_index("Proxy")
+                .zip(runtime.call_index("Proxy", "proxy_announced"));
+            if binding.selection.address != Some(plan.signer_address)
+                || plan.op != "execute_proxy_announced"
+                || plan.signer != SignerRole::Coldkey
+                || !indices.is_some_and(|(pallet, call)| {
+                    plan.call().as_bytes().starts_with(&[pallet, call])
+                })
+            {
+                return Err(CliError::input(
+                    "announcement fee payer requires a direct Proxy.proxy_announced call",
+                ));
+            }
+        }
         // A saved approval signs an outer multisig operation. Keep that round's
         // summary and effects, while its command context stays semantic below.
-        if control.factory.is_none()
+        if approval.is_none()
             && let Some(review) = control.review
         {
             let original = std::mem::replace(&mut plan.summary, review.summary.clone());
@@ -1281,13 +1309,13 @@ impl AppContext {
             .review
             .map_or_else(Vec::new, |review| review.sections.clone());
         if sections.is_empty() {
-            let wallet = control.factory.as_ref().map_or_else(
+            let wallet = approval.map_or_else(
                 || {
                     keys.coldkey_address()
                         .map(|account| account.to_string())
                         .unwrap_or_else(|_| self.globals.wallet_name.clone())
                 },
-                |binding| binding.multisig.address.to_string(),
+                |group| group.address.to_string(),
             );
             sections.push(ReviewSection {
                 title: review_title(semantic.spec().name),
@@ -1295,7 +1323,7 @@ impl AppContext {
                     ("wallet".into(), Value::String(wallet)),
                     (
                         "summary".into(),
-                        Value::String(if control.factory.is_none() {
+                        Value::String(if approval.is_none() {
                             review_summary.clone()
                         } else {
                             control.review.map_or_else(
@@ -1366,7 +1394,9 @@ impl AppContext {
             ),
             ("role".into(), Value::String(plan.signer.as_str().into())),
         ];
-        if let Some(binding) = &control.factory {
+        if let Some(binding) = &control.factory
+            && let Some(group) = approval
+        {
             signer.extend([
                 (
                     "approval member".into(),
@@ -1378,29 +1408,28 @@ impl AppContext {
                 ),
                 (
                     "multisig".into(),
-                    Value::String(format!(
-                        "{} ({})",
-                        binding.wallet_name, binding.multisig.address
-                    )),
+                    Value::String(format!("{} ({})", binding.wallet_name, group.address)),
                 ),
                 (
                     "threshold".into(),
-                    Value::String(if binding.multisig.threshold == 1 {
-                        format!(
-                            "1 of {} — executes immediately",
-                            binding.multisig.signatories.len()
-                        )
+                    Value::String(if group.threshold == 1 {
+                        format!("1 of {} — executes immediately", group.signatories.len())
                     } else {
-                        format!(
-                            "{} of {}",
-                            binding.multisig.threshold,
-                            binding.multisig.signatories.len()
-                        )
+                        format!("{} of {}", group.threshold, group.signatories.len())
                     }),
                 ),
                 // Each approval still authorizes the actual outer round.
                 ("approval".into(), Value::String(plan.summary.clone())),
             ]);
+        } else if let Some(binding) = &control.factory {
+            signer.push((
+                "announcement fee payer".into(),
+                Value::String(format!(
+                    "{} via {}",
+                    binding.selection.display_wallet(),
+                    binding.selection.backend
+                )),
+            ));
         }
         if let Some(proxy) = proxy_for {
             signer.push(("proxy for".into(), serde_json::json!(proxy)));
@@ -1520,7 +1549,7 @@ impl AppContext {
         self.output
             .transaction_card(&sections)
             .map_err(|error| CliError::failure(error.to_string()))?;
-        let question = if control.factory.is_some() {
+        let question = if approval.is_some() {
             control
                 .review
                 .map_or(review_summary.as_str(), |review| review.summary.as_str())
@@ -1610,9 +1639,11 @@ impl AppContext {
                 .or_else(|error| signing.bare_signer_account().ok_or(error))
                 .map_err(|error| CliError::failure(error.to_string()))?;
                 if actual != plan.signer_address {
-                    return Err(CliError::input(
-                        "selected signing source does not match the reviewed approval member",
-                    ));
+                    return Err(CliError::input(if approval.is_some() {
+                        "selected signing source does not match the reviewed approval member"
+                    } else {
+                        "selected signing source does not match the reviewed announcement fee payer"
+                    }));
                 }
             }
             if choice.enabled {
@@ -1739,11 +1770,11 @@ enum RootClaimSource<'a> {
     Factory(Option<&'a dyn ExternalSignerFactory>),
 }
 
-struct ApprovalFactory<'a> {
+struct MemberSource<'a> {
     factory: &'a dyn crate::call::RawSignerFactory,
     selection: &'a crate::call::SigningSelection,
     wallet_name: &'a str,
-    multisig: &'a rtao_tx::Multisig,
+    approval: Option<&'a rtao_tx::Multisig>,
 }
 struct SubmissionControl<'a> {
     mev_shield_default: Option<bool>,
@@ -1756,7 +1787,7 @@ struct SubmissionControl<'a> {
     replay: Option<&'a str>,
     hooks: Option<&'a dyn SubmissionHooks>,
     review: Option<&'a CommandReview>,
-    factory: Option<ApprovalFactory<'a>>,
+    factory: Option<MemberSource<'a>>,
     external: Option<&'a dyn ExternalSignerFactory>,
 }
 struct SubmissionOutcome {
@@ -3294,8 +3325,8 @@ impl Drop for SubnetNamesTask {
     }
 }
 
-struct PublicApprovalKeys(AccountId);
-impl rtao_signer::KeyView for PublicApprovalKeys {
+struct PublicMemberKeys(AccountId);
+impl rtao_signer::KeyView for PublicMemberKeys {
     fn coldkey_address(&self) -> Result<AccountId, rtao_signer::SignerError> {
         Ok(self.0)
     }
@@ -3306,7 +3337,7 @@ impl rtao_signer::KeyView for PublicApprovalKeys {
         Ok(self.0.0)
     }
 }
-impl DynKeySource for PublicApprovalKeys {
+impl DynKeySource for PublicMemberKeys {
     fn signer_for<'a>(
         &'a self,
         _: SignerRole,
@@ -3314,7 +3345,7 @@ impl DynKeySource for PublicApprovalKeys {
     {
         Box::pin(async {
             Err(rtao_signer::SignerError::KeyView(
-                "public approval view cannot sign".into(),
+                "public member view cannot sign".into(),
             ))
         })
     }
@@ -3446,13 +3477,63 @@ impl AppContext {
         crate::commands::proxy::check_controller_dispatch(self, client, role, intent.spec().name)
             .await?;
         let raw = crate::call::resolve_preset(self, &self.globals.wallet_name)?;
-        let rounds = crate::call::plan_rounds(self, Some(&raw), SignerRole::Coldkey, None)?;
+        let announcement = intent.spec().name == "execute_proxy_announced";
+        let rounds = if announcement {
+            if role != SignerRole::Coldkey {
+                return Err(CliError::input(
+                    "announcement execution requires a coldkey fee payer",
+                ));
+            }
+            vec![crate::call::announcement_payer(self, &raw)?]
+        } else {
+            crate::call::plan_rounds(self, Some(&raw), SignerRole::Coldkey, None)?
+        };
         // Each round's review decides its Shield route (D-159).
         let group = rtao_intents::executor(client.clone())
             .with_auto_shield(false)
             .multisig_with_mode(&raw.signatories, raw.threshold, raw.account_mode)
             .await
             .map_err(CliError::transaction)?;
+        if announcement {
+            let selection = rounds
+                .first()
+                .ok_or_else(|| CliError::input("missing announcement payer"))?;
+            let member = selection
+                .address
+                .ok_or_else(|| CliError::input("missing announcement fee payer address"))?;
+            let mut payer = self.clone();
+            payer.globals = member_globals(self, selection);
+            payer.globals.signatories.clear();
+            payer.globals.proxy_for = Some("self".into());
+            payer.globals.force_proxy_type = None;
+            let outcome = payer
+                .perform_submission(
+                    client,
+                    intent,
+                    &PublicMemberKeys(member),
+                    SubmissionControl {
+                        mev_shield_default: options.mev_shield_default,
+                        period: options.period,
+                        execution: None,
+                        wait_for_finalization: options.wait_for_finalization,
+                        replan_owner_rate_limit: false,
+                        bind_reviewed_call: true,
+                        deadline: options.deadline,
+                        replay: options.replay,
+                        hooks: options.hooks,
+                        review: options.review,
+                        factory: Some(MemberSource {
+                            factory,
+                            selection,
+                            wallet_name: &self.globals.wallet_name,
+                            approval: None,
+                        }),
+                        external: None,
+                    },
+                )
+                .await?;
+            return payer.finish_submission(intent, outcome).await;
+        }
         if role == SignerRole::Hotkey {
             self.output.message(&format!("note: {} runs with the multisig account as its hotkey — {} ({}) must be the registered hotkey on-chain",intent.spec().name,self.globals.wallet_name,group.address)).map_err(|error|CliError::failure(error.to_string()))?;
         }
@@ -3532,7 +3613,7 @@ impl AppContext {
                 } else {
                     adapter
                 };
-                let public = PublicApprovalKeys(member);
+                let public = PublicMemberKeys(member);
                 if !self.globals.dry_run {
                     self.output
                         .step(
@@ -3560,11 +3641,11 @@ impl AppContext {
                             replay: options.replay,
                             hooks: options.hooks,
                             review: options.review,
-                            factory: Some(ApprovalFactory {
+                            factory: Some(MemberSource {
                                 factory,
                                 selection,
                                 wallet_name: &self.globals.wallet_name,
-                                multisig: &group,
+                                approval: Some(&group),
                             }),
                             external: None,
                         },

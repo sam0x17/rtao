@@ -1785,6 +1785,39 @@ pub fn plan_rounds(
     role: SignerRole,
     backend: Option<&str>,
 ) -> Result<Vec<SigningSelection>, CliError> {
+    plan_members(ctx, group, role, backend, SigningRounds::Automatic)
+}
+
+/// A delayed announcement already names the delegate. Select exactly one
+/// member to pay for execution, without planning any multisig approvals.
+pub(crate) fn announcement_payer(
+    ctx: &AppContext,
+    group: &RawMultisig,
+) -> Result<SigningSelection, CliError> {
+    if ctx.globals.signatories.len() > 1 {
+        return Err(CliError::input(
+            "announcement execution takes only one --signatory to pay fees",
+        ));
+    }
+    plan_members(
+        ctx,
+        Some(group),
+        SignerRole::Coldkey,
+        None,
+        SigningRounds::AnnouncementPayer,
+    )?
+    .into_iter()
+    .next()
+    .ok_or_else(|| CliError::input("no announcement fee payer"))
+}
+
+fn plan_members(
+    ctx: &AppContext,
+    group: Option<&RawMultisig>,
+    role: SignerRole,
+    backend: Option<&str>,
+    selection: SigningRounds,
+) -> Result<Vec<SigningSelection>, CliError> {
     let lookup = FsAccountLookup::new(ctx.globals.wallet_path.clone()).map_err(public_input)?;
     let names = NameResolver::new(
         &ctx.books,
@@ -1792,15 +1825,7 @@ pub fn plan_rounds(
         &ctx.globals.wallet_name,
         &ctx.globals.hotkey_name,
     );
-    signing_rounds(
-        ctx,
-        &lookup,
-        &names,
-        group,
-        role,
-        backend,
-        SigningRounds::Automatic,
-    )
+    signing_rounds(ctx, &lookup, &names, group, role, backend, selection)
 }
 
 /// Select one public multisig member, without automatically chaining approvals.
@@ -1863,6 +1888,7 @@ fn ranked_wallets<'a>(
 #[derive(Clone, Copy)]
 enum SigningRounds {
     Automatic,
+    AnnouncementPayer,
     Single,
     Reviewed,
 }
@@ -2088,8 +2114,10 @@ fn signing_rounds(
         let wallet_only = selected_backend.is_some_and(|backend| !backend.is_empty());
         return member(reference, wallet_only, true).map(|selected| vec![selected]);
     }
-    if matches!(selection, SigningRounds::Automatic)
-        && role == SignerRole::Coldkey
+    if matches!(
+        selection,
+        SigningRounds::Automatic | SigningRounds::AnnouncementPayer
+    ) && role == SignerRole::Coldkey
         && normalized_backend == "wallet"
         && selected_backend.is_none_or(str::is_empty)
         && ctx.globals.signer_address.is_none()
@@ -2131,6 +2159,10 @@ fn signing_rounds(
         }
         if rounds.len() >= 2 {
             rounds.sort_by_key(|round| round.backend != "wallet");
+            if matches!(selection, SigningRounds::AnnouncementPayer) {
+                rounds.truncate(1);
+                return Ok(rounds);
+            }
             rounds.truncate(usize::from(group.threshold));
             ctx.output
                 .message("no --signatory given — approvals planned from local wallets and address-book signer tags")

@@ -7457,3 +7457,231 @@ async fn carrier_shortfall_stops_all_hotkeys_before_local_or_external_signing() 
     }
     Ok(())
 }
+
+fn announced_execution() -> Result<rtao_intents::AnyIntent, Box<dyn std::error::Error>> {
+    Ok(rtao_intents::AnyIntent::from_tool(
+        "execute_proxy_announced",
+        json!({
+            "delegate_ss58":AccountId([44;32]),
+            "real_ss58":AccountId([45;32]),
+            "inner_op":"remove_proxies",
+            "inner_args":{}
+        }),
+    )?)
+}
+
+#[tokio::test]
+async fn announcement_payer_executes_once_and_preserves_the_reviewed_call() -> TestResult {
+    let keys = members()?;
+    let (client, chain, _) = fixture(1_000_000_000).await?;
+    let (mut ctx, sink) = saved_context(&keys, &["--yes", "--json", "--no-mev-shield"], 1)?;
+    ctx.globals.proxy_for = Some(AccountId([91; 32]).to_string());
+    let source = factory(&keys);
+    let cache = CallCache::default();
+    let hooks = DurablePlanHooks {
+        unlocks: keys[0].unlocks.as_ref(),
+        source_acquisitions: Some(&source.acquired),
+        releases: &source.releases,
+        plans: Mutex::new(Vec::new()),
+        raw: Mutex::new(Vec::new()),
+        enriched: Mutex::new(Vec::new()),
+        fail_result: false,
+    };
+    let mut events = success_events(None);
+    events.as_array_mut().ok_or("fixture events")?.push(json!({"phase":"ApplyExtrinsic","extrinsic_idx":0,"module_id":"Proxy","event_id":"ProxyExecuted","attributes":{"result":{"Ok":[]}},"topics":[]}));
+    chain.mutate_state(|state| {
+        state.queue_submit(rtao_testkit::SubmitScript::InBlockThenFinalized { events })
+    });
+    let receipt = ctx
+        .submit_saved_with_options(
+            &client,
+            announced_execution()?.as_dyn(),
+            rtao_cli::context::SubmissionOptions {
+                wait_for_finalization: true,
+                hooks: Some(&hooks),
+                ..Default::default()
+            },
+            &source,
+            &cache,
+        )
+        .await?
+        .ok_or("receipt")?;
+    assert!(receipt.success, "{}", receipt.message);
+    assert!(!receipt.data.contains_key("multisig_followup"));
+    assert_eq!(
+        serde_json::from_str::<Value>(&sink.text(Stream::Stdout)?)?,
+        receipt.to_json()
+    );
+    assert_eq!(ctx.globals.wallet_name, "team");
+    assert_eq!(ctx.globals.proxy_for, Some(AccountId([91; 32]).to_string()));
+    assert_eq!(source.acquired.load(Ordering::SeqCst), 1);
+    assert_eq!(*source.releases.lock().map_err(|_| "release")?, vec![true]);
+    assert_eq!(keys[0].unlocks.load(Ordering::SeqCst), 1);
+    assert!(
+        keys[1..]
+            .iter()
+            .all(|key| key.unlocks.load(Ordering::SeqCst) == 0)
+    );
+    assert!(cache.0.lock().map_err(|_| "cache")?.is_empty());
+    assert_eq!(hooks.raw.lock().map_err(|_| "raw receipt")?.len(), 1);
+    assert!(hooks.enriched.lock().map_err(|_| "followup")?.is_empty());
+    let plans = hooks.plans.lock().map_err(|_| "plans")?.clone();
+    assert_eq!(plans.len(), 1);
+    assert_eq!(plans[0].op, "execute_proxy_announced");
+    assert_eq!(plans[0].signer_address, keys[0].key.account());
+    let runtime = client.refresh_runtime().await?;
+    assert_eq!(
+        &plans[0].call().as_bytes()[..2],
+        &[
+            runtime.pallet_index("Proxy").ok_or("Proxy")?,
+            runtime
+                .call_index("Proxy", "proxy_announced")
+                .ok_or("proxy_announced")?
+        ]
+    );
+    let submitted = chain.mutate_state(|state| state.submissions.clone());
+    assert_eq!(submitted.len(), 1);
+    let decoded = runtime.core().decode_extrinsic(&submitted[0], true)?;
+    let reviewed = runtime.core().decode_spec(
+        &rtao_core::runtime::TypeSpec::Call,
+        plans[0].call().as_bytes(),
+        true,
+    )?;
+    assert_eq!(decoded.field("call"), Some(&reviewed));
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn announcement_payer_preview_leaves_cancellation_as_an_approval() -> TestResult {
+    let keys = members()?;
+    let (client, chain, _) = fixture(1_000_000_000).await?;
+    let source = factory(&keys);
+    let cache = CallCache::default();
+    let cancel = rtao_intents::AnyIntent::from_tool(
+        "remove_proxy_announcement",
+        json!({
+            "real_ss58": AccountId([45;32]), "call_hash":format!("0x{}","ab".repeat(32))
+        }),
+    )?;
+    for (intent, expected) in [
+        (cancel, "multisig_execute"),
+        (announced_execution()?, "execute_proxy_announced"),
+    ] {
+        let (ctx, sink) = saved_context(&keys, &["--dry-run", "--json", "--no-mev-shield"], 1)?;
+        assert!(
+            ctx.submit_saved_with_factory(&client, intent.as_dyn(), true, None, &source, &cache)
+                .await?
+                .is_none()
+        );
+        let plan: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+        assert_eq!(plan["op"], expected);
+        assert_eq!(plan["signer_address"], json!(keys[0].key.account()));
+    }
+    assert_eq!(source.acquired.load(Ordering::SeqCst), 0);
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}
+
+struct MislabeledAnnouncement;
+impl IntentInterface for MislabeledAnnouncement {
+    const SPEC: &'static rtao_catalog::IntentSpec =
+        rtao_catalog::intent("execute_proxy_announced").expect("catalog intent");
+    type Role = Coldkey;
+    type Origin = Signed;
+    type Output = ();
+    const WRAPS: &'static [&'static rtao_runtime::CallDescriptor] = Preview::WRAPS;
+    fn to_json(&self) -> Value {
+        json!({"op":"execute_proxy_announced"})
+    }
+}
+impl Intent for MislabeledAnnouncement {
+    fn summary(&self) -> String {
+        "incorrect call fixture".into()
+    }
+    async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
+        Preview { blocked: false }.build(cx).await
+    }
+}
+
+#[tokio::test]
+async fn announcement_payer_refuses_wrong_call_member_and_source_before_unlock() -> TestResult {
+    let keys = members()?;
+    let (client, chain, _) = fixture(1_000_000_000).await?;
+    let mut source = factory(&keys);
+    source.source_override = Some(keys[1].key.account());
+    let cache = CallCache::default();
+    let intent = announced_execution()?;
+    for (count, wrong_call, expected) in [
+        (2, false, "only one --signatory"),
+        (0, false, "not a member"),
+        (1, true, "direct Proxy.proxy_announced"),
+        (1, false, "reviewed announcement fee payer"),
+    ] {
+        let (mut ctx, _) = saved_context(&keys, &["--yes", "--json", "--no-mev-shield"], count)?;
+        if count == 0 {
+            ctx.globals
+                .signatories
+                .push(format!("{}=extension", AccountId([90; 32])));
+        }
+        let input: &dyn rtao_tx::DynIntent = if wrong_call {
+            &MislabeledAnnouncement
+        } else {
+            intent.as_dyn()
+        };
+        let err = ctx
+            .submit_saved_with_factory(&client, input, true, None, &source, &cache)
+            .await
+            .err()
+            .ok_or("expected refusal")?;
+        assert!(err.message.contains(expected), "{}", err.message);
+    }
+    assert_eq!(source.acquired.load(Ordering::SeqCst), 1);
+    assert_eq!(*source.releases.lock().map_err(|_| "release")?, vec![false]);
+    assert!(keys.iter().all(|k| k.unlocks.load(Ordering::SeqCst) == 0));
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn announcement_payer_selects_first_local_member_without_approval_narration() -> TestResult {
+    let keys = members()?;
+    let (client, chain, _) = fixture(1_000_000_000).await?;
+    let source = factory(&keys);
+    let root = CacheRoot::new()?;
+    let (mut ctx, sink) = saved_context(&keys, &["--dry-run", "--no-mev-shield"], 0)?;
+    ctx.globals.wallet_path = root.0.clone();
+    for (wallet, key) in [("z-first", &keys[0]), ("a-second", &keys[1])] {
+        let path = root.0.join(wallet);
+        std::fs::create_dir_all(&path)?;
+        std::fs::write(
+            path.join("coldkeypub.txt"),
+            serde_json::to_vec(&json!({"ss58Address":key.key.account(),"cryptoType":0}))?,
+        )?;
+        std::fs::write(path.join("coldkey"), b"public planner fixture")?;
+    }
+    assert!(
+        ctx.submit_saved_with_factory(
+            &client,
+            announced_execution()?.as_dyn(),
+            true,
+            None,
+            &source,
+            &CallCache::default()
+        )
+        .await?
+        .is_none()
+    );
+    let display = sink.text(Stream::Stdout)? + &sink.text(Stream::Stderr)?;
+    assert!(
+        display.contains(&keys[0].key.account().to_string()),
+        "{display}"
+    );
+    assert!(!display.contains("approvals planned") && !display.contains("approval member"));
+    assert_eq!(source.acquired.load(Ordering::SeqCst), 0);
+    assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+    client.close().await;
+    Ok(())
+}

@@ -579,15 +579,10 @@ fn changes_proxy_grants(call: &Value) -> bool {
     false
 }
 
-pub(super) async fn execute_saved(
+pub(super) fn execution_context(
     ctx: &AppContext,
-    client: &Client,
-    saved: &SavedExecution,
     fee_payer: Option<&str>,
-    options: SubmissionOptions<'_>,
-    external: Option<&dyn ExternalSignerFactory>,
-    history: &mut PromptHistory,
-) -> Result<Option<ExtrinsicResult>, CliError> {
+) -> Result<AppContext, CliError> {
     let mut payer = ctx.clone();
     payer.globals.proxy_for = Some("self".into());
     payer.globals.force_proxy_type = None;
@@ -598,12 +593,26 @@ pub(super) async fn execute_saved(
         payer.globals.wallet_given = true;
         payer.globals.signer_backend = Some("wallet".into());
         payer.globals.signer_address = None;
+        payer.globals.signatories.clear();
+        if payer.books.multisig(name).is_some() {
+            return Err(CliError::input(
+                "choose a single-key execution wallet with --fee-payer",
+            ));
+        }
     }
-    if payer.books.multisig(&payer.globals.wallet_name).is_some() {
-        return Err(CliError::input(
-            "choose a single-key execution wallet with --fee-payer",
-        ));
-    }
+    Ok(payer)
+}
+
+pub(super) async fn execute_saved(
+    ctx: &AppContext,
+    client: &Client,
+    saved: &SavedExecution,
+    fee_payer: Option<&str>,
+    options: SubmissionOptions<'_>,
+    external: Option<&dyn ExternalSignerFactory>,
+    history: &mut PromptHistory,
+) -> Result<Option<ExtrinsicResult>, CliError> {
+    let mut payer = execution_context(ctx, fee_payer)?;
     let hook = AnnouncementGuard {
         action: Action::Execute(saved),
         client,

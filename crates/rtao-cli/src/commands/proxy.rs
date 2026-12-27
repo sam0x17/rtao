@@ -2071,8 +2071,61 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn explicit_announcement_payer_replaces_controller_signer_settings() -> TestResult {
+        let parsed = parse(&[
+            "rtao",
+            "proxy",
+            "execute",
+            "--wallet",
+            "owner",
+            "--index",
+            "7",
+            "--fee-payer",
+            "payer",
+        ])?;
+        let files = Files::new()?;
+        let books = Books::from_values(
+            json!([]),
+            json!([]),
+            json!([{"name":"owner","threshold":2,"signatories":[SPAWNER,PURE]}]),
+        );
+        let (mut ctx, _, _) = context(&parsed, books, false, &[])?;
+        ctx.globals.wallet_path = files.root.join("wallets");
+        for name in ["payer", "owner"] {
+            let dir = ctx.globals.wallet_path.join(name);
+            std::fs::create_dir_all(&dir)?;
+            std::fs::write(
+                dir.join("coldkeypub.txt"),
+                serde_json::to_vec(&json!({"ss58Address":AccountId([22;32]),"cryptoType":1}))?,
+            )?;
+        }
+        ctx.globals.signatories = vec!["member-a".into(), "member-b".into()];
+        ctx.globals.signer_backend = Some("vault".into());
+        ctx.globals.signer_address = Some(SPAWNER.to_string());
+        let payer = protected::execution_context(&ctx, Some("payer"))?;
+        assert_eq!(payer.globals.wallet_name, "payer");
+        assert_eq!(payer.globals.signer_backend.as_deref(), Some("wallet"));
+        assert!(payer.globals.signer_address.is_none() && payer.globals.signatories.is_empty());
+        assert_eq!(ctx.globals.signatories.len(), 2);
+        assert!(
+            protected::execution_context(&ctx, Some("owner"))
+                .err()
+                .ok_or("multisig payer")?
+                .message
+                .contains("single-key")
+        );
+        Ok(())
+    }
+
     #[tokio::test]
     async fn saved_execution_waits_for_live_delay_and_records_finalized_execution() -> TestResult {
+        for multisig in [false, true] {
+            saved_execution_for_controller(multisig).await?;
+        }
+        Ok(())
+    }
+    async fn saved_execution_for_controller(multisig: bool) -> TestResult {
         let files = Files::new()?;
         let keys = Keys {
             key: KeypairSigner::from_seed(&[19; 32], CryptoType::Ed25519)?,
@@ -2153,6 +2206,16 @@ mod tests {
         assert!(parse(&conflicting).is_err());
         let parsed = parse(&args)?;
         let (mut ctx, _, reads) = context(&parsed, Books::default(), false, &[])?;
+        if multisig {
+            ctx.books = Books::from_values(
+                json!([]),
+                json!([]),
+                json!([{
+                    "name":"owner","threshold":2,"signatories":[keys.key.account(),PURE]
+                }]),
+            );
+            ctx.globals.signer_address = Some(keys.key.account().to_string());
+        }
         ctx.config_store = Some(rtao_client::config::Store::new(files.paths.clone()));
         let mut history = PromptHistory::default();
         let request = Request::from_matches(
@@ -2224,6 +2287,8 @@ mod tests {
         .ok_or("missing execution receipt")?;
         assert!(receipt.success, "{}", receipt.message);
         let calls = chain.mutate_state(|state| state.submissions.clone());
+        assert_eq!(ctx.globals.wallet_name, "owner");
+        assert!(!receipt.data.contains_key("multisig_followup"));
         assert_eq!(calls.len(), 1);
         assert!(
             calls[0]
