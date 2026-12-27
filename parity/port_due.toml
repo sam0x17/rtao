@@ -21,14 +21,6 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/src/codec/encode.rs"
-kind = "n/a"
-from = "3383f2dff19936574626067b59402402da92ada9"
-to = "dab79db1e19ab7a495e21023b52e1527bf4ccc55"
-tag = "v508"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/src/codec/extrinsic.rs"
 kind = "n/a"
 from = "a8f1691507e8261705cae69fd2d8c1ea4f9210c3"
@@ -89,14 +81,6 @@ py = "sdk/bittensor-core/src/signers/mod.rs"
 kind = "n/a"
 from = "549cc2fdccb25b2652392548fc29b871380376d7"
 to = "130c619a8d4c8598db0497007ef4375d8e510afc"
-tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core/src/timelock/mod.rs"
-kind = "n/a"
-from = "aec057443ad430fdc96db518cfea5aacdacf9a51"
-to = "0ca4d78662ea8e685aa02fff4426ab30c2d62f65"
 tag = "v508"
 symbols = []
 
