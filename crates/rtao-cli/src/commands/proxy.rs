@@ -190,6 +190,7 @@ pub fn command() -> Result<Command, CliError> {
             with_globals(
                 Command::new("show")
                     .about("Show a protected account and pending announcements at finalized state.")
+                    .after_help("The countdown uses the saved proxy type and its live delay. An elapsed delay alone does not guarantee execution. If the same call hash appears more than once for this controller and protected account, saved execution remains blocked even with --index.")
                     .arg(
                         Arg::new("show_index")
                             .long("index")
@@ -3081,8 +3082,8 @@ mod tests {
         let view = client.at(rtao_client::BlockRef::Finalized).await?;
         let base = view.constant(&ANNOUNCEMENT_DEPOSIT_BASE).await?.0;
         let factor = view.constant(&ANNOUNCEMENT_DEPOSIT_FACTOR).await?.0;
-        // All four outstanding announcements count, including the one for another account.
-        assert_eq!(quote["next_announcement_deposit_rao"], base + 5 * factor);
+        // All six outstanding announcements count, including the one for another account.
+        assert_eq!(quote["next_announcement_deposit_rao"], base + 7 * factor);
         let mut calls = Vec::new();
         for request in fees {
             let bytes = hex::decode(
@@ -3267,6 +3268,8 @@ mod tests {
             &[json!(PURE)],
             json!([
                 [{"delegate":SPAWNER,"proxy_type":"Any","delay":9},
+                 {"delegate":SPAWNER,"proxy_type":"Staking","delay":111},
+                 {"delegate":PURE,"proxy_type":"Staking","delay":1},
                  {"delegate":SPAWNER,"proxy_type":"Any","delay":4},
                  {"delegate":PURE,"proxy_type":"Any","delay":1}], 0
             ]),
@@ -3279,7 +3282,9 @@ mod tests {
                 [{"real":PURE,"call_hash":hash,"height":1},
                  {"real":SPAWNER,"call_hash":hash,"height":1},
                  {"real":PURE,"call_hash":hash,"height":1},
-                 {"real":PURE,"call_hash":unknown_hash,"height":2}], 0
+                 {"real":PURE,"call_hash":format!("0x{}", "ac".repeat(32)),"height":2},
+                 {"real":PURE,"call_hash":unknown_hash,"height":3},
+                 {"real":PURE,"call_hash":unknown_hash,"height":4}], 0
             ]),
         )?;
         state.fee = 1234;
@@ -3330,17 +3335,31 @@ mod tests {
                 "inner_op":"transfer", "inner_args":{"dest_ss58":SPAWNER,"amount_tao":"999"},
             }));
         }
+        saved[1]["force_proxy_type"] = json!("Staking");
+        // Neither a removed grant nor an unrecognized type can borrow Any's delay.
+        for (height, kind) in [(3, "Owner"), (4, "unknown")] {
+            saved.push(json!({
+                "index": height + 10, "controller_wallet":"owner", "genesis_hash":genesis,
+                "delegate_ss58":SPAWNER, "real_ss58":PURE, "call_hash":unknown_hash,
+                "announced_at_block":height, "force_proxy_type":kind, "plaintext_missing":true,
+            }));
+        }
         let announcements_data = serde_json::to_vec(&json!({"version":1,"announcements":saved}))?;
         std::fs::write(&bindings, &bindings_data)?;
         std::fs::write(&announcements, &announcements_data)?;
 
-        for (wallet, index) in [
-            ("owner", None),
-            ("owner", Some("8")),
-            ("owner", Some("9")),
-            ("legacy", None),
+        for (wallet, index, json_mode) in [
+            ("owner", None, true),
+            ("owner", Some("8"), true),
+            ("owner", Some("9"), true),
+            ("legacy", None, true),
+            ("owner", None, false),
+            ("owner", Some("7"), false),
         ] {
-            let mut args = vec!["rtao", "proxy", "show", "--wallet", wallet, "--json"];
+            let mut args = vec!["rtao", "proxy", "show", "--wallet", wallet];
+            if json_mode {
+                args.push("--json");
+            }
             if let Some(index) = index {
                 args.extend(["--index", index]);
             }
@@ -3382,14 +3401,21 @@ mod tests {
                 continue;
             }
             assert!(result?.is_none());
-            let output: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            let text = sink.text(Stream::Stdout)?;
+            if !json_mode {
+                let warnings = text.matches("Saved execution is blocked.").count();
+                assert_eq!(warnings, if index.is_some() { 1 } else { 4 });
+                assert_eq!(reads.load(Ordering::SeqCst), 0);
+                continue;
+            }
+            let output: Value = serde_json::from_str(&text)?;
             assert_eq!(output["current_block"], current);
             assert_eq!(output["protected"]["protected_ss58"], json!(PURE));
             assert_eq!(output["protected"]["saved_delay_blocks"], 99);
             assert_eq!(output["protected"]["live_any_delay_blocks"], 4);
             // Count each finalized occurrence exactly once. Neither the saved-only
-            // approval nor the other real account contributes. The third live
-            // announcement has no saved bytes, so this is a partial total.
+            // approval nor the other real account contributes. The remaining live
+            // announcements have no saved bytes, so this is a partial total.
             assert_eq!(
                 output["pending_controller_refills"],
                 json!({"rao":300, "unbounded":false, "unknown":true})
@@ -3411,11 +3437,37 @@ mod tests {
             match index {
                 None => {
                     let rows = output["pending"].as_array().ok_or("announcements")?;
-                    assert_eq!(rows.len(), 3);
+                    assert_eq!(rows.len(), 5);
                     assert_eq!(rows[0]["index"], 7);
                     assert_eq!(rows[1]["index"], 8);
-                    assert_eq!(rows[1]["executable_at_block"], 5);
+                    assert_eq!(rows[0]["executable_at_block"], 5);
+                    assert_eq!(rows[0]["force_proxy_type"], "Any");
+                    assert_eq!(rows[0]["blocks_remaining"], 0);
+                    assert_eq!(rows[0]["delay_elapsed"], true);
+                    // An elapsed delay does not disambiguate a live commitment.
+                    // Exclude the same hash on a different protected account.
+                    for i in [0, 1, 3, 4] {
+                        assert_eq!(rows[i]["matching_commitments"], 2);
+                        assert_eq!(
+                            rows[i]["execution_warning"],
+                            "Duplicate call hash for this account. Saved execution is blocked."
+                        );
+                    }
+                    assert_eq!(rows[2]["matching_commitments"], 1);
+                    assert!(rows[2].get("execution_warning").is_none());
+                    assert_eq!(rows[1]["force_proxy_type"], "Staking");
+                    assert_eq!(rows[1]["live_delay_blocks"], 111);
+                    assert_eq!(rows[1]["executable_at_block"], 112);
+                    assert_eq!(rows[1]["blocks_remaining"], 112 - current);
+                    assert_eq!(rows[1]["delay_elapsed"], false);
                     assert!(rows[2]["index"].is_null());
+                    assert_eq!(rows[3]["force_proxy_type"], "Owner");
+                    assert!(rows[4]["force_proxy_type"].is_null());
+                    for row in &rows[2..] {
+                        assert!(row["executable_at_block"].is_null());
+                        assert!(row["delay_elapsed"].is_null());
+                        assert!(row["blocks_remaining"].is_null());
+                    }
                     let saved_only = output["saved_only"].as_array().ok_or("saved-only rows")?;
                     assert_eq!(saved_only.len(), 1);
                     assert_eq!(saved_only[0]["index"], 9);
@@ -3423,6 +3475,11 @@ mod tests {
                 Some("8") => {
                     assert_eq!(output["hash_match"], true);
                     assert_eq!(output["on_chain"]["announcement_ordinal"], 1);
+                    assert_eq!(output["on_chain"]["matching_commitments"], 2);
+                    assert!(output["on_chain"]["execution_warning"].is_string());
+                    assert_eq!(output["on_chain"]["executable_at_block"], 112);
+                    assert_eq!(output["on_chain"]["blocks_remaining"], 112 - current);
+                    assert_eq!(output["on_chain"]["delay_elapsed"], false);
                 }
                 Some("9") => assert!(output["on_chain"].is_null()),
                 _ => unreachable!(),

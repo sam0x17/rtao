@@ -65,13 +65,16 @@ pub(super) async fn show(
         proxy_announcements(&state, controller),
     )?;
     let height = state.block().number;
-    let delay = grants
-        .proxies
-        .iter()
-        .filter(|grant| grant.delegate == controller && grant.proxy_type == ProxyType::Any)
-        .map(|grant| grant.delay)
-        .min();
+    let delay = grant_delay(&grants, controller, ProxyType::Any);
     let live = announcements_for(&announcements.announcements, protected);
+    // Saved execution must be able to select the live call by real account
+    // and hash alone. The height and ordinal only identify journal rows.
+    let mut commitment_counts = BTreeMap::new();
+    for item in &live {
+        *commitment_counts
+            .entry(item.chain.call_hash.to_ascii_lowercase())
+            .or_insert(0usize) += 1;
+    }
     let summary = json!({
         "controller_wallet": wallet,
         "controller_ss58": controller,
@@ -85,6 +88,20 @@ pub(super) async fn show(
     });
 
     let block_hash = format!("0x{}", hex::encode(state.block().hash.0));
+    // A live commitment does not specify the proxy type. Only an unambiguous
+    // local match tells us which grant saved execution will request.
+    let details = |item: &Announcement<'_>, row: Option<&Value>| {
+        let kind = row.and_then(|row| saved_proxy_type(row).ok());
+        let delay = kind.and_then(|kind| grant_delay(&grants, controller, kind));
+        let mut evidence = item.details(height, kind, delay);
+        let count = commitment_counts[&item.chain.call_hash.to_ascii_lowercase()];
+        evidence["matching_commitments"] = json!(count);
+        if count > 1 {
+            evidence["execution_warning"] =
+                json!("Duplicate call hash for this account. Saved execution is blocked.");
+        }
+        evidence
+    };
     let mut payload = if let Some(index) = index {
         let mut matches = saved
             .iter()
@@ -106,15 +123,15 @@ pub(super) async fn show(
             "block_hash": block_hash,
             "saved": row,
             "hash_match": journal::hash_matches(row)?,
-            "on_chain": evidence.map(|item| item.details(height, delay)),
+            "on_chain": evidence.map(|item| details(item, item.unique_row(&saved))),
         })
     } else {
         let pending = live
             .iter()
             .map(|item| {
-                let index = item.unique_row(&saved).and_then(journal::row_index);
-                let mut evidence = item.details(height, delay);
-                evidence["index"] = json!(index);
+                let row = item.unique_row(&saved);
+                let mut evidence = details(item, row);
+                evidence["index"] = json!(row.and_then(journal::row_index));
                 evidence
             })
             .collect::<Vec<_>>();
@@ -549,18 +566,31 @@ fn check_saved_call(row: &Value, index: u64) -> Result<(), CliError> {
     Ok(())
 }
 
+fn saved_proxy_type(row: &Value) -> Result<ProxyType, CliError> {
+    if row["force_proxy_type"].is_null() {
+        Ok(ProxyType::Any)
+    } else {
+        serde_json::from_value(row["force_proxy_type"].clone())
+            .map_err(|error| CliError::input(error.to_string()))
+    }
+}
+
+fn grant_delay(grants: &ProxyDelegations, delegate: AccountId, kind: ProxyType) -> Option<u32> {
+    grants
+        .proxies
+        .iter()
+        .filter(|grant| grant.delegate == delegate && grant.proxy_type == kind)
+        .map(|grant| grant.delay)
+        .min()
+}
+
 fn saved_execution(
     row: &Value,
     announcement: journal::AnnouncementId,
     period: Option<u32>,
     journal: &Path,
 ) -> Result<SavedExecution, CliError> {
-    let force_proxy_type = if row["force_proxy_type"].is_null() {
-        ProxyType::Any
-    } else {
-        serde_json::from_value(row["force_proxy_type"].clone())
-            .map_err(|error| CliError::input(error.to_string()))?
-    };
+    let force_proxy_type = saved_proxy_type(row)?;
     check_saved_call(row, announcement.index)?;
     let inner_args = if row["inner_args"].is_null() {
         json!({})
@@ -630,15 +660,8 @@ impl SavedExecution {
     }
 
     fn executable_at(&self, grants: &ProxyDelegations) -> Result<u64, CliError> {
-        let live_delay = grants
-            .proxies
-            .iter()
-            .filter(|grant| {
-                grant.delegate == self.announcement.delegate
-                    && grant.proxy_type == self.force_proxy_type
-            })
-            .map(|grant| u64::from(grant.delay))
-            .min()
+        let live_delay = grant_delay(grants, self.announcement.delegate, self.force_proxy_type)
+            .map(u64::from)
             .ok_or_else(|| CliError::input("the delegate no longer has the saved proxy grant"))?;
         self.announcement
             .announced_at
@@ -1291,13 +1314,16 @@ impl Announcement<'_> {
         row.get("call_data")
     }
 
-    fn details(&self, height: u64, delay: Option<u32>) -> Value {
+    fn details(&self, height: u64, kind: Option<ProxyType>, delay: Option<u32>) -> Value {
         let executable_at = delay.map(|delay| u64::from(self.chain.height) + u64::from(delay));
         json!({
             "call_hash": self.chain.call_hash,
             "announced_at_block": self.chain.height,
             "announcement_ordinal": self.ordinal,
+            "force_proxy_type": kind,
+            "live_delay_blocks": delay,
             "executable_at_block": executable_at,
+            "blocks_remaining": executable_at.map(|at| at.saturating_sub(height)),
             "delay_elapsed": executable_at.map(|at| height >= at),
         })
     }
