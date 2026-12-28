@@ -81,7 +81,19 @@ fn request(
     forced: bool,
     extra: &[&str],
 ) -> Result<(AppContext, RawCallRequest, MemorySink), Box<dyn std::error::Error>> {
-    let mut argv = vec!["rtao", "call", target, "--args", args, "--yes"];
+    request_with_root(target, args, forced, &[], extra)
+}
+
+fn request_with_root(
+    target: &str,
+    args: &str,
+    forced: bool,
+    root: &[&str],
+    extra: &[&str],
+) -> Result<(AppContext, RawCallRequest, MemorySink), Box<dyn std::error::Error>> {
+    let mut argv = vec!["rtao"];
+    argv.extend_from_slice(root);
+    argv.extend(["call", target, "--args", args, "--yes"]);
     if forced {
         argv.push("--mev-shield");
     }
@@ -249,11 +261,18 @@ async fn coldkey_swap_checks_the_composed_destination_before_signing() -> TestRe
             ("SubtensorModule.swap_coldkey", direct.as_str()),
             ("Utility.batch_all", nested.as_str()),
         ] {
-            for extra in [
-                &["--no-mev-shield"][..],
-                &["--no-mev-shield", "--confirm-destination", &wrong_address][..],
+            for (root, extra) in [
+                (&[][..], &["--no-mev-shield"][..]),
+                (
+                    &[][..],
+                    &["--no-mev-shield", "--confirm-destination", &wrong_address][..],
+                ),
+                (
+                    &["--confirm-destination", alternate_prefix.as_str()][..],
+                    &["--no-mev-shield", "--confirm-destination", ""][..],
+                ),
             ] {
-                let (ctx, request, _) = request(target, params, false, extra)?;
+                let (ctx, request, _) = request_with_root(target, params, false, root, extra)?;
                 let error = call::execute_with(&ctx, &client, &keys, &request, "rtao call")
                     .await
                     .err()

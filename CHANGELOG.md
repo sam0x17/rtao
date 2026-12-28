@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Transaction confirmation
+
+- An empty command-level `--max-registration-deposit` now fails validation.
+  An empty `--confirm-destination` on a raw coldkey swap also fails the
+  destination check. Omit the option to inherit the root value (D-757).
+
 ### Staking
 
 - Moves and withdrawals now reject a root claim on a non-root subnet

@@ -623,11 +623,16 @@ impl Globals {
         self.json |= enabled("json");
         self.quiet |= enabled("quiet");
         self.assume_yes |= enabled("assume_yes");
-        if let Some(v) = value("max_registration_deposit") {
+        // An explicit empty consent flag must never inherit a root authorization.
+        if !reserved.contains(&"max_registration_deposit")
+            && let Some(v) = string(command, "max_registration_deposit")
+        {
             self.max_registration_deposit = Some(parse_registration_deposit(&v)?);
         }
         self.dry_run |= enabled("dry_run");
-        if let Some(v) = value("confirm_destination") {
+        if !reserved.contains(&"confirm_destination")
+            && let Some(v) = string(command, "confirm_destination")
+        {
             self.confirm_destination = Some(v);
         }
         if enabled("mev_shield") {
@@ -822,6 +827,37 @@ mod tests {
         ] {
             assert!(parse_registration_deposit(input).is_err(), "{input}");
         }
+    }
+    #[test]
+    fn registration_deposit_override_must_be_explicit_and_valid()
+    -> Result<(), Box<dyn std::error::Error>> {
+        for (leaf, expected) in [
+            (None, Some(1_000_000_000)),
+            (Some("0"), Some(0)),
+            (Some(".25"), Some(250_000_000)),
+            (Some(""), None),
+            (Some("1e3"), None),
+        ] {
+            let mut args = vec!["rtao", "--max-registration-deposit", "1", "submit"];
+            if let Some(value) = leaf {
+                args.extend(["--max-registration-deposit", value]);
+            }
+            let parsed = parse(&args)?;
+            let mut globals =
+                Globals::resolve(&parsed, &Map::new(), Path::new("/injected"), |_| None)?;
+            let command = parsed.subcommand().ok_or("submit")?.1;
+            let result = globals.apply_with_env(command, &[], |_| None);
+            if let Some(rao) = expected {
+                result?;
+                assert_eq!(globals.max_registration_deposit.map(|b| b.rao()), Some(rao));
+            } else {
+                assert!(
+                    result.is_err_and(|e| e.contains("--max-registration-deposit")),
+                    "{leaf:?}"
+                );
+            }
+        }
+        Ok(())
     }
     #[test]
     fn flag_env_config_default_precedence_and_wallet_provenance()
