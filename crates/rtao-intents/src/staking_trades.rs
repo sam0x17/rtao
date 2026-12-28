@@ -535,6 +535,12 @@ impl Intent for MoveSwapStake {
                 .await?
             }
         };
+        // Composing the move consumes its approved input during a multisig rebuild.
+        let swap_amount = amount.checked_sub(1).filter(|amount| *amount > 0).ok_or_else(|| {
+            IntentError::validation(format!(
+                "cannot move-then-swap {amount} rao: same-subnet move_stake can lose 1 rao to share-pool rounding, leaving nothing to swap. Move a larger amount, or change only the hotkey or only the subnet"
+            ))
+        })?;
         let moved = pinned::compose_staking_call("move_stake", |_| async move {
             Ok(calls::move_stake(
                 self.origin_hotkey_ss58.account(),
@@ -546,11 +552,6 @@ impl Intent for MoveSwapStake {
             .compose(cx.runtime)?)
         })
         .await?;
-        let swap_amount = amount.checked_sub(1).filter(|amount| *amount > 0).ok_or_else(|| {
-            IntentError::validation(format!(
-                "cannot move-then-swap {amount} rao: same-subnet move_stake can lose 1 rao to share-pool rounding, leaving nothing to swap. Move a larger amount, or change only the hotkey or only the subnet"
-            ))
-        })?;
         let swapped = compose_swap_stake(
             cx,
             self.dest_hotkey_ss58.account(),
@@ -1203,6 +1204,39 @@ mod tests {
             assert_eq!(intent.touches_netuids().as_slice(), [origin, NetUid(2)]);
         }
         assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn refused_move_swap_preserves_the_next_approved_move() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture().await?;
+        let origin = NetUid(1);
+        for protected in [false, true] {
+            let valid = move_swap(Amount::All, origin, protected)?;
+            let approved = build(&valid, &snapshot).await?.call;
+            let inputs = pinned::PinnedInputs::decode(&approved, &snapshot.block().runtime)?;
+            let before = chain.requests().len();
+            pinned::scope(inputs, async {
+                for rao in [0, 1] {
+                    let dust = Balance::<Alpha>::new(origin, rao)?;
+                    let invalid = move_swap(dust.into(), origin, protected)?;
+                    assert!(matches!(
+                        build(&invalid, &snapshot).await,
+                        Err(error) if error.to_string().starts_with("cannot move-then-swap")
+                    ));
+                    assert_eq!(
+                        pinned::approved_staking_amount("move_stake", "alpha_amount")?,
+                        Some(5_000_000_003)
+                    );
+                }
+                assert_eq!(build(&valid, &snapshot).await?.call, approved);
+                assert!(pinned::current("SubtensorModule", "move_stake").is_err());
+                anyhow::Ok(())
+            })
+            .await?;
+            assert_eq!(chain.requests().len(), before);
+        }
         client.close().await;
         Ok(())
     }

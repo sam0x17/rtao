@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Staking
+
+- A rejected move-then-swap of zero or one rao now leaves the approved
+  move available for a retry in the same multisig rebuild (D-758).
+
 ## 0.2.25 - 2026-12-28
 
 ### Transaction confirmation
