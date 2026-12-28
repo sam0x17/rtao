@@ -7685,3 +7685,48 @@ async fn announcement_payer_selects_first_local_member_without_approval_narratio
     client.close().await;
     Ok(())
 }
+
+#[tokio::test]
+async fn announced_staking_review_inherits_default_with_or_without_pinned_bytes() -> TestResult {
+    use rtao_primitives::{NetUid, TaoBalance};
+
+    let (client, chain, keys) = fixture(1_000_000_000_000).await?;
+    chain.mutate_state(|state| state.seed_shield_key(vec![171; 1184]))?;
+    let runtime = View::runtime(&client).await?;
+    let hotkey = AccountId([33; 32]);
+    let call = rtao_runtime::calls::subtensor_module::add_stake(
+        hotkey,
+        NetUid(1),
+        TaoBalance(5_000_000_000),
+    )
+    .compose(&runtime)?;
+    for saved in [false, true] {
+        let mut args = json!({
+            "delegate_ss58":keys.key.account(), "real_ss58":AccountId([45;32]),
+            "inner_op":"add_stake",
+            "inner_args":{"hotkey_ss58":hotkey,"netuid":1,"amount_tao":"5","slippage_protection":false}
+        });
+        if saved {
+            args["announced_call_data"] = json!(format!("0x{}", hex::encode(call.as_bytes())));
+            args["expected_call_hash"] = json!(format!("0x{}", hex::encode(call.hash())));
+        }
+        let intent = rtao_intents::AnyIntent::from_tool("execute_proxy_announced", args)?;
+        for (flag, expected) in [(None, true), (Some(false), false), (Some(true), true)] {
+            let (mut ctx, sink, reads) = context(&["--dry-run", "--json"])?;
+            ctx.globals.mev_shield = flag;
+            assert!(
+                ctx.submit_with(&client, intent.as_dyn(), &keys, false, None)
+                    .await?
+                    .is_none()
+            );
+            let plan: Value = serde_json::from_str(&sink.text(Stream::Stdout)?)?;
+            assert_eq!(plan["op"], "execute_proxy_announced");
+            assert_eq!(plan["shielded"], expected, "saved={saved}, flag={flag:?}");
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+            assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+            assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        }
+    }
+    client.close().await;
+    Ok(())
+}

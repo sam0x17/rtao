@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Proxy announcements
+
+- The CLI now carries the announced operation's default MEV shielding
+  through proxy execution, including staking calls inside batches and
+  multisig calls. The default applies to saved and rebuilt calls.
+  Explicit choices and mandatory shielding still apply (D-761).
+
 ## 0.2.27 - 2026-12-28
 
 ### Saved proxy announcements

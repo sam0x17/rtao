@@ -294,6 +294,27 @@ impl AppContext {
             }
         }
     }
+    fn intent_shield_choice(
+        &self,
+        semantic: &dyn DynIntent,
+        override_default: Option<bool>,
+    ) -> Result<(ShieldChoice, bool), CliError> {
+        let spec = semantic.spec();
+        let required = semantic
+            .safety_dyn()
+            .map_err(|error| CliError::input(error.to_string()))?
+            .mev_shield_required;
+        let default = override_default.unwrap_or_else(|| {
+            spec.mev_shield_default
+                || (spec.name == "execute_proxy_announced"
+                    && announced_shield_default(&semantic.to_json_dyn()))
+        });
+        Ok((
+            self.resolve_mev_shield(default, required, spec.name)?,
+            required,
+        ))
+    }
+
     /// Required shielding > flag > persistent config > intent default.
     pub fn resolve_mev_shield(
         &self,
@@ -990,18 +1011,8 @@ impl AppContext {
             _ => Ok(()),
         }
         .map_err(|error| CliError::failure(error.to_string()))?;
-        let required_shield = intent
-            .semantic_intent_dyn()
-            .safety_dyn()
-            .map_err(|error| CliError::input(error.to_string()))?
-            .mev_shield_required;
-        let mut choice = self.resolve_mev_shield(
-            control
-                .mev_shield_default
-                .unwrap_or(spec.mev_shield_default),
-            required_shield,
-            spec.name,
-        )?;
+        let (mut choice, required_shield) =
+            self.intent_shield_choice(intent.semantic_intent_dyn(), control.mev_shield_default)?;
         if let Some(period) = control.period
             && (!(4..=65_536).contains(&period) || !period.is_power_of_two())
         {
@@ -2028,6 +2039,41 @@ pub fn endpoint_pool(value: &str) -> Result<Vec<url::Url>, CliError> {
         .collect()
 }
 
+// Mirrors intents/proxy.py::_announced_mev_policy. The announcement's
+// static catalog row has no default of its own. After safety_dyn validates
+// the bounded intent tree, follow only dispatched children. Saved bytes
+// and display metadata cannot choose a route. The executor still verifies
+// the pinned call and mandatory protection independently.
+fn announced_shield_default(announcement: &Value) -> bool {
+    fn tagged(args: &Value) -> Option<(&str, &Value)> {
+        Some((args.get("op")?.as_str()?, args))
+    }
+    let mut pending = vec![("execute_proxy_announced", announcement)];
+    while let Some((op, args)) = pending.pop() {
+        if rtao_catalog::intent(op).is_some_and(|spec| spec.mev_shield_default) {
+            return true;
+        }
+        match op {
+            "execute_proxy_announced" => {
+                // The registry discards any op field inside inner_args.
+                if let Some(inner) = args["inner_op"].as_str() {
+                    pending.push((inner, &args["inner_args"]));
+                }
+            }
+            "batch" => {
+                if let Some(items) = args["intents"].as_array() {
+                    pending.extend(items.iter().filter_map(tagged));
+                }
+            }
+            "multisig_approve" | "multisig_execute" | "multisig_threshold_1" => {
+                pending.extend(tagged(&args["call"]));
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2154,6 +2200,106 @@ mod tests {
         assert_eq!(ctx.confirm("submit?").err().ok_or("decline")?.code, 1);
         Ok(())
     }
+    #[test]
+    fn announced_execution_inherits_shield_defaults_and_honors_explicit_choices()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let stake =
+            json!({"op":"add_stake","netuid":1,"hotkey_ss58":AccountId([3;32]),"amount_tao":"5"});
+        let transfer = json!({"op":"transfer","dest_ss58":AccountId([4;32]),"amount_tao":"1"});
+        let required = json!({"op":"add_collateral","netuid":1,"hotkey_ss58":AccountId([3;32]),"amount_alpha":"5"});
+        for saved in [false, true] {
+            for (child, default, forced) in [
+                (stake.clone(), true, false),
+                (transfer.clone(), false, false),
+                (
+                    json!({"op":"batch","intents":[transfer,stake]}),
+                    true,
+                    false,
+                ),
+                (
+                    json!({"op":"multisig_threshold_1","other_signatories":[AccountId([2;32])],"call":stake}),
+                    true,
+                    false,
+                ),
+                (
+                    json!({"op":"multisig_approve","threshold":2,"other_signatories":[AccountId([3;32])],"call":stake}),
+                    true,
+                    false,
+                ),
+                (
+                    json!({"op":"multisig_execute","threshold":2,"other_signatories":[AccountId([3;32])],"call":stake}),
+                    true,
+                    false,
+                ),
+                (
+                    json!({"op":"multisig_threshold_1","other_signatories":[AccountId([3;32])],"call":required}),
+                    true,
+                    true,
+                ),
+                (required.clone(), true, true),
+                (
+                    json!({"op":"batch","intents":[transfer,required]}),
+                    true,
+                    true,
+                ),
+            ] {
+                let mut args = json!({
+                    "delegate_ss58": AccountId([1;32]),
+                    "real_ss58": AccountId([2;32]),
+                    "inner_op":child["op"],
+                    "inner_args":child
+                });
+                // A redundant inner op must never override inner_op.
+                args["inner_args"]["op"] = json!(if default { "transfer" } else { "add_stake" });
+                // Route selection precedes SCALE verification and never uses
+                // opaque saved bytes to infer the declared operation's policy.
+                if saved {
+                    args["announced_call_data"] = json!("0x0102");
+                }
+                let intent = rtao_intents::AnyIntent::from_tool("execute_proxy_announced", args)?;
+                let selected = |flags: &[&str], config: Value, override_default| {
+                    let ctx = context(flags, config, terminal(false, ""))
+                        .map_err(|e| CliError::input(e.to_string()))?;
+                    ctx.intent_shield_choice(intent.as_dyn(), override_default)
+                        .map(|(choice, _)| choice)
+                };
+                assert_eq!(
+                    selected(&[], Value::Null, None)?,
+                    ShieldChoice {
+                        enabled: default,
+                        forced
+                    },
+                    "{child} saved={saved}"
+                );
+                assert_eq!(
+                    selected(&["--mev-shield"], Value::Null, None)?,
+                    ShieldChoice {
+                        enabled: true,
+                        forced: true
+                    }
+                );
+                for off in [
+                    selected(&["--no-mev-shield"], Value::Null, None),
+                    selected(&[], json!({"mev_shield":false}), None),
+                ] {
+                    if forced {
+                        assert_eq!(off.err().ok_or("required Shield")?.code, 2);
+                    } else {
+                        assert_eq!(
+                            off?,
+                            ShieldChoice {
+                                enabled: false,
+                                forced: false
+                            }
+                        );
+                    }
+                }
+                assert_eq!(selected(&[], Value::Null, Some(false))?.enabled, forced);
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn shield_required_flag_config_default_and_forced_classification()
     -> Result<(), Box<dyn std::error::Error>> {
