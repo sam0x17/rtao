@@ -760,14 +760,22 @@ impl Intent for ExecuteProxyAnnounced {
         // The announced call dispatches as the real account: compose it as a
         // direct submission from that account would be (its sudo wrapper and
         // adapters included) and keep its extras for the enclosing dispatch.
-        let built = if let Some(call) = self.saved_call(cx.runtime)? {
-            Built::new(call)
+        let compose = compose_announceable_call(cx, inner.as_dyn(), &self.real_ss58);
+        let built = if let Some(saved) = self.saved_call(cx.runtime)? {
+            // The hash identifies the announcement, but does not bind the
+            // declared operation to it. Reuse only approved dynamic inputs
+            // and keep the nested builder's recipient checks and extras.
+            let inputs = rtao_tx::pinned::PinnedInputs::decode(&saved, cx.runtime)?;
+            let (rebuilt, _) = rtao_tx::pinned::scope(inputs, compose).await?;
+            if rebuilt.call.as_bytes() != saved.as_bytes() {
+                return Err(IntentError::validation(
+                    "saved proxy call differs from the verified intent and recipient guards",
+                ));
+            }
+            rebuilt
         } else {
             crate::registration_policy::ANNOUNCED_REPLAY
-                .scope(
-                    (),
-                    compose_announceable_call(cx, inner.as_dyn(), &self.real_ss58),
-                )
+                .scope((), compose)
                 .await?
                 .0
         };
@@ -818,7 +826,7 @@ impl Intent for ExecuteProxyAnnounced {
 mod tests {
     use super::*;
     use rtao_client::{BlockRef, Client, ClientConfig, Network, Snapshot};
-    use rtao_primitives::{AccountId, Balance, Spend, Tao};
+    use rtao_primitives::{AccountId, Spend};
     use rtao_runtime::{CallBytes, RuntimeHandle};
     use rtao_testkit::{FakeChain, FakeState, RecordingView, rpc::RpcClient};
     use rtao_tx::{DynIntent, IntentInterface, OriginView, SystemClock};
@@ -1078,9 +1086,104 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(feature = "transfer")]
+    #[tokio::test]
+    async fn saved_announcement_binds_the_operation_and_transfer_arguments() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture().await?;
+        let runtime = &snapshot.block().runtime;
+        let view = RecordingView::new(snapshot.clone());
+        let args = json!({"dest_ss58": DELEGATE, "amount_tao": "1", "keep_alive": true});
+        let transfer = crate::AnyIntent::from_tool("transfer", args.clone())?;
+        let call = build(transfer.as_dyn(), &view, runtime).await?.call;
+        let mut intent = announced("transfer", args.clone());
+        let original = build(&intent, &view, runtime).await?;
+        intent.announced_call_data = Some(format!("0x{}", hex::encode(call.as_bytes())));
+        intent.expected_call_hash = Some(format!("0x{}", hex::encode(call.hash())));
+        intent.announced_spec_version = Some(u64::from(runtime.spec_version()));
+        intent.announced_call_semantics = Some(decode(&call, runtime)?);
+        assert_eq!(build(&intent, &view, runtime).await?.call, original.call);
+        for (field, value) in [
+            ("amount_tao", json!("2")),
+            ("dest_ss58", json!(ORIGIN)),
+            ("keep_alive", json!(false)),
+        ] {
+            intent.inner_args = args.clone();
+            intent.inner_args[field] = value;
+            let err = build(&intent, &view, runtime)
+                .await
+                .expect_err("changed transfer");
+            assert!(
+                err.to_string().contains("saved proxy call differs"),
+                "{err}"
+            );
+        }
+        intent.inner_op = "remove_proxies".into();
+        intent.inner_args = json!({});
+        assert!(build(&intent, &view, runtime).await.is_err());
+        assert!(!rtao_tx::pinned::is_active());
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn saved_announcement_preserves_inner_build_extras() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture().await?;
+        let runtime = &snapshot.block().runtime;
+        let view = RecordingView::new(snapshot.clone());
+        let mut intent = announced(
+            "create_pure_proxy",
+            json!({"proxy_type":"Staking","account_mode":"safe"}),
+        );
+        let original = build(&intent, &view, runtime).await?;
+        let inner = build(&pure(Some("safe")), &view, runtime).await?;
+        intent.announced_call_data = Some(format!("0x{}", hex::encode(inner.call.as_bytes())));
+        let replay = build(&intent, &view, runtime).await?;
+        assert_eq!(replay.call, original.call);
+        assert_eq!(replay.extras, original.extras);
+        assert_eq!(replay.extras["pure_proxy_account_mode"], "safe");
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "staking")]
+    #[tokio::test]
+    async fn saved_announcement_reuses_approved_staking_price_only() -> anyhow::Result<()> {
+        use rtao_primitives::{PriceRao, TaoBalance};
+        let (chain, client, snapshot) = fixture().await?;
+        let runtime = &snapshot.block().runtime;
+        let view = RecordingView::new(snapshot.clone());
+        let call = rtao_runtime::calls::subtensor_module::add_stake_limit(
+            DELEGATE,
+            NetUid(1),
+            TaoBalance(1_000_000_000),
+            PriceRao(123_456),
+            false,
+        )
+        .compose(runtime)?;
+        let mut intent = announced(
+            "add_stake",
+            json!({"hotkey_ss58":DELEGATE,"netuid":1,"amount_tao":"1"}),
+        );
+        intent.announced_call_data = Some(format!("0x{}", hex::encode(call.as_bytes())));
+        let replay = build(&intent, &view, runtime).await?;
+        let proxy = decode(&replay.call, runtime)?;
+        assert_eq!(proxy["call_args"][3]["value"], decode(&call, runtime)?);
+        intent.inner_args["netuid"] = json!(2);
+        assert!(build(&intent, &view, runtime).await.is_err());
+        assert!(view.touches().is_empty());
+        assert!(!rtao_tx::pinned::is_active());
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "transfer")]
     #[tokio::test]
     async fn saved_announcement_policy_uses_wire_amount_when_display_args_drift()
     -> anyhow::Result<()> {
+        use rtao_primitives::{Balance, Tao};
         let (chain, client, snapshot) = fixture().await?;
         let runtime = &snapshot.block().runtime;
         let view = RecordingView::new(snapshot.clone());

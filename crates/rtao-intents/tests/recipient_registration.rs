@@ -582,3 +582,71 @@ async fn check_child_assignment(scheme: u8) -> Result<()> {
     executor.client().close().await;
     Ok(())
 }
+
+#[cfg(feature = "proxy")]
+#[tokio::test]
+async fn saved_proxy_payments_recheck_the_recipient_guard_before_dispatch() -> Result<()> {
+    let (descriptor, address, account) = hashed();
+    for registered in [false, true] {
+        let record = registered.then_some((descriptor.as_slice(), account));
+        let (executor, chain, keys) = fixture(record, true).await?;
+        let view = executor
+            .client()
+            .at(rtao_client::BlockRef::Finalized)
+            .await?;
+        let runtime = &view.block().runtime;
+        let transfer = transfer_call(runtime, account, TAO);
+        let mut calls = if registered {
+            vec![hashed_accounts::check_registered(descriptor_arg(&descriptor)).compose(runtime)?]
+        } else {
+            vec![
+                hashed_accounts::check_registration_deposit(TaoBalance(DEPOSIT))
+                    .compose(runtime)?,
+                hashed_accounts::register(descriptor_arg(&descriptor)).compose(runtime)?,
+            ]
+        };
+        calls.push(transfer.clone());
+        let guarded = utility::batch_all(calls).compose(runtime)?;
+        for (call, with_guard) in [(&guarded, true), (&transfer, false)] {
+            let intent = AnyIntent::from_tool(
+                "execute_proxy_announced",
+                json!({
+                    "real_ss58": COLD, "delegate_ss58": HOT,
+                    "inner_op": "transfer", "inner_args": {"dest_ss58": address, "amount_tao": "1"},
+                    "announced_call_data": format!("0x{}", hex::encode(call.as_bytes())),
+                    "expected_call_hash": format!("0x{}", hex::encode(call.hash())),
+                }),
+            )?;
+            let result = intent
+                .as_dyn()
+                .build_dyn(&rtao_tx::BuildCx {
+                    view: &view,
+                    origin: rtao_tx::OriginView::Keys(&keys),
+                    runtime,
+                    clock: &rtao_tx::SystemClock,
+                    spec: intent.spec(),
+                })
+                .await;
+            if registered && with_guard {
+                let built = result?;
+                assert_eq!(
+                    built.extras["hashed_registration_max_deposit_rao"],
+                    json!(0)
+                );
+                assert_eq!(built.extras["requires_direct_submission"], true);
+            } else {
+                let error = result.unwrap_err();
+                let reason = if registered {
+                    "saved proxy call differs"
+                } else {
+                    "initial registration cannot be wrapped in announced proxy"
+                };
+                assert!(error.to_string().contains(reason), "{error}");
+            }
+        }
+        assert_eq!(keys.acquisitions.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        executor.client().close().await;
+    }
+    Ok(())
+}

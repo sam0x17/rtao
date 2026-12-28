@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Saved proxy announcements
+
+- Execution checks that the declared operation and recipient guards
+  reproduce the announced call, including its approved price limits.
+  Bulk execution checks every ready item before opening a signer. If
+  a saved record disagrees with the announcement, review the original
+  operation before proceeding (D-760).
+
 ## 0.2.26 - 2026-12-28
 
 ### Staking

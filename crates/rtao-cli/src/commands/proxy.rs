@@ -2280,7 +2280,7 @@ mod tests {
                 "index":index,"controller_wallet":"owner","genesis_hash":genesis,"status":"pending",
                 "real_ss58":PURE,"delegate_ss58":delegate,"call_hash":hash,
                 "announced_at_block":announced_at,"announcement_ordinal":null, "delay_blocks":1,
-                "force_proxy_type":"Any","inner_op":"remark","inner_args":{"remark":"different"},
+                "force_proxy_type":"Any","inner_op":"remark","inner_args":{"remark":char::from(index).to_string()},
                 "runtime_spec_version":snapshot.block().runtime.spec_version(),
                 "call_data":format!("0x{}",hex::encode(call.as_bytes()))
             }));
@@ -2351,6 +2351,29 @@ mod tests {
         .err()
         .ok_or("must preflight all calls")?;
         assert!(err.message.contains("matching its hash"), "{}", err.message);
+        // The second ready row (#8) still has its original bytes and hash.
+        // Reject a mismatched declaration before acting on the first (#7).
+        let mut drifted = rows.clone();
+        drifted[0]["inner_args"]["remark"] = json!("different");
+        write_rows(&drifted)?;
+        let err = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("must verify every declared operation")?;
+        assert!(
+            err.message.contains("saved proxy call differs"),
+            "{}",
+            err.message
+        );
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
         write_rows(&rows)?;
         let mut ambiguous = queue.clone();
         ambiguous.push(queue[0].clone());
@@ -2604,6 +2627,29 @@ mod tests {
                 json!([[announcement], 0]),
             )
         })?;
+        let mismatch = execute(
+            &mut ctx,
+            &client,
+            &request,
+            Default::default(),
+            Some(&factory),
+            &mut history,
+        )
+        .await
+        .err()
+        .ok_or("must refuse stale saved arguments")?;
+        assert!(
+            mismatch.message.contains("saved proxy call differs"),
+            "{}",
+            mismatch.message
+        );
+        assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+        assert!(chain.mutate_state(|state| state.submissions.is_empty()));
+        assert_eq!(std::fs::read(journal)?, document);
+        let mut matching: Value = serde_json::from_slice(&document)?;
+        matching["announcements"][0]["inner_args"]["remark"] = json!("committed text");
+        let document = serde_json::to_vec(&matching)?;
+        std::fs::write(journal, &document)?;
         let receipt = execute(
             &mut ctx,
             &client,

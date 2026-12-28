@@ -17,7 +17,7 @@ use rtao_primitives::{AccountId, json as exact_json};
 use rtao_reads::reads::owner::{ProxyAnnouncement, ProxyDelegations, proxies, proxy_announcements};
 use rtao_runtime::models::ProxyType;
 use rtao_signer::BoxFuture;
-use rtao_tx::{ExtrinsicResult, Plan};
+use rtao_tx::{BuildCx, ExtrinsicResult, OriginView, Plan, SystemClock};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -449,6 +449,21 @@ pub(super) async fn prepare_saved_executions(
             continue;
         }
         check_ordinary_call(&state, &row["call_data"])?;
+        // Verify every ready declaration before the first signer is opened.
+        // The proxy builder dispatches the inner call as the protected account.
+        // Execution will repeat this check against the signing runtime.
+        let intent = saved.request.intent()?;
+        intent
+            .as_dyn()
+            .build_dyn(&BuildCx {
+                view: &state,
+                origin: OriginView::Account(controller),
+                runtime: &state.block().runtime,
+                clock: &SystemClock,
+                spec: intent.spec(),
+            })
+            .await
+            .map_err(|error| CliError::input(format!("announcement #{index}: {error}")))?;
         saved.bulk_row = Some(row.clone());
         ready.push(saved);
     }
