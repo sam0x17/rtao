@@ -477,7 +477,8 @@ fn leaf_safety(
     }
     safety.affects_all_subnets = matches!(
         name,
-        "redeem_basket"
+        "stake_into_basket"
+            | "redeem_basket"
             | "root_register"
             | "swap_coldkey_announced"
             | "unstake_all"

@@ -124,6 +124,12 @@ impl Intent for StakeIntoBasket {
         })
     }
 
+    // The validator allocates this deposit across its basket at execution.
+    // No fixed subnet list can describe that exposure at approval time.
+    fn affects_all_subnets(&self) -> bool {
+        true
+    }
+
     fn spend(&self) -> Spend {
         crate::arguments::tao_amount(&self.amount_tao).map_or(Spend::Unbounded, Spend::Bounded)
     }
@@ -787,6 +793,19 @@ mod tests {
                 assert_eq!(chain.requests().len(), before);
             }
             assert!(intent.touches_netuids().is_empty());
+            assert!(intent.affects_all_subnets());
+            assert!(Policy::default().check(&intent, None).is_empty());
+            for allowed in [BTreeSet::new(), BTreeSet::from([NetUid::ROOT, NetUid(1)])] {
+                let policy = Policy {
+                    allowed_netuids: Some(allowed),
+                    ..Default::default()
+                };
+                assert_eq!(policy.check(&intent, None).len(), 1);
+                assert_eq!(
+                    policy.check(&intent.safety()?, None),
+                    policy.check(&intent, None)
+                );
+            }
         }
         let bad = StakeIntoBasket {
             hotkey_ss58: HOTKEY.into(),

@@ -4,6 +4,9 @@
 
 ### Staking
 
+- A subnet allowlist now blocks basket deposits, including deposits in
+  batches, proxy and multisig calls, and crowdloan callbacks. The validator
+  can allocate the deposit across subnets at execution (D-759).
 - A rejected move-then-swap of zero or one rao now leaves the approved
   move available for a retry in the same multisig rebuild (D-758).
 

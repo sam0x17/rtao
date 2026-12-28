@@ -255,6 +255,14 @@ fn create_with(child: Value) -> Value {
 async fn deferred_creation_keeps_child_spend_subnet_and_shield_requirements() -> Result<()> {
     for (child, policy, diagnostic) in [
         (
+            json!({"op":"stake_into_basket","hotkey_ss58":DEST,"amount_tao":"0.000000002"}),
+            Policy {
+                allowed_netuids: Some(BTreeSet::from([NetUid(2)])),
+                ..Default::default()
+            },
+            "acts on all subnets",
+        ),
+        (
             json!({"op":"transfer_all","dest_ss58":DEST}),
             Policy {
                 max_spend: Some(Balance::ZERO),
@@ -329,6 +337,14 @@ async fn deferred_creation_keeps_child_spend_subnet_and_shield_requirements() ->
 #[tokio::test]
 async fn stored_callbacks_propagate_spend_subnets_and_global_policy_through_tools() -> Result<()> {
     for (child, policy, diagnostic) in [
+        (
+            json!({"op":"stake_into_basket","hotkey_ss58":DEST,"amount_tao":"0.000000002"}),
+            Policy {
+                allowed_netuids: Some(BTreeSet::from([NetUid(2)])),
+                ..Default::default()
+            },
+            "acts on all subnets",
+        ),
         (
             json!({"op":"transfer_all","dest_ss58":DEST}),
             Policy {
@@ -1103,6 +1119,10 @@ async fn nested_tools_cannot_hide_unbounded_or_bounded_child_spend() -> Result<(
 #[tokio::test]
 async fn nested_tools_preserve_child_subnet_and_global_restrictions() -> Result<()> {
     for (child, diagnostic) in [
+        (
+            json!({"op":"stake_into_basket","hotkey_ss58":DEST,"amount_tao":"0.000000002"}),
+            "acts on all subnets",
+        ),
         (
             json!({"op":"set_subnet_emission_enabled","netuids":[3],"enabled":true}),
             "netuid 3 not in",
