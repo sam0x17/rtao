@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.28 - 2026-12-28
+
 ### Proxy announcements
 
 - The CLI now carries the announced operation's default MEV shielding
