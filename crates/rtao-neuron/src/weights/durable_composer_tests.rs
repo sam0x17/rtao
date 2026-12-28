@@ -197,7 +197,21 @@ impl WeightCallEncoder for ByNameEncoder {
             .into_iter()
             .map(|(name, value)| (name.to_owned(), value))
             .collect::<Vec<_>>();
-        params.push(("extra".to_owned(), Value::Int(0)));
+        // Only the synthetic upgrade declares the extra field. Inspect the
+        // runtime for this invocation, including a fresh signing runtime.
+        let core = runtime.core();
+        let calls = core.pallet("SubtensorModule").unwrap().calls_type.unwrap();
+        let TypeDef::Variant(variants) = &core.resolve(calls).unwrap().type_def else {
+            panic!("call enum")
+        };
+        let variant = variants.variants.iter().find(|v| v.name == name).unwrap();
+        if variant
+            .fields
+            .iter()
+            .any(|f| f.name.as_deref() == Some("extra"))
+        {
+            params.push(("extra".to_owned(), Value::Int(0)));
+        }
         runtime
             .core()
             .compose_call("SubtensorModule", name, &Value::record(params))
