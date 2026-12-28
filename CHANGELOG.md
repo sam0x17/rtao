@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.27 - 2026-12-28
+
 ### Saved proxy announcements
 
 - Execution checks that the declared operation and recipient guards
