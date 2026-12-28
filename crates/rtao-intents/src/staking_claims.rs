@@ -42,6 +42,16 @@ fn amount_summary(amount: &Amount, netuid: NetUid) -> String {
     }
 }
 
+// Decide the route before resolving an approved amount or querying the chain.
+fn check_claim_origin(claim: bool, netuid: NetUid) -> Result<(), IntentError> {
+    if claim && netuid != NetUid::ROOT {
+        return Err(IntentError::validation(
+            "claim=True is only valid when the origin is root (netuid 0)",
+        ));
+    }
+    Ok(())
+}
+
 async fn optional_claim<V: View + ?Sized>(
     cx: &BuildCx<'_, V>,
     follow_up: CallBytes,
@@ -52,10 +62,8 @@ async fn optional_claim<V: View + ?Sized>(
     if !claim {
         return Ok(follow_up);
     }
-    if netuid.is_some_and(|netuid| netuid != NetUid::ROOT) {
-        return Err(IntentError::validation(
-            "claim=True is only valid when the origin is root (netuid 0). claim_root_with_hotkey pays this validator's whole basket entitlement, not a proportional slice of the follow-up.",
-        ));
+    if let Some(origin) = netuid {
+        check_claim_origin(claim, origin)?;
     }
     let interval = cx.view.storage(&st::ROOT_STAKE_UNLOCK_INTERVAL, ()).await?;
     if interval > 0 {
@@ -74,8 +82,16 @@ async fn unstake_amount<V: View + ?Sized>(
     netuid: NetUid,
     claim: bool,
     function: &str,
+    explicit_limit: Option<u64>,
 ) -> Result<(u64, bool), IntentError> {
-    let claim_all = claim && netuid == NetUid::ROOT && matches!(amount, Amount::All);
+    check_claim_origin(claim, netuid)?;
+    let claim_all = claim && matches!(amount, Amount::All);
+    // Claim-all uses plain remove_stake, but its supplied limit must still be valid.
+    if claim_all && explicit_limit.is_some_and(|limit| limit > 1_000_000_000) {
+        return Err(IntentError::validation(
+            "root remove_stake_limit requires limit_price_rao in [0, 1000000000]",
+        ));
+    }
     match amount.resolve(netuid, true)? {
         ResolvedAmount::Exact(amount) => Ok((amount.rao, claim_all)),
         ResolvedAmount::All => {
@@ -200,6 +216,7 @@ impl Intent for RemoveStake {
             } else {
                 "remove_stake"
             },
+            None,
         )
         .await?;
         let hotkey = self.hotkey_ss58.account();
@@ -301,15 +318,10 @@ impl Intent for RemoveStakeLimit {
             self.netuid,
             self.claim,
             "remove_stake_limit",
+            Some(self.limit_price_rao),
         )
         .await?;
         let unstake = if claim_all {
-            if self.limit_price_rao > 1_000_000_000 {
-                return Err(IntentError::validation(format!(
-                    "root remove_stake_limit requires limit_price_rao in [0, 1000000000]; got {}",
-                    self.limit_price_rao
-                )));
-            }
             pinned::compose_staking_call("remove_stake", |_| async move {
                 Ok(calls::remove_stake(
                     self.hotkey_ss58.account(),
@@ -396,11 +408,7 @@ impl Intent for MoveStake {
     }
     async fn build<V: View + ?Sized>(&self, cx: &BuildCx<'_, V>) -> Result<Built, IntentError> {
         self.validate()?;
-        if self.claim && self.origin_netuid != NetUid::ROOT {
-            return Err(IntentError::validation(
-                "claim=True is only valid when moving from root (netuid 0). claim_root_with_hotkey pays this validator's whole basket entitlement, not a proportional slice of the move.",
-            ));
-        }
+        check_claim_origin(self.claim, self.origin_netuid)?;
         let amount = match self.amount_alpha.resolve(self.origin_netuid, true)? {
             ResolvedAmount::Exact(amount) => amount.rao,
             ResolvedAmount::All if self.claim => u64::MAX,
@@ -1397,9 +1405,8 @@ mod tests {
 
     // pyt: unit/test_intents_table.py::TestRootClaimOnUnstake::test_claim_then_unstake_refuses_active_root_hold
     #[tokio::test]
-    async fn holds_nonroot_claims_and_root_claim_all_limit_errors_keep_python_order()
-    -> anyhow::Result<()> {
-        let (chain, client, snapshot) = fixture(|state| {
+    async fn root_claims_refuse_an_active_hold() -> anyhow::Result<()> {
+        let (_chain, client, snapshot) = fixture(|state| {
             state.seed(&st::ROOT_STAKE_UNLOCK_INTERVAL, (), 100)?;
             Ok(())
         })
@@ -1432,35 +1439,40 @@ mod tests {
                         .contains("RootStakeUnlockInterval is 100 blocks"))
             );
         }
-        let early = moved(Amount::All, NetUid(1), NetUid(2), true, true)?;
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn invalid_claim_routes_fail_before_stake_price_or_hold_reads() -> anyhow::Result<()> {
+        let (chain, client, snapshot) = fixture(|_| Ok(())).await?;
         let before = chain.requests().len();
-        assert!(build(&early, &snapshot).await.err().is_some_and(|error| {
-            error
-                .to_string()
-                .starts_with("claim=True is only valid when moving from root")
-        }));
-        assert_eq!(chain.requests().len(), before);
-        let late = remove(Amount::All, NetUid(1), true, true)?;
-        let before = chain.requests().len();
-        assert!(build(&late, &snapshot).await.err().is_some_and(|error| {
-            error
-                .to_string()
-                .starts_with("claim=True is only valid when the origin is root")
-        }));
-        let methods: Vec<_> = chain.requests()[before..]
-            .iter()
-            .filter(|request| request.method == "state_call")
-            .map(|request| request.params[0].clone())
-            .collect();
-        assert_eq!(
-            methods,
-            [
-                json!("StakeInfoRuntimeApi_get_stake_info_for_hotkey_coldkey_netuid"),
-                json!("SwapRuntimeApi_current_alpha_price")
-            ]
-        );
-        let invalid = remove_limit(Amount::All, NetUid::ROOT, true, 1_000_000_001);
-        assert_eq!(build(&invalid,&snapshot).await.err().map(|error|error.to_string()),Some("root remove_stake_limit requires limit_price_rao in [0, 1000000000]; got 1000000001".into()));
+        for amount in [Amount::All, Balance::<Alpha>::new(NetUid(1), 1)?.into()] {
+            let plain = remove(amount.clone(), NetUid(1), true, false)?;
+            let protected = remove(amount.clone(), NetUid(1), true, true)?;
+            let limited = remove_limit(amount.clone(), NetUid(1), true, 1_000_000_001);
+            let moving = moved(amount, NetUid(1), NetUid(2), true, true)?;
+            for intent in [&plain as &dyn DynIntent, &protected, &limited, &moving] {
+                let error = build(intent, &snapshot).await.err().map(|e| e.to_string());
+                assert_eq!(chain.requests().len(), before);
+                assert_eq!(
+                    error.as_deref(),
+                    Some("claim=True is only valid when the origin is root (netuid 0)")
+                );
+            }
+        }
+        for limit in [1_000_000_001, u64::MAX] {
+            let invalid = remove_limit(Amount::All, NetUid::ROOT, true, limit);
+            let error = build(&invalid, &snapshot)
+                .await
+                .err()
+                .map(|e| e.to_string());
+            assert_eq!(chain.requests().len(), before);
+            assert_eq!(
+                error.as_deref(),
+                Some("root remove_stake_limit requires limit_price_rao in [0, 1000000000]")
+            );
+        }
         client.close().await;
         Ok(())
     }

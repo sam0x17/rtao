@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Staking
+
+- Moves and withdrawals now reject a root claim on a non-root subnet
+  before querying stake or prices. A full root withdrawal with a claim
+  also checks the supplied price limit before looking up stake (D-756).
+
 ### Basket swaps
 
 - `swap_basket_many` now checks every route before converting amounts.
