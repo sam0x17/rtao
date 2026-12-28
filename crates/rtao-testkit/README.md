@@ -28,3 +28,12 @@ The crate has no default features.
 | `rpc-metrics` | Enables `rtao-jsonrpc/metrics`. |
 
 Enabling a feature does not start a node, container or device.
+
+### Localnet runtime check
+
+Set `LOCALNET_EXPECTED_RUNTIME` to the Wasm file whose bytes you expect
+in chain storage. When the path is nonempty, the Docker harness reads
+the file and compares its BLAKE2b-256 digest with the node's `:code`
+hash before setup. This also applies to a reused loopback endpoint.
+A read error or mismatch stops setup. Leave the variable unset to run
+against the runtime supplied by the selected image.

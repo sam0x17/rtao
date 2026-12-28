@@ -9073,7 +9073,7 @@
           "crates/rtao-intents/src/hyperparameters/planner.rs (selective owner current-value and freeze/cooldown planning)",
           "vendor/upstream/extracted/owner_map.json (34 owner names over 33 setters plus four operation policies and source provenance)"
         ],
-        "synced_blob": "0aa851f2923ba66227523531ea2b8f4669010382"
+        "synced_blob": "df4306eb95247e68944bf460904515be9e975aab"
       },
       {
         "kind": "extracted",
@@ -9348,7 +9348,7 @@
           "ci/oracle/image_identity.py (source, binding and lock identity)",
           "xtask::oracle::{execution_identity, inputs} (authenticated optional image inputs)"
         ],
-        "synced_blob": "10e6794c4032a02b27abd3ff19bd16b27ec0802b"
+        "synced_blob": "5657eeee4ea825e1cc375004f6fc6e0dde371a27"
       },
       {
         "kind": "oracle-only",
@@ -9818,7 +9818,7 @@
         "rust": [
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "447b7d3f57fbe358e9b66d9c1130e8f732c45346"
+        "synced_blob": "dbbeed930df4094bb2afac1b4ede48c7994a205a"
       },
       {
         "kind": "n/a",
@@ -9829,7 +9829,7 @@
         "rust": [
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "490b3126ce6a85babc450133059299a5fdb5fb1b"
+        "synced_blob": "5cb7f557d8819cc3ebee2153495173f099ad2768"
       },
       {
         "kind": "n/a",
@@ -9852,7 +9852,7 @@
           "crates/rtao-testkit/src/localnet.rs",
           "guarded by `core-surface` and `staged --check` (§1.6, §1.9)"
         ],
-        "synced_blob": "3ccdedabe4a6c300505a19ef3ee31c795aeeacad"
+        "synced_blob": "d68682535900f8b6966e13af9721837de8525098"
       },
       {
         "kind": "ported",

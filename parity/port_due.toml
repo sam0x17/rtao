@@ -5,22 +5,6 @@
 # strict parity reports them as due.
 
 [[file]]
-py = "pallets/admin-utils/src/lib.rs"
-kind = "ported"
-from = "0aa851f2923ba66227523531ea2b8f4669010382"
-to = "df4306eb95247e68944bf460904515be9e975aab"
-tag = "v603"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core-py/pyproject.toml"
-kind = "oracle-only"
-from = "10e6794c4032a02b27abd3ff19bd16b27ec0802b"
-to = "5657eeee4ea825e1cc375004f6fc6e0dde371a27"
-tag = "v603"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/Cargo.toml"
 kind = "n/a"
 from = "1aa5200a1e46a4849a030ae8a3854a550a97cce1"
@@ -109,35 +93,11 @@ tag = "v508"
 symbols = []
 
 [[file]]
-py = "sdk/bittensor-core/tests/Dockerfile.localnet-fast"
-kind = "n/a"
-from = "447b7d3f57fbe358e9b66d9c1130e8f732c45346"
-to = "dbbeed930df4094bb2afac1b4ede48c7994a205a"
-tag = "v603"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core/tests/e2e-manifest.json"
-kind = "n/a"
-from = "490b3126ce6a85babc450133059299a5fdb5fb1b"
-to = "5cb7f557d8819cc3ebee2153495173f099ad2768"
-tag = "v603"
-symbols = []
-
-[[file]]
 py = "sdk/bittensor-core/tests/e2e.rs"
 kind = "n/a"
 from = "d74a9cfaf8c2a08f5ff82d82c169b4f9bdc7dc5a"
 to = "6bc9a7aec951c326b81e04da83a6ec5718fb656b"
 tag = "v508"
-symbols = []
-
-[[file]]
-py = "sdk/bittensor-core/tests/e2e_support/mod.rs"
-kind = "n/a"
-from = "3ccdedabe4a6c300505a19ef3ee31c795aeeacad"
-to = "d68682535900f8b6966e13af9721837de8525098"
-tag = "v603"
 symbols = []
 
 [[file]]

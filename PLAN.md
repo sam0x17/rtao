@@ -1394,6 +1394,8 @@ Classes: `stricter` (rtao refuses something Python allows), `improved`, `kept` (
 | D-751 | Preserve literal hex-prefixed byte vectors | Core 0.490.5 pins the complete v602 SCALE decoder separately from the v490 security patch. Check the original and replacement digests and verify the packaged file against its Git revision. Escape literal lowercase 0x text once in dynamic values. Render channel history from its typed bytes and undo that single escape for service URLs before checking terminal safety. | Dynamic values round-trip without changing plaintext reads |
 | D-752 | Validate SCALE inputs, era periods and reveal delays | Core 0.490.6 takes the encoder and timelock module from upstream 60c51c2f. Apply its two changed extrinsic lines to the reviewed v490 source and check both Git inputs and the output digest. Keep the existing signing and key interfaces and leave the rest of extrinsic parity open. | Checked and optimized builds agree on era periods and reject invalid inputs |
 | D-753 | Fetch locked workspace dependencies before offline pin verification | Runtime adoption built xtask but could still lack a crate needed by the all-target, all-feature Cargo tree. Fetch the candidate's locked dependencies before both pin checks. Stop on fetch failure and keep the offline provenance check unchanged. |
+| D-754 | Check the localnet endpoint and optional runtime pin | A peer can import a block before the node serving RPC is ready. Require a WebSocket handshake on the mapped port within the existing startup deadline. When LOCALNET_EXPECTED_RUNTIME names a Wasm file, compare its BLAKE2b-256 digest with the connected node's :code storage hash before setup. Retain the drand check and Alice lock. | Localnet test harness |
+| D-755 | Validate raw basket routes before converting amounts | At v603, `SwapBasketMany` runs the shared financial policy before Python integer conversion. Check every object, then the field names and exact subnet IDs in input order, then the amounts. Keep the native storage bound and first-seen subnet order. The remaining staking policies still need separate review. |
 
 ## 9. Testing strategy
 
@@ -1485,7 +1487,8 @@ locally, and they are no longer common milestone exit requirements.
 ([architecture §11.4](docs/plan/architecture.md#114-localnet-e2e-docker))
 
 - Harness (`rtao-testkit::Localnet`, M2): the plain `docker` CLI, as upstream does; readiness by healthcheck or
-  `Imported #1`, then `Drand.LastStoredRound > 0` within 30 s (commit-reveal and timelock depend on pallet-drand
+  `Imported #1` plus a WebSocket handshake on the mapped port (D-754). Check any requested runtime,
+  then require `Drand.LastStoredRound > 0` within 30 s (commit-reveal and timelock depend on pallet-drand
   fetching quicknet pulses over public HTTPS; on timeout `LocalnetError::DrandUnreachable`, and the job retries once
   with a fresh container); the e2e job first checks egress to the drand endpoint; upstream's env contract
   (`E2E_ENDPOINT`, `LOCALNET_IMAGE`, `SKIP_PULL`); images pinned by digest from `upstream.toml`.

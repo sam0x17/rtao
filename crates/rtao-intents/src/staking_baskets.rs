@@ -1,10 +1,13 @@
+// Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 8f13c4442fd62a29c7f850e1244cc9053104ebb1 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/bittensor-core/src/policy/financial/staking.rs @ 8f13c4442fd62a29c7f850e1244cc9053104ebb1 (Apache-2.0); modified by rtao.
+// Derived from RaoFoundation/subtensor sdk/bittensor-core/src/policy/financial.rs @ 8f13c4442fd62a29c7f850e1244cc9053104ebb1 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 6a972693ae9580541225bd37696ac2fee26b8ae9 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/bittensor/intents/staking.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 // Derived from RaoFoundation/subtensor sdk/python/tests/unit/test_redeem_basket.py @ 2b776f21d01eab2c6bab28d8157d764448fa9040 (Apache-2.0); modified by rtao.
 //! Basket deposits, redemptions and rebalances, reward routing and alpha consolidation.
 
 use rtao_client::{View, ViewExt};
-use rtao_primitives::{AlphaBalance, Amount, DynBalance, NetUid, ResolvedAmount, Spend, pyfmt};
+use rtao_primitives::{AlphaBalance, Amount, DynBalance, NetUid, ResolvedAmount, Spend};
 use rtao_runtime::{
     calls::subtensor_module as calls, runtime_apis::beta_basket_runtime_api as api,
 };
@@ -258,44 +261,23 @@ struct NormalizedLeg {
     floor: DynBalance,
 }
 
-fn string_list(values: impl IntoIterator<Item = String>) -> String {
-    let mut values: Vec<_> = values.into_iter().collect();
-    values.sort();
-    format!(
-        "[{}]",
-        values
-            .iter()
-            .map(|value| pyfmt::string_repr(value))
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-}
-
-// Python calls int() on JSON leg netuids before normalizing their amounts.
-// Keep that coercion (including bools, Unicode digits and truncating floats),
-// followed by the native identifier check used by other money fields.
-fn leg_netuid(value: &Value, index: usize, field: &str) -> Result<NetUid, IntentError> {
-    let raw = match value {
-        Value::Bool(value) => Some(u16::from(u8::from(*value))),
-        Value::String(value) => {
-            pyfmt::parse_integer(value).and_then(|integer| integer.to_string().parse::<u16>().ok())
+// The shared financial policy checks the raw subnet before Python calls int().
+// Keep the native storage bound even for values that fit the policy's u16.
+fn leg_netuid(value: &Value) -> Result<NetUid, IntentError> {
+    let text = match value {
+        Value::String(text) => text.as_str(),
+        Value::Number(number) => number.as_str(),
+        _ => {
+            return Err(IntentError::validation(
+                "expected a decimal string or number",
+            ));
         }
-        Value::Number(value) if !value.as_str().contains(['.', 'e', 'E']) => {
-            pyfmt::parse_integer(value.as_str())
-                .and_then(|integer| integer.to_string().parse::<u16>().ok())
-        }
-        Value::Number(value) => pyfmt::parse_float(value.as_str())
-            .filter(|value| value.is_finite())
-            .map(f64::trunc)
-            .filter(|value| *value >= 0.0 && *value <= f64::from(u16::MAX))
-            .map(|value| value as u16),
-        _ => None,
-    }
-    .ok_or_else(|| {
-        IntentError::validation(format!(
-            "swap_basket_many: leg {index} {field} must be a native subnet identifier"
-        ))
-    })?;
+    };
+    let integer = text
+        .parse::<i128>()
+        .map_err(|_| IntentError::validation("expected an exact integer"))?;
+    let raw =
+        u16::try_from(integer).map_err(|_| IntentError::validation("invalid staking netuid"))?;
     Ok(NetUid::new(raw)?)
 }
 
@@ -334,59 +316,50 @@ fn decimal_amount(amount: &DynBalance) -> String {
 }
 
 fn normalized_legs(values: &[Value]) -> Result<Vec<NormalizedLeg>, IntentError> {
-    if values.is_empty() {
+    // Match SwapBasketMany.__post_init__: object shapes, then the policy
+    // for the entire batch, then monetary conversion in leg order.
+    let rows = values.iter().map(Value::as_object);
+    if let Some(index) = rows.clone().position(|row| row.is_none()) {
+        return Err(IntentError::validation(format!(
+            "swap_basket_many: leg {index} must be an object"
+        )));
+    }
+    if !(1..=128).contains(&values.len()) {
         return Err(IntentError::validation(
-            "swap_basket_many: at least one leg is required",
+            "swap_basket_many requires 1 to 128 legs",
         ));
     }
-    if values.len() > 128 {
-        return Err(IntentError::validation(
-            "swap_basket_many: at most 128 legs are allowed",
-        ));
+    let mut routes = Vec::with_capacity(values.len());
+    for row in rows.flatten() {
+        for name in ["origin_netuid", "dest_netuid", "amount"] {
+            if !row.contains_key(name) {
+                return Err(IntentError::validation(format!(
+                    "missing basket leg field {name}"
+                )));
+            }
+        }
+        if let Some(name) = row.keys().find(|name| {
+            !matches!(
+                name.as_str(),
+                "origin_netuid" | "dest_netuid" | "amount" | "min_amount_out"
+            )
+        }) {
+            return Err(IntentError::validation(format!(
+                "unknown basket leg field {name}"
+            )));
+        }
+        let origin = leg_netuid(&row["origin_netuid"])?;
+        let destination = leg_netuid(&row["dest_netuid"])?;
+        if origin == destination {
+            return Err(IntentError::validation(
+                "basket leg origin and destination must differ",
+            ));
+        }
+        routes.push((row, origin, destination));
     }
-    values
-        .iter()
-        .enumerate()
-        .map(|(index, value)| {
-            let fields = value.as_object().ok_or_else(|| {
-                IntentError::validation(format!("swap_basket_many: leg {index} must be an object"))
-            })?;
-            let required = ["origin_netuid", "dest_netuid", "amount"];
-            let missing: Vec<_> = required
-                .into_iter()
-                .filter(|name| !fields.contains_key(*name))
-                .map(str::to_owned)
-                .collect();
-            let extra: Vec<_> = fields
-                .keys()
-                .filter(|name| {
-                    !matches!(
-                        name.as_str(),
-                        "origin_netuid" | "dest_netuid" | "amount" | "min_amount_out"
-                    )
-                })
-                .cloned()
-                .collect();
-            if !missing.is_empty() || !extra.is_empty() {
-                let mut detail = Vec::new();
-                if !missing.is_empty() {
-                    detail.push(format!("missing {}", string_list(missing)));
-                }
-                if !extra.is_empty() {
-                    detail.push(format!("unknown {}", string_list(extra)));
-                }
-                return Err(IntentError::validation(format!(
-                    "swap_basket_many: leg {index} has {}",
-                    detail.join(", ")
-                )));
-            }
-            let origin = leg_netuid(&fields["origin_netuid"], index, "origin_netuid")?;
-            let destination = leg_netuid(&fields["dest_netuid"], index, "dest_netuid")?;
-            if origin == destination {
-                return Err(IntentError::validation(format!(
-                    "swap_basket_many: leg {index} origin and destination must differ"
-                )));
-            }
+    routes
+        .into_iter()
+        .map(|(fields, origin, destination)| {
             Ok(NormalizedLeg {
                 origin,
                 destination,
@@ -939,8 +912,8 @@ mod tests {
     #[test]
     fn basket_leg_constructor_normalizes_exact_money_and_keeps_input_order() -> anyhow::Result<()> {
         let mut values = vec![
-            json!({"origin_netuid":" +٣ ","dest_netuid":0.9,"amount":"9007199.254740993","min_amount_out":"18446744073.709551615"}),
-            json!({"origin_netuid":false,"dest_netuid":true,"amount":1}),
+            json!({"origin_netuid":"+003","dest_netuid":"-0","amount":"9007199.254740993","min_amount_out":"18446744073.709551615"}),
+            json!({"origin_netuid":0,"dest_netuid":"1","amount":1}),
             json!({"origin_netuid":1,"dest_netuid":3,"amount":"0.000000001","min_amount_out":0}),
         ];
         let expected = vec![
@@ -1002,28 +975,96 @@ mod tests {
     }
 
     #[test]
+    fn basket_rejects_lossy_subnet_coercion_before_build() {
+        for bad in [
+            json!(false),
+            json!(true),
+            json!(null),
+            json!(1.0),
+            json!(2.9),
+            json!("1.0"),
+            json!("٣"),
+            json!(" 1 "),
+            json!("1_0"),
+            json!("1e1"),
+            json!(-1),
+            json!(NetUid::LIMIT),
+            json!(65536),
+            json!("340282366920938463463374607431768211456"),
+        ] {
+            for field in ["origin_netuid", "dest_netuid"] {
+                let mut row = json!({"origin_netuid":4,"dest_netuid":5,"amount":1});
+                row[field] = bad.clone();
+                let mut rows = vec![row];
+                let original = rows.clone();
+                assert!(canonical_legs(&mut rows).is_err(), "{field} = {bad}");
+                assert_eq!(rows, original);
+                assert!(
+                    crate::AnyIntent::from_tool(
+                        "swap_basket_many",
+                        json!({"hotkey_ss58": HOTKEY.to_string(), "legs": rows}),
+                    )
+                    .is_err()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn basket_checks_all_shapes_then_all_routes_before_amounts() {
+        let bad_money = json!({"origin_netuid":1,"dest_netuid":0,"amount":"all"});
+        let bad_route = json!({"origin_netuid":2,"dest_netuid":2,"amount":0});
+        for (rows, expected) in [
+            (
+                vec![json!({}), json!(null)],
+                "swap_basket_many: leg 1 must be an object",
+            ),
+            (
+                vec![bad_money.clone(), json!({"origin_netuid":1})],
+                "missing basket leg field dest_netuid",
+            ),
+            (
+                vec![
+                    bad_money.clone(),
+                    json!({"origin_netuid":1,"dest_netuid":0,"amount":0,"other":1}),
+                ],
+                "unknown basket leg field other",
+            ),
+            (
+                vec![bad_money, bad_route],
+                "basket leg origin and destination must differ",
+            ),
+        ] {
+            assert_eq!(
+                legs(&rows).err().map(|e| e.to_string()),
+                Some(expected.into())
+            );
+        }
+    }
+
+    #[test]
     fn basket_leg_constructor_refuses_invalid_shapes_and_amounts_in_order() -> anyhow::Result<()> {
         let valid = json!({"origin_netuid":1,"dest_netuid":0,"amount":0});
         assert_eq!(
             legs(&[]).err().map(|error| error.to_string()),
-            Some("swap_basket_many: at least one leg is required".into())
+            Some("swap_basket_many requires 1 to 128 legs".into())
         );
         assert_eq!(
             legs(&vec![valid.clone(); 129])
                 .err()
                 .map(|error| error.to_string()),
-            Some("swap_basket_many: at most 128 legs are allowed".into())
+            Some("swap_basket_many requires 1 to 128 legs".into())
         );
         assert_eq!(legs(&vec![valid.clone(); 128])?.len(), 128);
         for (bad, expected) in [
             (json!(null), "swap_basket_many: leg 0 must be an object"),
             (
                 json!({"z":1,"a":2}),
-                "swap_basket_many: leg 0 has missing ['amount', 'dest_netuid', 'origin_netuid'], unknown ['a', 'z']",
+                "missing basket leg field origin_netuid",
             ),
             (
                 json!({"origin_netuid":1,"dest_netuid":1,"amount":"bad"}),
-                "swap_basket_many: leg 0 origin and destination must differ",
+                "basket leg origin and destination must differ",
             ),
             (
                 json!({"origin_netuid":1,"dest_netuid":0,"amount":"all"}),

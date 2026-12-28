@@ -332,7 +332,6 @@ impl Localnet {
                 ));
             }
             let container = OwnedContainer { id, network: name };
-            wait_node(&container.id, &root, Duration::from_secs(180)).await?;
             let output = docker(vec![
                 "port".into(),
                 container.id.clone().into(),
@@ -340,6 +339,7 @@ impl Localnet {
             ])
             .await?;
             let endpoint = endpoint_from_port(String::from_utf8_lossy(&output.stdout).as_ref())?;
+            wait_node(&container.id, &root, &endpoint, Duration::from_secs(180)).await?;
             let mut localnet = Self {
                 client: connect_client(&endpoint).await?,
                 endpoint: endpoint.clone(),
@@ -647,7 +647,33 @@ async fn connect_client(endpoint: &str) -> Result<Client, LocalnetError> {
     let mut config = ClientConfig::for_network(endpoint).map_err(chain)?;
     config.runtime_cache_dir = None;
     config.config_store = None;
-    Client::connect(config).await.map_err(chain)
+    let client = Client::connect(config).await.map_err(chain)?;
+    if let Some(path) = std::env::var_os("LOCALNET_EXPECTED_RUNTIME").filter(|p| !p.is_empty())
+        && let Err(error) = verify_runtime(&client, path.into()).await
+    {
+        client.close().await;
+        return Err(error);
+    }
+    Ok(client)
+}
+
+async fn verify_runtime(client: &Client, path: PathBuf) -> Result<(), LocalnetError> {
+    let expected = tokio::task::spawn_blocking(move || {
+        let wasm = fs::read(path)?;
+        Ok::<_, std::io::Error>(format!("0x{}", hex::encode(Blake2b::<U32>::digest(wasm))))
+    })
+    .await
+    .map_err(|e| LocalnetError::Io(e.to_string()))??;
+    let actual: Option<String> = client
+        .request("state_getStorageHash", serde_json::json!(["0x3a636f6465"]))
+        .await
+        .map_err(chain)?;
+    if actual.as_deref() != Some(&expected) {
+        return Err(LocalnetError::Infrastructure(
+            "localnet :code does not match LOCALNET_EXPECTED_RUNTIME".into(),
+        ));
+    }
+    Ok(())
 }
 pub(crate) async fn checked_submit(
     client: &Client,
@@ -719,7 +745,27 @@ async fn docker(args: Vec<OsString>) -> Result<Output, LocalnetError> {
     .await
     .map_err(|e| LocalnetError::Io(e.to_string()))?
 }
-async fn wait_node(id: &str, root: &Path, timeout: Duration) -> Result<(), LocalnetError> {
+// A peer can import the first block before the node serving port 9944 is ready.
+async fn wait_rpc(endpoint: &str, remaining: Duration) -> Result<(), LocalnetError> {
+    tokio::time::timeout(remaining, async {
+        loop {
+            if let Ok((mut socket, _)) = tokio_tungstenite::connect_async(endpoint).await {
+                let _ = socket.close(None).await;
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .map_err(|_| LocalnetError::Infrastructure("localnet RPC did not become ready".into()))
+}
+
+async fn wait_node(
+    id: &str,
+    root: &Path,
+    endpoint: &str,
+    timeout: Duration,
+) -> Result<(), LocalnetError> {
     let started = Instant::now();
     loop {
         let health = docker(vec![
@@ -749,7 +795,7 @@ async fn wait_node(id: &str, root: &Path, timeout: Duration) -> Result<(), Local
                 .skip(1)
                 .any(|s| s.starts_with(char::is_whitespace) || s.is_empty())
         {
-            return Ok(());
+            return wait_rpc(endpoint, timeout.saturating_sub(started.elapsed())).await;
         }
         if started.elapsed() >= timeout {
             return Err(LocalnetError::Infrastructure(
@@ -787,6 +833,61 @@ mod tests {
                 Err(LocalnetError::InvalidInput(_))
             ));
         }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn runtime_pin_checks_the_code_bytes_on_the_connected_node()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let fake = crate::FakeChain::from_state(crate::FakeState::default());
+        let mut config = ClientConfig::for_network("ws://127.0.0.1:9944")?;
+        config.track_heads = false;
+        config.runtime_cache_dir = None;
+        config.config_store = None;
+        let client = Client::from_rpc(subxt_rpcs::RpcClient::new(fake.clone()), config).await?;
+        let path = task_root()?.join(format!("localnet-runtime-{}.wasm", std::process::id()));
+        assert!(matches!(
+            verify_runtime(&client, path.clone()).await,
+            Err(LocalnetError::Io(_))
+        ));
+        fs::write(&path, b"pinned")?;
+        for payload in [None, Some(b"other".to_vec())] {
+            fake.mutate_state(|s| s.seed_encoded(b":code".to_vec(), payload));
+            assert!(matches!(
+                verify_runtime(&client, path.clone()).await,
+                Err(LocalnetError::Infrastructure(_))
+            ));
+        }
+        fake.mutate_state(|s| s.seed_encoded(b":code".to_vec(), b"pinned".to_vec()));
+        verify_runtime(&client, path.clone()).await?;
+        fs::remove_file(path)?;
+        client.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn readiness_requires_a_websocket_handshake_and_has_a_deadline()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let endpoint = format!("ws://{}", listener.local_addr()?);
+        assert!(matches!(
+            wait_rpc(&endpoint, Duration::from_millis(50)).await,
+            Err(LocalnetError::Infrastructure(_))
+        ));
+        drop(listener);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let endpoint = format!("ws://{}", listener.local_addr()?);
+        let serve = async {
+            drop(listener.accept().await?.0);
+            let (socket, _) = listener.accept().await?;
+            tokio_tungstenite::accept_async(socket).await?;
+            Ok::<_, Box<dyn std::error::Error>>(())
+        };
+        let ready = async {
+            wait_rpc(&endpoint, Duration::from_secs(3)).await?;
+            Ok::<_, Box<dyn std::error::Error>>(())
+        };
+        tokio::try_join!(serve, ready)?;
         Ok(())
     }
 

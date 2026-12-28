@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Basket swaps
+
+- `swap_basket_many` now checks every route before converting amounts.
+  Pass integer subnet IDs or decimal integer strings. Booleans, floats and
+  loosely formatted strings are rejected before signing (D-755).
+
+### Localnet testing
+
+- Wait for the mapped RPC port to accept WebSocket connections before
+  test setup. Set `LOCALNET_EXPECTED_RUNTIME` to a Wasm file to require
+  its exact code hash on a new or reused localnet (D-754).
+
 ## 0.2.24 - 2026-12-27
 
 ### Testnet runtime 603 recorded automatically
