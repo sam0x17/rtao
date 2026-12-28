@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.26 - 2026-12-28
+
 ### Staking
 
 - A subnet allowlist now blocks basket deposits, including deposits in
