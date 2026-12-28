@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.25 - 2026-12-28
+
 ### Transaction confirmation
 
 - An empty command-level `--max-registration-deposit` now fails validation.
