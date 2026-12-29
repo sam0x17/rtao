@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.31 - 2026-12-29
+
 ### Transaction recovery
 
 - Receipt scans now check that each block body matches the requested
