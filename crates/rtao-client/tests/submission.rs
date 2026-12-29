@@ -1524,6 +1524,47 @@ async fn transient_receipt_rpc_failure_reconciles_without_rebroadcast_or_a_reser
 }
 
 #[tokio::test]
+async fn wrong_body_height_keeps_reconciliation_unresolved() {
+    let (client, fake, signer) = fixture().await;
+    let mut reads = 0;
+    fake.mutate_state(|state| {
+        state.set_handler("chain_getBlock", move |_, _| {
+            reads += 1;
+            if reads == 1 {
+                Reply::error(-32603, "original receipt sentinel", None)
+            } else {
+                Reply::result(json!({"block":{"header":{"number":"0x63"},"extrinsics":[]}}))
+            }
+        });
+    });
+    let error = assert_exact_unknown_fate(
+        client
+            .submit(
+                call(&client, vec![]).await,
+                &signer,
+                &SubmitOptions {
+                    reconcile: true,
+                    deadline: Some(Duration::from_secs(2)),
+                    ..Default::default()
+                },
+            )
+            .await,
+        &fake,
+    );
+    let SubmitFailure::Unresolved {
+        cause,
+        reconciliation: Some(second),
+        ..
+    } = error
+    else {
+        panic!("missing reconciliation cause");
+    };
+    assert!(cause.to_string().contains("original receipt sentinel"));
+    assert!(second.to_string().contains("received body for block 99"));
+    client.close().await;
+}
+
+#[tokio::test]
 async fn reconciliation_rpc_failure_or_deadline_retains_the_original_receipt_failure() {
     for entry in 0..3 {
         for silent in [false, true] {

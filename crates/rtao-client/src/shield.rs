@@ -1356,7 +1356,7 @@ impl Client {
                         .shield_finalized_hash(block, interval, max_polls, limits.full)
                         .await?;
                     if chain
-                        .find_extrinsic_complete(hash, canonical)
+                        .find_extrinsic_complete(hash, canonical, block)
                         .await?
                         .is_none()
                     {
@@ -1585,7 +1585,7 @@ impl Client {
                 continue;
             };
             if chain
-                .find_extrinsic_complete(inner_hash, block_hash)
+                .find_extrinsic_complete(inner_hash, block_hash, block)
                 .await?
                 .is_none()
             {
@@ -1608,7 +1608,7 @@ impl Client {
                     limit.check(self)?;
                     match tokio::time::timeout(
                         interval.max(Duration::from_millis(100)),
-                        chain.find_extrinsic_complete(inner_hash, resolved_hash),
+                        chain.find_extrinsic_complete(inner_hash, resolved_hash, block),
                     )
                     .await
                     {
@@ -1659,7 +1659,7 @@ impl Client {
                 ))
             })?;
             if chain
-                .find_extrinsic_complete(inner_hash, hash)
+                .find_extrinsic_complete(inner_hash, hash, height)
                 .await?
                 .is_some()
             {

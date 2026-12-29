@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Transaction recovery
+
+- Receipt scans now check that each block body matches the requested
+  height. Missing or inconsistent headers leave the transaction unresolved
+  and prevent a shielded call from being re-sealed on that evidence (D-764).
+
 ## 0.2.30 - 2026-12-29
 
 ### Block lookups

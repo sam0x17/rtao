@@ -1307,7 +1307,7 @@ impl Client {
         extrinsic_hash: H256,
         block_hash: H256,
     ) -> Result<Option<u32>, ClientError> {
-        self.lookup_extrinsic(extrinsic_hash, block_hash, false)
+        self.lookup_extrinsic(extrinsic_hash, block_hash, None)
             .await
     }
 
@@ -1316,8 +1316,9 @@ impl Client {
         &self,
         extrinsic_hash: H256,
         block_hash: H256,
+        number: u64,
     ) -> Result<Option<u32>, ClientError> {
-        self.lookup_extrinsic(extrinsic_hash, block_hash, true)
+        self.lookup_extrinsic(extrinsic_hash, block_hash, Some(number))
             .await
     }
 
@@ -1325,7 +1326,7 @@ impl Client {
         &self,
         extrinsic_hash: H256,
         block_hash: H256,
-        complete: bool,
+        expected_height: Option<u64>,
     ) -> Result<Option<u32>, ClientError> {
         let raw: Value = self
             .read_request(
@@ -1336,15 +1337,28 @@ impl Client {
         if raw.is_null() {
             return Err(ClientError::BlockNotFound(block_hash));
         }
-        if complete
-            && raw
+        if let Some(number) = expected_height {
+            if raw
                 .pointer("/block/extrinsics")
                 .and_then(Value::as_array)
                 .is_none()
-        {
-            return Err(ClientError::Protocol(
-                "finalized recovery requires a complete extrinsics array".into(),
-            ));
+            {
+                return Err(ClientError::Protocol(
+                    "finalized recovery requires a complete extrinsics array".into(),
+                ));
+            }
+            // A complete array from another block cannot establish absence.
+            let header = raw.pointer("/block/header").ok_or_else(|| {
+                ClientError::Protocol("receipt scan requires a block header".into())
+            })?;
+            let header = crate::BlockHeader::from_json_with_hash(header.clone(), block_hash)
+                .map_err(head_error)?;
+            if header.number != number {
+                return Err(ClientError::Protocol(format!(
+                    "requested block {number}, received body for block {}",
+                    header.number
+                )));
+            }
         }
         rtao_core::ops::extrinsic_lookup::find(&raw, extrinsic_hash.0)
             .map_err(rtao_core::CoreError::from)

@@ -1346,6 +1346,57 @@ async fn ordinary_inner_noninclusion_requires_finalized_expiry_and_complete_cano
 }
 
 #[tokio::test]
+async fn wrong_height_never_proves_a_shielded_inner_absent() {
+    for during_rescan in [false, true] {
+        let (client, fake, signer) = fixture().await;
+        let inner_call = call(&client, 1).await;
+        if !during_rescan {
+            let (bytes, _) = signed_inner(&client, &signer, inner_call.clone(), 1).await;
+            install_inner(&fake, bytes, 102, false);
+        }
+        fake.mutate_state(|state| {
+            state.set_handler("chain_getBlockHash", move |state, request| {
+                if !state.submissions.is_empty()
+                    && let Some(height) = request.params[0].as_u64()
+                {
+                    if height > state.block && height <= 108 {
+                        state.advance(height - state.block);
+                    }
+                    // Repeat the preceding body in place of block 102. In the
+                    // second case only the finalized absence scan is faulty.
+                    if height == 102 && (!during_rescan || state.block == 108) {
+                        return Reply::result(json!(state.block_hash(101).unwrap()));
+                    }
+                }
+                state.dispatch(request)
+            });
+        });
+        let options = ShieldOptions {
+            dropped_inner_retries: 1,
+            ..Default::default()
+        };
+        let error = assert_unknown(
+            client.submit_shielded(inner_call, &signer, &options).await,
+            &fake,
+        );
+        assert!(
+            error
+                .to_string()
+                .contains("requested block 102, received body for block 101")
+        );
+        assert_eq!(
+            fake.state().lock().unwrap().block,
+            if during_rescan { 108 } else { 102 }
+        );
+        assert_eq!(
+            client.nonces().cached(&signer.account().to_string()).await,
+            None
+        );
+        client.close().await;
+    }
+}
+
+#[tokio::test]
 async fn incomplete_finalized_inner_body_never_authorizes_resealing() {
     for body in [json!({"block":{}}), json!({"block":{"extrinsics":null}})] {
         let (client, fake, signer) = fixture().await;

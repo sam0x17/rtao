@@ -1195,7 +1195,10 @@ impl JournalBinding {
                 }
             };
             *remaining -= 1;
-            match chain.find_extrinsic_complete(attempt.hash, block).await {
+            match chain
+                .find_extrinsic_complete(attempt.hash, block, attempt.next)
+                .await
+            {
                 Ok(Some(_)) => {
                     return match client.resolve_extrinsic(attempt.hash, block, true).await {
                         Ok(mut report) => {

@@ -424,8 +424,12 @@ async fn incomplete_or_malformed_bodies_never_prove_expired_absence() {
         json!({"block":{}}),
         json!({"block":{"extrinsics":null}}),
         json!({"block":{"extrinsics":"not-an-array"}}),
-        json!({"block":{"extrinsics":[null]}}),
-        json!({"block":{"extrinsics":["0xgg"]}}),
+        json!({"block":{"extrinsics":[]}}),
+        json!({"block":{"header":{},"extrinsics":[]}}),
+        json!({"block":{"header":{"number":next+1},"extrinsics":[]}}),
+        json!({"block":{"header":{"number":next,"hash":crate::hash_hex(H256([7; 32]))},"extrinsics":[]}}),
+        json!({"block":{"header":{"number":next},"extrinsics":[null]}}),
+        json!({"block":{"header":{"number":next},"extrinsics":["0xgg"]}}),
     ] {
         fake.mutate_state(|state| state.queue_reply("chain_getBlock", Reply::result(body)));
         assert_eq!(
