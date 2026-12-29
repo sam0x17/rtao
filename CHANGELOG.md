@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 604 recorded automatically
+
+- Testnet finalized spec 604 (`:code` `0xd64f4d424435dc3fe6938f9ffaea60394fc3f2aff4640241715c7f7e143dbcaf`) at block 8768800; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `additive`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/52588900931)). No upstream source is recorded: upstream has published no v604 release. The parity pin is unchanged.
+
 ## 0.2.32 - 2026-12-29
 
 ### Transaction receipts
