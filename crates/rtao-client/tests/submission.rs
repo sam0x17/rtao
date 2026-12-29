@@ -1219,6 +1219,38 @@ async fn acknowledged_watch_can_finalize_after_admission_deadline_for_all_submit
     }
 }
 
+// Drive preparation without charging wall-clock scheduling delays to the
+// submission. Keep polling until the fixture reaches the intended stall.
+// Otherwise Tokio can advance paused time while signing is offloaded.
+async fn at_full_deadline(
+    operation: impl Future<Output = Result<rtao_client::ExtrinsicReport, SubmitFailure>>,
+    stalled: impl Fn() -> bool,
+    deadline: Duration,
+) -> Result<rtao_client::ExtrinsicReport, SubmitFailure> {
+    tokio::time::pause();
+    let start = tokio::time::Instant::now();
+    let wall_start = std::time::Instant::now();
+    tokio::pin!(operation);
+    while !stalled() {
+        assert!(futures::poll!(&mut operation).is_pending());
+        assert!(
+            wall_start.elapsed() < Duration::from_secs(10),
+            "fixture did not reach the stall"
+        );
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(start.elapsed(), Duration::ZERO);
+    tokio::time::advance(deadline - Duration::from_millis(1)).await;
+    assert!(futures::poll!(&mut operation).is_pending());
+    tokio::time::advance(Duration::from_millis(2)).await;
+    let result = tokio::time::timeout(Duration::from_millis(1), operation)
+        .await
+        .expect("submission exceeded the full deadline");
+    assert_eq!(start.elapsed(), deadline + Duration::from_millis(1));
+    tokio::time::resume();
+    result
+}
+
 #[tokio::test]
 async fn acknowledged_watch_still_obeys_the_full_deadline() {
     for entry in 0..3 {
@@ -1234,7 +1266,9 @@ async fn acknowledged_watch_still_obeys_the_full_deadline() {
                 state.set_handler("author_submitAndWatchExtrinsic", move |state, request| {
                     author_attempts.fetch_add(1, Ordering::SeqCst);
                     let mut reply = state.dispatch(request);
-                    reply.notifications.pop();
+                    assert!(matches!(reply.outcome, Some(Ok(_))));
+                    let last = reply.notifications.pop().unwrap();
+                    assert!(last.result.get("finalized").is_some());
                     accepted_by_author.store(true, Ordering::SeqCst);
                     reply
                 });
@@ -1246,17 +1280,22 @@ async fn acknowledged_watch_still_obeys_the_full_deadline() {
                     state.dispatch(request)
                 });
             });
-            let result = submit_entry(
-                &client,
-                call,
-                &signer,
-                &SubmitOptions {
-                    reconcile,
-                    submit_deadline: Some(Duration::from_millis(50)),
-                    deadline: Some(Duration::from_millis(100)),
-                    ..Default::default()
-                },
-                entry,
+            let deadline = Duration::from_millis(100);
+            let result = at_full_deadline(
+                submit_entry(
+                    &client,
+                    call,
+                    &signer,
+                    &SubmitOptions {
+                        reconcile,
+                        submit_deadline: Some(Duration::from_millis(50)),
+                        deadline: Some(deadline),
+                        ..Default::default()
+                    },
+                    entry,
+                ),
+                || author_attempts.load(Ordering::SeqCst) == 1,
+                deadline,
             )
             .await;
             assert_exact_unknown_fate(result, &fake);
@@ -1291,6 +1330,7 @@ async fn full_ack_timeout_keeps_hash_without_starting_reconciliation_after_deadl
                     Reply::silent()
                 });
                 let scans = scans.clone();
+                let accepted = accepted.clone();
                 state.set_handler("chain_getFinalizedHead", move |state, request| {
                     if accepted.load(Ordering::SeqCst) {
                         scans.fetch_add(1, Ordering::SeqCst);
@@ -1298,18 +1338,23 @@ async fn full_ack_timeout_keeps_hash_without_starting_reconciliation_after_deadl
                     state.dispatch(request)
                 });
             });
-            let result = submit_entry(
-                &client,
-                call,
-                &signer,
-                &SubmitOptions {
-                    wait,
-                    reconcile: true,
-                    submit_deadline: Some(Duration::from_millis(50)),
-                    deadline: Some(Duration::from_millis(50)),
-                    ..Default::default()
-                },
-                entry,
+            let deadline = Duration::from_millis(50);
+            let result = at_full_deadline(
+                submit_entry(
+                    &client,
+                    call,
+                    &signer,
+                    &SubmitOptions {
+                        wait,
+                        reconcile: true,
+                        submit_deadline: Some(Duration::from_millis(50)),
+                        deadline: Some(deadline),
+                        ..Default::default()
+                    },
+                    entry,
+                ),
+                || accepted.load(Ordering::SeqCst),
+                deadline,
             )
             .await;
             assert_exact_unknown_fate(result, &fake);
@@ -1347,17 +1392,22 @@ async fn full_timeout_during_reconciliation_keeps_hash_and_clears_all_entry_leas
                 }
             });
         });
-        let result = submit_entry(
-            &client,
-            call,
-            &signer,
-            &SubmitOptions {
-                reconcile: true,
-                submit_deadline: Some(Duration::from_millis(50)),
-                deadline: Some(Duration::from_millis(100)),
-                ..Default::default()
-            },
-            entry,
+        let deadline = Duration::from_millis(100);
+        let result = at_full_deadline(
+            submit_entry(
+                &client,
+                call,
+                &signer,
+                &SubmitOptions {
+                    reconcile: true,
+                    submit_deadline: Some(Duration::from_millis(50)),
+                    deadline: Some(deadline),
+                    ..Default::default()
+                },
+                entry,
+            ),
+            || scans.load(Ordering::SeqCst) == 1,
+            deadline,
         )
         .await;
         assert_exact_unknown_fate(result, &fake);
