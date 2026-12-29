@@ -508,3 +508,59 @@ async fn default_lookup_honors_configured_finalized_head() {
     );
     client.close().await;
 }
+
+fn redirect_next_number(chain: &FakeChain) {
+    chain.mutate_state(|state| {
+        let wrong = state.block_hash(99).unwrap();
+        state.queue_reply("chain_getBlockHash", Reply::result(json!(wrong)));
+    });
+}
+
+#[tokio::test]
+async fn numbered_lookup_rejects_a_consistent_block_at_another_height() {
+    let mut state = FakeState::default();
+    state
+        .seed_python("Timestamp", "Now", &[], json!(0))
+        .unwrap();
+    state.set_handler("chain_getBlock", |state, request| {
+        let hash = request.params[0].as_str().unwrap();
+        Reply::result(json!({"block": {"header": state.header(hash), "extrinsics": []}}))
+    });
+    let (client, chain) = setup_client(state).await;
+    redirect_next_number(&chain);
+    let result = client.block_info(Some(98)).await;
+    assert!(
+        matches!(result, Err(ClientError::Protocol(_))),
+        "{result:?}"
+    );
+    assert!(
+        !chain
+            .requests()
+            .iter()
+            .any(|r| r.method == "chain_getBlock")
+    );
+    let snapshot = client.at(BlockRef::Best).await.unwrap();
+    redirect_next_number(&chain);
+    assert!(matches!(
+        snapshot.block_info(Some(98)).await,
+        Err(ClientError::Protocol(_))
+    ));
+    assert_eq!(
+        client.block_info(Some(98)).await.unwrap().unwrap().number,
+        98
+    );
+    client.close().await;
+}
+
+#[tokio::test]
+async fn numbered_lookup_does_not_cache_the_wrong_height() {
+    let mut state = FakeState::default();
+    state.set_finalized(99).unwrap();
+    let (client, chain) = setup_client(state).await;
+    redirect_next_number(&chain);
+    let wrong = client.at(BlockRef::Number(98)).await;
+    let recovered = client.at(BlockRef::Number(98)).await.unwrap();
+    assert_eq!(recovered.block().number, 98);
+    assert!(matches!(wrong, Err(ClientError::Protocol(_))));
+    client.close().await;
+}

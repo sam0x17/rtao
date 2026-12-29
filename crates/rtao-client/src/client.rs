@@ -1078,11 +1078,7 @@ impl Client {
     pub(crate) async fn finalized_number(&self) -> Result<u64, ClientError> {
         let hash = parse_hash(&self.request("chain_getFinalizedHead", json!([])).await?)?;
         let header = self.header_by_hash(hash).await?;
-        let mut cache = tokio::select! {
-            biased;
-            () = self.closed() => return Err(rtao_jsonrpc::RpcError::Closed.into()),
-            cache = self.inner.hash_cache.lock() => cache,
-        };
+        let mut cache = self.lock_hash_cache().await?;
         let horizon = cache
             .finalized
             .map_or(header.number, |(height, _)| height.max(header.number));
@@ -1105,7 +1101,12 @@ impl Client {
 
     /// The canonical hash at a height, cached once the height is finalized.
     pub(crate) async fn block_hash(&self, number: u64) -> Result<H256, ClientError> {
-        self.hash_for_number(number).await
+        let mut cache = self.lock_hash_cache().await?;
+        let (hash, finalized) = self.hash_for_number(number, &mut cache).await?;
+        if finalized {
+            cache.remember(number, hash);
+        }
+        Ok(hash)
     }
 
     pub(crate) fn head_policy(&self) -> crate::HeadPolicy {
@@ -1149,10 +1150,34 @@ impl Client {
                 self.header_by_hash(hash).await?
             }
             crate::BlockRef::Number(number) => {
-                let hash = self.hash_for_number(number).await?;
-                self.header_by_hash(hash).await?
+                let (hash, finalized) = {
+                    let mut cache = self.lock_hash_cache().await?;
+                    self.hash_for_number(number, &mut cache).await?
+                };
+                let header = self.numbered_header(number, hash).await?;
+                if finalized {
+                    self.lock_hash_cache().await?.remember(number, hash);
+                }
+                header
             }
         };
+        self.snapshot_from_header(header).await
+    }
+
+    // block_info has already resolved the hash, including the absent-height case.
+    pub(crate) async fn at_number_hash(
+        &self,
+        number: u64,
+        hash: H256,
+    ) -> Result<crate::Snapshot, ClientError> {
+        let header = self.numbered_header(number, hash).await?;
+        self.snapshot_from_header(header).await
+    }
+
+    async fn snapshot_from_header(
+        &self,
+        header: crate::BlockHeader,
+    ) -> Result<crate::Snapshot, ClientError> {
         let hash = header.hash;
         let runtime = match header.parent_hash {
             Some(parent) => {
@@ -1185,13 +1210,44 @@ impl Client {
         crate::BlockHeader::from_json_with_hash(raw, hash).map_err(head_error)
     }
 
-    async fn hash_for_number(&self, number: u64) -> Result<H256, ClientError> {
+    async fn numbered_header(
+        &self,
+        number: u64,
+        hash: H256,
+    ) -> Result<crate::BlockHeader, ClientError> {
+        let header = self.header_by_hash(hash).await?;
+        if header.number != number {
+            // A hash-only lookup may have populated this entry. Keep any
+            // replacement learned while the header request was in flight.
+            let mut cache = self.lock_hash_cache().await?;
+            if cache.hashes.get(&number) == Some(&hash) {
+                cache.hashes.remove(&number);
+                cache.order.retain(|n| *n != number);
+            }
+            return Err(ClientError::Protocol(format!(
+                "requested block {number}, received header for block {}",
+                header.number
+            )));
+        }
+        Ok(header)
+    }
+
+    async fn lock_hash_cache(&self) -> Result<tokio::sync::MutexGuard<'_, HashCache>, ClientError> {
         self.ensure_open()?;
-        let mut cache = tokio::select! {
+        tokio::select! {
             biased;
-            () = self.closed() => return Err(rtao_jsonrpc::RpcError::Closed.into()),
-            cache = self.inner.hash_cache.lock() => cache,
-        };
+            () = self.closed() => Err(rtao_jsonrpc::RpcError::Closed.into()),
+            cache = self.inner.hash_cache.lock() => Ok(cache),
+        }
+    }
+
+    // Capture finality at lookup time. A best-chain hash cannot become
+    // cacheable just because finality advanced while reading its header.
+    async fn hash_for_number(
+        &self,
+        number: u64,
+        cache: &mut HashCache,
+    ) -> Result<(H256, bool), ClientError> {
         if cache
             .finalized
             .as_ref()
@@ -1209,7 +1265,7 @@ impl Client {
             .as_ref()
             .is_some_and(|(height, _)| number <= *height);
         if finalized && let Some(hash) = cache.hashes.get(&number) {
-            return Ok(*hash);
+            return Ok((*hash, true));
         }
         let value: Value = self.request("chain_getBlockHash", json!([number])).await?;
         if value.is_null() {
@@ -1217,11 +1273,7 @@ impl Client {
                 "Block not found for height {number}"
             )));
         }
-        let hash = parse_hash(&value)?;
-        if finalized {
-            cache.remember(number, hash);
-        }
-        Ok(hash)
+        Ok((parse_hash(&value)?, finalized))
     }
 
     /// Submit already-signed bytes while preserving transport metadata and
@@ -1422,6 +1474,35 @@ mod tests {
             "a public preset is paced like any public endpoint"
         );
         assert!(config("local").set_submit_endpoint("not a url").is_err());
+    }
+
+    #[tokio::test]
+    async fn numbered_header_forgets_only_the_rejected_cached_hash() {
+        let raw = FakeChain::from_state(FakeState::default());
+        let mut cfg = config("local");
+        cfg.track_heads = false;
+        let client = Client::from_rpc(RpcClient::new(raw), cfg).await.unwrap();
+        let other = client.block_hash(99).await.unwrap();
+        let mut cache = client.lock_hash_cache().await.unwrap();
+        cache.remember(98, other);
+        drop(cache);
+        assert!(matches!(
+            client.at(crate::BlockRef::Number(98)).await,
+            Err(ClientError::Protocol(_))
+        ));
+        let recovered = client.at(crate::BlockRef::Number(98)).await.unwrap();
+        assert_eq!(recovered.block().number, 98);
+        // An older response must not evict the corrected mapping.
+        assert!(matches!(
+            client.at_number_hash(98, other).await,
+            Err(ClientError::Protocol(_))
+        ));
+        let cache = client.lock_hash_cache().await.unwrap();
+        assert_eq!(cache.hashes.get(&98), Some(&recovered.block().hash));
+        assert_eq!(cache.hashes.get(&99), Some(&other));
+        assert_eq!(cache.order.iter().filter(|n| **n == 98).count(), 1);
+        drop(cache);
+        client.close().await;
     }
 
     #[tokio::test]

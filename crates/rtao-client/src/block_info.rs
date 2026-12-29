@@ -58,7 +58,11 @@ pub(crate) async fn select(
         return Ok(None);
     }
     let hash = parse_hash(&value)?;
-    match client.at(BlockRef::Hash(hash)).await {
+    let selected = match block {
+        Some(number) => client.at_number_hash(number, hash).await,
+        None => client.at(BlockRef::Hash(hash)).await,
+    };
+    match selected {
         Ok(snapshot) => Ok(Some(snapshot)),
         Err(ClientError::BlockNotFound(_)) => Ok(None),
         Err(error) => Err(error),

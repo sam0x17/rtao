@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Block lookups
+
+- Numbered snapshots and `block-info` now report a protocol error if
+  the node resolves a height to a header for another block (D-763).
+  A later lookup can recover when the node returns the correct hash.
+
 ## 0.2.29 - 2026-12-29
 
 ### Multisig
