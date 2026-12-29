@@ -92,6 +92,60 @@ fn assert_exact_unknown_fate(
 }
 
 #[tokio::test]
+async fn receipt_body_must_match_the_pinned_header_before_resolving_events() {
+    let (client, fake, signer) = fixture().await;
+    let call = rtao_runtime::calls::system::remark(vec![5])
+        .compose(&client.refresh_runtime().await.unwrap())
+        .unwrap();
+    let first = client
+        .submit(call, &signer, &SubmitOptions::default())
+        .await
+        .unwrap();
+    let block = first.block_hash.unwrap();
+    let height = first.block_number.unwrap();
+    assert!(first.success && first.inclusion == Inclusion::Finalized);
+    let hash = format!("0x{}", hex::encode(block.0));
+    let raw = fake.mutate_state(|state| {
+        state
+            .dispatch(&rtao_testkit::RpcRequest {
+                id: json!(0),
+                method: "chain_getBlock".into(),
+                params: json!([hash]),
+            })
+            .outcome
+            .unwrap()
+            .unwrap()
+    });
+    let before = fake.requests().len();
+    for case in ["number", "hash", "control"] {
+        let mut body = raw.clone();
+        match case {
+            "number" => body["block"]["header"]["number"] = json!(format!("0x{:x}", height + 1)),
+            "hash" => body["block"]["header"]["hash"] = json!(format!("0x{}", "af".repeat(32))),
+            _ => body["block"]["header"]["hash"] = json!(hash),
+        }
+        fake.mutate_state(|s| s.queue_reply("chain_getBlock", Reply::result(body)));
+        let result = client.resolve_extrinsic(first.hash, block, true).await;
+        if case != "control" {
+            assert_eq!(result.unwrap_err().unknown_fate_hash(), Some(first.hash));
+            continue;
+        }
+        let report = result.unwrap();
+        assert_eq!(report.hash, first.hash);
+        assert_eq!(report.block_hash, Some(block));
+        assert!(report.success && report.inclusion == Inclusion::Finalized);
+        assert_eq!(report.block_number, Some(height));
+    }
+    assert!(
+        fake.requests()[before..]
+            .iter()
+            .all(|r| !r.method.starts_with("author_"))
+    );
+    assert_eq!(fake.state().lock().unwrap().submissions.len(), 1);
+    client.close().await;
+}
+
+#[tokio::test]
 async fn preparation_anchors_finalized_era_and_does_not_reserve_nonce() {
     let (client, fake, signer) = fixture().await;
     fake.mutate_state(|state| state.finalized = 90);

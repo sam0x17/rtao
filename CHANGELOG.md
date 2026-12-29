@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Transaction receipts
+
+- Refuse an inclusion receipt when the block body height or a supplied
+  block hash disagrees with the selected block. Keep the transaction
+  unresolved instead of using events at the same index in another block.
+
 ## 0.2.31 - 2026-12-29
 
 ### Transaction recovery

@@ -1097,6 +1097,21 @@ impl Client {
         block: H256,
         finalized: bool,
     ) -> Result<ExtrinsicReport, SubmitFailure> {
+        self.read_receipt(hash, block, finalized)
+            .await?
+            .ok_or_else(|| {
+                ClientError::Protocol("receipt body disagrees with the pinned block".into()).into()
+            })
+    }
+
+    // Only a contradictory identity returns None. Journal recovery must
+    // distinguish this from a receipt that is temporarily unavailable.
+    pub(crate) async fn read_receipt(
+        &self,
+        hash: H256,
+        block: H256,
+        finalized: bool,
+    ) -> Result<Option<ExtrinsicReport>, SubmitFailure> {
         self.submit_client()
             .await?
             .receipt_at(hash, block, finalized)
@@ -1108,7 +1123,7 @@ impl Client {
         hash: H256,
         block: H256,
         finalized: bool,
-    ) -> Result<ExtrinsicReport, SubmitFailure> {
+    ) -> Result<Option<ExtrinsicReport>, SubmitFailure> {
         let raw: serde_json::Value = self
             .request("chain_getBlock", json!([crate::hash_hex(block)]))
             .await?;
@@ -1124,6 +1139,15 @@ impl Client {
                 ))
             })?;
         let snapshot = self.at(BlockRef::Hash(block)).await?;
+        // Do not attribute events at this index to a different block body.
+        if number != snapshot.block().number {
+            return Ok(None);
+        }
+        if let Some(value) = raw.pointer("/block/header/hash")
+            && crate::parse_hash(value)? != block
+        {
+            return Ok(None);
+        }
         let events = snapshot.events().await?;
         let records = events.for_extrinsic(index).cloned().collect::<Vec<_>>();
         let values = records
@@ -1144,7 +1168,7 @@ impl Client {
                 .map_err(CoreError::from)?
                 .unwrap_or_else(|| "None".into())
         };
-        Ok(ExtrinsicReport {
+        Ok(Some(ExtrinsicReport {
             hash,
             success: outcome.success,
             message,
@@ -1162,7 +1186,7 @@ impl Client {
             events: records,
             error: outcome.error,
             shield: None,
-        })
+        }))
     }
 
     /// Finality of a reported inclusion is confirmed on the submission endpoint.

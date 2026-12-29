@@ -1095,8 +1095,8 @@ impl JournalBinding {
         let AttemptOutcome::Finalized { block, number, .. } = attempt.outcome else {
             return Err(JournalError::Identity);
         };
-        let mut report = match client.resolve_extrinsic(attempt.hash, block, true).await {
-            Ok(report)
+        let mut report = match client.read_receipt(attempt.hash, block, true).await {
+            Ok(Some(report))
                 if report.hash == attempt.hash
                     && report.block_hash == Some(block)
                     && report.block_number == Some(number)
