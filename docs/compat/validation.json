@@ -1,0 +1,62 @@
+{
+  "inputs_sha256": "211713fd88bf4c7662dbe539c5d97276fe0f25ade3692089e646f9b3f7fc35df",
+  "reports": [
+    {
+      "path": "docs/compat/reports/52424823986-drift-603-603-d20251155422.json",
+      "sha256": "5fa060d11ebe7e0a5fda34c58b1ee5415d628b686a8f9f486c3aef757c955992"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-drift-603-603-dd5916ec02fd.json",
+      "sha256": "47c690df593ca981738e02adeebb5d56471525346647ad4214612cede2eb3c42"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-e2e-2ef8d58e34d8.json",
+      "sha256": "c5185ab77b356114362f3ed9651c79b90f50d2028ba6d3860f95f6351583f9f6"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-e2e-caf89ed78850.json",
+      "sha256": "e7f59385d3de8eebac117571b86c485c275fe64a705168c27616fa10792537ac"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-e2e-d65c942154de.json",
+      "sha256": "5a768246c2c7271ded4521b8b1c35f1a04e3a92bc7bcf739df57665d3fca41c3"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-interop-2ef8d58e34d8.json",
+      "sha256": "4a9cc60a3aa8718620d8430b79b84c5e3907cbbe9e6aff33bc63cad433cdd7a4"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-interop-caf89ed78850.json",
+      "sha256": "10d684ef8da149c7b1f5355408d92e2130b190a4f9180843c9c9b37f4ad0159b"
+    },
+    {
+      "path": "docs/compat/reports/52424823986-interop-d65c942154de.json",
+      "sha256": "fbc41827630ca685c3dfbc34a09ead1101751ac208a8333180bfa69c03dfba24"
+    }
+  ],
+  "runtimes": [
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0xd20251155422bc45476f8e0fabb798bc718f06ead52bd268fd6fec162135fc98"
+      },
+      "network": "finney",
+      "spec_version": 603
+    },
+    {
+      "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+      "metadata_hash": {
+        "kind": "blake2b-256-raw",
+        "value": "0xdd5916ec02fd430022ffede964413e58ca3cb9c0398c3d2c6bd5395eddfe4163"
+      },
+      "network": "finney",
+      "spec_version": 603
+    }
+  ],
+  "schema": 1,
+  "validated_spec_range": {
+    "max": 603,
+    "min": 603
+  }
+}
