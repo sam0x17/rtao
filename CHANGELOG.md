@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.29 - 2026-12-29
+
 ### Multisig
 
 - Pure proxies created by a safe multisig now default to safe derivation (D-762).
