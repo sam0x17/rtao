@@ -15,6 +15,8 @@ use toml_edit::DocumentMut;
 use super::{Resolver, document, tokens};
 
 const SOURCE: &str = "runtime/src/transaction_payment_wrapper.rs";
+// v604 checks nested proxy children and denies unsupported utility wrappers.
+const PAYMENT_604: &str = "ad7996a2e7e8bfeca6d50d795863ff1a854a9842664cf09824e328fe7a77fb44";
 // v508 moves sponsorship into a shared resolver used by nonce admission and
 // fee validation. Keep its reviewed policy separate from the pre-v508
 // projection, which does not require the new proxy or freeze checks.
@@ -24,6 +26,7 @@ const SPONSORSHIP_PAYMENT_SHA256: &[&str] = &[
     "c383e3ea37ba446f618d0274e507b0cbf227e693f4dbab535f69aec017193404",
     // v602 adds a test for closing gamma deposits. The wrapper is unchanged.
     "85408eaf21e0db3c05ed0d61fe4c43f3d4ed044132e5c96284301c7b262a262b",
+    PAYMENT_604,
 ];
 
 fn reviewed_sponsorship_wrapper(source: &str) -> bool {
@@ -468,6 +471,11 @@ fn values(source: &str) -> Result<Value> {
             "all direct proxies with the same real, forced proxy type and shared opt-in, each permitted by the shared proxy definition"
         );
         proxy["unwraps_top_level_registration_deposit_guard"] = json!(true);
+        if format!("{:x}", Sha256::digest(source.as_bytes())) == PAYMENT_604 {
+            proxy["deposit_guard_requires_fee_paying_inner_call"] = json!(true);
+            proxy["child_filter_descends_nested_proxies"] = json!(true);
+            proxy["child_filter_denies_unlisted_utility_variants"] = json!(true);
+        }
         projection["tip"]["classical_freeze_nonzero_tip_error"] = json!("Payment");
     }
     Ok(projection)
@@ -475,7 +483,15 @@ fn values(source: &str) -> Result<Value> {
 
 pub(super) fn output(root: &Path, pins: &DocumentMut) -> Result<Value> {
     let resolver = Resolver::new(root)?;
-    let mut result = document(&resolver, pins, SOURCE, values(&resolver.source(SOURCE)?)?);
+    let source = resolver.source(SOURCE)?;
+    let spec = pins["parity"]["spec_version"]
+        .as_integer()
+        .context("parity spec missing")?;
+    ensure!(
+        (format!("{:x}", Sha256::digest(source.as_bytes())) == PAYMENT_604) == (spec >= 604),
+        "payment wrapper does not match the pinned runtime"
+    );
+    let mut result = document(&resolver, pins, SOURCE, values(&source)?);
     result["scope"] = json!(
         "Reviewed validate-time payer/priority/tip policy and fee-dispatch projection only. Concrete priority values, discount implementations, preparation, account debits/refunds and runtime admission are runtime-owned and unexecuted; the client's any-leaf coldkey warning is not a payer resolver."
     );
@@ -559,6 +575,23 @@ mod tests {
             true
         );
         assert_eq!(projected["proxy"]["honors_forced_proxy_type"], true);
+        if format!("{:x}", Sha256::digest(source.as_bytes())) == PAYMENT_604 {
+            for field in [
+                "deposit_guard_requires_fee_paying_inner_call",
+                "child_filter_descends_nested_proxies",
+                "child_filter_denies_unlisted_utility_variants",
+            ] {
+                assert_eq!(projected["proxy"][field], true);
+            }
+            for (from, to) in [
+                ("Some(_) => false,", "Some(_) => true,"),
+                ("depth.saturating_add(1)", "depth"),
+            ] {
+                let changed = source.replace(from, to);
+                assert_ne!(changed, source);
+                assert!(values(&changed).is_err());
+            }
+        }
         assert_eq!(
             projected["tip"]["classical_freeze_nonzero_tip_error"],
             "Payment"

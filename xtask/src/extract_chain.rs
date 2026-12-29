@@ -398,7 +398,14 @@ fn ensure_empty(input: ParseStream<'_>) -> syn::Result<()> {
     }
 }
 
-fn fee_calls(source: &str) -> Result<(BTreeSet<(String, String)>, bool)> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DepositGuard {
+    Absent,
+    All,
+    FeePayingOnly,
+}
+
+fn fee_calls(source: &str) -> Result<(BTreeSet<(String, String)>, DepositGuard)> {
     let file = syn::parse_file(source)?;
     ensure!(file.items.iter().filter(|item| matches!(item, syn::Item::Use(item) if tokens(&item.tree) == "subtensor_macros :: call_filter_group")).count() == 1, "call_filter_group must be imported from subtensor_macros");
     let mut groups = file.items.iter().filter_map(|item| match item {
@@ -484,22 +491,41 @@ fn fee_calls(source: &str) -> Result<(BTreeSet<(String, String)>, bool)> {
             && type_is(&implementation.self_ty, "Runtime"),
         "coldkey fee filter impl changed"
     );
-    let (method, unwraps_deposit_guard) = match implementation.items.as_slice() {
-        [syn::ImplItem::Fn(method)] => (method, false),
+    let (method, guard) = match implementation.items.as_slice() {
+        [syn::ImplItem::Fn(method)] => (method, DepositGuard::Absent),
         [syn::ImplItem::Fn(method), syn::ImplItem::Fn(unwrap)] => {
             ensure!(
                 tokens(&unwrap.sig)
                     == "fn unwrap_deposit_guard (call : & RuntimeCall) -> & RuntimeCall"
-                    && unwrap.attrs.is_empty()
-                    && tokens(tail(&unwrap.block)?)
-                        == "crate :: hashed_extrinsic :: unwrap_deposit_guarded_call (call)",
+                    && unwrap.attrs.is_empty(),
                 "coldkey fee filter deposit-guard hook changed"
             );
-            (method, true)
+            let legacy: syn::Block =
+                syn::parse_str("{ crate::hashed_extrinsic::unwrap_deposit_guarded_call(call) }")?;
+            let paying: syn::Block = syn::parse_str(
+                r#"{
+                use frame_support::dispatch::{GetDispatchInfo, Pays};
+                let unwrapped = crate::hashed_extrinsic::unwrap_deposit_guarded_call(call);
+                if !core::ptr::eq(unwrapped, call) && unwrapped.get_dispatch_info().pays_fee == Pays::No {
+                    return call;
+                }
+                unwrapped
+            }"#,
+            )?;
+            let body = tokens(&unwrap.block);
+            if body == tokens(&legacy) {
+                (method, DepositGuard::All)
+            } else {
+                ensure!(
+                    body == tokens(&paying),
+                    "coldkey fee filter deposit-guard body changed"
+                );
+                (method, DepositGuard::FeePayingOnly)
+            }
         }
         _ => bail!("unexpected coldkey fee filter methods"),
     };
-    let expected = if unwraps_deposit_guard {
+    let expected = if guard == DepositGuard::All {
         "ColdkeyPaysFeeCalls :: contains (crate :: hashed_extrinsic :: unwrap_deposit_guarded_call (call))"
     } else {
         "ColdkeyPaysFeeCalls :: contains (call)"
@@ -510,7 +536,7 @@ fn fee_calls(source: &str) -> Result<(BTreeSet<(String, String)>, bool)> {
             && tokens(tail(&method.block)?) == expected,
         "coldkey fee routing no longer uses the extracted filter"
     );
-    Ok((calls, unwraps_deposit_guard))
+    Ok((calls, guard))
 }
 
 fn check_deposit_guard(source: &str) -> Result<()> {
@@ -921,7 +947,14 @@ pub(super) fn outputs(
         extracted(tables, PY_FEE_FILTERS, "COLDKEY_PAYS_FEE_CALLS")?,
     )?;
     let mut fees = document(&resolver, pins, FEE_FILTERS, json!(calls));
-    if deposit_guard {
+    let spec = pins["parity"]["spec_version"]
+        .as_integer()
+        .context("parity spec missing")?;
+    ensure!(
+        (deposit_guard == DepositGuard::FeePayingOnly) == (spec >= 604),
+        "deposit-guard routing does not match the pinned runtime"
+    );
+    if deposit_guard != DepositGuard::Absent {
         check_deposit_guard(&resolver.source(HASHED_EXTRINSIC)?)?;
         fees["deposit_guard"] = document(
             &resolver,
@@ -934,6 +967,10 @@ pub(super) fn outputs(
                 "layers": 1,
             }),
         );
+        if deposit_guard == DepositGuard::FeePayingOnly {
+            fees["deposit_guard"]["values"]["fee_sponsorship"] = json!("Pays::Yes only");
+            fees["deposit_guard"]["values"]["coldkey_filter"] = json!("original call");
+        }
     }
     fees["python_mirror"] = json!({"provenance":tables[PY_FEE_FILTERS]["provenance"],"table":"COLDKEY_PAYS_FEE_CALLS","source":tables[PY_FEE_FILTERS]["values"]["COLDKEY_PAYS_FEE_CALLS"]});
     let mortality_file = syn::parse_file(&resolver.source(MORTALITY)?)?;
@@ -1102,7 +1139,22 @@ mod tests {
                 .is_err()
         );
         assert!(fee_calls(&source.replace("RuntimeCall::Commitments(CommitmentsCall::set_commitment),", "RuntimeCall::Commitments(CommitmentsCall::set_commitment), RuntimeCall::Commitments(CommitmentsCall::set_commitment),")).is_err());
-        if guarded {
+        if guarded == DepositGuard::FeePayingOnly {
+            for (from, to) in [
+                ("Pays::No {", "Pays::Yes {"),
+                ("!core::ptr::eq", "core::ptr::eq"),
+                ("return call;", "return unwrapped;"),
+                (
+                    "contains(call)",
+                    "contains(crate::hashed_extrinsic::unwrap_deposit_guarded_call(call))",
+                ),
+            ] {
+                let changed = source.replace(from, to);
+                assert_ne!(changed, source);
+                assert!(fee_calls(&changed).is_err());
+            }
+        }
+        if guarded != DepositGuard::Absent {
             let guard = self::source(HASHED_EXTRINSIC)?;
             check_deposit_guard(&guard)?;
             let changed = guard.replace(

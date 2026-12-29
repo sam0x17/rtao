@@ -80,6 +80,7 @@ fn methods(items: &[syn::Item]) -> Result<BTreeMap<String, syn::ImplItemFn>> {
                                 | "is_in_admin_freeze_window"
                                 | "ensure_admin_window_open"
                                 | "blocks_until_next_auto_epoch"
+                                | "blocks_until_step_safety_net"
                                 | "ensure_sn_owner_or_root_with_limits"
                                 | "record_owner_rl"
                         )
@@ -629,9 +630,10 @@ fn validate_value_shape(runtime: &Runtime, type_id: u32, shape: &str) -> Result<
 fn freeze_rules(
     misc: &BTreeMap<String, syn::ImplItemFn>,
     coinbase: &BTreeMap<String, syn::ImplItemFn>,
+    spec: u32,
 ) -> Result<Value> {
     let mut result = serde_json::Map::new();
-    for (name, methods, expected) in [
+    let mut rules = vec![
         (
             "is_in_admin_freeze_window",
             misc,
@@ -657,12 +659,21 @@ fn freeze_rules(
         (
             "blocks_until_next_auto_epoch",
             coinbase,
-            r#"{
+            if spec >= 604 {
+                r#"{
+            if tempo == 0 { return u64::MAX; }
+            let last = LastEpochBlock::<T>::get(netuid);
+            let by_anchor = last.saturating_add(u64::from(tempo)).saturating_sub(block_number);
+            by_anchor.min(Self::blocks_until_step_safety_net(netuid, tempo))
+        }"#
+            } else {
+                r#"{
             if tempo == 0 { return u64::MAX; }
             let last = LastEpochBlock::<T>::get(netuid);
             let next_auto = last.saturating_add(tempo as u64);
             next_auto.saturating_sub(block_number)
-        }"#,
+        }"#
+            },
         ),
         (
             "ensure_sn_owner_or_root_with_limits",
@@ -687,7 +698,17 @@ fn freeze_rules(
             }
         }"#,
         ),
-    ] {
+    ];
+    if spec >= 604 {
+        rules.push((
+            "blocks_until_step_safety_net",
+            coinbase,
+            r#"{
+            u64::from(tempo).saturating_add(1).saturating_sub(BlocksSinceLastStep::<T>::get(netuid))
+        }"#,
+        ));
+    }
+    for (name, methods, expected) in rules {
         let method = methods
             .get(name)
             .with_context(|| format!("owner framework rule {name} missing"))?;
@@ -742,7 +763,12 @@ fn document(root: &Path, pins: &DocumentMut, tables: &Value) -> Result<Value> {
     let tempo = methods(&syn::parse_file(&resolver.source(TEMPO)?)?.items)?;
     let misc = methods(&syn::parse_file(&resolver.source(MISC)?)?.items)?;
     let coinbase = methods(&syn::parse_file(&resolver.source(COINBASE)?)?.items)?;
-    let freeze = freeze_rules(&misc, &coinbase)?;
+    let spec = u32::try_from(
+        crate::metadata_pin::pinned_metadata(pins)?["spec"]
+            .as_integer()
+            .context("metadata spec missing")?,
+    )?;
+    let freeze = freeze_rules(&misc, &coinbase, spec)?;
     let rate_source = resolver.source(RATE)?;
     let (codes, variants) = transaction_codes(&rate_source)?;
     let rates = rate_kinds(&rate_source)?;
@@ -754,16 +780,7 @@ fn document(root: &Path, pins: &DocumentMut, tables: &Value) -> Result<Value> {
                 .context("metadata pin missing")?,
         ),
     )?;
-    let runtime = Runtime::parse(
-        &bytes,
-        u32::try_from(
-            crate::metadata_pin::pinned_metadata(pins)?["spec"]
-                .as_integer()
-                .context("metadata spec missing")?,
-        )?,
-        1,
-        42,
-    )?;
+    let runtime = Runtime::parse(&bytes, spec, 1, 42)?;
     let ir = MetadataIr::from_runtime(&runtime)?;
     let slot_duration = production_slot_duration(&runtime)?;
     let metadata_admin = ir
@@ -1368,18 +1385,47 @@ mod tests {
         let coinbase_source = resolver.source(COINBASE)?;
         let misc = methods(&syn::parse_file(&misc_source)?.items)?;
         let coinbase = methods(&syn::parse_file(&coinbase_source)?.items)?;
-        freeze_rules(&misc, &coinbase)?;
+        let pins =
+            fs::read_to_string(resolver.root.join("upstream.toml"))?.parse::<DocumentMut>()?;
+        let spec = u32::try_from(
+            crate::metadata_pin::pinned_metadata(&pins)?["spec"]
+                .as_integer()
+                .context("metadata spec missing")?,
+        )?;
+        freeze_rules(&misc, &coinbase, spec)?;
+        let other = if spec >= 604 { 603 } else { 604 };
+        assert!(freeze_rules(&misc, &coinbase, other).is_err());
         for changed in [
             misc_source.replace("remaining < window", "remaining <= window"),
             misc_source.replace("pending > current_block", "pending >= current_block"),
         ] {
-            assert!(freeze_rules(&methods(&syn::parse_file(&changed)?.items)?, &coinbase).is_err());
+            assert!(
+                freeze_rules(
+                    &methods(&syn::parse_file(&changed)?.items)?,
+                    &coinbase,
+                    spec
+                )
+                .is_err()
+            );
         }
-        let changed = coinbase_source.replace(
-            "next_auto.saturating_sub(block_number)",
-            "next_auto.wrapping_sub(block_number)",
-        );
-        assert!(freeze_rules(&misc, &methods(&syn::parse_file(&changed)?.items)?).is_err());
+        let mut mutations = vec![("saturating_sub(block_number)", "wrapping_sub(block_number)")];
+        if spec >= 604 {
+            mutations.extend([
+                ("by_anchor.min(", "by_anchor.max("),
+                ("saturating_add(1)", "saturating_add(2)"),
+                (
+                    "BlocksSinceLastStep::<T>::get(netuid)",
+                    "LastEpochBlock::<T>::get(netuid)",
+                ),
+            ]);
+        }
+        for (from, to) in mutations {
+            let changed = coinbase_source.replace(from, to);
+            assert_ne!(changed, coinbase_source);
+            assert!(
+                freeze_rules(&misc, &methods(&syn::parse_file(&changed)?.items)?, spec).is_err()
+            );
+        }
         Ok(())
     }
 }

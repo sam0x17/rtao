@@ -118,7 +118,13 @@ mod tests {
     async fn fixture(
         setup: impl FnOnce(&mut FakeState) -> anyhow::Result<()>,
     ) -> anyhow::Result<(FakeChain, Client, Snapshot)> {
-        let mut state = FakeState::try_default()?;
+        fixture_with_state(FakeState::try_default()?, setup).await
+    }
+
+    async fn fixture_with_state(
+        mut state: FakeState,
+        setup: impl FnOnce(&mut FakeState) -> anyhow::Result<()>,
+    ) -> anyhow::Result<(FakeChain, Client, Snapshot)> {
         state.seed(&st::SUBNET_OWNER, (NETUID,), DefaultAccount::from(OWNER))?;
         state.seed(&st::TEMPO, (NETUID,), 360u16)?;
         state.seed(&st::LAST_EPOCH_BLOCK, (NETUID,), 100u64)?;
@@ -249,6 +255,37 @@ mod tests {
             assert_eq!(intent.touches_netuids_dyn().as_slice(), &[NETUID]);
             assert_eq!(intent.spec().origin, "subnet_owner");
         }
+    }
+
+    #[tokio::test]
+    async fn owner_freeze_uses_the_step_counter_from_spec_604() -> anyhow::Result<()> {
+        use rtao_core::runtime::Runtime;
+
+        let old = include_bytes!("../../../vendor/metadata/finney/603.v15.scale");
+        let new = include_bytes!("../../../vendor/metadata/testnet/604.v15.scale");
+        let planner = crate::hyperparameters::HyperparamPlanner::new(OWNER);
+        // Block 100, window 10. With tempo 360 the step limit is 361.
+        for (spec, metadata, step, expected) in [
+            (603, old.as_slice(), 352u64, 100),
+            (604, new.as_slice(), 351, 100),
+            (604, new.as_slice(), 352, 109),
+            (604, new.as_slice(), 360, 101),
+            (604, new.as_slice(), u64::MAX, 101),
+        ] {
+            let state = FakeState::try_finney(Runtime::parse(metadata, spec, 3, 42)?)?;
+            let (_, client, snapshot) = fixture_with_state(state, |state| {
+                state.seed(&st::BLOCKS_SINCE_LAST_STEP, (NETUID,), step)?;
+                Ok(())
+            })
+            .await?;
+            let (earliest, reasons) = planner
+                .operation_window(&snapshot, NETUID, "sudo_set_mechanism_count", None)
+                .await?;
+            client.close().await;
+            assert_eq!(earliest, expected, "spec {spec}, step {step}");
+            assert_eq!(!reasons.is_empty(), expected > 100);
+        }
+        Ok(())
     }
 
     #[tokio::test]

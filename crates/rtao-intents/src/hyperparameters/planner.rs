@@ -103,7 +103,7 @@ impl HyperparamPlanner {
 
     /// Return or wait for a plan, refreshing both rules and alpha values at each head.
     ///
-    /// Predictions cannot account for manual, capped or safety-net epoch triggers.
+    /// Manual triggers and the per-block cap can change the actual epoch.
     /// A wait treats `earliest_block` as a candidate and checks fresh state before
     /// returning. Cancellation and the deadline also bound in-flight reads.
     pub async fn plan_with_wait(
@@ -224,13 +224,23 @@ impl HyperparamPlanner {
                 reasons.push(format!(
                     "admin freeze until pending epoch at block {pending}; recheck epoch state"
                 ));
-            } else if epoch.saturating_add(u64::from(tempo)).saturating_sub(now) < u64::from(freeze)
-            {
-                earliest = epoch
-                    .saturating_add(u64::from(tempo))
-                    .max(now.saturating_add(1));
-                reasons
-                    .push("admin freeze until the next actual epoch; recheck epoch state".into());
+            } else if freeze != 0 {
+                let tempo = u64::from(tempo);
+                let mut remaining = epoch.saturating_add(tempo).saturating_sub(now);
+                // The runtime in the pinned state evaluates the next dispatch.
+                // From spec 604 the step counter can trigger an earlier freeze.
+                if snapshot.spec_version().await? >= 604 {
+                    let steps = snapshot
+                        .storage(&st::BLOCKS_SINCE_LAST_STEP, (netuid,))
+                        .await?;
+                    remaining = remaining.min((tempo + 1).saturating_sub(steps));
+                }
+                if remaining < u64::from(freeze) {
+                    earliest = now.saturating_add(remaining.max(1));
+                    reasons.push(
+                        "admin freeze until the next actual epoch; recheck epoch state".into(),
+                    );
+                }
             }
         }
         let (last, limit) = match cooldown {
