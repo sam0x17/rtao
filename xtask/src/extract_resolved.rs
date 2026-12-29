@@ -889,8 +889,9 @@ const SAMPLE_POLICY_ADAPTER: &str = "sdk/python/bittensor/_policy.py";
 const SAMPLE_POLICY_CATALOG: &str = "sdk/python/bittensor/_policy_catalog.py";
 // Reviewed (adapter, catalog) pairs. v509 updates the minimum-core diagnostic
 // and the lending policy data. v602 updates the diagnostic again and adds
-// basket redemption to two literal policy lists.
-const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 3] = [
+// basket redemption to two literal policy lists. v604 raises the minimum in
+// the diagnostic and lists allow_coldkey_swap_from in the catalog.
+const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 4] = [
     [
         "fc8c6c60e0b42b45ba977fe1492614bdd742c6d0337989d780ab12ca154ffc36",
         "2149780e6b5c9d6b7d2a0d0950f971e0a5beb0c0facdc2b2c5e9b24c47f78c96",
@@ -902,6 +903,10 @@ const SAMPLE_POLICY_IMPORT_SHA256: [[&str; 2]; 3] = [
     [
         "b456a4ec26385b1429bfa9aef8d1c718991651b33ee5771ba84aa54e3a5d8f1f",
         "af9d4451df47a49f6ad76b06da96befaead132b7ca73feb5a15ae332023f0cdf",
+    ],
+    [
+        "42de5fd024d1559c6b42119be178db98f32af9a6db771e9cd56e27f0c47b0db2",
+        "f3ef308d126d4235a602298b84e11b3a3c5b162e228464e0d8f88208a53890a6",
     ],
 ];
 
