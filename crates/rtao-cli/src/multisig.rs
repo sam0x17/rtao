@@ -274,6 +274,10 @@ impl DynIntent for SemanticMultisig<'_> {
             "other_signatories": self.others,
             "call": self.semantic.to_json_dyn(),
         });
+        // Without the group mode, a saved safe dispatch decodes as legacy.
+        if self.group.account_mode == rtao_primitives::AccountMode::Safe {
+            result["account_mode"] = json!(self.group.account_mode);
+        }
         if self.group.threshold >= 2 {
             result["threshold"] = json!(self.group.threshold);
             result["timepoint"] = json!(timepoint);
@@ -314,7 +318,7 @@ impl DynIntent for SemanticMultisig<'_> {
         Box::pin(async move {
             let semantic_cx = BuildCx {
                 view: cx.view,
-                origin: OriginView::Account(self.group.address),
+                origin: OriginView::Keys(&self.group),
                 runtime: cx.runtime,
                 clock: cx.clock,
                 spec: self.semantic.spec(),
@@ -329,7 +333,7 @@ impl DynIntent for SemanticMultisig<'_> {
         self.pinned_call.as_ref().map(ReviewedInnerCall::call)
     }
     fn origin_view_dyn<'b>(&'b self, _keys: &'b dyn KeyView) -> OriginView<'b> {
-        OriginView::Account(self.group.address)
+        OriginView::Keys(&self.group)
     }
     fn build_dyn<'b>(
         &'b self,
@@ -341,7 +345,7 @@ impl DynIntent for SemanticMultisig<'_> {
             }
             let semantic_cx = BuildCx {
                 view: cx.view,
-                origin: OriginView::Account(self.group.address),
+                origin: OriginView::Keys(&self.group),
                 runtime: cx.runtime,
                 clock: cx.clock,
                 spec: self.semantic.spec(),

@@ -125,6 +125,10 @@ impl KeyView for CreatorOrigin<'_> {
         self.dispatch.bare_signer_account()
     }
 
+    fn dispatch_account_mode(&self) -> Option<rtao_primitives::AccountMode> {
+        self.keys.dispatch_account_mode()
+    }
+
     fn hotkey_descriptor(&self) -> Option<Vec<u8>> {
         self.dispatch.hotkey_descriptor()
     }
@@ -1491,6 +1495,19 @@ mod tests {
             spec: CreateCrowdloan::SPEC,
         };
         let built = create.build(&cx).await?;
+        let group = rtao_tx::Multisig::with_mode(
+            cx.runtime,
+            &[ORIGIN, OTHER],
+            1,
+            rtao_primitives::AccountMode::Safe,
+        )?;
+        let from_group = create
+            .build(&BuildCx {
+                origin: OriginView::Keys(&group),
+                ..cx
+            })
+            .await?;
+        assert_eq!(from_group.call.as_bytes(), built.call.as_bytes());
         let safe = proxy::create_safe_pure(ProxyType::Any, 0, 2).compose(cx.runtime)?;
         let expected = crowdloan::create(
             TaoBalance(0),

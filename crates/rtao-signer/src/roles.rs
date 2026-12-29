@@ -89,6 +89,11 @@ pub trait KeyView: Send + Sync {
     fn bare_signer_account(&self) -> Option<AccountId> {
         None
     }
+    /// Derivation mode inherited by composite calls made by this dispatch origin.
+    /// Ordinary keys and bare addresses have no implicit group mode.
+    fn dispatch_account_mode(&self) -> Option<rtao_primitives::AccountMode> {
+        None
+    }
     /// The public descriptor of an attached hotkey whose account needs
     /// registration (a rotating hashed or post-quantum key), read without
     /// unlocking; `None` for a classical or stateless key, or none attached.

@@ -79,6 +79,12 @@ impl KeyView for OriginView<'_> {
             Self::Account(account) => Some(*account),
         }
     }
+    fn dispatch_account_mode(&self) -> Option<rtao_primitives::AccountMode> {
+        match self {
+            Self::Keys(keys) => keys.dispatch_account_mode(),
+            Self::Account(_) => None,
+        }
+    }
     fn hotkey_descriptor(&self) -> Option<Vec<u8>> {
         match self {
             Self::Keys(keys) => keys.hotkey_descriptor(),

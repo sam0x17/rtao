@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Multisig
+
+- Pure proxies created by a safe multisig now default to safe derivation (D-762).
+  An explicit mode still takes precedence. If an earlier approval used
+  legacy derivation, review the saved call and specify legacy explicitly
+  to continue that exact operation.
+
 ## 0.2.28 - 2026-12-28
 
 ### Proxy announcements

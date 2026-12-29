@@ -185,6 +185,10 @@ impl<I: Intent> Adapter<I> {
             "other_signatories": self.others,
             "call": self.inner.to_json(),
         });
+        // Without the group mode, a saved safe dispatch decodes as legacy.
+        if self.group.account_mode == rtao_primitives::AccountMode::Safe {
+            result["account_mode"] = json!(self.group.account_mode);
+        }
         if self.group.threshold >= 2 {
             result["threshold"] = json!(self.group.threshold);
             result["timepoint"] = json!(timepoint);
@@ -205,7 +209,7 @@ impl<I: Intent> Adapter<I> {
         }
         let semantic_cx = BuildCx {
             view: cx.view,
-            origin: OriginView::Account(self.group.address),
+            origin: OriginView::Keys(&self.group),
             runtime: cx.runtime,
             clock: cx.clock,
             spec: I::SPEC,
@@ -559,7 +563,7 @@ macro_rules! impl_adapter {
                 self.0.continuation.as_ref().map(|proof| &proof.call)
             }
             fn origin_view<'a>(&'a self, _keys: &'a dyn KeyView) -> OriginView<'a> {
-                OriginView::Account(self.0.group.address)
+                OriginView::Keys(&self.0.group)
             }
             async fn wrap_call<V: View + ?Sized>(
                 &self,

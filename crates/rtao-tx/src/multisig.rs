@@ -8,7 +8,7 @@ use rtao_client::{CallBytes, Client, ClientError, View, ViewExt};
 use rtao_core::{DynValue, value_ext::ValueExt};
 use rtao_primitives::{AccountId, AccountMode, Balance, CryptoType, Tao};
 use rtao_runtime::models::MultisigTimepoint;
-use rtao_signer::{DynKeySource, KeyView, SignerRole};
+use rtao_signer::{DynKeySource, KeyView, SignerError, SignerRole};
 use std::time::Duration;
 
 /// One M-of-N signer set and the core-derived dispatch account.
@@ -22,6 +22,25 @@ pub struct Multisig {
     pub address: AccountId,
     /// The derivation of [`Self::address`]; every approval uses its calls.
     pub account_mode: AccountMode,
+}
+
+// A group dispatches as one bare account. It has no attached member keys.
+impl KeyView for Multisig {
+    fn hotkey_address(&self) -> Result<AccountId, SignerError> {
+        Err(SignerError::KeyUnavailable(SignerRole::Hotkey))
+    }
+    fn hotkey_public_key(&self) -> Result<[u8; 32], SignerError> {
+        Err(SignerError::KeyUnavailable(SignerRole::Hotkey))
+    }
+    fn coldkey_address(&self) -> Result<AccountId, SignerError> {
+        Err(SignerError::KeyUnavailable(SignerRole::Coldkey))
+    }
+    fn bare_signer_account(&self) -> Option<AccountId> {
+        Some(self.address)
+    }
+    fn dispatch_account_mode(&self) -> Option<AccountMode> {
+        Some(self.account_mode)
+    }
 }
 
 /// Opening state explicitly reviewed for a full-call approval.

@@ -490,6 +490,60 @@ async fn root_and_proxy_layers_remain_inside_the_outer_multisig() {
 }
 
 #[tokio::test]
+async fn safe_group_review_preserves_pure_proxy_mode_and_exact_call() {
+    let (executor, fake, keys) = fixture(1_000_000_000).await;
+    let member = keys.signer.account();
+    let group = executor
+        .multisig_with_mode(
+            &[member, AccountId([9; 32])],
+            2,
+            rtao_primitives::AccountMode::Safe,
+        )
+        .await
+        .unwrap();
+    let semantic = rtao_intents::CreatePureProxy {
+        proxy_type: "Any".into(),
+        delay: 0,
+        index: 2,
+        account_mode: None,
+    };
+    let runtime = executor.client().refresh_runtime().await.unwrap();
+    let expected =
+        rtao_runtime::calls::proxy::create_safe_pure(rtao_runtime::models::ProxyType::Any, 0, 2)
+            .compose(&runtime)
+            .unwrap();
+    let mut continuation = None;
+    for opening in [true, false] {
+        let adapter = SemanticMultisig::new(
+            &semantic,
+            executor.client(),
+            group.clone(),
+            member,
+            CryptoType::Ed25519,
+            continuation,
+        )
+        .await
+        .unwrap();
+        let plan = executor
+            .plan_dyn(&adapter, &keys, &PlanOptions::default())
+            .await
+            .unwrap();
+        assert_eq!(plan.args["account_mode"], "safe");
+        assert_eq!(
+            adapter.reviewed_inner_call().unwrap().unwrap().as_bytes(),
+            expected.as_bytes()
+        );
+        if opening {
+            pending(&fake, &group, &expected, AccountId([9; 32]));
+        }
+        continuation = Some(adapter.reviewed_call().unwrap().unwrap());
+    }
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
+    executor.client().close().await;
+}
+
+#[tokio::test]
 async fn hotkey_semantics_use_the_group_account_and_only_unlock_a_member_coldkey() {
     let (executor, fake, keys) = fixture(1_000_000_000).await;
     let semantic = Probe::<Hot>::default();

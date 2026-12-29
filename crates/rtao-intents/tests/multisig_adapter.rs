@@ -512,6 +512,64 @@ async fn a_new_typed_multisig_requires_an_explicit_registration_cap() {
 }
 
 #[tokio::test]
+async fn safe_group_defaults_only_apply_to_its_own_pure_proxy_calls() {
+    let (executor, fake, keys) = fixture(1_000_000_000).await;
+    let member = keys.signer.account();
+    let group = executor
+        .multisig_with_mode(
+            &[member, AccountId([9; 32])],
+            1,
+            rtao_primitives::AccountMode::Safe,
+        )
+        .await
+        .unwrap();
+    let adapter = MultisigThreshold1Adapter::new(
+        rtao_intents::CreatePureProxy {
+            proxy_type: "Any".into(),
+            delay: 0,
+            index: 2,
+            account_mode: None,
+        },
+        executor.client(),
+        group,
+        member,
+        CryptoType::Ed25519,
+        None,
+    )
+    .await
+    .unwrap();
+    let runtime = executor.client().refresh_runtime().await.unwrap();
+    for (proxy_for, expected) in [
+        (None, "create_safe_pure"),
+        (Some(AccountId([4; 32])), "create_pure"),
+    ] {
+        let plan = executor
+            .plan(
+                &adapter,
+                &keys,
+                &PlanOptions {
+                    proxy_for,
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(plan.args["account_mode"], "safe");
+        let outer = decode(&runtime, plan.call());
+        assert_eq!(outer["call_function"], "as_multi_threshold_1_safe");
+        let mut inner = arg(&outer, "call");
+        if proxy_for.is_some() {
+            assert_eq!(inner["call_function"], "proxy");
+            inner = arg(inner, "call");
+        }
+        assert_eq!(inner["call_function"], expected);
+    }
+    assert_eq!(keys.unlocks.load(Ordering::SeqCst), 0);
+    assert!(fake.state().lock().unwrap().submissions.is_empty());
+    executor.client().close().await;
+}
+
+#[tokio::test]
 async fn unbounded_multisig_policy_checks_match_the_semantic_plan_before_unlock() {
     let (executor, fake, keys) = fixture(1_000_000_000).await;
     fake.mutate_state(|state| {

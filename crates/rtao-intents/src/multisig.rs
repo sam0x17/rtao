@@ -97,23 +97,19 @@ fn validate_multisig(
     Ok(())
 }
 
-fn group_account(
+fn dispatch_group(
     runtime: &rtao_runtime::RuntimeHandle,
     signer: AccountId,
     threshold: u16,
     others: &[Value],
     mode: &str,
-) -> Result<AccountId, IntentError> {
+) -> Result<rtao_tx::Multisig, IntentError> {
     let mode = account_mode(mode)?;
     let mut members = sorted_others(others)?;
     members.push(signer);
     // D-039: use the existing runtime-cap and duplicate-set refusal before
     // returning any funding address. Core still owns sorting and derivation.
-    Ok(
-        rtao_tx::Multisig::with_mode(runtime, &members, threshold, mode)
-            .map_err(intent_error)?
-            .address,
-    )
+    rtao_tx::Multisig::with_mode(runtime, &members, threshold, mode).map_err(intent_error)
 }
 
 fn sorted_others(others: &[Value]) -> Result<Vec<AccountId>, IntentError> {
@@ -174,7 +170,7 @@ fn inner_safety(
 
 async fn inner_safety_at<V: View + ?Sized>(
     cx: &BuildCx<'_, V>,
-    account: AccountId,
+    group: &rtao_tx::Multisig,
     call: &Value,
     shield_required: bool,
 ) -> Result<IntentSafety, IntentError> {
@@ -184,7 +180,7 @@ async fn inner_safety_at<V: View + ?Sized>(
         .as_dyn()
         .safety_at_dyn(&BuildCx {
             view: &borrowed as &dyn rtao_client::DynView,
-            origin: OriginView::Account(account),
+            origin: OriginView::Keys(group),
             runtime: cx.runtime,
             clock: cx.clock,
             spec: intent.spec(),
@@ -199,7 +195,7 @@ async fn inner_safety_at<V: View + ?Sized>(
 /// its recipient checks, its sudo wrapper and adapters, with its extras.
 async fn compose_inner<V: View + ?Sized>(
     cx: &BuildCx<'_, V>,
-    account: AccountId,
+    group: &rtao_tx::Multisig,
     call: &Value,
 ) -> Result<Built, IntentError> {
     let intent = inner_intent(call)?;
@@ -213,7 +209,7 @@ async fn compose_inner<V: View + ?Sized>(
             spec: intent.spec(),
         },
         intent.as_dyn(),
-        OriginView::Account(account),
+        OriginView::Keys(group),
         "multisig",
     )
     .await
@@ -313,8 +309,8 @@ async fn build_approval<V: View + ?Sized>(
         // Execute deliberately performs this check after composing the child.
         validate_multisig(threshold, others, signer)?;
     }
-    let account = group_account(cx.runtime, signer, threshold, others, mode)?;
-    let mode = account_mode(mode)?;
+    let group = dispatch_group(cx.runtime, signer, threshold, others, mode)?;
+    let mode = group.account_mode;
     if commitment
         .spec_version
         .is_some_and(|spec| spec != u64::from(cx.runtime.spec_version()))
@@ -327,7 +323,7 @@ async fn build_approval<V: View + ?Sized>(
         crate::registration_policy::require_explicit_burn_limits(std::slice::from_ref(call))?;
     }
     let expected_hash = commitment.hash.map(committed_call_hash).transpose()?;
-    let build_inner = compose_inner(cx, account, call);
+    let build_inner = compose_inner(cx, &group, call);
     let built = if let Some(saved) = commitment.data {
         let digits = saved.strip_prefix("0x").unwrap_or(saved);
         if digits.len() > crate::nested_json::MAX_CALL_JSON_BYTES {
@@ -369,7 +365,7 @@ async fn build_approval<V: View + ?Sized>(
         let pending = snapshot
             .storage(
                 &rtao_runtime::storage::multisig::MULTISIGS,
-                (account, inner.hash()),
+                (group.address, inner.hash()),
             )
             .await?;
         if pending.is_none_or(|operation| &operation.when != expected) {
@@ -539,14 +535,14 @@ impl Intent for MultisigExecute {
         cx: &BuildCx<'_, V>,
     ) -> Result<IntentSafety, IntentError> {
         self.validate()?;
-        let account = group_account(
+        let group = dispatch_group(
             cx.runtime,
             cx.coldkey_address()?,
             self.threshold,
             &self.other_signatories,
             &self.account_mode,
         )?;
-        inner_safety_at(cx, account, &self.call, Self::SPEC.mev_shield_required).await
+        inner_safety_at(cx, &group, &self.call, Self::SPEC.mev_shield_required).await
     }
 
     fn safety(&self) -> Result<IntentSafety, IntentError> {
@@ -645,7 +641,7 @@ impl Intent for MultisigApprove {
         cx: &BuildCx<'_, V>,
     ) -> Result<IntentSafety, IntentError> {
         self.validate()?;
-        let account = group_account(
+        let group = dispatch_group(
             cx.runtime,
             cx.coldkey_address()?,
             self.threshold,
@@ -653,7 +649,7 @@ impl Intent for MultisigApprove {
             &self.account_mode,
         )?;
         let safety =
-            inner_safety_at(cx, account, &self.call, Self::SPEC.mev_shield_required).await?;
+            inner_safety_at(cx, &group, &self.call, Self::SPEC.mev_shield_required).await?;
         self.approval_safety(safety)
     }
 
@@ -731,7 +727,7 @@ impl Intent for MultisigApprove {
                     .collect(),
             );
         }
-        let account = group_account(
+        let group = dispatch_group(
             cx.runtime,
             cx.dispatch_origin,
             self.threshold,
@@ -749,8 +745,10 @@ impl Intent for MultisigApprove {
         };
         let pending = match tokio::time::timeout(
             std::time::Duration::from_secs(2),
-            cx.view
-                .storage(&rtao_runtime::storage::multisig::MULTISIGS, (account, hash)),
+            cx.view.storage(
+                &rtao_runtime::storage::multisig::MULTISIGS,
+                (group.address, hash),
+            ),
         )
         .await
         {
@@ -785,14 +783,14 @@ impl Intent for MultisigThreshold1 {
         cx: &BuildCx<'_, V>,
     ) -> Result<IntentSafety, IntentError> {
         self.validate()?;
-        let account = group_account(
+        let group = dispatch_group(
             cx.runtime,
             cx.coldkey_address()?,
             1,
             &self.other_signatories,
             &self.account_mode,
         )?;
-        inner_safety_at(cx, account, &self.call, Self::SPEC.mev_shield_required).await
+        inner_safety_at(cx, &group, &self.call, Self::SPEC.mev_shield_required).await
     }
 
     fn safety(&self) -> Result<IntentSafety, IntentError> {
@@ -829,7 +827,7 @@ impl Intent for MultisigThreshold1 {
         account_mode(&self.account_mode)?;
         check_inputs(&self.other_signatories, &self.call, None)?;
         let signer = cx.coldkey_address()?;
-        let account = group_account(
+        let group = dispatch_group(
             cx.runtime,
             signer,
             1,
@@ -837,10 +835,10 @@ impl Intent for MultisigThreshold1 {
             &self.account_mode,
         )?;
         crate::registration_policy::require_explicit_burn_limits(std::slice::from_ref(&self.call))?;
-        let inner = compose_inner(cx, account, &self.call).await?;
+        let inner = compose_inner(cx, &group, &self.call).await?;
         let others = sorted_others(&self.other_signatories)?;
         Ok(Built {
-            call: match account_mode(&self.account_mode)? {
+            call: match group.account_mode {
                 AccountMode::Legacy => multisig::as_multi_threshold_1(others, inner.call),
                 AccountMode::Safe => multisig::as_multi_threshold_1_safe(others, inner.call),
             }
@@ -880,7 +878,7 @@ impl Intent for MultisigCancel {
         let signer = cx.coldkey_address()?;
         validate_multisig(self.threshold, &self.other_signatories, signer)?;
         let mode = account_mode(&self.account_mode)?;
-        let account = group_account(
+        let group = dispatch_group(
             cx.runtime,
             signer,
             self.threshold,
@@ -895,8 +893,10 @@ impl Intent for MultisigCancel {
             committed_call_hash(hash)?
         } else {
             let snapshot = cx.view.pin().await?;
-            let pending =
-                snapshot.storage_iter(&rtao_runtime::storage::multisig::MULTISIGS, (account,));
+            let pending = snapshot.storage_iter(
+                &rtao_runtime::storage::multisig::MULTISIGS,
+                (group.address,),
+            );
             futures::pin_mut!(pending);
             let mut committed = None;
             while let Some((keys, entry)) = pending.try_next().await? {
@@ -968,6 +968,16 @@ mod tests {
     const MEMBER: AccountId = AccountId([7; 32]);
     const OTHER: AccountId = AccountId([8; 32]);
 
+    fn group_account(
+        runtime: &rtao_runtime::RuntimeHandle,
+        signer: AccountId,
+        threshold: u16,
+        others: &[Value],
+        mode: &str,
+    ) -> Result<AccountId, IntentError> {
+        Ok(dispatch_group(runtime, signer, threshold, others, mode)?.address)
+    }
+
     async fn fixture(free: u64) -> anyhow::Result<(FakeChain, Client, Snapshot)> {
         let mut state = FakeState::try_default()?;
         state.fee = 7;
@@ -1006,6 +1016,97 @@ mod tests {
             .and_then(|args| args.iter().find(|arg| arg["name"] == name))
             .map(|arg| &arg["value"])
             .ok_or_else(|| anyhow::anyhow!("missing {name}"))
+    }
+
+    #[cfg(feature = "proxy")]
+    #[tokio::test]
+    async fn pure_proxy_inherits_multisig_mode_unless_explicit() -> anyhow::Result<()> {
+        let (_chain, client, snapshot) = fixture(1_000).await?;
+        let runtime = &snapshot.block().runtime;
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Account(MEMBER),
+            runtime,
+            clock: &SystemClock,
+            spec: MultisigThreshold1::SPEC,
+        };
+        for (mode, explicit, safe) in [
+            ("safe", None, true),
+            ("legacy", None, false),
+            ("safe", Some("legacy"), false),
+            ("legacy", Some("safe"), true),
+        ] {
+            let mut call = json!({"op":"create_pure_proxy","proxy_type":"Any"});
+            if let Some(value) = explicit {
+                call["account_mode"] = json!(value);
+            }
+            let built = MultisigThreshold1 {
+                account_mode: mode.to_owned(),
+                other_signatories: vec![json!(OTHER)],
+                call,
+            }
+            .build(&cx)
+            .await?;
+            let decoded = runtime
+                .core()
+                .decode_spec(
+                    &rtao_core::runtime::TypeSpec::Call,
+                    built.call.as_bytes(),
+                    true,
+                )
+                .map_err(rtao_core::CoreError::from)?;
+            let outer = rtao_core::codec::value::to_corpus_json(&decoded);
+            let inner = &outer["call_args"][1]["value"];
+            assert_eq!(
+                inner["call_function"],
+                if safe {
+                    "create_safe_pure"
+                } else {
+                    "create_pure"
+                },
+                "{mode} with {explicit:?}"
+            );
+            assert_eq!(built.extras.get("pure_proxy_account_mode").is_some(), safe);
+        }
+        client.close().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "proxy")]
+    #[tokio::test]
+    async fn safe_multisig_rejects_legacy_pure_proxy_bytes_without_an_explicit_override()
+    -> anyhow::Result<()> {
+        use rtao_runtime::{calls::proxy, models::ProxyType};
+        let (_chain, client, snapshot) = fixture(1_000).await?;
+        let runtime = &snapshot.block().runtime;
+        let cx = BuildCx {
+            view: &snapshot,
+            origin: OriginView::Account(MEMBER),
+            runtime,
+            clock: &SystemClock,
+            spec: MultisigApprove::SPEC,
+        };
+        let safe = proxy::create_safe_pure(ProxyType::Any, 0, 2).compose(runtime)?;
+        let legacy = proxy::create_pure(ProxyType::Any, 0, 2).compose(runtime)?;
+        let mut approve = MultisigApprove {
+            threshold: 2,
+            other_signatories: vec![json!(OTHER)],
+            account_mode: "safe".into(),
+            call: json!({"op":"create_pure_proxy","proxy_type":"Any","index":2}),
+            timepoint: None,
+            call_data: Some(hex::encode(safe.as_bytes())),
+            call_hash: Some(hex::encode(safe.hash())),
+            call_spec_version: Some(u64::from(runtime.spec_version())),
+        };
+        approve.build(&cx).await?;
+        approve.call_data = Some(hex::encode(legacy.as_bytes()));
+        approve.call_hash = Some(hex::encode(legacy.hash()));
+        let err = approve.build(&cx).await.expect_err("legacy commitment");
+        assert!(err.to_string().contains("differs from the verified intent"));
+        approve.call["account_mode"] = json!("legacy");
+        approve.build(&cx).await?;
+        client.close().await;
+        Ok(())
     }
 
     #[cfg(feature = "proxy")]

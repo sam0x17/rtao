@@ -564,7 +564,8 @@ impl Intent for CreatePureProxy {
             .account_mode
             .as_deref()
             .map(crate::account_modes::validate_account_mode)
-            .transpose()?;
+            .transpose()?
+            .or_else(|| rtao_signer::KeyView::dispatch_account_mode(&cx.origin));
         if mode.is_none()
             && rtao_signer::KeyView::authority_descriptor(&cx.origin, SignerRole::Coldkey)
                 .is_some_and(|descriptor| {
