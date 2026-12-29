@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.30 - 2026-12-29
+
 ### Block lookups
 
 - Numbered snapshots and `block-info` now report a protocol error if
