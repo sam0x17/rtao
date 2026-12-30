@@ -1,106 +1,106 @@
 {
   "format": 1,
   "provenance": {
-    "blob": "03985d7d18209648c7f754a192235144b301b2ac",
-    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+    "blob": "aaeac534b90a99f3b1006259de5f9c76e9cb464e",
+    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
     "path": "sdk/python/bittensor/_transport/rpc.py",
-    "tag": "v604"
+    "tag": "v607"
   },
   "values": {
     "POLICY_BODY_LIMIT": {
-      "end_line": 222,
+      "end_line": 228,
       "expression": "inline diagnostic bound",
-      "line": 222,
+      "line": 228,
       "value": 4096
     },
     "POLICY_DETAIL_LIMIT": {
-      "end_line": 232,
+      "end_line": 238,
       "expression": "inline diagnostic bound",
-      "line": 232,
+      "line": 238,
       "uses": [
         {
-          "end_line": 232,
-          "line": 232
+          "end_line": 238,
+          "line": 238
         },
         {
-          "end_line": 257,
-          "line": 257
+          "end_line": 263,
+          "line": 263
         },
         {
-          "end_line": 282,
-          "line": 282
+          "end_line": 288,
+          "line": 288
         },
         {
-          "end_line": 700,
-          "line": 700
+          "end_line": 706,
+          "line": 706
         }
       ],
       "value": 500
     },
     "POLICY_METADATA_LIMIT": {
-      "end_line": 215,
+      "end_line": 221,
       "expression": "inline diagnostic bound",
-      "line": 215,
+      "line": 221,
       "uses": [
         {
-          "end_line": 215,
-          "line": 215
+          "end_line": 221,
+          "line": 221
         },
         {
-          "end_line": 269,
-          "line": 269
+          "end_line": 275,
+          "line": 275
         },
         {
-          "end_line": 271,
-          "line": 271
+          "end_line": 277,
+          "line": 277
         },
         {
-          "end_line": 272,
-          "line": 272
+          "end_line": 278,
+          "line": 278
         }
       ],
       "value": 200
     },
     "RpcSession.__init__.connect_factory": {
-      "end_line": 411,
-      "line": 361,
+      "end_line": 417,
+      "line": 367,
       "value": null
     },
     "RpcSession.__init__.fallback_urls": {
-      "end_line": 411,
-      "line": 361,
+      "end_line": 417,
+      "line": 367,
       "value": null
     },
     "RpcSession.__init__.max_retries": {
-      "end_line": 411,
-      "line": 361,
+      "end_line": 417,
+      "line": 367,
       "value": 5
     },
     "RpcSession.__init__.response_timeout": {
-      "end_line": 411,
-      "line": 361,
+      "end_line": 417,
+      "line": 367,
       "value": 60.0
     },
     "RpcSession.__init__.retry_forever": {
-      "end_line": 411,
-      "line": 361,
+      "end_line": 417,
+      "line": 367,
       "value": false
     },
     "SEND_ERROR_DETAIL_LIMIT": {
-      "end_line": 620,
+      "end_line": 626,
       "expression": "inline send error diagnostic bound",
-      "line": 620,
+      "line": 626,
       "uses": [
         {
-          "end_line": 620,
-          "line": 620
+          "end_line": 626,
+          "line": 626
         }
       ],
       "value": 300
     },
     "_CLOSED_IDS_REMEMBERED": {
-      "end_line": 344,
-      "line": 344,
+      "end_line": 350,
+      "line": 350,
       "value": 256
     },
     "_HANDSHAKE_TIMEOUT": {
@@ -109,8 +109,8 @@
       "value": 10.0
     },
     "_MAX_EARLY_BUFFERS": {
-      "end_line": 345,
-      "line": 345,
+      "end_line": 351,
+      "line": 351,
       "value": 64
     },
     "_NON_IDEMPOTENT_METHODS": {

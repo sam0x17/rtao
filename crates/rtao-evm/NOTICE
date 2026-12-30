@@ -131,7 +131,7 @@ use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 
 BEGIN cargo xtask import-upstream attribution
-Copied byte for byte from RaoFoundation/subtensor @ c8bd005c7df37d4144a8d11881c51f6cfd2392d1
+Copied byte for byte from RaoFoundation/subtensor @ f28fe2cc5b6354987f56e90626a4657fb78a03fa
 https://github.com/RaoFoundation/subtensor
 License: Apache-2.0 (upstream LICENSE preserved in vendor/upstream/src/LICENSE).
 All watched files are retained for offline checks and Rust-native extraction;
@@ -150,7 +150,7 @@ eco-tests/src/mock.rs -> vendor/upstream/src/eco-tests/src/mock.rs; 947a32b571cf
 eco-tests/src/tests.rs -> vendor/upstream/src/eco-tests/src/tests.rs; f127a55157a0c9f9a746ebdafb8e367664c4c8e088440220cddfdbe1125ec3d9
 eco-tests/src/tests_mentat_indexer.rs -> vendor/upstream/src/eco-tests/src/tests_mentat_indexer.rs; 61604627b22b0c3e17789f88e2f5cec08b232239fa3c379c2ee242b0bb16bd68
 eco-tests/src/tests_taocom_indexer.rs -> vendor/upstream/src/eco-tests/src/tests_taocom_indexer.rs; c3c5a26cde9461490b56b07259d6310abf48202cb1b4d6d96a13d3fe0e3b1cca
-git:watched-tree -> vendor/upstream/tree.txt; dcf8160b862f9bc3cd2c80a0c598d4a4b5c087c6e4b40b309ebf51270f9da7d6
+git:watched-tree -> vendor/upstream/tree.txt; 5934c5c9105a5c9b66977249018a032a8a64fca662bea8fdc37e7b897254cace
 pallets/admin-utils/src/lib.rs -> vendor/upstream/src/pallets/admin-utils/src/lib.rs; 8da8af6e565ffecebf77f6467705d4bd1dc7b9ea7c1af954dd06de5af138920c
 pallets/subtensor/src/coinbase/reveal_commits.rs -> vendor/upstream/src/pallets/subtensor/src/coinbase/reveal_commits.rs; d5bf930ff55f9b2fb7f263729a7982fb479ff4033b1d5dfaccfc721953e59f5d
 pallets/subtensor/src/coinbase/run_coinbase.rs -> vendor/upstream/src/pallets/subtensor/src/coinbase/run_coinbase.rs; f6a7790ec4af1954eca396bb5d3bb57e4555309c606e0fb43706b38acb257a52
@@ -288,11 +288,11 @@ sdk/bittensor-core/src/timelock/epoch_schedule_vectors.rs -> vendor/upstream/src
 sdk/bittensor-core/src/timelock/mod.rs -> vendor/upstream/src/sdk/bittensor-core/src/timelock/mod.rs; 57fc6e9cb4678a5814e8571e2d367f43f94b63cff4fadb13ebc2505a6de94292
 sdk/bittensor-core/src/transaction.rs -> vendor/upstream/src/sdk/bittensor-core/src/transaction.rs; 05f5682ab9f897e98352ae6c98eeed5abe84ba80d4c85fb511dd0ff097be3a1e
 sdk/bittensor-core/src/transaction/operations.rs -> vendor/upstream/src/sdk/bittensor-core/src/transaction/operations.rs; 105f253ca376e6413488f9a838c0ff6c7d3e794e3e7e5a196f68c9766d8a34e0
-sdk/bittensor-core/tests/Dockerfile.localnet-fast -> vendor/upstream/src/sdk/bittensor-core/tests/Dockerfile.localnet-fast; 3984ec3141d5ecacac447a768a7a8a851f94e6674f8158459ce40d6ac7519329
+sdk/bittensor-core/tests/Dockerfile.localnet-fast -> vendor/upstream/src/sdk/bittensor-core/tests/Dockerfile.localnet-fast; bf2fb254bb21b19c06bb23993def370cf8fa6cb45b8d2ef924f3ab789549fc4c
 sdk/bittensor-core/tests/account_spend_policy.rs -> vendor/upstream/src/sdk/bittensor-core/tests/account_spend_policy.rs; b9b5b354f44428c33005a0080593db33431029cacce97d70028ef445f1716e2c
 sdk/bittensor-core/tests/commitment_decode.rs -> vendor/upstream/src/sdk/bittensor-core/tests/commitment_decode.rs; 43f2335c4d92a340f030484f936b7468332280a07a5c11202803d992171930c4
 sdk/bittensor-core/tests/e2e-manifest.json -> vendor/upstream/e2e-manifest.json; d02a534a90a10b29743c6910fc7f440993d90c4c5cbc08eaef13c3cf09e059a6
-sdk/bittensor-core/tests/e2e.rs -> vendor/upstream/src/sdk/bittensor-core/tests/e2e.rs; e24a3c12275fd1bd63329fb234b789a8339f145d543d524470589f63d1fe2bc5
+sdk/bittensor-core/tests/e2e.rs -> vendor/upstream/src/sdk/bittensor-core/tests/e2e.rs; a9d0714d65aae13c8176bf9e89ab67ef72b9d1ae9cbe41195bd42b6d9e943673
 sdk/bittensor-core/tests/e2e_support/mod.rs -> vendor/upstream/src/sdk/bittensor-core/tests/e2e_support/mod.rs; ee0a20e34fe71938cf5ccbc15c2bdb3b034e7ff2d6f08677196e8fe84c02f3ab
 sdk/bittensor-core/tests/fixtures/policy-financial.json -> vendor/upstream/src/sdk/bittensor-core/tests/fixtures/policy-financial.json; 595682d42610af75e8c160e0d7b73f053908bfcc600c9d7ac47a131aba5e9354
 sdk/bittensor-core/tests/fixtures/sdk-policy.json -> vendor/upstream/src/sdk/bittensor-core/tests/fixtures/sdk-policy.json; 6eae46523f586ce8ecefe7d4e6f759d98aa5509a7ca3d9c1e9e4c59a2575df5a
@@ -326,7 +326,7 @@ sdk/python/bittensor/_transport/extrinsics.py -> vendor/upstream/src/sdk/python/
 sdk/python/bittensor/_transport/interface.py -> vendor/upstream/src/sdk/python/bittensor/_transport/interface.py; 36df485f8f53c15c9d3153b1c7ec99be74ba1bd4ccf74e5a9345ae6018107bde
 sdk/python/bittensor/_transport/lru.py -> vendor/upstream/src/sdk/python/bittensor/_transport/lru.py; a2faeced023162088223a5907ea34788f974dcd64bc9006a29dd8aaa8217f3a5
 sdk/python/bittensor/_transport/protocols.py -> vendor/upstream/src/sdk/python/bittensor/_transport/protocols.py; ad0a06c05c7676e7c7f568c0825a14d36a2689b0c82aa8fffc80153b41c05f2f
-sdk/python/bittensor/_transport/rpc.py -> vendor/upstream/src/sdk/python/bittensor/_transport/rpc.py; d781fa8b3a2cff8dd958d58e7de76453a6da333ecabb3748a11f37c8d45d314b
+sdk/python/bittensor/_transport/rpc.py -> vendor/upstream/src/sdk/python/bittensor/_transport/rpc.py; cdc81bb4f2138d1c7e70288ed637e731c45c090cba396adb958ebfddb946b729
 sdk/python/bittensor/_transport/runtime.py -> vendor/upstream/src/sdk/python/bittensor/_transport/runtime.py; 95eebce85e623768dde7830b69e86e943ff3740a17c39eaafe5febc3c233f29f
 sdk/python/bittensor/_transport/runtime_api.py -> vendor/upstream/src/sdk/python/bittensor/_transport/runtime_api.py; 9cfc98d01322c91e45fe528e142ee3a01e778f7994bf44b3779d3e6b60cbda26
 sdk/python/bittensor/_transport/storage.py -> vendor/upstream/src/sdk/python/bittensor/_transport/storage.py; 9881e2878689df5c95bf70f8fc2d2ea99148f26a5d5ff98b783f66f574cd95c7

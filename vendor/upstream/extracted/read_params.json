@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
     "path": "website/apps/bittensor-website/public/catalog/reads.json",
     "sha256": "68cd8dde275fe2a4dc076dc1ea7cac9faad8b7a1bcd6ce6b1d5c2ddb4f3a272f",
-    "tag": "v604"
+    "tag": "v607"
   },
   "format": 1,
   "modules": {
@@ -19,8 +19,8 @@
     ]
   },
   "parity": {
-    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
-    "tag": "v604"
+    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+    "tag": "v607"
   },
   "reads": [
     {

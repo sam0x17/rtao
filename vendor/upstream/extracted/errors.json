@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
     "path": "website/apps/bittensor-website/public/catalog/errors.json",
     "sha256": "9299c93965a10f838feab190b08c465c6cae3487b0d31105b094be59e4230579",
-    "tag": "v604"
+    "tag": "v607"
   },
   "classification_rules": {
     "end_line": 594,
@@ -36,24 +36,24 @@
   "classification_sources": [
     {
       "blob": "64cb6b72cc2cc95a67e5bad695d16ace90081711",
-      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v604"
+      "tag": "v607"
     },
     {
       "blob": "dec5777ef2f79294f52d3fa16706927223a98d73",
-      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
       "path": "sdk/python/bittensor/result.py",
-      "tag": "v604"
+      "tag": "v607"
     }
   ],
   "enum": {
     "format": 1,
     "provenance": {
       "blob": "64cb6b72cc2cc95a67e5bad695d16ace90081711",
-      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v604"
+      "tag": "v607"
     },
     "values": {
       "ALREADY_EXISTS": {

@@ -84,19 +84,19 @@ validation_rev = "60c51c2f12dac8b2590bd954bf8c3e4ea73d1068"
 decoder_rev = "2b776f21d01eab2c6bab28d8157d764448fa9040"
 
 [parity]
-tag = "v604"
-commit = "c8bd005c7df37d4144a8d11881c51f6cfd2392d1"
-spec_version = 604
+tag = "v607"
+commit = "f28fe2cc5b6354987f56e90626a4657fb78a03fa"
+spec_version = 607
 python_package_version = "11.3.19.dev0"
 core_fingerprint = "b3:9d3223c25f6e4c969d508294c545f47ccd10a93418bdfde0c24079422d3462d8"
 
 [localnet]
 image = "ghcr.io/raofoundation/subtensor-localnet"
-pinned = { tag = "v604", digest = "sha256:33f7ea6f3227333571687f4792c3eca06c270deb383475d9cac61691d626ebb4" }
-mainnet = { tag = "mainnet", digest = "sha256:33f7ea6f3227333571687f4792c3eca06c270deb383475d9cac61691d626ebb4" }
+pinned = { tag = "v607", digest = "sha256:a608f68310a499fb10e02a722984a72dfe875b97d4a787bcf997fe195f596619" }
+mainnet = { tag = "mainnet", digest = "sha256:a608f68310a499fb10e02a722984a72dfe875b97d4a787bcf997fe195f596619" }
 testnet = { tag = "testnet", digest = "sha256:caf89ed788508b180b67b21cbee2d1e0381b7242eb66a9fff643255ddeee01d8" }
 devnet = { tag = "devnet", digest = "sha256:ebb3ea4d788fe1aa40b0d6cb3bd126e23d8101432f23bf8bd1ad996995501ef5" }
-main = { tag = "main", digest = "sha256:57574252327c1751c5f045fe55fa46dd00565fc441a0d3b1df02ae85e70794ac" }
+main = { tag = "main", digest = "sha256:680aeb30c4b826585e59913cc61df938986bcac20e1a516ad964c54c7c3ae930" }
 
 [networks]
 
@@ -105,13 +105,13 @@ genesis = "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
 genesis_endpoint = "https://entrypoint-finney.opentensor.ai:443"
 
 [networks.finney.metadata]
-spec = 604
-code_hash = "0xd64f4d424435dc3fe6938f9ffaea60394fc3f2aff4640241715c7f7e143dbcaf"
-finalized_head = "0xdc1906eb9178617736b2dbb2ab6d3f85d654c1b65aca8ff970b89ace8bf2b40e"
-v15 = "vendor/metadata/finney/604.v15.scale"
-v15_sha256 = "98532edef84384f77081ee9bd27df774d2dcbf8eda71b0c58fdbe86458336d90"
-v16 = "vendor/metadata/finney/604.v16.scale"
-v16_sha256 = "da5ca320d86d08842d3690f93be18bae7cf2c36a4d39e62326b9ba7d11d100f1"
+spec = 607
+code_hash = "0xb6434495131bfea122ee0ce11023128fddeda0a35a18b4a143563376e0fdfbce"
+finalized_head = "0x54fea8ea099c6cae3fe37d496a4f8a55e42437a9744ca066ca41c7516845199a"
+v15 = "vendor/metadata/finney/607.v15.scale"
+v15_sha256 = "04d72cbd4ef990e53c7d77e6eed20f0899cdb0198840a6383697e5f8775b5ff3"
+v16 = "vendor/metadata/finney/607.v16.scale"
+v16_sha256 = "3249fe49952b35801b8fec4c55a2aa2abd994dd3784beefac55b3f46f43c20fb"
 
 [networks.testnet]
 genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
@@ -133,7 +133,7 @@ LICENSE = { to = "vendor/upstream/src/LICENSE", sha256 = "ce46a3c2599448e6989685
 "eco-tests/src/tests.rs" = { to = "vendor/upstream/src/eco-tests/src/tests.rs", sha256 = "f127a55157a0c9f9a746ebdafb8e367664c4c8e088440220cddfdbe1125ec3d9" }
 "eco-tests/src/tests_mentat_indexer.rs" = { to = "vendor/upstream/src/eco-tests/src/tests_mentat_indexer.rs", sha256 = "61604627b22b0c3e17789f88e2f5cec08b232239fa3c379c2ee242b0bb16bd68" }
 "eco-tests/src/tests_taocom_indexer.rs" = { to = "vendor/upstream/src/eco-tests/src/tests_taocom_indexer.rs", sha256 = "c3c5a26cde9461490b56b07259d6310abf48202cb1b4d6d96a13d3fe0e3b1cca" }
-"git:watched-tree" = { to = "vendor/upstream/tree.txt", sha256 = "dcf8160b862f9bc3cd2c80a0c598d4a4b5c087c6e4b40b309ebf51270f9da7d6" }
+"git:watched-tree" = { to = "vendor/upstream/tree.txt", sha256 = "5934c5c9105a5c9b66977249018a032a8a64fca662bea8fdc37e7b897254cace" }
 "pallets/admin-utils/src/lib.rs" = { to = "vendor/upstream/src/pallets/admin-utils/src/lib.rs", sha256 = "8da8af6e565ffecebf77f6467705d4bd1dc7b9ea7c1af954dd06de5af138920c" }
 "pallets/subtensor/src/coinbase/reveal_commits.rs" = { to = "vendor/upstream/src/pallets/subtensor/src/coinbase/reveal_commits.rs", sha256 = "d5bf930ff55f9b2fb7f263729a7982fb479ff4033b1d5dfaccfc721953e59f5d" }
 "pallets/subtensor/src/coinbase/run_coinbase.rs" = { to = "vendor/upstream/src/pallets/subtensor/src/coinbase/run_coinbase.rs", sha256 = "f6a7790ec4af1954eca396bb5d3bb57e4555309c606e0fb43706b38acb257a52" }
@@ -271,11 +271,11 @@ LICENSE = { to = "vendor/upstream/src/LICENSE", sha256 = "ce46a3c2599448e6989685
 "sdk/bittensor-core/src/timelock/mod.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/src/timelock/mod.rs", sha256 = "57fc6e9cb4678a5814e8571e2d367f43f94b63cff4fadb13ebc2505a6de94292" }
 "sdk/bittensor-core/src/transaction.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/src/transaction.rs", sha256 = "05f5682ab9f897e98352ae6c98eeed5abe84ba80d4c85fb511dd0ff097be3a1e" }
 "sdk/bittensor-core/src/transaction/operations.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/src/transaction/operations.rs", sha256 = "105f253ca376e6413488f9a838c0ff6c7d3e794e3e7e5a196f68c9766d8a34e0" }
-"sdk/bittensor-core/tests/Dockerfile.localnet-fast" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/Dockerfile.localnet-fast", sha256 = "3984ec3141d5ecacac447a768a7a8a851f94e6674f8158459ce40d6ac7519329" }
+"sdk/bittensor-core/tests/Dockerfile.localnet-fast" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/Dockerfile.localnet-fast", sha256 = "bf2fb254bb21b19c06bb23993def370cf8fa6cb45b8d2ef924f3ab789549fc4c" }
 "sdk/bittensor-core/tests/account_spend_policy.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/account_spend_policy.rs", sha256 = "b9b5b354f44428c33005a0080593db33431029cacce97d70028ef445f1716e2c" }
 "sdk/bittensor-core/tests/commitment_decode.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/commitment_decode.rs", sha256 = "43f2335c4d92a340f030484f936b7468332280a07a5c11202803d992171930c4" }
 "sdk/bittensor-core/tests/e2e-manifest.json" = { to = "vendor/upstream/e2e-manifest.json", sha256 = "d02a534a90a10b29743c6910fc7f440993d90c4c5cbc08eaef13c3cf09e059a6" }
-"sdk/bittensor-core/tests/e2e.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/e2e.rs", sha256 = "e24a3c12275fd1bd63329fb234b789a8339f145d543d524470589f63d1fe2bc5" }
+"sdk/bittensor-core/tests/e2e.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/e2e.rs", sha256 = "a9d0714d65aae13c8176bf9e89ab67ef72b9d1ae9cbe41195bd42b6d9e943673" }
 "sdk/bittensor-core/tests/e2e_support/mod.rs" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/e2e_support/mod.rs", sha256 = "ee0a20e34fe71938cf5ccbc15c2bdb3b034e7ff2d6f08677196e8fe84c02f3ab" }
 "sdk/bittensor-core/tests/fixtures/policy-financial.json" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/fixtures/policy-financial.json", sha256 = "595682d42610af75e8c160e0d7b73f053908bfcc600c9d7ac47a131aba5e9354" }
 "sdk/bittensor-core/tests/fixtures/sdk-policy.json" = { to = "vendor/upstream/src/sdk/bittensor-core/tests/fixtures/sdk-policy.json", sha256 = "6eae46523f586ce8ecefe7d4e6f759d98aa5509a7ca3d9c1e9e4c59a2575df5a" }
@@ -309,7 +309,7 @@ LICENSE = { to = "vendor/upstream/src/LICENSE", sha256 = "ce46a3c2599448e6989685
 "sdk/python/bittensor/_transport/interface.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/interface.py", sha256 = "36df485f8f53c15c9d3153b1c7ec99be74ba1bd4ccf74e5a9345ae6018107bde" }
 "sdk/python/bittensor/_transport/lru.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/lru.py", sha256 = "a2faeced023162088223a5907ea34788f974dcd64bc9006a29dd8aaa8217f3a5" }
 "sdk/python/bittensor/_transport/protocols.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/protocols.py", sha256 = "ad0a06c05c7676e7c7f568c0825a14d36a2689b0c82aa8fffc80153b41c05f2f" }
-"sdk/python/bittensor/_transport/rpc.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/rpc.py", sha256 = "d781fa8b3a2cff8dd958d58e7de76453a6da333ecabb3748a11f37c8d45d314b" }
+"sdk/python/bittensor/_transport/rpc.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/rpc.py", sha256 = "cdc81bb4f2138d1c7e70288ed637e731c45c090cba396adb958ebfddb946b729" }
 "sdk/python/bittensor/_transport/runtime.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/runtime.py", sha256 = "95eebce85e623768dde7830b69e86e943ff3740a17c39eaafe5febc3c233f29f" }
 "sdk/python/bittensor/_transport/runtime_api.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/runtime_api.py", sha256 = "9cfc98d01322c91e45fe528e142ee3a01e778f7994bf44b3779d3e6b60cbda26" }
 "sdk/python/bittensor/_transport/storage.py" = { to = "vendor/upstream/src/sdk/python/bittensor/_transport/storage.py", sha256 = "9881e2878689df5c95bf70f8fc2d2ea99148f26a5d5ff98b783f66f574cd95c7" }
