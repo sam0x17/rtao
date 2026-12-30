@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 607 recorded automatically
+
+- Testnet finalized spec 607 (`:code` `0xb6434495131bfea122ee0ce11023128fddeda0a35a18b4a143563376e0fdfbce`) at block 8773901; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/52743185319)). No upstream source is recorded: upstream has published no v607 release. The parity pin is unchanged.
+
 ### Testnet runtime 606 recorded automatically
 
 - Testnet finalized spec 606 (`:code` `0x42cd10f1975964debc23a6f4ab2c6fcd391667008f1666d35fbb16726bb672f1`) at block 8773600; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/52733618175)). No upstream source is recorded: upstream has published no v606 release. The parity pin is unchanged.
