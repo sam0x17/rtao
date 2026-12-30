@@ -2,7 +2,7 @@
   "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
   "host": "x86_64-unknown-linux-gnu",
-  "measured_unix_seconds": 1798570353,
+  "measured_unix_seconds": 1798592556,
   "method": {
     "command": "cargo tree --locked --target <target> -p <package> --no-default-features --features <features> --edges normal,build --prefix none --format {p}",
     "count": "distinct package name/version/source identities; repeated-node suffix removed; local root normalized to $WORKSPACE; dev edges excluded",
@@ -1526,12 +1526,12 @@
       "crates/rtao-tx/Cargo.toml": "7a68f95cdf2a4d086e2a345d715e7dcb36d13928018a0d2318f29328af2d5c20",
       "crates/rtao-wallet/Cargo.toml": "776cb4e3136f13758185e38af4746181e385e1283a6b5233bd45752fbbf69dbe",
       "crates/rtao/Cargo.toml": "1718e111f0bbef655f5c2ec8ecbadf658aba15a2c590e0bc331ceaa3a2143b9b",
-      "upstream.toml": "9eae120d42090ecea429024af14c7be933901bafb96642b48a51d6ef2e74e5d7",
+      "upstream.toml": "4a50bda0c690a4e8f3f3697931f5549a2cb2e0c1d5264e8527cb4e28e30882ea",
       "xtask/Cargo.toml": "3c4df51eadf75d7d87340251b4bdfc52d31c3ec0bda7c8861cf4a7f01c36b890"
     },
-    "dependency_inputs_sha256": "9aa207c9c491bb31d1b205ef9585fa002738d1b4cc14d345bc7126f8daec2231",
+    "dependency_inputs_sha256": "2d3a122faa7d940bce39f9b624c76e9bf23876d4fe5b082777cf8bf923813c43",
     "dirty": true,
-    "head_commit": "19ee7c66a88b9c123fb714d12e16c3ae20105233"
+    "head_commit": "1ea584daa3df25a7b36fd5016beed1f8238e30f2"
   },
   "target": "aarch64-apple-darwin"
 }

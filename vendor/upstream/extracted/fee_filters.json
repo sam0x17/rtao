@@ -2,12 +2,14 @@
   "deposit_guard": {
     "format": 1,
     "provenance": {
-      "blob": "4a4787a3dfcbec988e0fbd1975b0e4054ad0dc1d",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "bf3ddabe36f25fef4ab5decee424e907850a2468",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "runtime/src/hashed_extrinsic.rs",
-      "tag": "v603"
+      "tag": "v604"
     },
     "values": {
+      "coldkey_filter": "original call",
+      "fee_sponsorship": "Pays::Yes only",
       "first": "HashedAccounts.check_registration_deposit",
       "layers": 1,
       "returned_call": 1,
@@ -16,21 +18,21 @@
   },
   "format": 1,
   "provenance": {
-    "blob": "fbdc1e81f3c9764aa8eb1e2d535f776d23d3c31e",
-    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+    "blob": "c8b907f8750ac4ffa559ca9aeb5ccd8257fd89ca",
+    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
     "path": "runtime/src/fee_filters.rs",
-    "tag": "v603"
+    "tag": "v604"
   },
   "python_mirror": {
     "provenance": {
       "blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "sdk/python/bittensor/fee_filters.py",
-      "tag": "v603"
+      "tag": "v604"
     },
     "source": {
       "derived": {
-        "blob": "479c47b648769005140cbc9a5429f574071ff4fb",
+        "blob": "e9f1d4ef348b91c2151dfa3d96263b79b1ae107d",
         "path": "sdk/bittensor-core/src/policy/financial/fees.rs"
       },
       "end_line": 16,

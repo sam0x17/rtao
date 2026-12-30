@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
-    "sha256": "bbbfa8c636dcdb4442c1d250933f6575ce2a8423bec1eaab4e5be754375c3af0",
-    "tag": "v603"
+    "sha256": "f6eedec08c212d61ac2f0a14e80d19373b67accec82214143b6761958f257aa5",
+    "tag": "v604"
   },
   "format": 1,
   "intents": [
@@ -386,6 +386,38 @@
         "start_byte": 41508
       },
       "python_class": "AddStakeLimit"
+    },
+    {
+      "fields": [
+        {
+          "annotation": "Optional[str]",
+          "default": {
+            "factory": false,
+            "present": true,
+            "value": null
+          },
+          "name": "source_coldkey_ss58",
+          "provenance": {
+            "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+            "end_byte": 11458,
+            "end_line": 287,
+            "line": 282,
+            "path": "sdk/python/bittensor/intents/coldkey.py",
+            "start_byte": 11262
+          },
+          "required": false
+        }
+      ],
+      "name": "allow_coldkey_swap_from",
+      "provenance": {
+        "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+        "end_byte": 12153,
+        "end_line": 304,
+        "line": 269,
+        "path": "sdk/python/bittensor/intents/coldkey.py",
+        "start_byte": 10701
+      },
+      "python_class": "AllowColdkeySwapFrom"
     },
     {
       "fields": [
@@ -879,12 +911,12 @@
       "fields": [],
       "name": "clear_coldkey_swap_announcement",
       "provenance": {
-        "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-        "end_byte": 7753,
-        "end_line": 195,
-        "line": 171,
+        "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+        "end_byte": 8332,
+        "end_line": 205,
+        "line": 181,
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "start_byte": 6603
+        "start_byte": 7182
       },
       "python_class": "ClearColdkeySwapAnnouncement"
     },
@@ -1726,12 +1758,12 @@
       "fields": [],
       "name": "dispute_coldkey_swap",
       "provenance": {
-        "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-        "end_byte": 9106,
-        "end_line": 228,
-        "line": 200,
+        "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+        "end_byte": 9685,
+        "end_line": 238,
+        "line": 210,
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "start_byte": 7777
+        "start_byte": 8356
       },
       "python_class": "DisputeColdkeySwap"
     },
@@ -4427,12 +4459,12 @@
       "fields": [],
       "name": "release_own_coldkey_swap_destination_reservation",
       "provenance": {
-        "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-        "end_byte": 10098,
-        "end_line": 254,
-        "line": 233,
+        "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+        "end_byte": 10677,
+        "end_line": 264,
+        "line": 243,
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "start_byte": 9130
+        "start_byte": 9709
       },
       "python_class": "ReleaseOwnColdkeySwapDestinationReservation"
     },
@@ -8029,12 +8061,12 @@
           },
           "name": "new_coldkey_ss58",
           "provenance": {
-            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-            "end_byte": 2075,
-            "end_line": 56,
-            "line": 54,
+            "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+            "end_byte": 2568,
+            "end_line": 63,
+            "line": 61,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 1962
+            "start_byte": 2455
           },
           "required": true
         },
@@ -8047,24 +8079,24 @@
           },
           "name": "hashed_descriptor",
           "provenance": {
-            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-            "end_byte": 2249,
-            "end_line": 60,
-            "line": 57,
+            "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+            "end_byte": 2742,
+            "end_line": 67,
+            "line": 64,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 2080
+            "start_byte": 2573
           },
           "required": false
         }
       ],
       "name": "swap_coldkey",
       "provenance": {
-        "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-        "end_byte": 4752,
-        "end_line": 116,
-        "line": 35,
+        "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+        "end_byte": 5331,
+        "end_line": 126,
+        "line": 37,
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "start_byte": 1054
+        "start_byte": 1195
       },
       "python_class": "SwapColdkey"
     },
@@ -8079,24 +8111,24 @@
           },
           "name": "new_coldkey_ss58",
           "provenance": {
-            "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-            "end_byte": 5789,
-            "end_line": 143,
-            "line": 138,
+            "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+            "end_byte": 6368,
+            "end_line": 153,
+            "line": 148,
             "path": "sdk/python/bittensor/intents/coldkey.py",
-            "start_byte": 5607
+            "start_byte": 6186
           },
           "required": true
         }
       ],
       "name": "swap_coldkey_announced",
       "provenance": {
-        "blob": "8925102358a433f9b35fc3b6c8d0a7c716668f7c",
-        "end_byte": 6579,
-        "end_line": 166,
-        "line": 121,
+        "blob": "c3b885644fcf27973e568d423f4d786333e2dd6f",
+        "end_byte": 7158,
+        "end_line": 176,
+        "line": 131,
         "path": "sdk/python/bittensor/intents/coldkey.py",
-        "start_byte": 4776
+        "start_byte": 5355
       },
       "python_class": "SwapColdkeyAnnounced"
     },
@@ -9204,7 +9236,7 @@
     }
   ],
   "parity": {
-    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
-    "tag": "v603"
+    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+    "tag": "v604"
   }
 }

@@ -1,66 +1,70 @@
 {
   "format": 1,
   "metadata_provenance": {
-    "finalized_head": "0x16404795951a6a2a0c0add7140b5d3a180c220bb4fd6cf284eabf0a0b87652b8",
-    "path": "vendor/metadata/finney/603.v15.scale",
-    "sha256": "8cbce06d31bd9cda3fc2c53b7bcd5a2c0b8743f65921cd2371c9912598451eaa",
-    "spec": 603
+    "finalized_head": "0xdc1906eb9178617736b2dbb2ab6d3f85d654c1b65aca8ff970b89ace8bf2b40e",
+    "path": "vendor/metadata/finney/604.v15.scale",
+    "sha256": "98532edef84384f77081ee9bd27df774d2dcbf8eda71b0c58fdbe86458336d90",
+    "spec": 604
   },
   "provenance": {
     "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
     "path": "sdk/python/bittensor/intents/hyperparameters.py",
-    "tag": "v603"
+    "tag": "v604"
   },
   "sources": [
     {
       "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "sdk/python/bittensor/intents/hyperparameters.py",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
       "blob": "697fa98fe95e32ab3846067c53b806b948981954",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "sdk/python/bittensor/hyperparams.py",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
       "blob": "df4306eb95247e68944bf460904515be9e975aab",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "pallets/admin-utils/src/lib.rs",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
-      "blob": "98c0081114fb19d18d4f7a76b2fecd67a8b53243",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "dbf33441fd9f0820bb47d9d527f2bb264def3f8a",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "pallets/subtensor/src/coinbase/tempo_control.rs",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
-      "blob": "f500eb5e957248e633178e94707fbe93a09aad65",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "ccd5e8b11fab7db51fb5d68d39eddb79188020c7",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "pallets/subtensor/src/utils/rate_limiting.rs",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
-      "blob": "7fce9c2bd927961efc1ac2b9ef2f7d3a6616b706",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "6937dd2df5d81764991345edd5b56d20e976d3e8",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "pallets/subtensor/src/utils/misc.rs",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
-      "blob": "2e04b18f2bb93ff1be953b58e8e122798b61ccdf",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "80d193b1e97f16af2bb7a984747cabf2484ba831",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "pallets/subtensor/src/coinbase/run_coinbase.rs",
-      "tag": "v603"
+      "tag": "v604"
     }
   ],
   "values": {
     "framework_rules": {
       "blocks_until_next_auto_epoch": {
-        "body": "{ if tempo == 0 { return u64 :: MAX ; } let last = LastEpochBlock :: < T > :: get (netuid) ; let next_auto = last . saturating_add (tempo as u64) ; next_auto . saturating_sub (block_number) }",
+        "body": "{ if tempo == 0 { return u64 :: MAX ; } let last = LastEpochBlock :: < T > :: get (netuid) ; let by_anchor = last . saturating_add (u64 :: from (tempo)) . saturating_sub (block_number) ; by_anchor . min (Self :: blocks_until_step_safety_net (netuid , tempo)) }",
         "signature": "fn blocks_until_next_auto_epoch (netuid : NetUid , tempo : u16 , block_number : u64) -> u64"
+      },
+      "blocks_until_step_safety_net": {
+        "body": "{ u64 :: from (tempo) . saturating_add (1) . saturating_sub (BlocksSinceLastStep :: < T > :: get (netuid)) }",
+        "signature": "fn blocks_until_step_safety_net (netuid : NetUid , tempo : u16) -> u64"
       },
       "ensure_admin_window_open": {
         "body": "{ let now = Self :: get_current_block_as_u64 () ; ensure ! (! Self :: is_in_admin_freeze_window (netuid , now) , Error ::< T >:: AdminActionProhibitedDuringWeightsWindow) ; Ok (()) }",

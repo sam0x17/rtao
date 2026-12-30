@@ -3,7 +3,7 @@
 
 | rtao | core tag (commit) | parity tag (Python source version) | validated spec range | btauth | interop target |
 |---|---|---|---|---|---|
-| 0.2.32 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v603 (11.3.18.dev0) | None recorded | btauth/1 | `bittensor` @ v603 (`8f13c4442fd62a29c7f850e1244cc9053104ebb1`) |
+| 0.2.32 | v490 (`d967d13588834f4f5aaa8ef4c8fc1a865d581462`) | v604 (11.3.19.dev0) | None recorded | btauth/1 | `bittensor` @ v604 (`c8bd005c7df37d4144a8d11881c51f6cfd2392d1`) |
 
 No PyPI release has been verified from the pinned Python commit. The Python version above is the source project version.
 
@@ -59,6 +59,8 @@ No runtime range has passed the required drift, e2e and interop validation. Clie
 | finney | 602 | `0x4b237d009cee34b9c569c1a53f93e674da7e4b3e31d8514af86cd9f6ee3ac6fc` | v16 | [540914](vendor/metadata/finney/602.v16.scale) | `3da09ce16889872cbd2e74a28449005fbacb77d3a41b3ae4f22c74b663b655ee` | `0x79b8d313531e4805dbdf17242bed7691bbff2c43dd1750b8ad543cd4b366166e` |
 | finney | 603 | `0x16404795951a6a2a0c0add7140b5d3a180c220bb4fd6cf284eabf0a0b87652b8` | v15 | [536985](vendor/metadata/finney/603.v15.scale) | `8cbce06d31bd9cda3fc2c53b7bcd5a2c0b8743f65921cd2371c9912598451eaa` | `0xdd5916ec02fd430022ffede964413e58ca3cb9c0398c3d2c6bd5395eddfe4163` |
 | finney | 603 | `0x16404795951a6a2a0c0add7140b5d3a180c220bb4fd6cf284eabf0a0b87652b8` | v16 | [541504](vendor/metadata/finney/603.v16.scale) | `afe3631b41cdbf02fcf2cfce701ca28d724f48ff739e4fb3757f572427238cb6` | `0xd20251155422bc45476f8e0fabb798bc718f06ead52bd268fd6fec162135fc98` |
+| finney | 604 | `0xdc1906eb9178617736b2dbb2ab6d3f85d654c1b65aca8ff970b89ace8bf2b40e` | v15 | [538244](vendor/metadata/finney/604.v15.scale) | `98532edef84384f77081ee9bd27df774d2dcbf8eda71b0c58fdbe86458336d90` | `0x45ae7f4bcf1d5a7a803d74ed2c36d1e8ee6d6a31810749d5f954ddbbc52c7706` |
+| finney | 604 | `0xdc1906eb9178617736b2dbb2ab6d3f85d654c1b65aca8ff970b89ace8bf2b40e` | v16 | [542765](vendor/metadata/finney/604.v16.scale) | `da5ca320d86d08842d3690f93be18bae7cf2c36a4d39e62326b9ba7d11d100f1` | `0x5782d248d74bdc1df93fe1f82dca71c43c84e8603a57dca90adb5bb9300d3d1b` |
 
 Runtime metadata hashes use BLAKE2b with a 256-bit output over the complete raw metadata blob, including its SCALE prefix and version byte. SHA-256 verifies the stored file. These hashes are independent of structural surface hashes and the runtime's transaction metadata commitment. [compat.json](compat.json) records the hash kind and each input's chain, code hash and source provenance.
 
@@ -68,11 +70,11 @@ Image repository: `ghcr.io/raofoundation/subtensor-localnet`.
 
 | role | tag | digest |
 |---|---|---|
-| pinned | `v603` | `sha256:d65c942154ded9974d607ab833f505507b48572c19c33612fdafef7e7fb69b42` |
-| mainnet | `mainnet` | `sha256:d65c942154ded9974d607ab833f505507b48572c19c33612fdafef7e7fb69b42` |
+| pinned | `v604` | `sha256:33f7ea6f3227333571687f4792c3eca06c270deb383475d9cac61691d626ebb4` |
+| mainnet | `mainnet` | `sha256:33f7ea6f3227333571687f4792c3eca06c270deb383475d9cac61691d626ebb4` |
 | testnet | `testnet` | `sha256:caf89ed788508b180b67b21cbee2d1e0381b7242eb66a9fff643255ddeee01d8` |
-| devnet | `devnet` | `sha256:2ef8d58e34d83d608e43efae66828ff4e33d2c954267d3de8537554737edd916` |
-| main | `main` | `sha256:d65c942154ded9974d607ab833f505507b48572c19c33612fdafef7e7fb69b42` |
+| devnet | `devnet` | `sha256:ebb3ea4d788fe1aa40b0d6cb3bd126e23d8101432f23bf8bd1ad996995501ef5` |
+| main | `main` | `sha256:57574252327c1751c5f045fe55fa46dd00565fc441a0d3b1df02ae85e70794ac` |
 
 ## Measured build weight
 
@@ -85,6 +87,6 @@ Distinct package identities reached through normal and build edges, excluding de
 | `aarch64-apple-darwin` | `miner` | 377 | false | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 | `aarch64-apple-darwin` | `owner` | 448 | true | [measurement](docs/compat/build-weight/aarch64-apple-darwin.json) |
 
-Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `19ee7c66a88b9c123fb714d12e16c3ae20105233` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
+Measured on `x86_64-unknown-linux-gnu` with `rustc 1.100.0 (0ef1bc386 2026-11-09)`, source `1ea584daa3df25a7b36fd5016beed1f8238e30f2` with dependency changes in the working tree; source-manifest and lock hashes, selected features, package inventories and measurement method are retained in the report.
 
 Regenerate in hosted `pr-gates` with `refresh_compat=true`, then review and adopt its source reports. Validation evidence comes from `pr-gates` with `validate_compat=true` and is adopted with `ci/compat/adopt.sh`. CI verifies the committed outputs offline with `cargo xtask compat --check`. Validation report requirements are documented in [docs/compat/README.md](docs/compat/README.md).

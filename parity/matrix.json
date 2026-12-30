@@ -456,6 +456,11 @@
         "rtao": "generated"
       },
       {
+        "name": "ColdkeySwapDestinationNotAllowed",
+        "oracle": "unverified",
+        "rtao": "generated"
+      },
+      {
         "name": "ColdkeySwapDestinationReservationNotFound",
         "oracle": "unverified",
         "rtao": "generated"
@@ -6468,6 +6473,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.AllowColdkeySwapFrom",
+        "rtao": "module_map",
+        "source": "sdk/python/bittensor/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.AnnounceProxyCall",
         "rtao": "module_map",
         "source": "sdk/python/bittensor/__init__.py"
@@ -7812,6 +7823,12 @@
       },
       {
         "oracle": "unverified",
+        "python": "bittensor.intents.AllowColdkeySwapFrom",
+        "rtao": "pending",
+        "source": "sdk/python/bittensor/intents/__init__.py"
+      },
+      {
+        "oracle": "unverified",
         "python": "bittensor.intents.AnnounceProxyCall",
         "rtao": "decision",
         "source": "sdk/python/bittensor/intents/__init__.py"
@@ -9084,7 +9101,7 @@
         "rust": [
           "vendor/upstream/extracted/chain_rules.json (reveal_contract payload and epoch-prefix projection)"
         ],
-        "synced_blob": "32b0f98a75e383a2e34d3328561761ee506084d9"
+        "synced_blob": "07b93ce7cbde7925dd9bf32eeae4c6f0842bfdfc"
       },
       {
         "kind": "extracted",
@@ -9095,7 +9112,7 @@
         "rust": [
           "vendor/upstream/extracted/owner_map.json (framework_rules.blocks_until_next_auto_epoch client projection)"
         ],
-        "synced_blob": "2e04b18f2bb93ff1be953b58e8e122798b61ccdf"
+        "synced_blob": "80d193b1e97f16af2bb7a984747cabf2484ba831"
       },
       {
         "kind": "extracted",
@@ -9106,7 +9123,7 @@
         "rust": [
           "vendor/upstream/extracted/owner_map.json (delegated tempo/activity client contract projection; runtime effects excluded)"
         ],
-        "synced_blob": "98c0081114fb19d18d4f7a76b2fecd67a8b53243"
+        "synced_blob": "dbf33441fd9f0820bb47d9d527f2bb264def3f8a"
       },
       {
         "kind": "extracted",
@@ -9118,7 +9135,7 @@
           "codegen/frozen_models.toml",
           "rtao_runtime::models (metadata projections and authenticated basket_info freeze_struct layout tripwires)"
         ],
-        "synced_blob": "c0c702093ef432df97d4559a29a340947d1d5988"
+        "synced_blob": "c0cdfbf1fd195a60cd712c36e2ab917a755fd9c7"
       },
       {
         "kind": "extracted",
@@ -9297,7 +9314,7 @@
         "rust": [
           "rtao_catalog::rt::COLDKEY_PAYS_FEE_CALLS"
         ],
-        "synced_blob": "fbdc1e81f3c9764aa8eb1e2d535f776d23d3c31e"
+        "synced_blob": "c8b907f8750ac4ffa559ca9aeb5ccd8257fd89ca"
       },
       {
         "kind": "extracted",
@@ -9309,7 +9326,7 @@
           "xtask/src/extract_fee_contract.rs",
           "vendor/upstream/extracted/chain_rules.json"
         ],
-        "synced_blob": "e2c3518228296f08bb605bf01eb7079524910a06"
+        "synced_blob": "2240cd13a9992149bea8e6ce7f045bfb1945380b"
       },
       {
         "kind": "oracle-only",
@@ -9885,7 +9902,7 @@
         "rust": [
           "`rtao_runtime::generated::calls`"
         ],
-        "synced_blob": "9bcd5816339edfdfe2b1ffa79ac570b809816ef5"
+        "synced_blob": "a6b717efc54362c861c9fe979611bf666d1b95e4"
       },
       {
         "kind": "generated",
@@ -9907,7 +9924,7 @@
         "rust": [
           "`rtao_runtime::generated::errors::MODULE_ERRORS`"
         ],
-        "synced_blob": "31b2309da0447376b44e18535b767aada56278d6"
+        "synced_blob": "7f2a655007a33475f97aa6e577245a3a5d626618"
       },
       {
         "kind": "generated",
@@ -9929,7 +9946,7 @@
         "rust": [
           "`rtao_runtime::generated::storage`"
         ],
-        "synced_blob": "7c4f48df17cf84692cdef112a66663d47bd223d0"
+        "synced_blob": "7aaba27f78b2b5fe6c02ab2a852deb13cac6da4f"
       },
       {
         "kind": "n/a",
@@ -11083,7 +11100,7 @@
         "rust": [
           "`rtao_catalog::CHAIN_ERRORS` (description field)"
         ],
-        "synced_blob": "72bd31eefcae8abb4eccd0bd17847a0c7fb5cc08"
+        "synced_blob": "48c19e8c926243752c0b74b2ff28abc7dfc593bf"
       },
       {
         "kind": "generated",
@@ -11138,7 +11155,7 @@
         "rust": [
           "rtao_catalog::errors::{ErrorCode, CHAIN_ERRORS}; rtao_catalog::py"
         ],
-        "synced_blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5"
+        "synced_blob": "64cb6b72cc2cc95a67e5bad695d16ace90081711"
       },
       {
         "kind": "n/a",
@@ -12626,7 +12643,7 @@
         "rust": [
           "xtask/src/compat.rs"
         ],
-        "synced_blob": "3b99a44a5092cf7c2952fd371560eb412468ce41"
+        "synced_blob": "09206bad493dc90520ef3f8cbb3c2399481a16c0"
       },
       {
         "kind": "oracle-only",
@@ -12775,7 +12792,7 @@
           "crates/rtao-intents/tests/intent_plans.rs",
           "crates/rtao-reads/tests/catalog_samples.rs"
         ],
-        "synced_blob": "d2859152d5b70bcd473c3dd2c008705b6c05fea1"
+        "synced_blob": "0a46178c39d779df7193265ee80fb90f67110900"
       },
       {
         "kind": "n/a",
@@ -13252,7 +13269,7 @@
           "vendor/upstream/catalog/errors.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "5ff5d85ceeffe68e17e614e51e5f37073552bea6"
+        "synced_blob": "aff0769349a4504a4ade927d3573a695db1a97e8"
       },
       {
         "kind": "vendored",
@@ -13264,7 +13281,7 @@
           "vendor/upstream/catalog/intents.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "95efbf4d0fe871aa1c2c625bc87a2d9211b3895b"
+        "synced_blob": "0a05a62aa36b7330fa4d7dfba2a6c99c2cdc2e62"
       },
       {
         "kind": "vendored",
@@ -13276,7 +13293,7 @@
           "vendor/upstream/catalog/reads.json",
           "xtask extract/catalog/specs produces the Rust catalog; xtask parity compares every source record"
         ],
-        "synced_blob": "adea5d16b1f7252242561268e6873637bfdb82a2"
+        "synced_blob": "b8453e01cb78dba963c853466f516b9e51b2ba3b"
       },
       {
         "kind": "extracted",
@@ -16092,6 +16109,12 @@
         "rtao": "implemented"
       },
       {
+        "name": "allow_coldkey_swap_from",
+        "oracle": "missing",
+        "python_class": "AllowColdkeySwapFrom",
+        "rtao": "pending"
+      },
+      {
         "name": "announce_proxy_call",
         "oracle": "missing",
         "python_class": "AnnounceProxyCall",
@@ -17591,8 +17614,8 @@
     ]
   },
   "pin": {
-    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
-    "tag": "v603"
+    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
+    "tag": "v604"
   },
   "schema": 1,
   "status_semantics": {

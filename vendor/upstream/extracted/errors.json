@@ -1,13 +1,13 @@
 {
   "catalog": {
-    "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+    "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
     "path": "website/apps/bittensor-website/public/catalog/errors.json",
-    "sha256": "dd16c2b5a869280ab193d5b7f490d753d2260f22127eca3fe65574edd15b1af5",
-    "tag": "v603"
+    "sha256": "9299c93965a10f838feab190b08c465c6cae3487b0d31105b094be59e4230579",
+    "tag": "v604"
   },
   "classification_rules": {
-    "end_line": 592,
-    "line": 577,
+    "end_line": 594,
+    "line": 579,
     "rate_limit_contains": "RateLimit",
     "rate_limit_suffix": "RateLimitExceeded",
     "validated_bindings": {
@@ -35,25 +35,25 @@
   },
   "classification_sources": [
     {
-      "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "64cb6b72cc2cc95a67e5bad695d16ace90081711",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v603"
+      "tag": "v604"
     },
     {
-      "blob": "3d37ae310a756151cc0f067fe4f86db68a95bab6",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "dec5777ef2f79294f52d3fa16706927223a98d73",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "sdk/python/bittensor/result.py",
-      "tag": "v603"
+      "tag": "v604"
     }
   ],
   "enum": {
     "format": 1,
     "provenance": {
-      "blob": "f48a674dbcb07c29c3fa09a89c85c4be212911f5",
-      "commit": "8f13c4442fd62a29c7f850e1244cc9053104ebb1",
+      "blob": "64cb6b72cc2cc95a67e5bad695d16ace90081711",
+      "commit": "c8bd005c7df37d4144a8d11881c51f6cfd2392d1",
       "path": "sdk/python/bittensor/error_map.py",
-      "tag": "v603"
+      "tag": "v604"
     },
     "values": {
       "ALREADY_EXISTS": {

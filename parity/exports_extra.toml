@@ -2341,3 +2341,10 @@ home = "pending: new public export at v602"
 reason = "Added by the v602 runtime adoption (D-128); no Rust counterpart is reviewed yet."
 source = "sdk/python/bittensor/intents/__init__.py"
 pending = "v602 adoption"
+
+[[export]]
+python = "bittensor.intents.AllowColdkeySwapFrom"
+home = "pending: new public export at v604"
+reason = "Added by the v604 runtime adoption (D-128); no Rust counterpart is reviewed yet."
+source = "sdk/python/bittensor/intents/__init__.py"
+pending = "v604 adoption"
