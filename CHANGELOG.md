@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 606 recorded automatically
+
+- Testnet finalized spec 606 (`:code` `0x42cd10f1975964debc23a6f4ab2c6fcd391667008f1666d35fbb16726bb672f1`) at block 8773600; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/52733618175)). No upstream source is recorded: upstream has published no v606 release. The parity pin is unchanged.
+
 ### Finney runtime 604 adopted automatically
 
 - The parity pin moves from spec 603 to v604 (`c8bd005c7df37d4144a8d11881c51f6cfd2392d1`, pinned as `v604`), the runtime Finney finalized at block 9832286 with `:code` `0xd64f4d424435dc3fe6938f9ffaea60394fc3f2aff4640241715c7f7e143dbcaf`.
