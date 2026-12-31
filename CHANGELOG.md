@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Testnet runtime 608 recorded automatically
+
+- Testnet finalized spec 608 (`:code` `0x7e4ef57ed4b256a5af6f2552eb9099f61a39e279bae412e00a91b04c59128f3f`) at block 8784702; its V15/V16 metadata is indexed under `vendor/metadata/testnet/` (drift against the previous testnet row: `surface-unchanged`) and the probe pins are regenerated ([run](https://github.com/sam0x17/rtao/actions/runs/53057377411)). Source: upstream commit `f07227d6c0b25bfe630a269b71b74defd87be922`, whose v608 wasm is this `:code`. The parity pin is unchanged.
+
 ### Finney runtime 607 adopted automatically
 
 - The parity pin moves from spec 604 to v607 (`f28fe2cc5b6354987f56e90626a4657fb78a03fa`, pinned as `v607`), the runtime Finney finalized at block 9836821 with `:code` `0xb6434495131bfea122ee0ce11023128fddeda0a35a18b4a143563376e0fdfbce`.
