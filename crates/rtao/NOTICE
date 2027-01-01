@@ -131,7 +131,7 @@ use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 
 BEGIN cargo xtask import-upstream attribution
-Copied byte for byte from RaoFoundation/subtensor @ f28fe2cc5b6354987f56e90626a4657fb78a03fa
+Copied byte for byte from RaoFoundation/subtensor @ f07227d6c0b25bfe630a269b71b74defd87be922
 https://github.com/RaoFoundation/subtensor
 License: Apache-2.0 (upstream LICENSE preserved in vendor/upstream/src/LICENSE).
 All watched files are retained for offline checks and Rust-native extraction;
@@ -197,7 +197,7 @@ precompiles/src/solidity/timestamp.abi -> vendor/upstream/src/precompiles/src/so
 precompiles/src/solidity/uidLookup.abi -> vendor/upstream/src/precompiles/src/solidity/uidLookup.abi; 35b852f747fde92e138998a4216aceac44ee14dc0be26c9cdbf361c7cb8d9356
 precompiles/src/solidity/votingPower.abi -> vendor/upstream/src/precompiles/src/solidity/votingPower.abi; f7b4d8c25fb779ef812403bb8dae423d1d86b9505e79dcb80bdfb17cc3b5d133
 runtime/src/check_mortality.rs -> vendor/upstream/src/runtime/src/check_mortality.rs; b9599ec3b1e35a78b348edd8ad8400e1b2a723f5bb6652e1199c3fbf32fe510f
-runtime/src/evm_origin.rs -> vendor/upstream/src/runtime/src/evm_origin.rs; d155b300e27509294be6a4fe223e6e7d25714560d76ec4a51cd3c15d2eb52769
+runtime/src/evm_origin.rs -> vendor/upstream/src/runtime/src/evm_origin.rs; 8652e259947593553a86e5026f84007f40e18346fe1e493e75dbb5517576afe3
 runtime/src/fee_filters.rs -> vendor/upstream/src/runtime/src/fee_filters.rs; 86313be0902a87baa6632afea964dc35eeba1b5cf29a5b8cb8aeee6b071c674a
 runtime/src/hashed_extrinsic.rs -> vendor/upstream/src/runtime/src/hashed_extrinsic.rs; 333423fdd7707694e61e9e798fe10bad734467dde574e25a77a9094ef36818e5
 runtime/src/transaction_payment_wrapper.rs -> vendor/upstream/src/runtime/src/transaction_payment_wrapper.rs; ad7996a2e7e8bfeca6d50d795863ff1a854a9842664cf09824e328fe7a77fb44

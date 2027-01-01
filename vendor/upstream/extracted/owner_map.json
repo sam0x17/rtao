@@ -1,59 +1,59 @@
 {
   "format": 1,
   "metadata_provenance": {
-    "finalized_head": "0x54fea8ea099c6cae3fe37d496a4f8a55e42437a9744ca066ca41c7516845199a",
-    "path": "vendor/metadata/finney/607.v15.scale",
-    "sha256": "04d72cbd4ef990e53c7d77e6eed20f0899cdb0198840a6383697e5f8775b5ff3",
-    "spec": 607
+    "finalized_head": "0x948cda8c8065e4ff0e9022dd031bbb85e26442efc001e47616e30e156a96053e",
+    "path": "vendor/metadata/finney/608.v15.scale",
+    "sha256": "e9bbe53abef00f19c60bbb7e8368f4c5a454b90a85d95c924360607c2ce013ec",
+    "spec": 608
   },
   "provenance": {
     "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+    "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
     "path": "sdk/python/bittensor/intents/hyperparameters.py",
-    "tag": "v607"
+    "tag": "v608"
   },
   "sources": [
     {
       "blob": "898812ed48595a20cb343a80297728d759b5cf2e",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "sdk/python/bittensor/intents/hyperparameters.py",
-      "tag": "v607"
+      "tag": "v608"
     },
     {
       "blob": "697fa98fe95e32ab3846067c53b806b948981954",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "sdk/python/bittensor/hyperparams.py",
-      "tag": "v607"
+      "tag": "v608"
     },
     {
       "blob": "df4306eb95247e68944bf460904515be9e975aab",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "pallets/admin-utils/src/lib.rs",
-      "tag": "v607"
+      "tag": "v608"
     },
     {
       "blob": "dbf33441fd9f0820bb47d9d527f2bb264def3f8a",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "pallets/subtensor/src/coinbase/tempo_control.rs",
-      "tag": "v607"
+      "tag": "v608"
     },
     {
       "blob": "ccd5e8b11fab7db51fb5d68d39eddb79188020c7",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "pallets/subtensor/src/utils/rate_limiting.rs",
-      "tag": "v607"
+      "tag": "v608"
     },
     {
       "blob": "6937dd2df5d81764991345edd5b56d20e976d3e8",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "pallets/subtensor/src/utils/misc.rs",
-      "tag": "v607"
+      "tag": "v608"
     },
     {
       "blob": "80d193b1e97f16af2bb7a984747cabf2484ba831",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "pallets/subtensor/src/coinbase/run_coinbase.rs",
-      "tag": "v607"
+      "tag": "v608"
     }
   ],
   "values": {

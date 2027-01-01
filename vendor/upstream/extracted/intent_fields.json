@@ -1,9 +1,9 @@
 {
   "catalog": {
-    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+    "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
     "path": "website/apps/bittensor-website/public/catalog/intents.json",
     "sha256": "f6eedec08c212d61ac2f0a14e80d19373b67accec82214143b6761958f257aa5",
-    "tag": "v607"
+    "tag": "v608"
   },
   "format": 1,
   "intents": [
@@ -9236,7 +9236,7 @@
     }
   ],
   "parity": {
-    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
-    "tag": "v607"
+    "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
+    "tag": "v608"
   }
 }

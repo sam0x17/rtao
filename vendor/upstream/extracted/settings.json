@@ -2,9 +2,9 @@
   "format": 1,
   "provenance": {
     "blob": "06abeb57ac889d85eeaf6456f97a48463726e4d7",
-    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+    "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
     "path": "sdk/python/bittensor/settings.py",
-    "tag": "v607"
+    "tag": "v608"
   },
   "values": {
     "ALPHA_SYMBOL": {

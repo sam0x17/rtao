@@ -84,19 +84,19 @@ validation_rev = "60c51c2f12dac8b2590bd954bf8c3e4ea73d1068"
 decoder_rev = "2b776f21d01eab2c6bab28d8157d764448fa9040"
 
 [parity]
-tag = "v607"
-commit = "f28fe2cc5b6354987f56e90626a4657fb78a03fa"
-spec_version = 607
+tag = "v608"
+commit = "f07227d6c0b25bfe630a269b71b74defd87be922"
+spec_version = 608
 python_package_version = "11.3.19.dev0"
 core_fingerprint = "b3:9d3223c25f6e4c969d508294c545f47ccd10a93418bdfde0c24079422d3462d8"
 
 [localnet]
 image = "ghcr.io/raofoundation/subtensor-localnet"
-pinned = { tag = "v607", digest = "sha256:a608f68310a499fb10e02a722984a72dfe875b97d4a787bcf997fe195f596619" }
-mainnet = { tag = "mainnet", digest = "sha256:a608f68310a499fb10e02a722984a72dfe875b97d4a787bcf997fe195f596619" }
+pinned = { tag = "v608", digest = "sha256:fb701c7b8c13962ce023ab5058408313b28ff0489817fc074c17677d2733d320" }
+mainnet = { tag = "mainnet", digest = "sha256:fb701c7b8c13962ce023ab5058408313b28ff0489817fc074c17677d2733d320" }
 testnet = { tag = "testnet", digest = "sha256:caf89ed788508b180b67b21cbee2d1e0381b7242eb66a9fff643255ddeee01d8" }
 devnet = { tag = "devnet", digest = "sha256:ebb3ea4d788fe1aa40b0d6cb3bd126e23d8101432f23bf8bd1ad996995501ef5" }
-main = { tag = "main", digest = "sha256:680aeb30c4b826585e59913cc61df938986bcac20e1a516ad964c54c7c3ae930" }
+main = { tag = "main", digest = "sha256:990d768c55d65a2fec3bd676805ed93647507e8bdabce1fe0bd94363c73d8136" }
 
 [networks]
 
@@ -105,13 +105,13 @@ genesis = "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03"
 genesis_endpoint = "https://entrypoint-finney.opentensor.ai:443"
 
 [networks.finney.metadata]
-spec = 607
-code_hash = "0xb6434495131bfea122ee0ce11023128fddeda0a35a18b4a143563376e0fdfbce"
-finalized_head = "0x54fea8ea099c6cae3fe37d496a4f8a55e42437a9744ca066ca41c7516845199a"
-v15 = "vendor/metadata/finney/607.v15.scale"
-v15_sha256 = "04d72cbd4ef990e53c7d77e6eed20f0899cdb0198840a6383697e5f8775b5ff3"
-v16 = "vendor/metadata/finney/607.v16.scale"
-v16_sha256 = "3249fe49952b35801b8fec4c55a2aa2abd994dd3784beefac55b3f46f43c20fb"
+spec = 608
+code_hash = "0x7e4ef57ed4b256a5af6f2552eb9099f61a39e279bae412e00a91b04c59128f3f"
+finalized_head = "0x948cda8c8065e4ff0e9022dd031bbb85e26442efc001e47616e30e156a96053e"
+v15 = "vendor/metadata/finney/608.v15.scale"
+v15_sha256 = "e9bbe53abef00f19c60bbb7e8368f4c5a454b90a85d95c924360607c2ce013ec"
+v16 = "vendor/metadata/finney/608.v16.scale"
+v16_sha256 = "01cdd4b6c65cbcefa418ca0d6b5aad44abd996d009d9b01936aa12c1d1761f22"
 
 [networks.testnet]
 genesis = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
@@ -180,7 +180,7 @@ LICENSE = { to = "vendor/upstream/src/LICENSE", sha256 = "ce46a3c2599448e6989685
 "precompiles/src/solidity/uidLookup.abi" = { to = "vendor/upstream/src/precompiles/src/solidity/uidLookup.abi", sha256 = "35b852f747fde92e138998a4216aceac44ee14dc0be26c9cdbf361c7cb8d9356" }
 "precompiles/src/solidity/votingPower.abi" = { to = "vendor/upstream/src/precompiles/src/solidity/votingPower.abi", sha256 = "f7b4d8c25fb779ef812403bb8dae423d1d86b9505e79dcb80bdfb17cc3b5d133" }
 "runtime/src/check_mortality.rs" = { to = "vendor/upstream/src/runtime/src/check_mortality.rs", sha256 = "b9599ec3b1e35a78b348edd8ad8400e1b2a723f5bb6652e1199c3fbf32fe510f" }
-"runtime/src/evm_origin.rs" = { to = "vendor/upstream/src/runtime/src/evm_origin.rs", sha256 = "d155b300e27509294be6a4fe223e6e7d25714560d76ec4a51cd3c15d2eb52769" }
+"runtime/src/evm_origin.rs" = { to = "vendor/upstream/src/runtime/src/evm_origin.rs", sha256 = "8652e259947593553a86e5026f84007f40e18346fe1e493e75dbb5517576afe3" }
 "runtime/src/fee_filters.rs" = { to = "vendor/upstream/src/runtime/src/fee_filters.rs", sha256 = "86313be0902a87baa6632afea964dc35eeba1b5cf29a5b8cb8aeee6b071c674a" }
 "runtime/src/hashed_extrinsic.rs" = { to = "vendor/upstream/src/runtime/src/hashed_extrinsic.rs", sha256 = "333423fdd7707694e61e9e798fe10bad734467dde574e25a77a9094ef36818e5" }
 "runtime/src/transaction_payment_wrapper.rs" = { to = "vendor/upstream/src/runtime/src/transaction_payment_wrapper.rs", sha256 = "ad7996a2e7e8bfeca6d50d795863ff1a854a9842664cf09824e328fe7a77fb44" }

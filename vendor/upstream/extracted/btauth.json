@@ -2,9 +2,9 @@
   "format": 1,
   "provenance": {
     "blob": "e6d1251fa5b1b33ce7370546081e2a5ec19527c7",
-    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+    "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
     "path": "sdk/python/tests/unit/test_http_auth.py",
-    "tag": "v607"
+    "tag": "v608"
   },
   "values": {
     "BODY": {

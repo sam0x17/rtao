@@ -3,9 +3,9 @@
     "format": 1,
     "provenance": {
       "blob": "bf3ddabe36f25fef4ab5decee424e907850a2468",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "runtime/src/hashed_extrinsic.rs",
-      "tag": "v607"
+      "tag": "v608"
     },
     "values": {
       "coldkey_filter": "original call",
@@ -19,16 +19,16 @@
   "format": 1,
   "provenance": {
     "blob": "c8b907f8750ac4ffa559ca9aeb5ccd8257fd89ca",
-    "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+    "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
     "path": "runtime/src/fee_filters.rs",
-    "tag": "v607"
+    "tag": "v608"
   },
   "python_mirror": {
     "provenance": {
       "blob": "7e48ff6fdc7f4479286314e901df6d70ce2818e9",
-      "commit": "f28fe2cc5b6354987f56e90626a4657fb78a03fa",
+      "commit": "f07227d6c0b25bfe630a269b71b74defd87be922",
       "path": "sdk/python/bittensor/fee_filters.py",
-      "tag": "v607"
+      "tag": "v608"
     },
     "source": {
       "derived": {
